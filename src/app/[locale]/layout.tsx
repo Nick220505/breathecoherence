@@ -1,9 +1,10 @@
 import { Inter } from 'next/font/google';
-import { notFound } from 'next/navigation';
+import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
+import { notFound } from 'next/navigation';
 
 import { Toaster } from '@/components/ui/sonner';
-import { Locale, routing } from '@/i18n/routing';
+import { routing } from '@/i18n/routing';
 import { Providers } from '@/providers';
 
 import { ChatBot } from './components/chat-bot';
@@ -21,11 +22,11 @@ export default async function LocaleLayout({
   params,
 }: Readonly<{
   children: React.ReactNode;
-  params: Promise<{ locale: Locale }>;
+  params: Promise<{ locale: string }>;
 }>) {
   const { locale } = await params;
 
-  if (!routing.locales.includes(locale)) notFound();
+  if (!hasLocale(routing.locales, locale)) notFound();
 
   setRequestLocale(locale);
 
