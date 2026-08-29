@@ -2,7 +2,7 @@ import { hash } from 'bcryptjs';
 
 import { USER_HAS_ORDERS } from './errors';
 import { userRepository } from './repository';
-import type { CreateUser, UpdateUser, UserSummary } from './schemas';
+import type { CreateUser, UpdateUser, UserSummary } from './validators';
 
 export const userService = {
   getAll(limit?: number): Promise<UserSummary[]> {

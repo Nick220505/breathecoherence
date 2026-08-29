@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { actionClient, actionClientWithAuth } from '@/lib/safe-action';
 
-import { orderStatusUpdateSchema } from './schemas';
+import { orderStatusUpdateSchema } from './validators';
 import { orderService } from './service';
 
 export const getOrdersByUser = actionClientWithAuth.action(

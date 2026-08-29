@@ -10,7 +10,7 @@ import type {
   Product,
   ProductWithCategory,
   UpdateProduct,
-} from './schemas';
+} from './validators';
 
 export const productService = {
   translationConfig: {

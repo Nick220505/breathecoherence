@@ -8,7 +8,7 @@ import {
   createCategorySchema,
   updateCategorySchema,
   deleteCategorySchema,
-} from './schemas';
+} from './validators';
 import { categoryService } from './service';
 
 export const getAllCategories = actionClientWithLocale.action(

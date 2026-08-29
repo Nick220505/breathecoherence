@@ -2,7 +2,7 @@
 
 import { actionClient } from '@/lib/safe-action';
 
-import { loginSchema, registerSchema, verifySchema } from './schemas';
+import { loginSchema, registerSchema, verifySchema } from './validators';
 import { authService } from './service';
 
 export const register = actionClient

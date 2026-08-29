@@ -9,7 +9,7 @@ import {
   chatResponseSchema,
   type ChatHistoryMessage,
   type ChatResponse,
-} from './schemas';
+} from './validators';
 
 export const chatService = {
   async processChat(

@@ -9,7 +9,7 @@ import {
   updateProductSchema,
   deleteProductSchema,
   getProductByIdSchema,
-} from './schemas';
+} from './validators';
 import { productService } from './service';
 
 export const getAllProducts = actionClientWithLocale.action(

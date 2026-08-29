@@ -4,7 +4,7 @@ import type { Locale } from '@/i18n/routing';
 
 import { CATEGORY_HAS_PRODUCTS } from './errors';
 import { categoryRepository } from './repository';
-import type { Category, CreateCategory, UpdateCategory } from './schemas';
+import type { Category, CreateCategory, UpdateCategory } from './validators';
 
 export const categoryService = {
   translationConfig: {

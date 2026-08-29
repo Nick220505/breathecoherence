@@ -8,7 +8,7 @@ import {
   createUserSchema,
   updateUserSchema,
   deleteUserSchema,
-} from './schemas';
+} from './validators';
 import { userService } from './service';
 
 export const getAllUsers = actionClient.action(() => userService.getAll());

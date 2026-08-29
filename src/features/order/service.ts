@@ -8,7 +8,7 @@ import type {
   OrderDetail,
   OrderStatus,
   OrderSummary,
-} from './schemas';
+} from './validators';
 
 export const orderService = {
   getAll(limit?: number): Promise<OrderSummary[]> {

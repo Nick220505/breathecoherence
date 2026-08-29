@@ -12,7 +12,7 @@ import {
   INVALID_VERIFICATION,
   USER_EXISTS,
 } from './errors';
-import type { AuthUser, Login, Register, Verify } from './schemas';
+import type { AuthUser, Login, Register, Verify } from './validators';
 
 export const authService = {
   async register({ name, email, password }: Register): Promise<AuthUser> {
