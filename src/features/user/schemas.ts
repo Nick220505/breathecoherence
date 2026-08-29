@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 export const roleEnum = z.enum(['USER', 'ADMIN']);
 
+export type Role = z.infer<typeof roleEnum>;
+
 export const userSchema = z.object({
   id: z.string(),
   name: z.string().min(1),
@@ -14,6 +16,8 @@ export const userSchema = z.object({
   createdAt: z.date(),
   updatedAt: z.date(),
 });
+
+export type User = z.infer<typeof userSchema>;
 
 export const updateUserSchema = userSchema
   .pick({
@@ -34,6 +38,8 @@ export const updateUserSchema = userSchema
     verifyTokenExpiry: true,
   });
 
+export type UpdateUser = z.infer<typeof updateUserSchema>;
+
 export const createUserSchema = userSchema
   .pick({
     name: true,
@@ -49,6 +55,8 @@ export const createUserSchema = userSchema
     verifyTokenExpiry: true,
   });
 
+export type CreateUser = z.infer<typeof createUserSchema>;
+
 export const deleteUserSchema = z.string();
 
 export const userSummarySchema = userSchema.pick({
@@ -60,8 +68,4 @@ export const userSummarySchema = userSchema.pick({
   updatedAt: true,
 });
 
-export type Role = z.infer<typeof roleEnum>;
-export type User = z.infer<typeof userSchema>;
-export type CreateUser = z.infer<typeof createUserSchema>;
-export type UpdateUser = z.infer<typeof updateUserSchema>;
 export type UserSummary = z.infer<typeof userSummarySchema>;

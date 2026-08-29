@@ -8,15 +8,17 @@ export const categorySchema = z.object({
   updatedAt: z.date(),
 });
 
+export type Category = z.infer<typeof categorySchema>;
+
 export const updateCategorySchema = categorySchema.omit({
   createdAt: true,
   updatedAt: true,
 });
 
+export type UpdateCategory = z.infer<typeof updateCategorySchema>;
+
 export const createCategorySchema = updateCategorySchema.omit({ id: true });
 
-export const deleteCategorySchema = z.string();
-
-export type Category = z.infer<typeof categorySchema>;
 export type CreateCategory = z.infer<typeof createCategorySchema>;
-export type UpdateCategory = z.infer<typeof updateCategorySchema>;
+
+export const deleteCategorySchema = z.string();

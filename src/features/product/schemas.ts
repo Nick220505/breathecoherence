@@ -16,12 +16,18 @@ export const productSchema = z.object({
   categoryId: z.string().min(1),
 });
 
+export type Product = z.infer<typeof productSchema>;
+
 export const updateProductSchema = productSchema.omit({
   createdAt: true,
   updatedAt: true,
 });
 
+export type UpdateProduct = z.infer<typeof updateProductSchema>;
+
 export const createProductSchema = updateProductSchema.omit({ id: true });
+
+export type CreateProduct = z.infer<typeof createProductSchema>;
 
 export const deleteProductSchema = z.string();
 
@@ -31,9 +37,13 @@ export const productWithCategorySchema = productSchema.extend({
   category: categorySchema,
 });
 
+export type ProductWithCategory = z.infer<typeof productWithCategorySchema>;
+
 export const cartItemSchema = productSchema.extend({
   quantity: z.number().int().min(1),
 });
+
+export type CartItem = z.infer<typeof cartItemSchema>;
 
 export const productSummarySchema = z.object({
   id: z.string(),
@@ -47,9 +57,4 @@ export const productSummarySchema = z.object({
     .optional(),
 });
 
-export type Product = z.infer<typeof productSchema>;
-export type CreateProduct = z.infer<typeof createProductSchema>;
-export type UpdateProduct = z.infer<typeof updateProductSchema>;
-export type ProductWithCategory = z.infer<typeof productWithCategorySchema>;
-export type CartItem = z.infer<typeof cartItemSchema>;
 export type ProductSummary = z.infer<typeof productSummarySchema>;

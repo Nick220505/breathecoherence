@@ -7,16 +7,18 @@ export const chatHistoryMessageSchema = z.object({
   content: z.string(),
 });
 
+export type ChatHistoryMessage = z.infer<typeof chatHistoryMessageSchema>;
+
 export const chatRequestSchema = z.object({
   message: z.string().min(1, 'Message cannot be empty'),
   chatHistory: z.array(chatHistoryMessageSchema),
 });
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
 export const chatResponseSchema = z.object({
   response: z.string(),
   recommendedProducts: z.array(productSummarySchema),
 });
 
-export type ChatHistoryMessage = z.infer<typeof chatHistoryMessageSchema>;
-export type ChatRequest = z.infer<typeof chatRequestSchema>;
 export type ChatResponse = z.infer<typeof chatResponseSchema>;

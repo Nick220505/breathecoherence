@@ -2,10 +2,14 @@ import { z } from 'zod';
 
 export const orderStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
 
+export type OrderStatus = z.infer<typeof orderStatusEnum>;
+
 export const orderStatusUpdateSchema = z.object({
   id: z.string(),
   status: orderStatusEnum,
 });
+
+export type OrderStatusUpdate = z.infer<typeof orderStatusUpdateSchema>;
 
 export const checkoutSchema = z.object({
   name: z.string().min(2),
@@ -17,6 +21,8 @@ export const checkoutSchema = z.object({
   orderNotes: z.string().optional(),
 });
 
+export type Checkout = z.infer<typeof checkoutSchema>;
+
 export const orderSummarySchema = z.object({
   id: z.string(),
   total: z.number(),
@@ -26,6 +32,8 @@ export const orderSummarySchema = z.object({
     email: z.string(),
   }),
 });
+
+export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
 export const orderItemSchema = z.object({
   id: z.string(),
@@ -45,6 +53,8 @@ export const orderItemSchema = z.object({
   }),
 });
 
+export type OrderItem = z.infer<typeof orderItemSchema>;
+
 export const orderDetailSchema = z.object({
   id: z.string(),
   userId: z.string().nullable(),
@@ -55,6 +65,8 @@ export const orderDetailSchema = z.object({
   items: z.array(orderItemSchema),
 });
 
+export type OrderDetail = z.infer<typeof orderDetailSchema>;
+
 // Email related schemas
 export const emailOrderItemSchema = z.object({
   name: z.string(),
@@ -62,12 +74,16 @@ export const emailOrderItemSchema = z.object({
   quantity: z.number(),
 });
 
+export type EmailOrderItem = z.infer<typeof emailOrderItemSchema>;
+
 export const shippingAddressSchema = z.object({
   address: z.string(),
   city: z.string(),
   state: z.string(),
   zipCode: z.string(),
 });
+
+export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
 
 export const orderConfirmationEmailDataSchema = z.object({
   orderId: z.string(),
@@ -78,6 +94,10 @@ export const orderConfirmationEmailDataSchema = z.object({
   shippingAddress: shippingAddressSchema.optional(),
 });
 
+export type OrderConfirmationEmailData = z.infer<
+  typeof orderConfirmationEmailDataSchema
+>;
+
 export const orderDetailsSchema = z.object({
   orderId: z.string(),
   status: z.string(),
@@ -85,15 +105,4 @@ export const orderDetailsSchema = z.object({
   paymentIntentId: z.string(),
 });
 
-export type OrderStatus = z.infer<typeof orderStatusEnum>;
-export type OrderStatusUpdate = z.infer<typeof orderStatusUpdateSchema>;
-export type Checkout = z.infer<typeof checkoutSchema>;
-export type OrderSummary = z.infer<typeof orderSummarySchema>;
-export type OrderDetail = z.infer<typeof orderDetailSchema>;
-export type OrderItem = z.infer<typeof orderItemSchema>;
-export type EmailOrderItem = z.infer<typeof emailOrderItemSchema>;
-export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
-export type OrderConfirmationEmailData = z.infer<
-  typeof orderConfirmationEmailDataSchema
->;
 export type OrderDetails = z.infer<typeof orderDetailsSchema>;

@@ -7,10 +7,14 @@ export const authUserSchema = z.object({
   role: z.enum(['USER', 'ADMIN']),
 });
 
+export type AuthUser = z.infer<typeof authUserSchema>;
+
 export const loginSchema = z.object({
   email: z.email(),
   password: z.string().min(1),
 });
+
+export type Login = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
@@ -23,12 +27,11 @@ export const registerSchema = z
     path: ['confirmPassword'],
   });
 
+export type Register = z.infer<typeof registerSchema>;
+
 export const verifySchema = z.object({
   email: z.email(),
   code: z.string().length(6),
 });
 
-export type AuthUser = z.infer<typeof authUserSchema>;
-export type Login = z.infer<typeof loginSchema>;
-export type Register = z.infer<typeof registerSchema>;
 export type Verify = z.infer<typeof verifySchema>;
