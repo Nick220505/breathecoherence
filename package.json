@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "type-check": "tsc --noEmit",
     "postinstall": "prisma generate",
     "start": "next start",
     "lint": "eslint .",
