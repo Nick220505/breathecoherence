@@ -75,7 +75,7 @@ A modern e-commerce platform built with Next.js, featuring a sleek design system
 
 - Node.js (v18 or higher)
 - npm or yarn
-- A PostgreSQL database (CockroachDB, Supabase, or any PostgreSQL provider)
+- A PostgreSQL database (Neon, Supabase, or any PostgreSQL provider)
 - API keys for DeepL, Google Gemini, Stripe, PayPal, and Resend
 
 ### Installation & Setup
@@ -148,7 +148,7 @@ This project requires several environment variables to function properly. Create
 COMPANY_NAME="Breathe Coherence"
 
 # Database Configuration
-DATABASE_URL="postgresql://user:password@host:port/database?sslmode=verify-full"
+DATABASE_URL="postgresql://user:password@ep-xxxxx.region.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 
 # Authentication
 NEXTAUTH_URL="http://localhost:3000"
@@ -279,7 +279,7 @@ breathecoherence/
 - 🛡️ **Authentication**: Secure, session-based authentication using NextAuth.js v5.
 - 🔒 **Data Protection**: Environment variables used for all sensitive keys and secrets.
 - 💳 **Secure Payments**: PCI-compliant payment processing with Stripe and PayPal.
-- 🔐 **Database**: SSL-enabled connections to the CockroachDB database.
+- 🔐 **Database**: SSL-enabled connections to the Neon PostgreSQL database.
 - 🛠️ **API**: Protection against common vulnerabilities.
 
 ## 🛠️ Troubleshooting
