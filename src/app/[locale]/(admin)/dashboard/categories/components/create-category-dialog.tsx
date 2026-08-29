@@ -33,7 +33,7 @@ import { createCategory } from '@/features/category/actions';
 import {
   createCategorySchema,
   type CreateCategory,
-} from '@/features/category/schemas';
+} from '@/features/category/validators';
 
 export function CreateCategoryDialog({
   onOpenChange,

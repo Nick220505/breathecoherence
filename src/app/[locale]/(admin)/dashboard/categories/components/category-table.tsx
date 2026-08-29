@@ -1,6 +1,6 @@
 'use client';
 
-import type { Category } from '@/features/category/schemas';
+import type { Category } from '@/features/category/validators';
 import { Edit, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';

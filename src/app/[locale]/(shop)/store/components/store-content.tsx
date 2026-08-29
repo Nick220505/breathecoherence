@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { ProductWithCategory } from '@/features/product/schemas';
+import type { ProductWithCategory } from '@/features/product/validators';
 import { cn } from '@/lib/utils';
 
 import { CustomBlendCard } from './product/custom-blend-card';

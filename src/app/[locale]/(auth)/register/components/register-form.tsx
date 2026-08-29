@@ -19,7 +19,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { register } from '@/features/auth/actions';
 import { EMAIL_SEND_FAILED, USER_EXISTS } from '@/features/auth/errors';
-import { registerSchema, type Register } from '@/features/auth/schemas';
+import { registerSchema, type Register } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/routing';
 
 export default function RegisterForm() {

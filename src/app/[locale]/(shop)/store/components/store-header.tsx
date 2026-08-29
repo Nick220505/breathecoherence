@@ -1,6 +1,6 @@
 'use client';
 
-import type { Category } from '@/features/category/schemas';
+import type { Category } from '@/features/category/validators';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 

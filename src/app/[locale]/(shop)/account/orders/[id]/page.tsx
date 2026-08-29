@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/order/schemas';
+import type { OrderStatus } from '@/features/order/validators';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';

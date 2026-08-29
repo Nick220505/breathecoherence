@@ -38,8 +38,8 @@ import { updateOrderStatus } from '@/features/order/actions';
 import {
   orderStatusUpdateSchema,
   type OrderStatusUpdate,
-} from '@/features/order/schemas';
-import type { OrderSummary } from '@/features/order/schemas';
+} from '@/features/order/validators';
+import type { OrderSummary } from '@/features/order/validators';
 
 interface UpdateOrderStatusDialogProps extends React.ComponentProps<
   typeof Dialog

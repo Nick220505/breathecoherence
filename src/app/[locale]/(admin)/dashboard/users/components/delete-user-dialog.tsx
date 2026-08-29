@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { deleteUser } from '@/features/user/actions';
 import { USER_HAS_ORDERS } from '@/features/user/errors';
-import type { UserSummary } from '@/features/user/schemas';
+import type { UserSummary } from '@/features/user/validators';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;

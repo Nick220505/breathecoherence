@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/category/schemas';
+import type { Category } from '@/features/category/validators';
 import {
   AlertCircle,
   Box,
@@ -52,11 +52,11 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { getAllCategories } from '@/features/category/actions';
 import { updateProduct } from '@/features/product/actions';
-import { updateProductSchema } from '@/features/product/schemas';
+import { updateProductSchema } from '@/features/product/validators';
 import type {
   ProductWithCategory,
   UpdateProduct,
-} from '@/features/product/schemas';
+} from '@/features/product/validators';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {
   product: ProductWithCategory;

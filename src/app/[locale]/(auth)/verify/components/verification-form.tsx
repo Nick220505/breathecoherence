@@ -29,7 +29,7 @@ import {
 } from '@/components/ui/input-otp';
 import { verify } from '@/features/auth/actions';
 import { INVALID_VERIFICATION } from '@/features/auth/errors';
-import { verifySchema, type Verify } from '@/features/auth/schemas';
+import { verifySchema, type Verify } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/routing';
 
 interface VerificationFormProps {

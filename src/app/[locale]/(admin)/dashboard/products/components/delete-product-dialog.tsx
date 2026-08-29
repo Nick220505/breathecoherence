@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { deleteProduct } from '@/features/product/actions';
 import { PRODUCT_HAS_ORDERS } from '@/features/product/errors';
-import type { ProductWithCategory } from '@/features/product/schemas';
+import type { ProductWithCategory } from '@/features/product/validators';
 
 interface DeleteProductDialogProps extends React.ComponentProps<typeof Dialog> {
   product: ProductWithCategory;

@@ -1,4 +1,4 @@
-import type { ProductSummary } from '@/features/product/schemas';
+import type { ProductSummary } from '@/features/product/validators';
 
 export interface Message {
   role: 'user' | 'assistant';

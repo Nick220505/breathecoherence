@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/category/schemas';
+import type { Category } from '@/features/category/validators';
 import {
   AlertCircle,
   Box,
@@ -52,8 +52,8 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { getAllCategories } from '@/features/category/actions';
 import { createProduct } from '@/features/product/actions';
-import { createProductSchema } from '@/features/product/schemas';
-import type { CreateProduct } from '@/features/product/schemas';
+import { createProductSchema } from '@/features/product/validators';
+import type { CreateProduct } from '@/features/product/validators';
 
 export function CreateProductDialog({
   onOpenChange,

@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import type { ProductSummary } from '@/features/product/schemas';
+import type { ProductSummary } from '@/features/product/validators';
 import { Link } from '@/i18n/routing';
 
 interface ProductRecommendationProps {

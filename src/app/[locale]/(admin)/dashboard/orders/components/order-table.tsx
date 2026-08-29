@@ -19,7 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { OrderSummary } from '@/features/order/schemas';
+import type { OrderSummary } from '@/features/order/validators';
 
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 

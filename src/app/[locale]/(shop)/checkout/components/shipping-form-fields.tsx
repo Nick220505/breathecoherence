@@ -23,7 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import type { Checkout } from '@/features/order/schemas';
+import type { Checkout } from '@/features/order/validators';
 import { cn } from '@/lib/utils';
 
 interface ShippingFormFieldsProps {

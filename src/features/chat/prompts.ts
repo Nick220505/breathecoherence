@@ -1,4 +1,4 @@
-import type { ProductSummary } from '@/features/product/schemas';
+import type { ProductSummary } from '@/features/product/validators';
 
 export const createSystemPrompt = (
   products: ProductSummary[],

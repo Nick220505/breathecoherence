@@ -45,7 +45,7 @@ import {
   updateUserSchema,
   type UpdateUser,
   type UserSummary,
-} from '@/features/user/schemas';
+} from '@/features/user/validators';
 
 interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;

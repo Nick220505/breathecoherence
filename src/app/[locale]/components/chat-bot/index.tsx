@@ -4,7 +4,7 @@ import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
-import type { ChatResponse } from '@/features/chat/schemas';
+import type { ChatResponse } from '@/features/chat/validators';
 import type { Message } from '@/features/chat/types';
 
 import { ChatButton } from './chat-button';

@@ -35,7 +35,7 @@ import {
   updateCategorySchema,
   type Category,
   type UpdateCategory,
-} from '@/features/category/schemas';
+} from '@/features/category/validators';
 
 interface EditCategoryDialogProps extends React.ComponentProps<typeof Dialog> {
   category: Category;

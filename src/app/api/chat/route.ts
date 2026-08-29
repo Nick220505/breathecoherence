@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { hasLocale } from 'next-intl';
 
-import { chatRequestSchema } from '@/features/chat/schemas';
+import { chatRequestSchema } from '@/features/chat/validators';
 import { chatService } from '@/features/chat/service';
 import { routing } from '@/i18n/routing';
 
