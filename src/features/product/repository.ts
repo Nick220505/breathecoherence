@@ -51,4 +51,11 @@ export const productRepository = {
   delete(id: string) {
     return prisma.product.delete({ where: { id } });
   },
+
+  findByIdWithStock(id: string) {
+    return prisma.product.findUnique({
+      where: { id },
+      select: { stock: true, name: true },
+    });
+  },
 };

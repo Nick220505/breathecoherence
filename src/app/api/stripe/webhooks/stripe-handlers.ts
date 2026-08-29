@@ -5,7 +5,6 @@ import type {
   EmailOrderItem,
   ShippingAddress,
 } from '@/features/order/validators';
-import prisma from '@/lib/prisma';
 
 export async function handlePaymentIntentSucceeded(
   paymentIntent: Stripe.PaymentIntent,
@@ -28,39 +27,7 @@ export async function handlePaymentIntentSucceeded(
     const isGuestOrder = orderId.startsWith('guest-');
 
     if (!isGuestOrder) {
-      const order = await prisma.order.findUnique({
-        where: { id: orderId },
-        include: {
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      });
-
-      if (order && order.status === 'PENDING') {
-        await prisma.$transaction(async (tx) => {
-          await tx.order.update({
-            where: { id: orderId },
-            data: {
-              status: 'PAID',
-              updatedAt: new Date(),
-            },
-          });
-
-          for (const item of order.items) {
-            await tx.product.update({
-              where: { id: item.productId },
-              data: {
-                stock: {
-                  decrement: item.quantity,
-                },
-              },
-            });
-          }
-        });
-      }
+      await orderService.processPayment(orderId);
     }
 
     let orderItems: EmailOrderItem[] = [];
@@ -76,16 +43,7 @@ export async function handlePaymentIntentSucceeded(
     }
 
     if (!isGuestOrder) {
-      const order = await prisma.order.findUnique({
-        where: { id: orderId },
-        include: {
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      });
+      const order = await orderService.findUniqueWithItems(orderId);
 
       if (order) {
         orderItems = order.items.map((item) => ({
@@ -138,13 +96,7 @@ export async function handlePaymentIntentFailed(
 
     if (!orderId.startsWith('guest-')) {
       try {
-        await prisma.order.update({
-          where: { id: orderId },
-          data: {
-            status: 'PENDING',
-            updatedAt: new Date(),
-          },
-        });
+        await orderService.updateOrderStatus(orderId, 'PENDING');
         console.log(
           `Order ${orderId} marked as pending due to payment failure`,
         );

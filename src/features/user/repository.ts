@@ -35,6 +35,13 @@ export const userRepository = {
     return prisma.user.findUnique({ where: { email } });
   },
 
+  findByEmailWithPassword(email: string) {
+    return prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, name: true, password: true, role: true },
+    });
+  },
+
   findByEmailAndVerifyToken(email: string, verifyToken: string) {
     return prisma.user.findUnique({
       where: {

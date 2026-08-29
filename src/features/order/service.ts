@@ -42,6 +42,32 @@ export const orderService = {
     return orderRepository.updateStatus(id, status);
   },
 
+  async createOrder(
+    userId: string,
+    total: number,
+    items: Array<{ productId: string; quantity: number; price: number }>,
+  ) {
+    return orderRepository.createOrder(userId, total, items);
+  },
+
+  async processPayment(orderId: string) {
+    const order = await orderRepository.findUniqueWithItems(orderId);
+
+    if (!order) return null;
+
+    if (order.status !== 'PENDING') return order;
+
+    return orderRepository.executePaymentTransaction(orderId);
+  },
+
+  async findUniqueWithItems(orderId: string) {
+    return orderRepository.findUniqueWithItems(orderId);
+  },
+
+  async updateOrderStatus(orderId: string, status: OrderStatus) {
+    return orderRepository.updateOrderStatus(orderId, status);
+  },
+
   async sendOrderConfirmationEmail({
     orderId,
     customerName,

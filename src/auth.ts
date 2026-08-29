@@ -3,7 +3,7 @@ import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
 import { INVALID_CREDENTIALS } from '@/features/auth/errors';
-import prisma from '@/lib/prisma';
+import { userService } from '@/features/user/service';
 
 type UserRole = 'ADMIN' | 'USER';
 
@@ -61,9 +61,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new Error(INVALID_CREDENTIALS);
         }
 
-        const user = await prisma.user.findUnique({
-          where: { email },
-        });
+        const user = await userService.findByEmailWithPassword(email);
 
         if (!user?.password) {
           throw new Error(INVALID_CREDENTIALS);

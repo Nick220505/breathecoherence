@@ -77,4 +77,93 @@ export const orderRepository = {
       include: this.orderDetailInclude,
     });
   },
+
+  async createOrder(
+    userId: string,
+    total: number,
+    items: Array<{ productId: string; quantity: number; price: number }>,
+  ) {
+    return prisma.order.create({
+      data: {
+        userId,
+        status: 'PENDING',
+        total,
+        items: {
+          create: items,
+        },
+      },
+    });
+  },
+
+  async findUniqueWithItems(id: string) {
+    return prisma.order.findUnique({
+      where: { id },
+      include: {
+        items: {
+          include: {
+            product: true,
+          },
+        },
+      },
+    });
+  },
+
+  async updateOrderStatus(id: string, status: OrderStatus) {
+    return prisma.order.update({
+      where: { id },
+      data: {
+        status,
+        updatedAt: new Date(),
+      },
+    });
+  },
+
+  async updateProductStock(productId: string, quantity: number) {
+    return prisma.product.update({
+      where: { id: productId },
+      data: {
+        stock: {
+          decrement: quantity,
+        },
+      },
+    });
+  },
+
+  async executePaymentTransaction(orderId: string) {
+    return prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        include: {
+          items: {
+            include: {
+              product: true,
+            },
+          },
+        },
+      });
+
+      if (!order) return null;
+
+      await tx.order.update({
+        where: { id: orderId },
+        data: {
+          status: 'PAID',
+          updatedAt: new Date(),
+        },
+      });
+
+      for (const item of order.items) {
+        await tx.product.update({
+          where: { id: item.productId },
+          data: {
+            stock: {
+              decrement: item.quantity,
+            },
+          },
+        });
+      }
+
+      return order;
+    });
+  },
 };

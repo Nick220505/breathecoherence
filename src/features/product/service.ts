@@ -96,6 +96,10 @@ export const productService = {
     return productRepository.count();
   },
 
+  findByIdWithStock(id: string) {
+    return productRepository.findByIdWithStock(id);
+  },
+
   async create(data: CreateProduct, locale: Locale): Promise<Product> {
     const { categoryId, ...restData } = data;
 

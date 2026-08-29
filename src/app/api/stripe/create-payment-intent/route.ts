@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
 import { auth } from '@/auth';
-import prisma from '@/lib/prisma';
+import { orderService } from '@/features/order/service';
+import { productService } from '@/features/product/service';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -33,10 +34,7 @@ export async function POST(req: Request) {
       (await req.json()) as PaymentRequest;
 
     for (const item of items) {
-      const product = await prisma.product.findUnique({
-        where: { id: item.id },
-        select: { stock: true, name: true },
-      });
+      const product = await productService.findByIdWithStock(item.id);
 
       if (!product) {
         return NextResponse.json(
@@ -60,31 +58,17 @@ export async function POST(req: Request) {
 
     if (session?.user) {
       try {
-        const user = await prisma.user.findUnique({
-          where: { id: session.user.id },
-          select: { id: true },
-        });
-
-        if (user) {
-          const order = await prisma.order.create({
-            data: {
-              userId: user.id,
-              status: 'PENDING',
-              total: amount,
-              items: {
-                create: items.map((item) => ({
-                  productId: item.id,
-                  quantity: item.quantity,
-                  price: item.price,
-                })),
-              },
-            },
-          });
-          orderId = order.id;
-          userId = user.id;
-        } else {
-          orderId = `guest-${Date.now()}`;
-        }
+        const order = await orderService.createOrder(
+          session.user.id,
+          amount,
+          items.map((item) => ({
+            productId: item.id,
+            quantity: item.quantity,
+            price: item.price,
+          })),
+        );
+        orderId = order.id;
+        userId = session.user.id;
       } catch {
         orderId = `guest-${Date.now()}`;
       }

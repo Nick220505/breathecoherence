@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
 import { auth } from '@/auth';
-import prisma from '@/lib/prisma';
+import { orderService } from '@/features/order/service';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -43,48 +43,11 @@ export async function GET(_request: Request, context: RouteParams) {
     }
 
     if (paymentIntent.status === 'succeeded' && !orderId.startsWith('guest-')) {
-      const order = await prisma.order.findUnique({
-        where: { id: orderId },
-        include: {
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      });
-
-      if (order && order.status === 'PENDING') {
-        await prisma.$transaction(async (tx) => {
-          await tx.order.update({
-            where: { id: orderId },
-            data: {
-              status: 'PAID',
-              updatedAt: new Date(),
-            },
-          });
-
-          for (const item of order.items) {
-            await tx.product.update({
-              where: { id: item.productId },
-              data: {
-                stock: {
-                  decrement: item.quantity,
-                },
-              },
-            });
-          }
-        });
-      }
+      await orderService.processPayment(orderId);
     }
 
     if (session?.user && !orderId.startsWith('guest-')) {
-      const order = await prisma.order.findUnique({
-        where: {
-          id: orderId,
-          userId: session.user.id,
-        },
-      });
+      const order = await orderService.getDetail(orderId, session.user.id);
 
       if (!order) {
         return NextResponse.json(

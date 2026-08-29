@@ -21,6 +21,10 @@ export const userService = {
     return userRepository.findByEmailAndVerifyToken(email, verifyToken);
   },
 
+  findByEmailWithPassword(email: string) {
+    return userRepository.findByEmailWithPassword(email);
+  },
+
   async create(data: CreateUser): Promise<UserSummary> {
     return userRepository.create({
       ...data,
