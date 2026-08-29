@@ -2,7 +2,7 @@ import { compare } from 'bcryptjs';
 import crypto from 'crypto';
 
 import { VerificationEmail } from '@/components/email-templates/verification-email';
-import resend, { COMPANY_NAME, FROM_EMAIL } from '@/lib/email';
+import resend, { FROM_EMAIL } from '@/lib/email';
 import { userService } from '@/features/user/service';
 import type { UserSummary } from '@/features/user/schemas';
 
@@ -66,12 +66,12 @@ export const authService = {
     verificationCode: string,
   ): Promise<void> {
     const { error } = await resend.emails.send({
-      from: `${COMPANY_NAME} <${FROM_EMAIL}>`,
+      from: `Breathe Coherence <${FROM_EMAIL}>`,
       to: email,
       subject: 'Verify your email address',
       react: VerificationEmail({
         verificationCode,
-        companyName: COMPANY_NAME,
+        companyName: 'Breathe Coherence',
       }),
     });
 

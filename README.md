@@ -144,9 +144,6 @@ The application will now be available at `http://localhost:3000`.
 This project requires several environment variables to function properly. Create a `.env.local` file with the following variables:
 
 ```bash
-# Company Information
-COMPANY_NAME="Breathe Coherence"
-
 # Database Configuration
 DATABASE_URL="postgresql://user:password@ep-xxxxx.region.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
 

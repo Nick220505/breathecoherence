@@ -1,5 +1,5 @@
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
-import resend, { COMPANY_NAME, FROM_EMAIL } from '@/lib/email';
+import resend, { FROM_EMAIL } from '@/lib/email';
 
 import { EMAIL_SEND_FAILED } from './errors';
 import { orderRepository } from './repository';
@@ -51,7 +51,7 @@ export const orderService = {
     shippingAddress,
   }: OrderConfirmationEmailData): Promise<void> {
     const { error } = await resend.emails.send({
-      from: `${COMPANY_NAME} <${FROM_EMAIL}>`,
+      from: `Breathe Coherence <${FROM_EMAIL}>`,
       to: [customerEmail],
       subject: `Order Confirmation #${orderId}`,
       react: OrderConfirmationEmail({
