@@ -4,8 +4,5 @@
     "source.fixAll.eslint": "always",
     "source.removeUnusedImports": "never"
   },
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
-  "[prisma]": {
-    "editor.defaultFormatter": "Prisma.prisma"
-  }
+  "editor.defaultFormatter": "esbenp.prettier-vscode"
 }

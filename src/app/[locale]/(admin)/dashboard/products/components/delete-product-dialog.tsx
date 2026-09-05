@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAction } from 'next-safe-action/hooks';
 
-import { RECORD_NOT_FOUND } from '@/lib/errors';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,7 +16,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { deleteProduct } from '@/features/product/actions';
-import { PRODUCT_HAS_ORDERS } from '@/features/product/errors';
 import type { ProductWithCategory } from '@/features/product/validators';
 
 interface DeleteProductDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -39,12 +37,7 @@ export function DeleteProductDialog({
       onOpenChange?.(false);
     },
     onError: ({ error: { serverError } }) => {
-      toast.error(
-        {
-          [RECORD_NOT_FOUND]: t('error.record_not_found'),
-          [PRODUCT_HAS_ORDERS]: t('error.product_has_orders'),
-        }[serverError ?? ''] ?? t('error.generic'),
-      );
+      toast.error(t(`error.${serverError ?? ''}`) ?? t('error.generic'));
     },
   });
 

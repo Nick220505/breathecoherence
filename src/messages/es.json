@@ -32,7 +32,12 @@
     "error": {
       "generic": "El registro falló. Por favor, inténtalo de nuevo.",
       "userExists": "El usuario ya existe",
-      "emailSendFailed": "Error al enviar el correo de verificación"
+      "emailSendFailed": "Error al enviar el correo de verificación",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     },
     "validation": {
       "nameRequired": "El nombre es obligatorio",
@@ -55,7 +60,12 @@
     },
     "error": {
       "generic": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",
-      "invalidCredentials": "Correo electrónico o contraseña incorrectos"
+      "invalidCredentials": "Correo electrónico o contraseña incorrectos",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     },
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
@@ -69,7 +79,12 @@
       "title": "Error",
       "description": "Enlace de verificación inválido. Por favor, intenta registrarte nuevamente.",
       "generic": "La verificación falló. Por favor, inténtalo de nuevo.",
-      "invalidVerification": "Código de verificación inválido o expirado"
+      "invalidVerification": "Código de verificación inválido o expirado",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     },
     "submit": "Verificar Correo",
     "loading": "Verificando...",
@@ -178,7 +193,12 @@
     "error": {
       "generic": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
       "record_not_found": "Producto no encontrado. Puede haber sido eliminado.",
-      "product_has_orders": "No se puede eliminar un producto con pedidos existentes"
+      "product_has_orders": "No se puede eliminar un producto con pedidos existentes",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "CategoriesError": {
@@ -197,7 +217,12 @@
     "error": {
       "generic": "Error al eliminar la categoría. Por favor, inténtalo de nuevo.",
       "record_not_found": "Categoría no encontrada. Puede haber sido eliminada.",
-      "category_has_products": "No se puede eliminar una categoría con productos existentes"
+      "category_has_products": "No se puede eliminar una categoría con productos existentes",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "CreateProductDialog": {
@@ -233,11 +258,12 @@
       "stock_min": "El stock debe ser al menos 0"
     },
     "error": {
-      "load_categories": "Error al cargar categorías",
-      "image_too_large": "El archivo de imagen es demasiado grande (máx 5MB)",
-      "image_upload": "Error al subir imagen",
       "generic": "Error al crear el producto. Por favor, inténtalo de nuevo.",
-      "unique_constraint": "Ya existe un producto con este nombre."
+      "Record not found": "Record not found",
+      "A record with this value already exists": "Ya existe un producto con este nombre.",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "EditProductDialog": {
@@ -273,12 +299,13 @@
       "stock_min": "El stock debe ser al menos 0"
     },
     "error": {
-      "load_categories": "Error al cargar categorías",
-      "image_too_large": "El archivo de imagen es demasiado grande (máx 5MB)",
-      "image_upload": "Error al subir imagen",
       "generic": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
       "record_not_found": "Producto no encontrado. Puede haber sido eliminado.",
-      "unique_constraint": "Ya existe un producto con este nombre."
+      "Record not found": "Record not found",
+      "A record with this value already exists": "Ya existe un producto con este nombre.",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "ProductTable": {
@@ -428,7 +455,11 @@
     },
     "error": {
       "generic": "Error al crear la categoría. Por favor, inténtalo de nuevo.",
-      "unique_constraint": "Ya existe una categoría con este nombre."
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "EditCategoryDialog": {
@@ -453,7 +484,12 @@
       "generic": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
       "record_not_found": "Categoría no encontrada. Puede haber sido eliminada.",
       "unique_constraint": "Ya existe una categoría con este nombre.",
-      "category_has_products": "No se puede actualizar esta categoría"
+      "category_has_products": "No se puede actualizar esta categoría",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "UsersPage": {
@@ -551,7 +587,17 @@
     "deleting": "Eliminando Usuario...",
     "confirm_delete": "Eliminar",
     "deleted_title": "Usuario Eliminado",
-    "deleted_description": "El usuario \"{name}\" ha sido eliminado exitosamente."
+    "deleted_description": "El usuario \"{name}\" ha sido eliminado exitosamente.",
+    "error": {
+      "generic": "Error al eliminar el usuario. Por favor, inténtalo de nuevo.",
+      "record_not_found": "Usuario no encontrado. Puede haber sido eliminado.",
+      "user_has_orders": "No se puede eliminar un usuario con pedidos existentes",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
+    }
   },
   "OrderTable": {
     "id": "ID",
@@ -584,7 +630,12 @@
     "updated_description": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": {
       "generic": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Pedido no encontrado. Puede haber sido eliminado."
+      "record_not_found": "Pedido no encontrado. Puede haber sido eliminado.",
+      "Record not found": "Record not found",
+      "A record with this value already exists": "A record with this value already exists",
+      "Related record not found": "Related record not found",
+      "Database error occurred": "Database error occurred",
+      "Something went wrong": "Something went wrong"
     }
   },
   "OrdersPage": {

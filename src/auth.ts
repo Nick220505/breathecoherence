@@ -2,7 +2,7 @@ import { compare } from 'bcryptjs';
 import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
-import { INVALID_CREDENTIALS } from '@/features/auth/errors';
+import { InvalidCredentialsError } from '@/features/auth/errors';
 import { userService } from '@/features/user/service';
 
 type UserRole = 'ADMIN' | 'USER';
@@ -58,19 +58,19 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         };
 
         if (!email || !password) {
-          throw new Error(INVALID_CREDENTIALS);
+          throw new InvalidCredentialsError();
         }
 
         const user = await userService.findByEmailWithPassword(email);
 
         if (!user?.password) {
-          throw new Error(INVALID_CREDENTIALS);
+          throw new InvalidCredentialsError();
         }
 
         const isPasswordValid = await compare(password, user.password);
 
         if (!isPasswordValid) {
-          throw new Error(INVALID_CREDENTIALS);
+          throw new InvalidCredentialsError();
         }
 
         return {

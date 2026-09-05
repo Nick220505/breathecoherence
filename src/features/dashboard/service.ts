@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { orderService } from '@/features/order/service';
 import { productService } from '@/features/product/service';
 import { userService } from '@/features/user/service';
@@ -77,8 +79,8 @@ export const dashboardService = {
 
   async getRecentActivityData(): Promise<RecentActivityData[]> {
     const [recentOrders, recentUsers] = await Promise.all([
-      orderService.getAll(5),
-      userService.getAll(5),
+      orderService.getAll(),
+      userService.getAll(),
     ]);
 
     const activities: RecentActivityData[] = [];
@@ -87,7 +89,7 @@ export const dashboardService = {
       activities.push({
         id: order.id,
         type: 'order',
-        description: `Order from ${order.user.email}`,
+        description: order.user ? `Order from ${order.user}` : 'Guest order',
         createdAt: order.createdAt.toISOString(),
         status: order.status,
         amount: order.total,

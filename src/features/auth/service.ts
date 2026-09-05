@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { compare } from 'bcryptjs';
 import crypto from 'crypto';
 
@@ -7,10 +9,10 @@ import { userService } from '@/features/user/service';
 import type { UserSummary } from '@/features/user/validators';
 
 import {
-  EMAIL_SEND_FAILED,
-  INVALID_CREDENTIALS,
-  INVALID_VERIFICATION,
-  USER_EXISTS,
+  EmailSendFailedError,
+  InvalidCredentialsError,
+  InvalidVerificationError,
+  UserExistsError,
 } from './errors';
 import type { AuthUser, Login, Register, Verify } from './validators';
 
@@ -19,7 +21,7 @@ export const authService = {
     const existingUser = await userService.findByEmail(email);
 
     if (existingUser) {
-      throw new Error(USER_EXISTS);
+      throw new UserExistsError();
     }
 
     const verifyToken = crypto.randomInt(100000, 999999).toString();
@@ -41,7 +43,7 @@ export const authService = {
     const user = await userService.findByEmailAndVerifyToken(email, code);
 
     if (!user) {
-      throw new Error(INVALID_VERIFICATION);
+      throw new InvalidVerificationError();
     }
 
     return userService.update(user.id, {
@@ -55,7 +57,7 @@ export const authService = {
     const user = await userService.findByEmail(email);
 
     if (!user || !(await compare(password, user.password))) {
-      throw new Error(INVALID_CREDENTIALS);
+      throw new InvalidCredentialsError();
     }
 
     return { id: user.id, name: user.name, email: user.email, role: user.role };
@@ -76,7 +78,7 @@ export const authService = {
     });
 
     if (error) {
-      throw new Error(EMAIL_SEND_FAILED);
+      throw new EmailSendFailedError();
     }
   },
 };

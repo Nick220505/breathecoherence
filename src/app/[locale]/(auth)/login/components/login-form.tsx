@@ -19,7 +19,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { login } from '@/features/auth/actions';
-import { INVALID_CREDENTIALS } from '@/features/auth/errors';
 import { loginSchema, type Login } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/routing';
 
@@ -45,10 +44,7 @@ export default function LoginForm() {
     },
     onError: ({ error: { serverError } }) => {
       form.setError('root.serverError', {
-        message:
-          {
-            [INVALID_CREDENTIALS]: t('error.invalidCredentials'),
-          }[serverError ?? ''] ?? t('error.generic'),
+        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
       });
     },
   });

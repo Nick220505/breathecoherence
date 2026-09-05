@@ -1,83 +1,91 @@
-import type { Translation } from '@/generated/prisma/client';
+import 'server-only';
 
-import prisma from '@/lib/prisma';
+import { eq, and } from 'drizzle-orm';
+import { db } from '@/lib/drizzle';
+import { translations, type TranslationInsert } from './schema';
 
 export const translationRepository = {
-  findMany(
-    entityType: string,
-    entityId: string,
-    locale: string,
-  ): Promise<Translation[]> {
-    return prisma.translation.findMany({
-      where: {
-        entityType,
-        entityId,
-        locale,
-      },
-    });
+  findMany(entityType: string, entityId: string, locale: string) {
+    return db
+      .select()
+      .from(translations)
+      .where(
+        and(
+          eq(translations.entityType, entityType),
+          eq(translations.entityId, entityId),
+          eq(translations.locale, locale),
+        ),
+      );
   },
 
-  findByField(
+  async findByField(
     entityType: string,
     entityId: string,
     locale: string,
     field: string,
-  ): Promise<Translation | null> {
-    return prisma.translation.findUnique({
-      where: {
-        entityType_entityId_locale_field: {
-          entityType,
-          entityId,
-          locale,
-          field,
-        },
-      },
-    });
+  ) {
+    const [translation] = await db
+      .select()
+      .from(translations)
+      .where(
+        and(
+          eq(translations.entityType, entityType),
+          eq(translations.entityId, entityId),
+          eq(translations.locale, locale),
+          eq(translations.field, field),
+        ),
+      );
+    return translation;
   },
 
-  createMany(
-    translations: Omit<Translation, 'id' | 'createdAt' | 'updatedAt'>[],
-  ): Promise<{ count: number }> {
-    return prisma.translation.createMany({
-      data: translations,
-    });
+  createMany(translationData: Array<TranslationInsert>) {
+    return db.insert(translations).values(translationData);
   },
 
-  upsert(
+  async upsert(
     entityType: string,
     entityId: string,
     locale: string,
     field: string,
     value: string,
-  ): Promise<Translation> {
-    return prisma.translation.upsert({
-      where: {
-        entityType_entityId_locale_field: {
-          entityType,
-          entityId,
-          locale,
-          field,
-        },
-      },
-      update: {
-        value,
-      },
-      create: {
+  ) {
+    const existing = await this.findByField(
+      entityType,
+      entityId,
+      locale,
+      field,
+    );
+
+    if (existing) {
+      const [updated] = await db
+        .update(translations)
+        .set({ value, updatedAt: new Date() })
+        .where(eq(translations.id, existing.id))
+        .returning();
+      return updated;
+    }
+
+    const [created] = await db
+      .insert(translations)
+      .values({
         entityType,
         entityId,
         locale,
         field,
         value,
-      },
-    });
+      })
+      .returning();
+    return created;
   },
 
-  deleteMany(entityType: string, entityId: string): Promise<{ count: number }> {
-    return prisma.translation.deleteMany({
-      where: {
-        entityType,
-        entityId,
-      },
-    });
+  deleteMany(entityType: string, entityId: string) {
+    return db
+      .delete(translations)
+      .where(
+        and(
+          eq(translations.entityType, entityType),
+          eq(translations.entityId, entityId),
+        ),
+      );
   },
 };

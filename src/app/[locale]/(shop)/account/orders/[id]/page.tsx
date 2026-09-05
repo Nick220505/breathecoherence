@@ -102,19 +102,21 @@ export default async function OrderDetailPage({
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md">
                   <Image
                     src={
-                      item.product.imageBase64 &&
+                      item.product?.imageBase64 &&
                       item.product.imageBase64.trim() !== ''
                         ? item.product.imageBase64
                         : '/products/flower-essence.svg'
                     }
-                    alt={item.product.name}
+                    alt={item.product?.name || 'Product'}
                     fill
                     className="object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="font-medium">{item.product.name}</h3>
+                    <h3 className="font-medium">
+                      {item.product?.name || 'Product'}
+                    </h3>
                     <p className="text-muted-foreground text-sm">
                       {t('product_category')}: Product
                     </p>

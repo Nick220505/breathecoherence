@@ -28,36 +28,56 @@ export const orderSummarySchema = z.object({
   total: z.number(),
   status: orderStatusEnum,
   createdAt: z.date(),
-  user: z.object({
-    email: z.string(),
-  }),
+  user: z.string().nullable(),
 });
 
 export type OrderSummary = z.infer<typeof orderSummarySchema>;
 
 export const orderItemSchema = z.object({
   id: z.string(),
+  orderId: z.string(),
+  productId: z.string(),
   quantity: z.number(),
   price: z.number(),
-  product: z.object({
-    id: z.string(),
-    name: z.string(),
-    description: z.string(),
-    price: z.number(),
-    imageBase64: z.string().nullable(),
-    category: z.object({
-      id: z.string(),
-      name: z.string(),
-      description: z.string(),
-    }),
-  }),
 });
 
 export type OrderItem = z.infer<typeof orderItemSchema>;
 
+export const orderItemWithProductSchema = z.object({
+  id: z.string(),
+  orderId: z.string(),
+  productId: z.string(),
+  quantity: z.number(),
+  price: z.number(),
+  product: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string(),
+      price: z.number(),
+      imageBase64: z.string().nullable(),
+      categoryId: z.string(),
+    })
+    .nullable(),
+});
+
+export type OrderItemWithProduct = z.infer<typeof orderItemWithProductSchema>;
+
 export const orderDetailSchema = z.object({
   id: z.string(),
-  userId: z.string().nullable(),
+  userId: z.string(),
+  total: z.number(),
+  status: orderStatusEnum,
+  createdAt: z.date(),
+  updatedAt: z.date(),
+  items: z.array(orderItemWithProductSchema),
+});
+
+export type OrderDetail = z.infer<typeof orderDetailSchema>;
+
+export const orderDetailWithItemsSchema = z.object({
+  id: z.string(),
+  userId: z.string(),
   total: z.number(),
   status: orderStatusEnum,
   createdAt: z.date(),
@@ -65,7 +85,7 @@ export const orderDetailSchema = z.object({
   items: z.array(orderItemSchema),
 });
 
-export type OrderDetail = z.infer<typeof orderDetailSchema>;
+export type OrderDetailWithItems = z.infer<typeof orderDetailWithItemsSchema>;
 
 // Email related schemas
 export const emailOrderItemSchema = z.object({

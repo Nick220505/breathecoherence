@@ -1,81 +1,122 @@
-import { Prisma, type OrderStatus } from '@/generated/prisma/client';
+import 'server-only';
 
-import prisma from '@/lib/prisma';
+import { eq, sql, and, gte, lte } from 'drizzle-orm';
+import { db } from '@/lib/drizzle';
+import { orderItems, orders, type OrderItemInsert } from './schema';
+import { products } from '@/features/product/schema';
+import { users } from '@/features/user/schema';
 
 export const orderRepository = {
-  orderSummarySelect: {
-    id: true,
-    total: true,
-    status: true,
-    createdAt: true,
-    user: { select: { email: true } },
-  } as const satisfies Prisma.OrderSelect,
-
-  orderDetailInclude: {
-    items: {
-      include: {
-        product: {
-          include: {
-            category: true,
-          },
-        },
-      },
-    },
-  } as const satisfies Prisma.OrderInclude,
-
   async findMany(limit?: number) {
-    return prisma.order.findMany({
-      ...(limit && { take: limit }),
-      orderBy: { createdAt: 'desc' },
-      select: this.orderSummarySelect,
-    });
+    const query = db
+      .select({
+        id: orders.id,
+        total: orders.total,
+        status: orders.status,
+        createdAt: orders.createdAt,
+        user: users.email,
+      })
+      .from(orders)
+      .leftJoin(users, eq(orders.userId, users.id))
+      .orderBy(sql`${orders.createdAt} desc`);
+
+    if (limit) {
+      return query.limit(limit);
+    }
+    return query;
   },
 
-  findById(id: string) {
-    return prisma.order.findUniqueOrThrow({
-      where: { id },
-      include: this.orderDetailInclude,
-    });
+  async findById(id: string) {
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+
+    if (!order) return null;
+
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, id));
+
+    return { ...order, items };
   },
 
-  findByIdAndUser(id: string, userId: string) {
-    return prisma.order.findFirst({
-      where: { id, userId },
-      include: this.orderDetailInclude,
-    });
+  async findByIdAndUser(id: string, userId: string) {
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.id, id), eq(orders.userId, userId)));
+
+    if (!order) return null;
+
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, id));
+
+    return { ...order, items };
   },
 
-  findManyByUser(userId: string) {
-    return prisma.order.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-      include: this.orderDetailInclude,
-    });
+  async findManyByUser(userId: string) {
+    const ordersList = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.userId, userId))
+      .orderBy(sql`${orders.createdAt} desc`);
+
+    const result = [];
+    for (const order of ordersList) {
+      const items = await db
+        .select({
+          id: orderItems.id,
+          orderId: orderItems.orderId,
+          productId: orderItems.productId,
+          quantity: orderItems.quantity,
+          price: orderItems.price,
+          product: {
+            id: products.id,
+            name: products.name,
+            description: products.description,
+            price: products.price,
+            imageBase64: products.imageBase64,
+            categoryId: products.categoryId,
+          },
+        })
+        .from(orderItems)
+        .leftJoin(products, eq(orderItems.productId, products.id))
+        .where(eq(orderItems.orderId, order.id));
+      result.push({ ...order, items });
+    }
+
+    return result;
   },
 
-  count() {
-    return prisma.order.count();
+  async count() {
+    return db.$count(orders);
   },
 
   async findManyInDateRange(startDate: Date, endDate: Date) {
-    return prisma.order.findMany({
-      where: {
-        createdAt: {
-          gte: startDate,
-          lte: endDate,
-        },
-      },
-      orderBy: { createdAt: 'desc' },
-      select: this.orderSummarySelect,
-    });
+    return db
+      .select({
+        id: orders.id,
+        total: orders.total,
+        status: orders.status,
+        createdAt: orders.createdAt,
+        user: users.email,
+      })
+      .from(orders)
+      .leftJoin(users, eq(orders.userId, users.id))
+      .where(
+        and(gte(orders.createdAt, startDate), lte(orders.createdAt, endDate)),
+      )
+      .orderBy(sql`${orders.createdAt} desc`);
   },
 
-  async updateStatus(id: string, status: OrderStatus) {
-    return prisma.order.update({
-      where: { id },
-      data: { status },
-      include: this.orderDetailInclude,
-    });
+  async updateStatus(id: string, status: 'PENDING' | 'PAID' | 'SHIPPED') {
+    const [updated] = await db
+      .update(orders)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(orders.id, id))
+      .returning();
+    return updated;
   },
 
   async createOrder(
@@ -83,87 +124,91 @@ export const orderRepository = {
     total: number,
     items: Array<{ productId: string; quantity: number; price: number }>,
   ) {
-    return prisma.order.create({
-      data: {
+    const [order] = await db
+      .insert(orders)
+      .values({
         userId,
         status: 'PENDING',
         total,
-        items: {
-          create: items,
-        },
-      },
-    });
+      })
+      .returning();
+
+    await db.insert(orderItems).values(
+      items.map((item): OrderItemInsert => ({
+        orderId: order.id,
+        productId: item.productId,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+    );
+
+    return order;
   },
 
   async findUniqueWithItems(id: string) {
-    return prisma.order.findUnique({
-      where: { id },
-      include: {
-        items: {
-          include: {
-            product: true,
-          },
-        },
-      },
-    });
-  },
+    const [order] = await db.select().from(orders).where(eq(orders.id, id));
 
-  async updateOrderStatus(id: string, status: OrderStatus) {
-    return prisma.order.update({
-      where: { id },
-      data: {
-        status,
-        updatedAt: new Date(),
-      },
-    });
+    if (!order) return null;
+
+    const items = await db
+      .select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        productId: orderItems.productId,
+        quantity: orderItems.quantity,
+        price: orderItems.price,
+        product: {
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          imageBase64: products.imageBase64,
+          categoryId: products.categoryId,
+        },
+      })
+      .from(orderItems)
+      .leftJoin(products, eq(orderItems.productId, products.id))
+      .where(eq(orderItems.orderId, id));
+
+    return { ...order, items };
   },
 
   async updateProductStock(productId: string, quantity: number) {
-    return prisma.product.update({
-      where: { id: productId },
-      data: {
-        stock: {
-          decrement: quantity,
-        },
-      },
-    });
+    const [updated] = await db
+      .update(products)
+      .set({ stock: sql`${products.stock} - ${quantity}` })
+      .where(eq(products.id, productId))
+      .returning();
+    return updated;
   },
 
   async executePaymentTransaction(orderId: string) {
-    return prisma.$transaction(async (tx) => {
-      const order = await tx.order.findUnique({
-        where: { id: orderId },
-        include: {
-          items: {
-            include: {
-              product: true,
-            },
-          },
-        },
-      });
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, orderId));
 
       if (!order) return null;
 
-      await tx.order.update({
-        where: { id: orderId },
-        data: {
-          status: 'PAID',
-          updatedAt: new Date(),
-        },
-      });
+      const items = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
 
-      for (const item of order.items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: {
-            stock: {
-              decrement: item.quantity,
-            },
-          },
-        });
+      await tx
+        .update(orders)
+        .set({ status: 'PAID', updatedAt: new Date() })
+        .where(eq(orders.id, orderId));
+
+      for (const item of items) {
+        await tx
+          .update(products)
+          .set({ stock: sql`${products.stock} - ${item.quantity}` })
+          .where(eq(products.id, item.productId));
       }
 
-      return order;
+      return { ...order, items };
     });
   },
 };

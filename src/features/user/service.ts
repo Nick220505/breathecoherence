@@ -1,12 +1,14 @@
+import 'server-only';
+
 import { hash } from 'bcryptjs';
 
-import { USER_HAS_ORDERS } from './errors';
+import { UserHasOrdersError } from './errors';
 import { userRepository } from './repository';
 import type { CreateUser, UpdateUser, UserSummary } from './validators';
 
 export const userService = {
-  getAll(limit?: number): Promise<UserSummary[]> {
-    return userRepository.findMany(limit);
+  getAll(): Promise<UserSummary[]> {
+    return userRepository.findMany();
   },
 
   getCount(): Promise<number> {
@@ -40,7 +42,7 @@ export const userService = {
     const hasOrders = await userRepository.hasOrders(id);
 
     if (hasOrders) {
-      throw new Error(USER_HAS_ORDERS);
+      throw new UserHasOrdersError();
     }
 
     return userRepository.delete(id);

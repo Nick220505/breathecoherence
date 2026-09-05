@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { generateText, Output } from 'ai';
 
 import { model } from '@/lib/gemini';
@@ -18,7 +20,7 @@ export const chatService = {
     locale: Locale,
   ): Promise<ChatResponse> {
     try {
-      const products = await productService.getAll(locale);
+      const products = await productService.getSummaries(locale);
 
       const { output } = await generateText({
         model,

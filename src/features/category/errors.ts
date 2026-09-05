@@ -1,2 +1,6 @@
-export const CATEGORY_HAS_PRODUCTS =
-  'Cannot delete category with existing products';
+export class CategoryHasProductsError extends Error {
+  constructor() {
+    super('Cannot delete category with existing products');
+    this.name = 'CategoryHasProductsError';
+  }
+}

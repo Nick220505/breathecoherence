@@ -20,9 +20,7 @@ export async function GET(_request: Request, context: RouteParams) {
 
     const session = await auth();
 
-    const isGuestCheckout = paymentIntent.metadata?.userId === 'guest';
     if (
-      !isGuestCheckout &&
       session?.user &&
       paymentIntent.metadata?.userId &&
       paymentIntent.metadata.userId !== session.user.id
@@ -42,12 +40,12 @@ export async function GET(_request: Request, context: RouteParams) {
       );
     }
 
-    if (paymentIntent.status === 'succeeded' && !orderId.startsWith('guest-')) {
+    if (paymentIntent.status === 'succeeded') {
       await orderService.processPayment(orderId);
     }
 
-    if (session?.user && !orderId.startsWith('guest-')) {
-      const order = await orderService.getDetail(orderId, session.user.id);
+    if (session?.user) {
+      const order = await orderService.getDetail(orderId);
 
       if (!order) {
         return NextResponse.json(

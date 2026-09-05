@@ -34,7 +34,7 @@ export const deleteProductSchema = z.string();
 export const getProductByIdSchema = z.string();
 
 export const productWithCategorySchema = productSchema.extend({
-  category: categorySchema,
+  category: categorySchema.nullable(),
 });
 
 export type ProductWithCategory = z.infer<typeof productWithCategorySchema>;

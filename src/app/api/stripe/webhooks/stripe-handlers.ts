@@ -1,10 +1,7 @@
 import Stripe from 'stripe';
 
 import { orderService } from '@/features/order/service';
-import type {
-  EmailOrderItem,
-  ShippingAddress,
-} from '@/features/order/validators';
+import type { ShippingAddress } from '@/features/order/validators';
 
 export async function handlePaymentIntentSucceeded(
   paymentIntent: Stripe.PaymentIntent,
@@ -24,14 +21,20 @@ export async function handlePaymentIntentSucceeded(
       return false;
     }
 
-    const isGuestOrder = orderId.startsWith('guest-');
+    await orderService.processPayment(orderId);
 
-    if (!isGuestOrder) {
-      await orderService.processPayment(orderId);
+    const order = await orderService.findUniqueWithItems(orderId);
+
+    if (!order) {
+      return false;
     }
 
-    let orderItems: EmailOrderItem[] = [];
-    let orderTotal = paymentIntent.amount / 100;
+    const orderItems = order.items.map((item) => ({
+      name: item.product?.name || 'Product',
+      price: item.price,
+      quantity: item.quantity,
+    }));
+
     let shippingAddress: ShippingAddress | undefined;
     if (customerAddress && customerCity && customerState && customerZipCode) {
       shippingAddress = {
@@ -42,34 +45,13 @@ export async function handlePaymentIntentSucceeded(
       };
     }
 
-    if (!isGuestOrder) {
-      const order = await orderService.findUniqueWithItems(orderId);
-
-      if (order) {
-        orderItems = order.items.map((item) => ({
-          name: item.product.name,
-          price: item.price,
-          quantity: item.quantity,
-        }));
-        orderTotal = order.total;
-      }
-    } else {
-      orderItems = [
-        {
-          name: 'Your order',
-          price: orderTotal,
-          quantity: 1,
-        },
-      ];
-    }
-
     if (customerEmail) {
       await orderService.sendOrderConfirmationEmail({
         orderId,
         customerName: customerName || 'Valued Customer',
         customerEmail,
         items: orderItems,
-        total: orderTotal,
+        total: order.total,
         shippingAddress,
       });
     }
@@ -94,20 +76,8 @@ export async function handlePaymentIntentFailed(
       return false;
     }
 
-    if (!orderId.startsWith('guest-')) {
-      try {
-        await orderService.updateOrderStatus(orderId, 'PENDING');
-        console.log(
-          `Order ${orderId} marked as pending due to payment failure`,
-        );
-      } catch (error) {
-        console.error(`Error updating failed order ${orderId}:`, error);
-      }
-    } else {
-      console.log(
-        `Guest order ${orderId} payment failed - no database update needed`,
-      );
-    }
+    await orderService.updateOrderStatus(orderId, 'PENDING');
+    console.log(`Order ${orderId} marked as pending due to payment failure`);
 
     return true;
   } catch (error) {

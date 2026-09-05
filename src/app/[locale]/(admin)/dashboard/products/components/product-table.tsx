@@ -58,7 +58,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
             const actualImageValue = product.imageBase64;
             if (actualImageValue && actualImageValue.trim() !== '') {
               imageToDisplay = actualImageValue;
-            } else if (product.category.name === 'Sacred Geometry') {
+            } else if (product.category?.name === 'Sacred Geometry') {
               imageToDisplay = `/products/sacred-geometry.svg#${product.id}`;
             } else {
               imageToDisplay = '/products/flower-essence.svg';
@@ -99,7 +99,9 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                 </TableCell>
                 <TableCell className="font-medium">{product.name}</TableCell>
                 <TableCell>
-                  <Badge variant="secondary">{product.category.name}</Badge>
+                  <Badge variant="secondary">
+                    {product.category?.name || 'N/A'}
+                  </Badge>
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="font-semibold">
@@ -110,9 +112,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                   <Badge
                     variant={
                       stockBadgeVariant as
-                        | 'default'
-                        | 'secondary'
-                        | 'destructive'
+                        'default' | 'secondary' | 'destructive'
                     }
                   >
                     {stockDisplay}

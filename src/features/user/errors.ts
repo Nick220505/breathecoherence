@@ -1,1 +1,6 @@
-export const USER_HAS_ORDERS = 'Cannot delete user with existing orders';
+export class UserHasOrdersError extends Error {
+  constructor() {
+    super('Cannot delete user with existing orders');
+    this.name = 'UserHasOrdersError';
+  }
+}

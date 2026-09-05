@@ -1,36 +1,57 @@
-import type { Prisma } from '@/generated/prisma/client';
+import 'server-only';
 
-import prisma from '@/lib/prisma';
+import { eq, sql } from 'drizzle-orm';
+import { db } from '@/lib/drizzle';
+import { categories, type CategoryInsert } from './schema';
+import { products } from '@/features/product/schema';
 
 export const categoryRepository = {
   findMany() {
-    return prisma.category.findMany({ orderBy: { createdAt: 'desc' } });
+    return db
+      .select()
+      .from(categories)
+      .orderBy(sql`${categories.createdAt} desc`);
   },
 
-  findById(id: string) {
-    return prisma.category.findUniqueOrThrow({ where: { id } });
+  async findById(id: string) {
+    const [category] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.id, id));
+    return category;
   },
 
-  count() {
-    return prisma.category.count();
+  async count() {
+    return db.$count(categories);
   },
 
   async hasProducts(categoryId: string) {
-    const productCount = await prisma.product.count({
-      where: { categoryId },
-    });
-    return productCount > 0;
+    const count = await db.$count(
+      products,
+      eq(products.categoryId, categoryId),
+    );
+    return count > 0;
   },
 
-  create(data: Prisma.CategoryCreateInput) {
-    return prisma.category.create({ data });
+  async create(data: CategoryInsert) {
+    const [created] = await db.insert(categories).values(data).returning();
+    return created;
   },
 
-  update(id: string, data: Prisma.CategoryUpdateInput) {
-    return prisma.category.update({ where: { id }, data });
+  async update(id: string, data: Partial<CategoryInsert>) {
+    const [updated] = await db
+      .update(categories)
+      .set(data)
+      .where(eq(categories.id, id))
+      .returning();
+    return updated;
   },
 
-  delete(id: string) {
-    return prisma.category.delete({ where: { id } });
+  async delete(id: string) {
+    const [deleted] = await db
+      .delete(categories)
+      .where(eq(categories.id, id))
+      .returning();
+    return deleted;
   },
 };

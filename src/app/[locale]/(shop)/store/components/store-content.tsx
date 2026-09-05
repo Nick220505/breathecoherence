@@ -69,7 +69,7 @@ export function StoreContent({
           <ProductCard
             product={product}
             index={index}
-            categoryName={product.category.name}
+            categoryName={product.category?.name || 'Uncategorized'}
           />
         </div>
       ))}

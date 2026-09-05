@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { deleteUser } from '@/features/user/actions';
-import { USER_HAS_ORDERS } from '@/features/user/errors';
 import type { UserSummary } from '@/features/user/validators';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -38,11 +37,7 @@ export function DeleteUserDialog({
       onOpenChange?.(false);
     },
     onError: ({ error: { serverError } }) => {
-      toast.error(
-        {
-          [USER_HAS_ORDERS]: t('error_has_orders'),
-        }[serverError ?? ''] ?? t('error_delete'),
-      );
+      toast.error(t(`error.${serverError ?? ''}`) ?? t('error.generic'));
     },
   });
 

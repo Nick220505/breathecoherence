@@ -1,1 +1,6 @@
-export const PRODUCT_HAS_ORDERS = 'Cannot delete product with existing orders';
+export class ProductHasOrdersError extends Error {
+  constructor() {
+    super('Cannot delete product with existing orders');
+    this.name = 'ProductHasOrdersError';
+  }
+}

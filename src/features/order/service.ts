@@ -1,7 +1,9 @@
+import 'server-only';
+
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import resend, { FROM_EMAIL } from '@/lib/email';
 
-import { EMAIL_SEND_FAILED } from './errors';
+import { OrderEmailSendFailedError } from './errors';
 import { orderRepository } from './repository';
 import type {
   OrderConfirmationEmailData,
@@ -22,12 +24,8 @@ export const orderService = {
     return orderRepository.findManyInDateRange(startDate, endDate);
   },
 
-  async getDetail(id: string, userId?: string): Promise<OrderDetail | null> {
-    if (id.startsWith('guest-')) {
-      return orderRepository.findById(id);
-    }
-    if (!userId) return null;
-    return orderRepository.findByIdAndUser(id, userId);
+  async getDetail(id: string): Promise<OrderDetail | null> {
+    return orderRepository.findUniqueWithItems(id);
   },
 
   getOrdersByUser(userId: string): Promise<OrderDetail[]> {
@@ -38,7 +36,7 @@ export const orderService = {
     return orderRepository.count();
   },
 
-  async updateStatus(id: string, status: OrderStatus): Promise<OrderDetail> {
+  async updateStatus(id: string, status: OrderStatus) {
     return orderRepository.updateStatus(id, status);
   },
 
@@ -65,7 +63,7 @@ export const orderService = {
   },
 
   async updateOrderStatus(orderId: string, status: OrderStatus) {
-    return orderRepository.updateOrderStatus(orderId, status);
+    return orderRepository.updateStatus(orderId, status);
   },
 
   async sendOrderConfirmationEmail({
@@ -90,7 +88,7 @@ export const orderService = {
     });
 
     if (error) {
-      throw new Error(EMAIL_SEND_FAILED);
+      throw new OrderEmailSendFailedError();
     }
   },
 };

@@ -7,7 +7,12 @@ import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { useAction } from 'next-safe-action/hooks';
 
-import { UNIQUE_CONSTRAINT_VIOLATION } from '@/lib/errors';
+import { createCategory } from '@/features/category/actions';
+import {
+  createCategorySchema,
+  type CreateCategory,
+} from '@/features/category/validators';
+
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,11 +34,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { createCategory } from '@/features/category/actions';
-import {
-  createCategorySchema,
-  type CreateCategory,
-} from '@/features/category/validators';
 
 export function CreateCategoryDialog({
   onOpenChange,
@@ -52,10 +52,7 @@ export function CreateCategoryDialog({
     },
     onError: ({ error: { serverError } }) => {
       form.setError('root.serverError', {
-        message:
-          {
-            [UNIQUE_CONSTRAINT_VIOLATION]: t('error.unique_constraint'),
-          }[serverError ?? ''] ?? t('error.generic'),
+        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
       });
     },
   });

@@ -28,7 +28,6 @@ import {
   InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { verify } from '@/features/auth/actions';
-import { INVALID_VERIFICATION } from '@/features/auth/errors';
 import { verifySchema, type Verify } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/routing';
 
@@ -47,10 +46,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
     },
     onError: ({ error: { serverError } }) => {
       form.setError('root.serverError', {
-        message:
-          {
-            [INVALID_VERIFICATION]: t('error.invalidVerification'),
-          }[serverError ?? ''] ?? t('error.generic'),
+        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
       });
     },
   });

@@ -1,8 +1,10 @@
+import 'server-only';
+
 import { translationService } from '@/features/translation/service';
 import type { TranslationConfig } from '@/features/translation/types';
 import type { Locale } from '@/i18n/routing';
 
-import { CATEGORY_HAS_PRODUCTS } from './errors';
+import { CategoryHasProductsError } from './errors';
 import { categoryRepository } from './repository';
 import type { Category, CreateCategory, UpdateCategory } from './validators';
 
@@ -102,7 +104,7 @@ export const categoryService = {
     const hasProducts = await categoryRepository.hasProducts(id);
 
     if (hasProducts) {
-      throw new Error(CATEGORY_HAS_PRODUCTS);
+      throw new CategoryHasProductsError();
     }
 
     await translationService.deleteTranslations(id, this.translationConfig);

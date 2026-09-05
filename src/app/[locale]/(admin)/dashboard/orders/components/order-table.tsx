@@ -49,7 +49,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
           {orders.map((order) => (
             <TableRow key={order.id}>
               <TableCell className="font-medium">{order.id}</TableCell>
-              <TableCell>{order.user.email}</TableCell>
+              <TableCell>{order.user ? order.user : 'Guest'}</TableCell>
               <TableCell>${order.total.toFixed(2)}</TableCell>
               <TableCell>
                 <Badge

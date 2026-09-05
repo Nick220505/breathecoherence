@@ -57,7 +57,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
 
     try {
       let success = false;
-      if (product.category.name === 'Flower Essence' && selectedBase) {
+      if (product.category?.name === 'Flower Essence' && selectedBase) {
         success = addToCart({
           ...product,
           name: t('cart.name', { name: product.name, base: selectedBase }),
@@ -145,7 +145,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 transition={{ delay: 0.2 }}
               >
                 <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
-                  {product.category.name === 'Sacred Geometry'
+                  {product.category?.name === 'Sacred Geometry'
                     ? t('category.sacred_geometry')
                     : t('category.flower_essence')}
                 </div>
@@ -186,7 +186,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               </p>
             </motion.div>
 
-            {product.category.name === 'Flower Essence' && (
+            {product.category?.name === 'Flower Essence' && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -228,7 +228,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
                 disabled={
-                  product.category.name === 'Flower Essence' && !selectedBase
+                  product.category?.name === 'Flower Essence' && !selectedBase
                 }
                 className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
               />

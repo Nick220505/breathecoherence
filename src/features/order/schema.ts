@@ -1,0 +1,50 @@
+import {
+  doublePrecision,
+  integer,
+  pgEnum,
+  pgTable,
+  timestamp,
+  varchar,
+} from 'drizzle-orm/pg-core';
+
+import { products } from '@/features/product/schema';
+import { users } from '@/features/user/schema';
+
+export const orderStatusEnum = pgEnum('order_status', [
+  'PENDING',
+  'PAID',
+  'SHIPPED',
+]);
+
+export const orders = pgTable('orders', {
+  id: varchar('id', { length: 255 })
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: varchar('user_id', { length: 255 })
+    .notNull()
+    .references(() => users.id),
+  status: orderStatusEnum('status').notNull().default('PENDING'),
+  total: doublePrecision('total').notNull(),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+export type Order = typeof orders.$inferSelect;
+export type OrderInsert = typeof orders.$inferInsert;
+
+export const orderItems = pgTable('order_items', {
+  id: varchar('id', { length: 255 })
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  orderId: varchar('order_id', { length: 255 })
+    .notNull()
+    .references(() => orders.id),
+  productId: varchar('product_id', { length: 255 })
+    .notNull()
+    .references(() => products.id),
+  quantity: integer('quantity').notNull(),
+  price: doublePrecision('price').notNull(),
+});
+
+export type OrderItem = typeof orderItems.$inferSelect;
+export type OrderItemInsert = typeof orderItems.$inferInsert;

@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { Locale, routing } from '@/i18n/routing';
 import { translate } from '@/lib/translation';
 

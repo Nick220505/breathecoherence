@@ -1,8 +1,41 @@
-export const RECORD_NOT_FOUND = 'Record not found';
-export const UNIQUE_CONSTRAINT_VIOLATION =
-  'A record with this value already exists';
-export const FOREIGN_KEY_CONSTRAINT_VIOLATION = 'Related record not found';
-export const DATABASE_ERROR = 'Database error occurred';
+export class RecordNotFoundError extends Error {
+  constructor() {
+    super('Record not found');
+    this.name = 'RecordNotFoundError';
+  }
+}
 
-export const UNAUTHORIZED = 'Unauthorized';
-export const INTERNAL_SERVER_ERROR = 'Something went wrong';
+export class UniqueConstraintViolationError extends Error {
+  constructor() {
+    super('A record with this value already exists');
+    this.name = 'UniqueConstraintViolationError';
+  }
+}
+
+export class ForeignKeyConstraintViolationError extends Error {
+  constructor() {
+    super('Related record not found');
+    this.name = 'ForeignKeyConstraintViolationError';
+  }
+}
+
+export class DatabaseError extends Error {
+  constructor() {
+    super('Database error occurred');
+    this.name = 'DatabaseError';
+  }
+}
+
+export class UnauthorizedError extends Error {
+  constructor() {
+    super('Unauthorized');
+    this.name = 'UnauthorizedError';
+  }
+}
+
+export class InternalServerError extends Error {
+  constructor() {
+    super('Something went wrong');
+    this.name = 'InternalServerError';
+  }
+}

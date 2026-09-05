@@ -1,13 +1,16 @@
+import 'server-only';
+
 import { categoryService } from '@/features/category/service';
 import { translationService } from '@/features/translation/service';
 import type { TranslationConfig } from '@/features/translation/types';
 import type { Locale } from '@/i18n/routing';
 
-import { PRODUCT_HAS_ORDERS } from './errors';
+import { ProductHasOrdersError } from './errors';
 import { productRepository } from './repository';
 import type {
   CreateProduct,
   Product,
+  ProductSummary,
   ProductWithCategory,
   UpdateProduct,
 } from './validators';
@@ -29,11 +32,13 @@ export const productService = {
           this.translationConfig,
         );
 
-        const translatedCategory = await translationService.getTranslatedEntity(
-          product.category,
-          locale,
-          categoryService.translationConfig,
-        );
+        const translatedCategory = product.category
+          ? await translationService.getTranslatedEntity(
+              product.category,
+              locale,
+              categoryService.translationConfig,
+            )
+          : null;
 
         return {
           ...translatedProduct,
@@ -57,11 +62,13 @@ export const productService = {
           this.translationConfig,
         );
 
-        const translatedCategory = await translationService.getTranslatedEntity(
-          product.category,
-          locale,
-          categoryService.translationConfig,
-        );
+        const translatedCategory = product.category
+          ? await translationService.getTranslatedEntity(
+              product.category,
+              locale,
+              categoryService.translationConfig,
+            )
+          : null;
 
         return {
           ...translatedProduct,
@@ -80,20 +87,43 @@ export const productService = {
       this.translationConfig,
     );
 
-    const translatedCategory = await translationService.getTranslatedEntity(
-      product.category,
-      locale,
-      categoryService.translationConfig,
-    );
+    const translatedCategory = product.category
+      ? await translationService.getTranslatedEntity(
+          product.category,
+          locale,
+          categoryService.translationConfig,
+        )
+      : null;
 
-    return {
-      ...translatedProduct,
-      category: translatedCategory,
-    };
+    return { ...translatedProduct, category: translatedCategory };
   },
 
   getCount(): Promise<number> {
     return productRepository.count();
+  },
+
+  async getSummaries(locale: Locale): Promise<ProductSummary[]> {
+    const products = await productRepository.findMany();
+
+    return Promise.all(
+      products.map(async (product) => {
+        const translatedProduct = await translationService.getTranslatedEntity(
+          product,
+          locale,
+          this.translationConfig,
+        );
+
+        return {
+          id: translatedProduct.id,
+          name: translatedProduct.name,
+          price: translatedProduct.price,
+          imageBase64: translatedProduct.imageBase64,
+          category: product.category
+            ? { name: product.category.name }
+            : undefined,
+        };
+      }),
+    );
   },
 
   findByIdWithStock(id: string) {
@@ -115,7 +145,7 @@ export const productService = {
       price: restData.price,
       stock: restData.stock,
       imageBase64: restData.imageBase64,
-      category: { connect: { id: categoryId } },
+      categoryId,
     });
 
     await translationService.createTranslations(
@@ -168,7 +198,7 @@ export const productService = {
     const hasOrders = await productRepository.hasOrders(id);
 
     if (hasOrders) {
-      throw new Error(PRODUCT_HAS_ORDERS);
+      throw new ProductHasOrdersError();
     }
 
     await translationService.deleteTranslations(id, this.translationConfig);

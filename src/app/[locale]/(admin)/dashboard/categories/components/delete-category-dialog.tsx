@@ -6,19 +6,18 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { useAction } from 'next-safe-action/hooks';
 
-import { RECORD_NOT_FOUND } from '@/lib/errors';
+import { deleteCategory } from '@/features/category/actions';
+
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogClose,
 } from '@/components/ui/dialog';
-import { deleteCategory } from '@/features/category/actions';
-import { CATEGORY_HAS_PRODUCTS } from '@/features/category/errors';
 
 interface DeleteCategoryDialogProps extends React.ComponentProps<
   typeof Dialog
@@ -41,12 +40,7 @@ export function DeleteCategoryDialog({
       onOpenChange?.(false);
     },
     onError: ({ error: { serverError } }) => {
-      toast.error(
-        {
-          [RECORD_NOT_FOUND]: t('error.record_not_found'),
-          [CATEGORY_HAS_PRODUCTS]: t('error.category_has_products'),
-        }[serverError ?? ''] ?? t('error.generic'),
-      );
+      toast.error(t(`error.${serverError ?? ''}`) ?? t('error.generic'));
     },
   });
 

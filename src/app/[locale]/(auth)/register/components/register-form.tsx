@@ -18,7 +18,6 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { register } from '@/features/auth/actions';
-import { EMAIL_SEND_FAILED, USER_EXISTS } from '@/features/auth/errors';
 import { registerSchema, type Register } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/routing';
 
@@ -36,11 +35,7 @@ export default function RegisterForm() {
     },
     onError: ({ error: { serverError } }) => {
       form.setError('root.serverError', {
-        message:
-          {
-            [USER_EXISTS]: t('error.userExists'),
-            [EMAIL_SEND_FAILED]: t('error.emailSendFailed'),
-          }[serverError ?? ''] ?? t('error.generic'),
+        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
       });
     },
   });

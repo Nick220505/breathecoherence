@@ -30,6 +30,14 @@ interface PaymentRequest {
 export async function POST(req: Request) {
   try {
     const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
     const { amount, items, shippingDetails } =
       (await req.json()) as PaymentRequest;
 
@@ -53,36 +61,23 @@ export async function POST(req: Request) {
       }
     }
 
-    let orderId: string;
-    let userId = 'guest';
-
-    if (session?.user) {
-      try {
-        const order = await orderService.createOrder(
-          session.user.id,
-          amount,
-          items.map((item) => ({
-            productId: item.id,
-            quantity: item.quantity,
-            price: item.price,
-          })),
-        );
-        orderId = order.id;
-        userId = session.user.id;
-      } catch {
-        orderId = `guest-${Date.now()}`;
-      }
-    } else {
-      orderId = `guest-${Date.now()}`;
-    }
+    const order = await orderService.createOrder(
+      session.user.id,
+      amount,
+      items.map((item) => ({
+        productId: item.id,
+        quantity: item.quantity,
+        price: item.price,
+      })),
+    );
 
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(amount * 100),
       currency: 'usd',
       payment_method_types: ['card'],
       metadata: {
-        orderId,
-        userId,
+        orderId: order.id,
+        userId: session.user.id,
         customerEmail: shippingDetails.email,
         customerName: shippingDetails.name,
         customerAddress: shippingDetails.address,

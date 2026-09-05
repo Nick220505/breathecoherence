@@ -14,9 +14,7 @@ export const getOrdersByUser = actionClientWithAuth.action(
 
 export const getOrderDetail = actionClientWithAuth
   .inputSchema(z.object({ id: z.string() }))
-  .action(({ parsedInput: { id }, ctx: { user } }) =>
-    orderService.getDetail(id, user.id),
-  );
+  .action(({ parsedInput: { id } }) => orderService.getDetail(id));
 
 export const getAllOrders = actionClientWithAuth.action(() =>
   orderService.getAll(),

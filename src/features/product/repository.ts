@@ -1,61 +1,128 @@
-import type { Prisma } from '@/generated/prisma/client';
+import 'server-only';
 
-import prisma from '@/lib/prisma';
+import { eq, sql } from 'drizzle-orm';
+import { db } from '@/lib/drizzle';
+import { categories } from '@/features/category/schema';
+import { orderItems } from '@/features/order/schema';
+import { products, type ProductInsert } from './schema';
 
 export const productRepository = {
-  productWithCategoryInclude: {
-    category: true,
-  } as const satisfies Prisma.ProductInclude,
-
   findMany() {
-    return prisma.product.findMany({
-      include: this.productWithCategoryInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+    return db
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        stock: products.stock,
+        imageBase64: products.imageBase64,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt,
+        categoryId: products.categoryId,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          createdAt: categories.createdAt,
+          updatedAt: categories.updatedAt,
+        },
+      })
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .orderBy(sql`${products.createdAt} desc`);
   },
 
   findByCategory(categoryName: string) {
-    return prisma.product.findMany({
-      where: { category: { name: categoryName } },
-      include: this.productWithCategoryInclude,
-      orderBy: { createdAt: 'desc' },
-    });
+    return db
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        stock: products.stock,
+        imageBase64: products.imageBase64,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt,
+        categoryId: products.categoryId,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          createdAt: categories.createdAt,
+          updatedAt: categories.updatedAt,
+        },
+      })
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(eq(categories.name, categoryName))
+      .orderBy(sql`${products.createdAt} desc`);
   },
 
-  findById(id: string) {
-    return prisma.product.findUniqueOrThrow({
-      where: { id },
-      include: this.productWithCategoryInclude,
-    });
+  async findById(id: string) {
+    const [product] = await db
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        price: products.price,
+        stock: products.stock,
+        imageBase64: products.imageBase64,
+        createdAt: products.createdAt,
+        updatedAt: products.updatedAt,
+        categoryId: products.categoryId,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          createdAt: categories.createdAt,
+          updatedAt: categories.updatedAt,
+        },
+      })
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(eq(products.id, id));
+    return product;
   },
 
-  count() {
-    return prisma.product.count();
+  async count() {
+    return db.$count(products);
   },
 
   async hasOrders(productId: string) {
-    const orderItemCount = await prisma.orderItem.count({
-      where: { productId },
-    });
-    return orderItemCount > 0;
+    const count = await db.$count(
+      orderItems,
+      eq(orderItems.productId, productId),
+    );
+    return count > 0;
   },
 
-  create(data: Prisma.ProductCreateInput) {
-    return prisma.product.create({ data });
+  async create(data: ProductInsert) {
+    const [created] = await db.insert(products).values(data).returning();
+    return created;
   },
 
-  update(id: string, data: Prisma.ProductUpdateInput) {
-    return prisma.product.update({ where: { id }, data });
+  async update(id: string, data: Partial<ProductInsert>) {
+    const [updated] = await db
+      .update(products)
+      .set(data)
+      .where(eq(products.id, id))
+      .returning();
+    return updated;
   },
 
-  delete(id: string) {
-    return prisma.product.delete({ where: { id } });
+  async delete(id: string) {
+    const [deleted] = await db
+      .delete(products)
+      .where(eq(products.id, id))
+      .returning();
+    return deleted;
   },
 
-  findByIdWithStock(id: string) {
-    return prisma.product.findUnique({
-      where: { id },
-      select: { stock: true, name: true },
-    });
+  async findByIdWithStock(id: string) {
+    const [product] = await db
+      .select({ stock: products.stock, name: products.name })
+      .from(products)
+      .where(eq(products.id, id));
+    return product;
   },
 };
