@@ -4,10 +4,11 @@ import { eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { categories } from '@/features/category/schema';
 import { orderItems } from '@/features/order/schema';
-import { products, type ProductInsert } from './schema';
+import { products, type Product, type ProductInsert } from './schema';
+import type { ProductWithCategory, ProductStockInfo } from './types';
 
 export const productRepository = {
-  findMany() {
+  findMany(): Promise<ProductWithCategory[]> {
     return db
       .select({
         id: products.id,
@@ -32,7 +33,7 @@ export const productRepository = {
       .orderBy(sql`${products.createdAt} desc`);
   },
 
-  findByCategory(categoryName: string) {
+  findByCategory(categoryName: string): Promise<ProductWithCategory[]> {
     return db
       .select({
         id: products.id,
@@ -58,7 +59,7 @@ export const productRepository = {
       .orderBy(sql`${products.createdAt} desc`);
   },
 
-  async findById(id: string) {
+  async findById(id: string): Promise<ProductWithCategory | null> {
     const [product] = await db
       .select({
         id: products.id,
@@ -84,11 +85,11 @@ export const productRepository = {
     return product;
   },
 
-  async count() {
+  async count(): Promise<number> {
     return db.$count(products);
   },
 
-  async hasOrders(productId: string) {
+  async hasOrders(productId: string): Promise<boolean> {
     const count = await db.$count(
       orderItems,
       eq(orderItems.productId, productId),
@@ -96,12 +97,12 @@ export const productRepository = {
     return count > 0;
   },
 
-  async create(data: ProductInsert) {
+  async create(data: ProductInsert): Promise<Product> {
     const [created] = await db.insert(products).values(data).returning();
     return created;
   },
 
-  async update(id: string, data: Partial<ProductInsert>) {
+  async update(id: string, data: Partial<ProductInsert>): Promise<Product> {
     const [updated] = await db
       .update(products)
       .set(data)
@@ -110,7 +111,7 @@ export const productRepository = {
     return updated;
   },
 
-  async delete(id: string) {
+  async delete(id: string): Promise<Product> {
     const [deleted] = await db
       .delete(products)
       .where(eq(products.id, id))
@@ -118,7 +119,7 @@ export const productRepository = {
     return deleted;
   },
 
-  async findByIdWithStock(id: string) {
+  async findByIdWithStock(id: string): Promise<ProductStockInfo | null> {
     const [product] = await db
       .select({ stock: products.stock, name: products.name })
       .from(products)

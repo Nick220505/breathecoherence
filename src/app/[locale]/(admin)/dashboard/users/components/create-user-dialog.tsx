@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
@@ -12,7 +13,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -41,30 +41,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { createUser } from '@/features/user/actions';
 import { createUserSchema, type CreateUser } from '@/features/user/validators';
+import type { UserSummary } from '@/features/user/validators';
+import type { ErrorResponse } from '@/lib/types';
 
 export function CreateUserDialog({
   onOpenChange,
   ...props
 }: Readonly<React.ComponentProps<typeof Dialog>>) {
   const t = useTranslations('CreateUserDialog');
-
-  const { execute, isExecuting } = useAction(createUser, {
-    onSuccess: ({ data: { name } }) => {
-      form.reset();
-      form.clearErrors();
-      toast.success(t('created_title'), {
-        description: t('created_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: serverError ?? 'An error occurred',
-      });
-    },
-  });
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<CreateUser>({
     resolver: zodResolver(createUserSchema, {
@@ -93,11 +80,43 @@ export function CreateUserDialog({
     },
   });
 
+  const handleSubmit = async (data: CreateUser) => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch('/api/users', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error('Failed to create user');
+        }
+
+        const user: UserSummary = await response.json();
+
+        form.reset();
+        form.clearErrors();
+        toast.success(t('created_title'), {
+          description: t('created_description', { name: user.name }),
+        });
+        onOpenChange?.(false);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'An error occurred');
+      }
+    });
+  };
+
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(execute)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('add_user')}</DialogTitle>
               <DialogDescription className="sr-only">
@@ -195,12 +214,10 @@ export function CreateUserDialog({
                 )}
               />
 
-              {form.formState.errors.root?.serverError && (
+              {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.serverError.message}
-                  </AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -211,8 +228,8 @@ export function CreateUserDialog({
                   {t('cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isExecuting}>
-                {isExecuting ? (
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('adding')}

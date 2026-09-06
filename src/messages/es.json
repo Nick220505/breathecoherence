@@ -29,16 +29,9 @@
       "password": "Ingresa tu contraseña",
       "confirmPassword": "Confirma tu contraseña"
     },
-    "error": {
-      "generic": "El registro falló. Por favor, inténtalo de nuevo.",
-      "userExists": "El usuario ya existe",
-      "emailSendFailed": "Error al enviar el correo de verificación",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    },
+    "error": "El registro falló. Por favor, inténtalo de nuevo.",
+    "UserExistsError": "El usuario ya existe",
+    "EmailSendFailedError": "Error al enviar el correo de verificación",
     "validation": {
       "nameRequired": "El nombre es obligatorio",
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
@@ -58,15 +51,8 @@
       "email": "Ingresa tu correo electrónico",
       "password": "Ingresa tu contraseña"
     },
-    "error": {
-      "generic": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",
-      "invalidCredentials": "Correo electrónico o contraseña incorrectos",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    },
+    "error": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",
+    "InvalidCredentialsError": "Correo electrónico o contraseña incorrectos",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
       "passwordRequired": "La contraseña es obligatoria"
@@ -75,17 +61,8 @@
   "VerificationForm": {
     "title": "Verifica tu correo electrónico",
     "description": "Ingresa el código enviado a",
-    "error": {
-      "title": "Error",
-      "description": "Enlace de verificación inválido. Por favor, intenta registrarte nuevamente.",
-      "generic": "La verificación falló. Por favor, inténtalo de nuevo.",
-      "invalidVerification": "Código de verificación inválido o expirado",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    },
+    "error": "La verificación falló. Por favor, inténtalo de nuevo.",
+    "InvalidVerificationError": "Código de verificación inválido o expirado",
     "submit": "Verificar Correo",
     "loading": "Verificando...",
     "validation": {
@@ -190,16 +167,8 @@
     "confirm_delete": "Eliminar",
     "deleted_title": "Producto Eliminado",
     "deleted_description": "El producto \"{name}\" ha sido eliminado exitosamente.",
-    "error": {
-      "generic": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Producto no encontrado. Puede haber sido eliminado.",
-      "product_has_orders": "No se puede eliminar un producto con pedidos existentes",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado."
   },
   "CategoriesError": {
     "title": "Algo salió mal",
@@ -214,16 +183,8 @@
     "confirm_delete": "Eliminar",
     "deleted_title": "Categoría Eliminada",
     "deleted_description": "La categoría \"{name}\" ha sido eliminada exitosamente.",
-    "error": {
-      "generic": "Error al eliminar la categoría. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Categoría no encontrada. Puede haber sido eliminada.",
-      "category_has_products": "No se puede eliminar una categoría con productos existentes",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al eliminar la categoría. Por favor, inténtalo de nuevo.",
+    "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada."
   },
   "CreateProductDialog": {
     "add_product": "Agregar Producto",
@@ -257,14 +218,7 @@
       "price_min": "El precio debe ser al menos 0",
       "stock_min": "El stock debe ser al menos 0"
     },
-    "error": {
-      "generic": "Error al crear el producto. Por favor, inténtalo de nuevo.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "Ya existe un producto con este nombre.",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al crear el producto. Por favor, inténtalo de nuevo."
   },
   "EditProductDialog": {
     "edit_product": "Editar Producto",
@@ -298,15 +252,8 @@
       "price_min": "El precio debe ser al menos 0",
       "stock_min": "El stock debe ser al menos 0"
     },
-    "error": {
-      "generic": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Producto no encontrado. Puede haber sido eliminado.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "Ya existe un producto con este nombre.",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado."
   },
   "ProductTable": {
     "image": "Imagen",
@@ -453,14 +400,7 @@
       "name_min": "El nombre debe tener al menos 3 caracteres",
       "description_min": "La descripción debe tener al menos 10 caracteres"
     },
-    "error": {
-      "generic": "Error al crear la categoría. Por favor, inténtalo de nuevo.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al crear la categoría. Por favor, inténtalo de nuevo."
   },
   "EditCategoryDialog": {
     "edit_category": "Editar Categoría",
@@ -480,17 +420,8 @@
       "name_min": "El nombre debe tener al menos 3 caracteres",
       "description_min": "La descripción debe tener al menos 10 caracteres"
     },
-    "error": {
-      "generic": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Categoría no encontrada. Puede haber sido eliminada.",
-      "unique_constraint": "Ya existe una categoría con este nombre.",
-      "category_has_products": "No se puede actualizar esta categoría",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
+    "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada."
   },
   "UsersPage": {
     "title": "Gestión de Usuarios",
@@ -552,7 +483,8 @@
       "email_invalid": "Por favor, introduce una dirección de correo electrónico válida",
       "password_min": "La contraseña debe tener al menos 6 caracteres",
       "role_invalid": "Por favor, selecciona un rol válido"
-    }
+    },
+    "error": "Error al crear el usuario. Por favor, inténtalo de nuevo."
   },
   "EditUserDialog": {
     "edit_user": "Editar Usuario",
@@ -578,7 +510,9 @@
       "name_min": "El nombre debe tener al menos 1 carácter",
       "email_invalid": "Por favor, introduce una dirección de correo electrónico válida",
       "role_invalid": "Por favor, selecciona un rol válido"
-    }
+    },
+    "error": "Error al actualizar el usuario. Por favor, inténtalo de nuevo.",
+    "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
   },
   "DeleteUserDialog": {
     "delete_confirm_title": "Eliminar Usuario",
@@ -588,16 +522,8 @@
     "confirm_delete": "Eliminar",
     "deleted_title": "Usuario Eliminado",
     "deleted_description": "El usuario \"{name}\" ha sido eliminado exitosamente.",
-    "error": {
-      "generic": "Error al eliminar el usuario. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Usuario no encontrado. Puede haber sido eliminado.",
-      "user_has_orders": "No se puede eliminar un usuario con pedidos existentes",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al eliminar el usuario. Por favor, inténtalo de nuevo.",
+    "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
   },
   "OrderTable": {
     "id": "ID",
@@ -628,15 +554,8 @@
     "updating": "Actualizando...",
     "updated_title": "Estado del Pedido Actualizado",
     "updated_description": "El estado del pedido #{id} ha sido actualizado exitosamente.",
-    "error": {
-      "generic": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
-      "record_not_found": "Pedido no encontrado. Puede haber sido eliminado.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
+    "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado."
   },
   "OrdersPage": {
     "title": "Gestión de Pedidos",

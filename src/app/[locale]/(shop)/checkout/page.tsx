@@ -19,6 +19,7 @@ import { Separator } from '@/components/ui/separator';
 import { checkoutSchema, type Checkout } from '@/features/order/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/providers/cart-provider';
+import type { ErrorResponse } from '@/lib/types';
 
 import { PayPalPaymentButton } from './components/paypal-payment-button';
 import { ShippingFormFields } from './components/shipping-form-fields';
@@ -113,6 +114,15 @@ export default function CheckoutPage() {
               },
             }),
           });
+          if (!response.ok) {
+            const { errorCode }: ErrorResponse = await response.json();
+            if (errorCode && t.has(errorCode)) {
+              console.error(t(errorCode));
+            } else {
+              console.error('Failed to create payment intent');
+            }
+            return;
+          }
           const data = (await response.json()) as { clientSecret: string };
           setClientSecret(data.clientSecret);
         } catch (error) {
@@ -127,7 +137,7 @@ export default function CheckoutPage() {
       }, 0);
       return () => clearTimeout(timer);
     }
-  }, [paymentMethod, finalTotal, cartItems, getValues, isValid]);
+  }, [paymentMethod, finalTotal, cartItems, getValues, isValid, t]);
 
   const onSubmit = (data: Checkout) => {
     if (paymentMethod === 'card') {

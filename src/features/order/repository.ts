@@ -2,12 +2,17 @@ import 'server-only';
 
 import { eq, sql, and, gte, lte } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
-import { orderItems, orders, type OrderItemInsert } from './schema';
+import { orderItems, orders, type Order, type OrderItemInsert } from './schema';
 import { products } from '@/features/product/schema';
 import { users } from '@/features/user/schema';
+import type {
+  OrderWithUser,
+  OrderWithItems,
+  OrderWithItemsAndProducts,
+} from './types';
 
 export const orderRepository = {
-  async findMany(limit?: number) {
+  async findMany(limit?: number): Promise<OrderWithUser[]> {
     const query = db
       .select({
         id: orders.id,
@@ -26,74 +31,14 @@ export const orderRepository = {
     return query;
   },
 
-  async findById(id: string) {
-    const [order] = await db.select().from(orders).where(eq(orders.id, id));
-
-    if (!order) return null;
-
-    const items = await db
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, id));
-
-    return { ...order, items };
-  },
-
-  async findByIdAndUser(id: string, userId: string) {
-    const [order] = await db
-      .select()
-      .from(orders)
-      .where(and(eq(orders.id, id), eq(orders.userId, userId)));
-
-    if (!order) return null;
-
-    const items = await db
-      .select()
-      .from(orderItems)
-      .where(eq(orderItems.orderId, id));
-
-    return { ...order, items };
-  },
-
-  async findManyByUser(userId: string) {
-    const ordersList = await db
-      .select()
-      .from(orders)
-      .where(eq(orders.userId, userId))
-      .orderBy(sql`${orders.createdAt} desc`);
-
-    const result = [];
-    for (const order of ordersList) {
-      const items = await db
-        .select({
-          id: orderItems.id,
-          orderId: orderItems.orderId,
-          productId: orderItems.productId,
-          quantity: orderItems.quantity,
-          price: orderItems.price,
-          product: {
-            id: products.id,
-            name: products.name,
-            description: products.description,
-            price: products.price,
-            imageBase64: products.imageBase64,
-            categoryId: products.categoryId,
-          },
-        })
-        .from(orderItems)
-        .leftJoin(products, eq(orderItems.productId, products.id))
-        .where(eq(orderItems.orderId, order.id));
-      result.push({ ...order, items });
-    }
-
-    return result;
-  },
-
-  async count() {
+  async count(): Promise<number> {
     return db.$count(orders);
   },
 
-  async findManyInDateRange(startDate: Date, endDate: Date) {
+  async findManyInDateRange(
+    startDate: Date,
+    endDate: Date,
+  ): Promise<OrderWithUser[]> {
     return db
       .select({
         id: orders.id,
@@ -110,7 +55,10 @@ export const orderRepository = {
       .orderBy(sql`${orders.createdAt} desc`);
   },
 
-  async updateStatus(id: string, status: 'PENDING' | 'PAID' | 'SHIPPED') {
+  async updateStatus(
+    id: string,
+    status: 'PENDING' | 'PAID' | 'SHIPPED',
+  ): Promise<Order> {
     const [updated] = await db
       .update(orders)
       .set({ status, updatedAt: new Date() })
@@ -123,7 +71,7 @@ export const orderRepository = {
     userId: string,
     total: number,
     items: Array<{ productId: string; quantity: number; price: number }>,
-  ) {
+  ): Promise<Order> {
     const [order] = await db
       .insert(orders)
       .values({
@@ -145,7 +93,9 @@ export const orderRepository = {
     return order;
   },
 
-  async findUniqueWithItems(id: string) {
+  async findUniqueWithItems(
+    id: string,
+  ): Promise<OrderWithItemsAndProducts | null> {
     const [order] = await db.select().from(orders).where(eq(orders.id, id));
 
     if (!order) return null;
@@ -173,16 +123,9 @@ export const orderRepository = {
     return { ...order, items };
   },
 
-  async updateProductStock(productId: string, quantity: number) {
-    const [updated] = await db
-      .update(products)
-      .set({ stock: sql`${products.stock} - ${quantity}` })
-      .where(eq(products.id, productId))
-      .returning();
-    return updated;
-  },
-
-  async executePaymentTransaction(orderId: string) {
+  async executePaymentTransaction(
+    orderId: string,
+  ): Promise<OrderWithItems | null> {
     return db.transaction(async (tx) => {
       const [order] = await tx
         .select()

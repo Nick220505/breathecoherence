@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 
 import { orderService } from '@/features/order/service';
+import { OrderNotFoundError } from '@/features/order/errors';
 import type { ShippingAddress } from '@/features/order/validators';
 
 export async function handlePaymentIntentSucceeded(
@@ -24,10 +25,6 @@ export async function handlePaymentIntentSucceeded(
     await orderService.processPayment(orderId);
 
     const order = await orderService.findUniqueWithItems(orderId);
-
-    if (!order) {
-      return false;
-    }
 
     const orderItems = order.items.map((item) => ({
       name: item.product?.name || 'Product',
@@ -58,6 +55,10 @@ export async function handlePaymentIntentSucceeded(
 
     return true;
   } catch (error) {
+    if (error instanceof OrderNotFoundError) {
+      console.error('Order not found:', error);
+      return false;
+    }
     console.error('Error handling payment_intent.succeeded:', error);
     return false;
   }

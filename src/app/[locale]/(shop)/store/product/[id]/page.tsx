@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
-
-import { getProductById } from '@/features/product/actions';
+import { getLocale } from 'next-intl/server';
 
 import { ProductDetails } from './components/product-details';
+import { productService } from '@/features/product/service';
+import { ProductNotFoundError } from '@/features/product/errors';
+import type { Locale } from '@/i18n/routing';
 
 export default async function ProductPage({
   params,
@@ -10,13 +12,16 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }>) {
   const { id } = await params;
-  const { data: product, serverError } = await getProductById(id);
+  const locale = (await getLocale()) as Locale;
 
-  if (serverError || !product) {
-    if (serverError?.includes('Product not found by id')) {
+  let product;
+  try {
+    product = await productService.getById(id, locale);
+  } catch (error) {
+    if (error instanceof ProductNotFoundError) {
       notFound();
     }
-    throw new Error(serverError ?? 'Product not found');
+    throw error;
   }
 
   return <ProductDetails product={product} />;

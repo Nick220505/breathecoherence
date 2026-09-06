@@ -1,9 +1,9 @@
 'use client';
 
+import { useTransition } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -15,8 +15,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { deleteUser } from '@/features/user/actions';
 import type { UserSummary } from '@/features/user/validators';
+import type { User } from '@/features/user/schema';
+import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;
@@ -28,18 +29,31 @@ export function DeleteUserDialog({
   ...props
 }: Readonly<DeleteUserDialogProps>) {
   const t = useTranslations('DeleteUserDialog');
+  const [isPending, startTransition] = useTransition();
 
-  const { execute, isExecuting } = useAction(deleteUser, {
-    onSuccess: ({ data: { name } }) => {
-      toast.success(t('deleted_title'), {
-        description: t('deleted_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      toast.error(t(`error.${serverError ?? ''}`) ?? t('error.generic'));
-    },
-  });
+  const handleDelete = async () => {
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/users/${user.id}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const deletedUser: User = await response.json();
+        toast.success(t('deleted_title'), {
+          description: t('deleted_description', { name: deletedUser.name }),
+        });
+        onOpenChange?.(false);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
 
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
@@ -52,16 +66,16 @@ export function DeleteUserDialog({
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" disabled={isExecuting}>
+            <Button variant="outline" disabled={isPending}>
               {t('cancel')}
             </Button>
           </DialogClose>
           <Button
             variant="destructive"
-            onClick={() => execute(user.id)}
-            disabled={isExecuting}
+            onClick={handleDelete}
+            disabled={isPending}
           >
-            {isExecuting ? (
+            {isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('deleting')}

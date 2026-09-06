@@ -5,6 +5,7 @@ import { translate } from '@/lib/translation';
 
 import { translationRepository } from './repository';
 import type { TranslatableFields, TranslationConfig } from './types';
+import type { TranslationInsert } from './types';
 
 function extractTranslatableFields(
   data: Record<string, unknown>,
@@ -78,8 +79,8 @@ export const translationService = {
     data: TranslatableFields,
     sourceLocale: Locale,
     config: TranslationConfig,
-  ) {
-    const translationsToCreate = [];
+  ): Promise<TranslationInsert[]> {
+    const translationsToCreate: TranslationInsert[] = [];
 
     for (const targetLocale of routing.locales) {
       if (targetLocale === routing.defaultLocale) continue;
@@ -103,8 +104,8 @@ export const translationService = {
     sourceLocale: Locale,
     targetLocale: Locale,
     config: TranslationConfig,
-  ) {
-    const translations = [];
+  ): Promise<TranslationInsert[]> {
+    const translations: TranslationInsert[] = [];
 
     for (const field of config.translatableFields) {
       const fieldValue = data[field];

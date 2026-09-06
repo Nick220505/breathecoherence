@@ -29,16 +29,9 @@
       "password": "Enter your password",
       "confirmPassword": "Confirm your password"
     },
-    "error": {
-      "generic": "Registration failed. Please try again.",
-      "userExists": "User already exists",
-      "emailSendFailed": "Failed to send verification email",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    },
+    "error": "Registration failed. Please try again.",
+    "UserExistsError": "User already exists",
+    "EmailSendFailedError": "Failed to send verification email",
     "validation": {
       "nameRequired": "Name is required",
       "emailInvalid": "Please enter a valid email address",
@@ -58,15 +51,8 @@
       "email": "Enter your email",
       "password": "Enter your password"
     },
-    "error": {
-      "generic": "Sign in failed. Please try again.",
-      "invalidCredentials": "Invalid email or password",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    },
+    "error": "Sign in failed. Please try again.",
+    "InvalidCredentialsError": "Invalid email or password",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
       "passwordRequired": "Password is required"
@@ -75,17 +61,8 @@
   "VerificationForm": {
     "title": "Verify your email",
     "description": "Enter the code sent to",
-    "error": {
-      "title": "Error",
-      "description": "Invalid verification link. Please try registering again.",
-      "generic": "Verification failed. Please try again.",
-      "invalidVerification": "Invalid or expired verification code",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    },
+    "error": "Verification failed. Please try again.",
+    "InvalidVerificationError": "Invalid or expired verification code",
     "submit": "Verify Email",
     "loading": "Verifying...",
     "validation": {
@@ -190,16 +167,8 @@
     "confirm_delete": "Delete",
     "deleted_title": "Product Deleted",
     "deleted_description": "The product \"{name}\" has been deleted successfully.",
-    "error": {
-      "generic": "Failed to delete product. Please try again.",
-      "record_not_found": "Product not found. It may have been already deleted.",
-      "product_has_orders": "Cannot delete product with existing orders",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to delete product. Please try again.",
+    "ProductNotFoundError": "Product not found. It may have been already deleted."
   },
   "CategoriesError": {
     "title": "Something went wrong",
@@ -214,16 +183,8 @@
     "confirm_delete": "Delete",
     "deleted_title": "Category Deleted",
     "deleted_description": "The category \"{name}\" has been deleted successfully.",
-    "error": {
-      "generic": "Failed to delete category. Please try again.",
-      "record_not_found": "Category not found. It may have been already deleted.",
-      "category_has_products": "Cannot delete category with existing products",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to delete category. Please try again.",
+    "CategoryNotFoundError": "Category not found. It may have been already deleted."
   },
   "CreateProductDialog": {
     "add_product": "Add Product",
@@ -257,14 +218,7 @@
       "price_min": "Price must be at least 0",
       "stock_min": "Stock must be at least 0"
     },
-    "error": {
-      "generic": "Failed to create product. Please try again.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to create product. Please try again."
   },
   "EditProductDialog": {
     "edit_product": "Edit Product",
@@ -298,15 +252,8 @@
       "price_min": "Price must be at least 0",
       "stock_min": "Stock must be at least 0"
     },
-    "error": {
-      "generic": "Failed to update product. Please try again.",
-      "record_not_found": "Product not found. It may have been deleted.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to update product. Please try again.",
+    "ProductNotFoundError": "Product not found. It may have been deleted."
   },
   "ProductTable": {
     "image": "Image",
@@ -453,14 +400,7 @@
       "name_min": "Name must be at least 3 characters",
       "description_min": "Description must be at least 10 characters"
     },
-    "error": {
-      "generic": "Failed to create category. Please try again.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to create category. Please try again."
   },
   "EditCategoryDialog": {
     "edit_category": "Edit Category",
@@ -480,17 +420,8 @@
       "name_min": "Name must be at least 3 characters",
       "description_min": "Description must be at least 10 characters"
     },
-    "error": {
-      "generic": "Failed to update category. Please try again.",
-      "record_not_found": "Category not found. It may have been deleted.",
-      "unique_constraint": "A category with this name already exists.",
-      "category_has_products": "Cannot update this category",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to update category. Please try again.",
+    "CategoryNotFoundError": "Category not found. It may have been deleted."
   },
   "UsersPage": {
     "title": "User Management",
@@ -552,7 +483,8 @@
       "email_invalid": "Please enter a valid email",
       "password_min": "Password must be at least 6 characters",
       "role_invalid": "Please select a valid role"
-    }
+    },
+    "error": "Failed to create user. Please try again."
   },
   "EditUserDialog": {
     "edit_user": "Edit User",
@@ -578,7 +510,9 @@
       "name_min": "Name must be at least 1 character",
       "email_invalid": "Please enter a valid email",
       "role_invalid": "Please select a valid role"
-    }
+    },
+    "error": "Failed to update user. Please try again.",
+    "UserNotFoundError": "User not found. It may have been deleted."
   },
   "DeleteUserDialog": {
     "delete_confirm_title": "Delete User",
@@ -588,16 +522,8 @@
     "confirm_delete": "Delete",
     "deleted_title": "User Deleted",
     "deleted_description": "The user \"{name}\" has been deleted successfully.",
-    "error": {
-      "generic": "Failed to delete user. Please try again.",
-      "record_not_found": "User not found. It may have been deleted.",
-      "user_has_orders": "Cannot delete user with existing orders",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to delete user. Please try again.",
+    "UserNotFoundError": "User not found. It may have been deleted."
   },
   "OrderTable": {
     "id": "ID",
@@ -628,15 +554,8 @@
     "updating": "Updating...",
     "updated_title": "Order Status Updated",
     "updated_description": "The status for order #{id} has been updated successfully.",
-    "error": {
-      "generic": "Failed to update order status. Please try again.",
-      "record_not_found": "Order not found. It may have been deleted.",
-      "Record not found": "Record not found",
-      "A record with this value already exists": "A record with this value already exists",
-      "Related record not found": "Related record not found",
-      "Database error occurred": "Database error occurred",
-      "Something went wrong": "Something went wrong"
-    }
+    "error": "Failed to update order status. Please try again.",
+    "OrderNotFoundError": "Order not found. It may have been deleted."
   },
   "OrdersPage": {
     "title": "Order Management",

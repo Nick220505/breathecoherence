@@ -39,9 +39,7 @@ export default async function LocaleLayout({
             <main className="flex-1 pt-16">{children}</main>
             <Footer />
           </div>
-          <div className="fixed right-4 bottom-4 z-50">
-            <Toaster closeButton richColors />
-          </div>
+          <Toaster closeButton richColors position="top-center" />
           <ChatBot />
         </Providers>
       </body>

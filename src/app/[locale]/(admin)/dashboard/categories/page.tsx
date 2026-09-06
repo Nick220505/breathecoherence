@@ -1,18 +1,16 @@
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getAllCategories } from '@/features/category/actions';
 
 import { CategoryTable } from './components/category-table';
 import { CreateCategoryButton } from './components/create-category-button';
+import { categoryService } from '@/features/category/service';
+import type { Locale } from '@/i18n/routing';
 
 export default async function CategoriesPage() {
+  const locale = (await getLocale()) as Locale;
   const t = await getTranslations('CategoriesPage');
-  const { data: categories, serverError } = await getAllCategories();
-
-  if (serverError || !categories) {
-    throw new Error(t('error.loadCategories'));
-  }
+  const categories = await categoryService.getAll(locale);
 
   return (
     <Card>

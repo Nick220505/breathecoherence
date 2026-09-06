@@ -4,6 +4,7 @@ import { hasLocale } from 'next-intl';
 import { chatRequestSchema } from '@/features/chat/validators';
 import { chatService } from '@/features/chat/service';
 import { routing } from '@/i18n/routing';
+import type { ErrorResponse } from '@/lib/types';
 
 export const maxDuration = 60;
 
@@ -13,7 +14,10 @@ export async function POST(request: Request) {
     const locale = searchParams.get('locale');
 
     if (!locale || !hasLocale(routing.locales, locale)) {
-      return NextResponse.json({ error: 'Invalid locale' }, { status: 400 });
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Invalid locale' },
+        { status: 400 },
+      );
     }
 
     const body = await request.json();
@@ -34,7 +38,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json(chatResponse);
   } catch {
-    return NextResponse.json(
+    return NextResponse.json<ErrorResponse>(
       { error: 'Failed to process chat request' },
       { status: 500 },
     );

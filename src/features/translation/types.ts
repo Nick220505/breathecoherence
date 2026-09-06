@@ -1,14 +1,13 @@
-export type TranslatableFields = Record<string, string>;
+import type { Translation } from './schema';
 
-export interface TranslationConfig {
+export type TranslationInsert = Omit<
+  Translation,
+  'id' | 'createdAt' | 'updatedAt'
+>;
+
+export type TranslationConfig = {
   entityType: string;
   translatableFields: string[];
-}
+};
 
-export interface CreateTranslationData {
-  entityType: string;
-  entityId: string;
-  locale: string;
-  field: string;
-  value: string;
-}
+export type TranslatableFields = Record<string, string>;

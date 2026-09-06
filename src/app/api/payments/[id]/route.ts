@@ -3,6 +3,8 @@ import Stripe from 'stripe';
 
 import { auth } from '@/auth';
 import { orderService } from '@/features/order/service';
+import { OrderNotFoundError } from '@/features/order/errors';
+import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -25,7 +27,7 @@ export async function GET(_request: Request, context: RouteParams) {
       paymentIntent.metadata?.userId &&
       paymentIntent.metadata.userId !== session.user.id
     ) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Unauthorized to access this payment' },
         { status: 403 },
       );
@@ -34,7 +36,7 @@ export async function GET(_request: Request, context: RouteParams) {
     const orderId = paymentIntent.metadata?.orderId;
 
     if (!orderId) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Order not found for this payment' },
         { status: 404 },
       );
@@ -48,7 +50,7 @@ export async function GET(_request: Request, context: RouteParams) {
       const order = await orderService.getDetail(orderId);
 
       if (!order) {
-        return NextResponse.json(
+        return NextResponse.json<ErrorResponse>(
           { error: 'Order not found or not accessible' },
           { status: 404 },
         );
@@ -62,8 +64,14 @@ export async function GET(_request: Request, context: RouteParams) {
       amount: paymentIntent.amount / 100,
     });
   } catch (error) {
+    if (error instanceof OrderNotFoundError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.constructor.name },
+        { status: 404 },
+      );
+    }
     console.error('Error fetching payment details:', error);
-    return NextResponse.json(
+    return NextResponse.json<ErrorResponse>(
       { error: 'Error fetching payment details' },
       { status: 500 },
     );

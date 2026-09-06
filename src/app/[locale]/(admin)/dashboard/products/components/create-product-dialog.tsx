@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Category } from '@/features/category/validators';
 import {
@@ -14,10 +15,9 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
-import { useForm, type Resolver } from 'react-hook-form';
+import { useEffect } from 'react';
+import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -49,10 +49,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { getAllCategories } from '@/features/category/actions';
-import { createProduct } from '@/features/product/actions';
 import { createProductSchema } from '@/features/product/validators';
 import type { CreateProduct } from '@/features/product/validators';
+import type { Product } from '@/features/product/schema';
+import type { ErrorResponse } from '@/lib/types';
 
 export function CreateProductDialog({
   onOpenChange,
@@ -61,22 +61,8 @@ export function CreateProductDialog({
   const t = useTranslations('CreateProductDialog');
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
-
-  const { execute, isExecuting } = useAction(createProduct, {
-    onSuccess: ({ data: { name } }) => {
-      form.reset();
-      form.clearErrors();
-      toast.success(t('created_title'), {
-        description: t('created_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
-      });
-    },
-  });
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<CreateProduct>({
     resolver: zodResolver(createProductSchema, {
@@ -112,16 +98,48 @@ export function CreateProductDialog({
 
   useEffect(() => {
     const loadCategories = async () => {
-      const { data: categoriesData, serverError } = await getAllCategories();
-      if (serverError || !categoriesData) {
-        toast.error(t('error.load_categories'));
-        return;
+      try {
+        const response = await fetch('/api/categories');
+        if (!response.ok) {
+          throw new Error(t('error'));
+        }
+        const data: Category[] = await response.json();
+        setCategories(data);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t('error'));
       }
-      setCategories(categoriesData);
     };
 
     void loadCategories();
   }, [t]);
+
+  const handleSubmit = async (values: CreateProduct) => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const product: Product = await response.json();
+        toast.success(t('created_title'), {
+          description: t('created_description', { name: product.name }),
+        });
+        onOpenChange?.(false);
+        form.reset();
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -146,7 +164,10 @@ export function CreateProductDialog({
     reader.readAsDataURL(file);
   };
 
-  const imageValue = form.watch('imageBase64');
+  const imageValue = useWatch({
+    control: form.control,
+    name: 'imageBase64',
+  });
 
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
@@ -158,7 +179,7 @@ export function CreateProductDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(execute)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-6">
               <FormField
                 control={form.control}
@@ -358,12 +379,10 @@ export function CreateProductDialog({
                 )}
               />
 
-              {form.formState.errors.root?.serverError && (
+              {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.serverError.message}
-                  </AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -374,8 +393,8 @@ export function CreateProductDialog({
                   {t('cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isExecuting || uploadingImage}>
-                {isExecuting ? (
+              <Button type="submit" disabled={isPending || uploadingImage}>
+                {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('adding')}

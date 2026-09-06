@@ -4,3 +4,10 @@ export class ProductHasOrdersError extends Error {
     this.name = 'ProductHasOrdersError';
   }
 }
+
+export class ProductNotFoundError extends Error {
+  constructor() {
+    super('Product not found');
+    this.name = 'ProductNotFoundError';
+  }
+}

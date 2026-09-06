@@ -1,11 +1,11 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Info, Loader2, Tags } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -28,12 +28,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { updateCategory } from '@/features/category/actions';
 import {
   updateCategorySchema,
   type Category,
   type UpdateCategory,
 } from '@/features/category/validators';
+import type { ErrorResponse } from '@/lib/types';
 
 interface EditCategoryDialogProps extends React.ComponentProps<typeof Dialog> {
   category: Category;
@@ -45,21 +45,8 @@ export function EditCategoryDialog({
   ...props
 }: Readonly<EditCategoryDialogProps>) {
   const t = useTranslations('EditCategoryDialog');
-
-  const { execute, isExecuting } = useAction(updateCategory, {
-    onSuccess: ({ data: { name } }) => {
-      form.clearErrors();
-      toast.success(t('updated_title'), {
-        description: t('updated_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
-      });
-    },
-  });
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<UpdateCategory>({
     resolver: zodResolver(updateCategorySchema, {
@@ -81,11 +68,38 @@ export function EditCategoryDialog({
     },
   });
 
+  const handleSubmit = async (values: UpdateCategory) => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/categories/${values.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const updatedCategory: Category = await response.json();
+        toast.success(t('updated_title'), {
+          description: t('updated_description', { name: updatedCategory.name }),
+        });
+        onOpenChange?.(false);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
+
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(execute)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('edit_category')}</DialogTitle>
               <DialogDescription className="sr-only">
@@ -141,12 +155,10 @@ export function EditCategoryDialog({
                 )}
               />
 
-              {form.formState.errors.root?.serverError && (
+              {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.serverError.message}
-                  </AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -157,8 +169,8 @@ export function EditCategoryDialog({
                   {t('cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isExecuting}>
-                {isExecuting ? (
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('editing')}

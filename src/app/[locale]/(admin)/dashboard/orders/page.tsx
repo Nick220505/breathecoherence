@@ -1,17 +1,13 @@
 import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getAllOrders } from '@/features/order/actions';
 
 import { OrderTable } from './components/order-table';
+import { orderService } from '@/features/order/service';
 
 export default async function OrdersPage() {
   const t = await getTranslations('OrdersPage');
-  const { data: orders, serverError } = await getAllOrders();
-
-  if (serverError || !orders) {
-    throw new Error(t('error.loadOrders'));
-  }
+  const orders = await orderService.getAll();
 
   return (
     <Card>

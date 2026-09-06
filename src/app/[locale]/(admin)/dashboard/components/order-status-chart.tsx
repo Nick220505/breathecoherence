@@ -4,16 +4,12 @@ import { getTranslations } from 'next-intl/server';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-import { getOrderStatusData } from '@/features/dashboard/actions';
+import { dashboardService } from '@/features/dashboard/service';
 import { OrderStatusPieChart } from './order-status-pie-chart';
 
 export async function OrderStatusChart() {
   const t = await getTranslations('OrderStatusChart');
-  const { data: statusData, serverError } = await getOrderStatusData();
-
-  if (serverError || !statusData) {
-    throw new Error(t('error.loadOrderStatusData'));
-  }
+  const statusData = await dashboardService.getOrderStatusData();
 
   const total = statusData.reduce((sum, item) => sum + item.count, 0);
 

@@ -1,15 +1,11 @@
 import { Folder } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { getCategoryCount } from '@/features/category/actions';
+import { categoryService } from '@/features/category/service';
 
 export async function CategoriesCard() {
   const t = await getTranslations('CategoriesCard');
-  const { data: categoryCount, serverError } = await getCategoryCount();
-
-  if (serverError || categoryCount === undefined) {
-    throw new Error(t('error.loadCategoryCount'));
-  }
+  const categoryCount = await categoryService.getCount();
 
   return (
     <div className="bg-card flex items-center justify-center gap-6 rounded-lg border p-6 shadow-sm transition-all hover:shadow-md max-[475px]:flex-col max-[475px]:gap-3">

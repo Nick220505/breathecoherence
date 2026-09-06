@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
@@ -11,7 +12,6 @@ import {
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -40,12 +40,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { updateUser } from '@/features/user/actions';
 import {
   updateUserSchema,
   type UpdateUser,
   type UserSummary,
 } from '@/features/user/validators';
+import type { User } from '@/features/user/schema';
+import type { ErrorResponse } from '@/lib/types';
 
 interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;
@@ -57,21 +58,8 @@ export function EditUserDialog({
   ...props
 }: Readonly<EditUserDialogProps>) {
   const t = useTranslations('EditUserDialog');
-
-  const { execute, isExecuting } = useAction(updateUser, {
-    onSuccess: ({ data: { name } }) => {
-      form.clearErrors();
-      toast.success(t('updated_title'), {
-        description: t('updated_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: serverError ?? 'An error occurred',
-      });
-    },
-  });
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<UpdateUser>({
     resolver: zodResolver(updateUserSchema, {
@@ -97,11 +85,38 @@ export function EditUserDialog({
     },
   });
 
+  const handleSubmit = async (values: UpdateUser) => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/users/${values.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const updatedUser: User = await response.json();
+        toast.success(t('updated_title'), {
+          description: t('updated_description', { name: updatedUser.name }),
+        });
+        onOpenChange?.(false);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
+
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(execute)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('edit_user')}</DialogTitle>
               <DialogDescription className="sr-only">
@@ -189,12 +204,10 @@ export function EditUserDialog({
                 )}
               />
 
-              {form.formState.errors.root?.serverError && (
+              {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.serverError.message}
-                  </AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -205,8 +218,8 @@ export function EditUserDialog({
                   {t('cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isExecuting}>
-                {isExecuting ? (
+              <Button type="submit" disabled={isPending}>
+                {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('editing')}

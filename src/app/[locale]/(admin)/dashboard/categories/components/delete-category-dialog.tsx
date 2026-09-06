@@ -1,12 +1,11 @@
 'use client';
 
+import { useTransition } from 'react';
 import type { Category } from '@/features/category/validators';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
-
-import { deleteCategory } from '@/features/category/actions';
+import type { ErrorResponse } from '@/lib/types';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -31,18 +30,31 @@ export function DeleteCategoryDialog({
   ...props
 }: Readonly<DeleteCategoryDialogProps>) {
   const t = useTranslations('DeleteCategoryDialog');
+  const [isPending, startTransition] = useTransition();
 
-  const { execute, isExecuting } = useAction(deleteCategory, {
-    onSuccess: ({ data: { name } }) => {
-      toast.success(t('deleted_title'), {
-        description: t('deleted_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      toast.error(t(`error.${serverError ?? ''}`) ?? t('error.generic'));
-    },
-  });
+  const handleDelete = async () => {
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/categories/${category.id}`, {
+          method: 'DELETE',
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const deletedCategory: Category = await response.json();
+        toast.success(t('deleted_title'), {
+          description: t('deleted_description', { name: deletedCategory.name }),
+        });
+        onOpenChange?.(false);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
 
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
@@ -55,16 +67,16 @@ export function DeleteCategoryDialog({
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
-            <Button variant="outline" disabled={isExecuting}>
+            <Button variant="outline" disabled={isPending}>
               {t('cancel')}
             </Button>
           </DialogClose>
           <Button
             variant="destructive"
-            onClick={() => execute(category.id)}
-            disabled={isExecuting}
+            onClick={handleDelete}
+            disabled={isPending}
           >
-            {isExecuting ? (
+            {isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('deleting')}

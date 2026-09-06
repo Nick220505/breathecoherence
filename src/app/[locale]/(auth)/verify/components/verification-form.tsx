@@ -1,12 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -27,8 +27,8 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from '@/components/ui/input-otp';
-import { verify } from '@/features/auth/actions';
 import { verifySchema, type Verify } from '@/features/auth/validators';
+import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
 
 interface VerificationFormProps {
@@ -38,18 +38,8 @@ interface VerificationFormProps {
 export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   const t = useTranslations('VerificationForm');
   const router = useRouter();
-
-  const { execute, isExecuting } = useAction(verify, {
-    onSuccess: () => {
-      form.clearErrors();
-      router.push('/login');
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
-      });
-    },
-  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Verify>({
     resolver: zodResolver(verifySchema, {
@@ -71,6 +61,34 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
     }),
     defaultValues: { email, code: '' },
   });
+
+  const handleSubmit = async ({ email, code }: Verify) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/auth/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, code }),
+      });
+
+      if (!response.ok) {
+        const { errorCode }: ErrorResponse = await response.json();
+        if (errorCode && t.has(errorCode)) {
+          throw new Error(t(errorCode));
+        }
+        throw new Error(t('error'));
+      }
+
+      form.clearErrors();
+      router.push('/login');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : t('error'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
@@ -119,7 +137,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
           </CardHeader>
           <CardContent>
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(execute)} className="space-y-6">
+              <form
+                onSubmit={form.handleSubmit(handleSubmit)}
+                className="space-y-6"
+              >
                 <input type="hidden" {...form.register('email')} />
                 <FormField
                   control={form.control}
@@ -127,11 +148,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   render={({ field }) => (
                     <FormItem className="flex flex-col items-center justify-center">
                       <FormControl>
-                        <InputOTP
-                          maxLength={6}
-                          {...field}
-                          disabled={isExecuting}
-                        >
+                        <InputOTP maxLength={6} {...field} disabled={isLoading}>
                           <InputOTPGroup>
                             <InputOTPSlot index={0} />
                             <InputOTPSlot index={1} />
@@ -143,10 +160,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                         </InputOTP>
                       </FormControl>
                       <FormMessage />
-                      {form.formState.errors.root?.serverError && (
+                      {error && (
                         <p className="flex items-center gap-1 pt-2 text-sm text-red-500">
                           <AlertCircle className="h-4 w-4" />
-                          {form.formState.errors.root.serverError.message}
+                          {error}
                         </p>
                       )}
                     </FormItem>
@@ -154,10 +171,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                 />
                 <Button
                   type="submit"
-                  disabled={isExecuting}
+                  disabled={isLoading}
                   className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
                 >
-                  {isExecuting ? (
+                  {isLoading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {t('loading')}

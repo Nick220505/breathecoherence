@@ -57,8 +57,6 @@ export const createUserSchema = userSchema
 
 export type CreateUser = z.infer<typeof createUserSchema>;
 
-export const deleteUserSchema = z.string();
-
 export const userSummarySchema = userSchema.pick({
   id: true,
   name: true,

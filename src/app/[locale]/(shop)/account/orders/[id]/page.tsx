@@ -6,8 +6,13 @@ import { getTranslations } from 'next-intl/server';
 
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { getOrderDetail } from '@/features/order/actions';
 import { cn } from '@/lib/utils';
+import { orderService } from '@/features/order/service';
+import { OrderNotFoundError } from '@/features/order/errors';
+import type {
+  OrderItemWithProduct,
+  OrderWithItemsAndProducts,
+} from '@/features/order/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,24 +34,31 @@ export default async function OrderDetailPage({
   const guestOrderId = resolvedSearchParams.guestId as string | undefined;
 
   const t = await getTranslations('OrderDetailPage');
-  const { data: order, serverError } = await getOrderDetail({ id: orderId });
 
-  if (serverError || !order) {
-    return (
-      <div className="container mx-auto px-4 py-24 text-center">
-        <div className="mx-auto max-w-md space-y-8">
-          <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
-          <h1 className="text-3xl font-bold">{t('not_found_title')}</h1>
-          <p className="text-muted-foreground mb-6">{t('not_found_message')}</p>
-          <NextLink
-            href="/account/orders"
-            className="inline-flex items-center rounded-md bg-linear-to-r from-purple-600 to-blue-600 px-8 py-2 font-medium text-white transition-colors hover:from-purple-700 hover:to-blue-700"
-          >
-            {t('back_to_orders')}
-          </NextLink>
+  let order: OrderWithItemsAndProducts;
+  try {
+    order = await orderService.findUniqueWithItems(orderId);
+  } catch (error) {
+    if (error instanceof OrderNotFoundError) {
+      return (
+        <div className="container mx-auto px-4 py-24 text-center">
+          <div className="mx-auto max-w-md space-y-8">
+            <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
+            <h1 className="text-3xl font-bold">{t('not_found_title')}</h1>
+            <p className="text-muted-foreground mb-6">
+              {t('not_found_message')}
+            </p>
+            <NextLink
+              href="/account/orders"
+              className="inline-flex items-center rounded-md bg-linear-to-r from-purple-600 to-blue-600 px-8 py-2 font-medium text-white transition-colors hover:from-purple-700 hover:to-blue-700"
+            >
+              {t('back_to_orders')}
+            </NextLink>
+          </div>
         </div>
-      </div>
-    );
+      );
+    }
+    throw error;
   }
 
   const isGuestOrder = !!guestOrderId;
@@ -94,7 +106,7 @@ export default async function OrderDetailPage({
           <Separator className="mb-6" />
 
           <div className="space-y-6">
-            {order.items.map((item) => (
+            {order.items.map((item: OrderItemWithProduct) => (
               <div
                 key={item.id}
                 className="flex flex-col gap-4 sm:flex-row sm:items-center"

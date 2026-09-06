@@ -20,5 +20,3 @@ export type UpdateCategory = z.infer<typeof updateCategorySchema>;
 export const createCategorySchema = updateCategorySchema.omit({ id: true });
 
 export type CreateCategory = z.infer<typeof createCategorySchema>;
-
-export const deleteCategorySchema = z.string();

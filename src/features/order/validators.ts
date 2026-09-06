@@ -75,18 +75,6 @@ export const orderDetailSchema = z.object({
 
 export type OrderDetail = z.infer<typeof orderDetailSchema>;
 
-export const orderDetailWithItemsSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  total: z.number(),
-  status: orderStatusEnum,
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  items: z.array(orderItemSchema),
-});
-
-export type OrderDetailWithItems = z.infer<typeof orderDetailWithItemsSchema>;
-
 // Email related schemas
 export const emailOrderItemSchema = z.object({
   name: z.string(),

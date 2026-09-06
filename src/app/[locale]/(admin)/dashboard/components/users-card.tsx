@@ -1,15 +1,10 @@
 import { Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-
-import { getUserCount } from '@/features/user/actions';
+import { userService } from '@/features/user/service';
 
 export async function UsersCard() {
   const t = await getTranslations('UsersCard');
-  const { data: userCount, serverError } = await getUserCount();
-
-  if (serverError || userCount == undefined) {
-    throw new Error(t('error.loadUserCount'));
-  }
+  const userCount = await userService.getCount();
 
   return (
     <div className="bg-card flex items-center justify-center gap-6 rounded-lg border p-6 shadow-sm transition-all hover:shadow-md max-[475px]:flex-col max-[475px]:gap-3">

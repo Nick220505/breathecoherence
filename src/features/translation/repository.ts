@@ -2,10 +2,18 @@ import 'server-only';
 
 import { eq, and } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
-import { translations, type TranslationInsert } from './schema';
+import {
+  translations,
+  type Translation,
+  type TranslationInsert,
+} from './schema';
 
 export const translationRepository = {
-  findMany(entityType: string, entityId: string, locale: string) {
+  findMany(
+    entityType: string,
+    entityId: string,
+    locale: string,
+  ): Promise<Translation[]> {
     return db
       .select()
       .from(translations)
@@ -23,7 +31,7 @@ export const translationRepository = {
     entityId: string,
     locale: string,
     field: string,
-  ) {
+  ): Promise<Translation | null> {
     const [translation] = await db
       .select()
       .from(translations)
@@ -48,7 +56,7 @@ export const translationRepository = {
     locale: string,
     field: string,
     value: string,
-  ) {
+  ): Promise<Translation> {
     const existing = await this.findByField(
       entityType,
       entityId,

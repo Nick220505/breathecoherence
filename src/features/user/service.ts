@@ -2,9 +2,11 @@ import 'server-only';
 
 import { hash } from 'bcryptjs';
 
-import { UserHasOrdersError } from './errors';
+import { UserHasOrdersError, UserNotFoundError } from './errors';
 import { userRepository } from './repository';
 import type { CreateUser, UpdateUser, UserSummary } from './validators';
+import type { User } from './schema';
+import type { UserWithPassword } from './types';
 
 export const userService = {
   getAll(): Promise<UserSummary[]> {
@@ -15,15 +17,26 @@ export const userService = {
     return userRepository.count();
   },
 
-  findByEmail(email: string) {
+  async getById(id: string): Promise<UserSummary> {
+    const user = await userRepository.findById(id);
+    if (!user) {
+      throw new UserNotFoundError();
+    }
+    return user;
+  },
+
+  findByEmail(email: string): Promise<User | null> {
     return userRepository.findByEmail(email);
   },
 
-  findByEmailAndVerifyToken(email: string, verifyToken: string) {
+  findByEmailAndVerifyToken(
+    email: string,
+    verifyToken: string,
+  ): Promise<User | null> {
     return userRepository.findByEmailAndVerifyToken(email, verifyToken);
   },
 
-  findByEmailWithPassword(email: string) {
+  findByEmailWithPassword(email: string): Promise<UserWithPassword | null> {
     return userRepository.findByEmailWithPassword(email);
   },
 

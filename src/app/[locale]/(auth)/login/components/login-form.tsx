@@ -1,12 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, AtSign, Loader2, Lock } from 'lucide-react';
 import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -18,36 +18,15 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { login } from '@/features/auth/actions';
 import { loginSchema, type Login } from '@/features/auth/validators';
+import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
 
 export default function LoginForm() {
   const t = useTranslations('LoginForm');
   const router = useRouter();
-
-  const { execute, isExecuting } = useAction(login, {
-    onSuccess: async () => {
-      form.clearErrors();
-
-      const { error } = await signIn('credentials', {
-        email: form.getValues('email'),
-        password: form.getValues('password'),
-        redirect: false,
-      });
-
-      if (error) {
-        form.setError('root.serverError', { message: t('error.generic') });
-      } else {
-        router.push('/');
-      }
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
-      });
-    },
-  });
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Login>({
     resolver: zodResolver(loginSchema, {
@@ -65,9 +44,48 @@ export default function LoginForm() {
     defaultValues: { email: '', password: '' },
   });
 
+  const handleSubmit = async ({ email, password }: Login) => {
+    setIsLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!response.ok) {
+        const { errorCode }: ErrorResponse = await response.json();
+        if (errorCode && t.has(errorCode)) {
+          throw new Error(t(errorCode));
+        }
+        throw new Error(t('error'));
+      }
+
+      form.clearErrors();
+
+      const { error } = await signIn('credentials', {
+        email,
+        password,
+        redirect: false,
+      });
+
+      if (error) {
+        setError(t('error'));
+      } else {
+        router.push('/');
+      }
+    } catch (error) {
+      setError(error instanceof Error ? error.message : t('error'));
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(execute)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -85,7 +103,7 @@ export default function LoginForm() {
                   <Input
                     type="email"
                     placeholder={t('placeholder.email')}
-                    disabled={isExecuting}
+                    disabled={isLoading}
                     {...field}
                   />
                 </FormControl>
@@ -112,7 +130,7 @@ export default function LoginForm() {
                   <Input
                     type="password"
                     placeholder={t('placeholder.password')}
-                    disabled={isExecuting}
+                    disabled={isLoading}
                     {...field}
                   />
                 </FormControl>
@@ -122,14 +140,14 @@ export default function LoginForm() {
           />
         </motion.div>
 
-        {form.formState.errors.root?.serverError && (
+        {error && (
           <motion.p
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
           >
             <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.serverError.message}
+            {error}
           </motion.p>
         )}
 
@@ -139,10 +157,10 @@ export default function LoginForm() {
         >
           <Button
             type="submit"
-            disabled={isExecuting}
+            disabled={isLoading}
             className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
           >
-            {isExecuting ? (
+            {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('loading')}

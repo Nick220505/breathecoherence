@@ -4,3 +4,10 @@ export class OrderEmailSendFailedError extends Error {
     this.name = 'OrderEmailSendFailedError';
   }
 }
+
+export class OrderNotFoundError extends Error {
+  constructor() {
+    super('Order not found');
+    this.name = 'OrderNotFoundError';
+  }
+}

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import type { ChatResponse } from '@/features/chat/validators';
 import type { Message } from '@/features/chat/types';
+import type { ErrorResponse } from '@/lib/types';
 
 import { ChatButton } from './chat-button';
 import { ChatWindow } from './chat-window';
@@ -16,7 +17,7 @@ export function ChatBot() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
-      id: Date.now().toString(),
+      id: 'welcome',
       role: 'assistant',
       content: t('welcome'),
     },
@@ -25,6 +26,12 @@ export function ChatBot() {
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const messageIdCounter = useRef(0);
+
+  const generateId = () => {
+    messageIdCounter.current += 1;
+    return `msg-${messageIdCounter.current}`;
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -51,7 +58,7 @@ export function ChatBot() {
     setInput('');
     setMessages((prev) => [
       ...prev,
-      { id: Date.now().toString(), role: 'user', content: userMessage },
+      { id: generateId(), role: 'user', content: userMessage },
     ]);
     setIsTyping(true);
 
@@ -65,13 +72,37 @@ export function ChatBot() {
         }),
       });
 
+      if (!chatResponse.ok) {
+        const { errorCode }: ErrorResponse = await chatResponse.json();
+        if (errorCode && t.has(errorCode)) {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: generateId(),
+              role: 'assistant',
+              content: t(errorCode),
+            },
+          ]);
+        } else {
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: generateId(),
+              role: 'assistant',
+              content: t('error'),
+            },
+          ]);
+        }
+        return;
+      }
+
       const { response, recommendedProducts } =
         (await chatResponse.json()) as ChatResponse;
 
       setMessages((prev) => [
         ...prev,
         {
-          id: Date.now().toString(),
+          id: generateId(),
           role: 'assistant',
           content: response,
           products: recommendedProducts,
@@ -80,7 +111,7 @@ export function ChatBot() {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { id: Date.now().toString(), role: 'assistant', content: t('error') },
+        { id: generateId(), role: 'assistant', content: t('error') },
       ]);
     } finally {
       setIsTyping(false);

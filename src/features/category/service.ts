@@ -4,7 +4,7 @@ import { translationService } from '@/features/translation/service';
 import type { TranslationConfig } from '@/features/translation/types';
 import type { Locale } from '@/i18n/routing';
 
-import { CategoryHasProductsError } from './errors';
+import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
 import { categoryRepository } from './repository';
 import type { Category, CreateCategory, UpdateCategory } from './validators';
 
@@ -30,6 +30,10 @@ export const categoryService = {
 
   async getById(id: string, locale: Locale): Promise<Category> {
     const category = await categoryRepository.findById(id);
+
+    if (!category) {
+      throw new CategoryNotFoundError();
+    }
 
     return translationService.getTranslatedEntity(
       category,

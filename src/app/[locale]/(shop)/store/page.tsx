@@ -1,11 +1,14 @@
-import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
+import { getLocale } from 'next-intl/server';
 
-import { getAllCategories } from '@/features/category/actions';
-import { getAllProducts } from '@/features/product/actions';
+import { categoryService } from '@/features/category/service';
+import { productService } from '@/features/product/service';
 
 import { StoreContent } from './components/store-content';
 import { StoreHeader } from './components/store-header';
+import type { Category } from '@/features/category/schema';
+import type { ProductWithCategory } from '@/features/product/validators';
+import type { Locale } from '@/i18n/routing';
 
 interface PageProps {
   searchParams?: Promise<{
@@ -16,29 +19,21 @@ interface PageProps {
 }
 
 export default async function StorePage(props: Readonly<PageProps>) {
+  const locale = (await getLocale()) as Locale;
   const searchParams = await props.searchParams;
   const categoryQueryParam =
     searchParams?.category ?? searchParams?.categoria ?? '';
-  const [
-    { data: products, serverError: productsError },
-    { data: categories, serverError: categoriesError },
-  ] = await Promise.all([getAllProducts(), getAllCategories()]);
 
-  if (categoriesError || productsError || !categories || !products) {
-    const t = await getTranslations('StorePage');
-    if (categoriesError || !categories) {
-      throw new Error(t('error.loadCategories'));
-    }
-    if (productsError || !products) {
-      throw new Error(t('error.loadProducts'));
-    }
-  }
+  const [categories, products] = await Promise.all([
+    categoryService.getAll(locale),
+    productService.getAll(locale),
+  ]);
 
   const targetCategory = categories.find(
-    (c) => c.name.toLowerCase() === categoryQueryParam.toLowerCase(),
+    (c: Category) => c.name.toLowerCase() === categoryQueryParam.toLowerCase(),
   );
 
-  const filteredProducts = products.filter((product) =>
+  const filteredProducts = products.filter((product: ProductWithCategory) =>
     targetCategory ? product.categoryId === targetCategory.id : true,
   );
 

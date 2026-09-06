@@ -1,18 +1,16 @@
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { getAllProducts } from '@/features/product/actions';
 
 import { CreateProductButton } from './components/create-product-button';
 import { ProductTable } from './components/product-table';
+import { productService } from '@/features/product/service';
+import type { Locale } from '@/i18n/routing';
 
 export default async function ProductsPage() {
+  const locale = (await getLocale()) as Locale;
   const t = await getTranslations('ProductsPage');
-  const { data: products, serverError } = await getAllProducts();
-
-  if (serverError || !products) {
-    throw new Error(t('error.loadProducts'));
-  }
+  const products = await productService.getAll(locale);
 
   return (
     <Card>

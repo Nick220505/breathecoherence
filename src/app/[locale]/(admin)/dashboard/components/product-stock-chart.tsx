@@ -1,18 +1,16 @@
 import { Package } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-import { getProductStockData } from '@/features/dashboard/actions';
+import { dashboardService } from '@/features/dashboard/service';
+import type { Locale } from '@/i18n/routing';
 import { ProductStockBarChart } from './product-stock-bar-chart';
 
 export async function ProductStockChart() {
+  const locale = (await getLocale()) as Locale;
   const t = await getTranslations('ProductStockChart');
-  const { data: stockData, serverError } = await getProductStockData();
-
-  if (serverError || !stockData) {
-    throw new Error(t('error.loadStockData'));
-  }
+  const stockData = await dashboardService.getProductStockData(locale);
 
   const lowStockProducts = stockData.filter(
     (product) => product.stock <= 20 && product.stock > 0,

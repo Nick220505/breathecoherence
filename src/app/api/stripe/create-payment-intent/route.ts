@@ -4,6 +4,8 @@ import Stripe from 'stripe';
 import { auth } from '@/auth';
 import { orderService } from '@/features/order/service';
 import { productService } from '@/features/product/service';
+import { ProductNotFoundError } from '@/features/product/errors';
+import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -32,7 +34,7 @@ export async function POST(req: Request) {
     const session = await auth();
 
     if (!session?.user) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Authentication required' },
         { status: 401 },
       );
@@ -44,15 +46,8 @@ export async function POST(req: Request) {
     for (const item of items) {
       const product = await productService.findByIdWithStock(item.id);
 
-      if (!product) {
-        return NextResponse.json(
-          { error: `Product ${item.name} not found` },
-          { status: 400 },
-        );
-      }
-
       if (product.stock < item.quantity) {
-        return NextResponse.json(
+        return NextResponse.json<ErrorResponse>(
           {
             error: `Insufficient stock for ${item.name}. Available: ${product.stock}, Requested: ${item.quantity}`,
           },
@@ -89,8 +84,14 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ clientSecret: paymentIntent.client_secret });
   } catch (error) {
+    if (error instanceof ProductNotFoundError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.constructor.name },
+        { status: 404 },
+      );
+    }
     console.error('Error creating payment intent:', error);
-    return NextResponse.json(
+    return NextResponse.json<ErrorResponse>(
       { error: 'Error creating payment intent' },
       { status: 500 },
     );

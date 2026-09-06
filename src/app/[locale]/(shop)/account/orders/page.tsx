@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/order/validators';
+import type { OrderStatus, OrderSummary } from '@/features/order/validators';
 import { Package2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -13,9 +13,9 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { getOrdersByUser } from '@/features/order/actions';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
+import { orderService } from '@/features/order/service';
 
 export const dynamic = 'force-dynamic';
 
@@ -37,11 +37,7 @@ export default async function OrderHistoryPage({
   const guestOrderId = resolvedSearchParams.guestId as string | undefined;
 
   const t = await getTranslations('OrderHistoryPage');
-  const { data: orders, serverError } = await getOrdersByUser();
-
-  if (serverError || !orders) {
-    throw new Error(t('error.loadOrders'));
-  }
+  const orders = await orderService.getAll();
 
   const isGuestView = !!guestOrderId;
 
@@ -84,7 +80,7 @@ export default async function OrderHistoryPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.map((order) => (
+              {orders.map((order: OrderSummary) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-medium">
                     #{order.id.slice(0, 8)}

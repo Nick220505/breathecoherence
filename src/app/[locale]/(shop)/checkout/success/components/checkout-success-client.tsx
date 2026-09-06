@@ -13,6 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import type { OrderDetails } from '@/features/order/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/providers/cart-provider';
+import type { ErrorResponse } from '@/lib/types';
 
 export default function CheckoutSuccessClient({
   locale,
@@ -46,8 +47,12 @@ export default function CheckoutSuccessClient({
           const data = (await response.json()) as OrderDetails;
           setOrderDetails(data);
         } else {
-          const errorData = (await response.json()) as { error?: string };
-          setError(errorData.error ?? t('error_fetching_order'));
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            setError(t(errorCode));
+          } else {
+            setError(t('error_fetching_order'));
+          }
         }
       } catch (error) {
         console.error('Error fetching order details:', error);

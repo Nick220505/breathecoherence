@@ -3,16 +3,13 @@ import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-import { getSalesOverviewData } from '@/features/dashboard/actions';
 import { SalesOverviewBarChart } from './sales-overview-bar-chart';
+
+import { dashboardService } from '@/features/dashboard/service';
 
 export async function SalesOverviewChart() {
   const t = await getTranslations('SalesOverviewChart');
-  const { data: salesData, serverError } = await getSalesOverviewData();
-
-  if (serverError || !salesData) {
-    throw new Error(t('error.loadSalesData'));
-  }
+  const salesData = await dashboardService.getSalesOverviewData();
 
   const totalRevenue = salesData.reduce((sum, item) => sum + item.revenue, 0);
 

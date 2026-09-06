@@ -4,3 +4,10 @@ export class CategoryHasProductsError extends Error {
     this.name = 'CategoryHasProductsError';
   }
 }
+
+export class CategoryNotFoundError extends Error {
+  constructor() {
+    super('Category not found');
+    this.name = 'CategoryNotFoundError';
+  }
+}

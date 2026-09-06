@@ -1,11 +1,11 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Loader2, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -33,12 +33,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { updateOrderStatus } from '@/features/order/actions';
 import {
   orderStatusUpdateSchema,
   type OrderStatusUpdate,
 } from '@/features/order/validators';
 import type { OrderSummary } from '@/features/order/validators';
+import type { OrderWithItemsAndProducts } from '@/features/order/types';
+import type { ErrorResponse } from '@/lib/types';
 
 interface UpdateOrderStatusDialogProps extends React.ComponentProps<
   typeof Dialog
@@ -52,6 +53,8 @@ export function UpdateOrderStatusDialog({
   ...props
 }: Readonly<UpdateOrderStatusDialogProps>) {
   const t = useTranslations('UpdateOrderStatusDialog');
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<OrderStatusUpdate>({
     resolver: zodResolver(orderStatusUpdateSchema),
@@ -61,19 +64,32 @@ export function UpdateOrderStatusDialog({
     },
   });
 
-  const { execute, isExecuting } = useAction(updateOrderStatus, {
-    onSuccess: ({ data: { id } }) => {
-      toast.success(t('updated_title'), {
-        description: t('updated_description', { id }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
-      });
-    },
-  });
+  const handleSubmit = async (values: OrderStatusUpdate) => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/orders/${values.id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const updatedOrder: OrderWithItemsAndProducts = await response.json();
+        toast.success(t('updated_title'), {
+          description: t('updated_description', { id: updatedOrder.id }),
+        });
+        onOpenChange?.(false);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
 
   const statusOptions = [
     { value: 'PENDING', label: t('status.pending') },
@@ -91,7 +107,7 @@ export function UpdateOrderStatusDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(execute)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-4">
               <FormField
                 control={form.control}
@@ -124,12 +140,10 @@ export function UpdateOrderStatusDialog({
                 )}
               />
 
-              {form.formState.errors.root?.serverError && (
+              {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.serverError.message}
-                  </AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
 
@@ -139,8 +153,8 @@ export function UpdateOrderStatusDialog({
                     {t('cancel')}
                   </Button>
                 </DialogClose>
-                <Button type="submit" disabled={isExecuting}>
-                  {isExecuting ? (
+                <Button type="submit" disabled={isPending}>
+                  {isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {t('updating')}

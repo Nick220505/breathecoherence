@@ -5,15 +5,11 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
-import { getRecentActivityData } from '@/features/dashboard/actions';
+import { dashboardService } from '@/features/dashboard/service';
 
 export async function RecentActivityChart() {
   const t = await getTranslations('RecentActivityChart');
-  const { data: activityData, serverError } = await getRecentActivityData();
-
-  if (serverError || !activityData) {
-    throw new Error(t('error.loadActivityData'));
-  }
+  const activityData = await dashboardService.getRecentActivityData();
 
   const formatTimeAgo = (date: string) => {
     const now = new Date();

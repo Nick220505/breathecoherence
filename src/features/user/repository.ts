@@ -3,31 +3,40 @@ import 'server-only';
 import { eq, sql, and } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { orders } from '@/features/order/schema';
-import { users, type UserInsert } from './schema';
+import { users, type User, type UserInsert } from './schema';
+import type { UserWithPassword } from './types';
 
 export const userRepository = {
-  findMany() {
+  findMany(): Promise<User[]> {
     return db
       .select()
       .from(users)
       .orderBy(sql`${users.createdAt} desc`);
   },
 
-  async count() {
+  async count(): Promise<number> {
     return db.$count(users);
   },
 
-  async hasOrders(userId: string) {
+  async hasOrders(userId: string): Promise<boolean> {
     const count = await db.$count(orders, eq(orders.userId, userId));
     return count > 0;
   },
 
-  async findByEmail(email: string) {
+  async findByEmail(email: string): Promise<User | null> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
   },
 
-  async findByEmailAndVerifyToken(email: string, verifyToken: string) {
+  async findById(id: string): Promise<User | null> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  },
+
+  async findByEmailAndVerifyToken(
+    email: string,
+    verifyToken: string,
+  ): Promise<User | null> {
     const [user] = await db
       .select()
       .from(users)
@@ -35,12 +44,12 @@ export const userRepository = {
     return user;
   },
 
-  async create(data: UserInsert) {
+  async create(data: UserInsert): Promise<User> {
     const [created] = await db.insert(users).values(data).returning();
     return created;
   },
 
-  async update(id: string, data: Partial<UserInsert>) {
+  async update(id: string, data: Partial<UserInsert>): Promise<User> {
     const [updated] = await db
       .update(users)
       .set(data)
@@ -49,7 +58,7 @@ export const userRepository = {
     return updated;
   },
 
-  async delete(id: string) {
+  async delete(id: string): Promise<User> {
     const [deleted] = await db
       .delete(users)
       .where(eq(users.id, id))
@@ -57,7 +66,9 @@ export const userRepository = {
     return deleted;
   },
 
-  async findByEmailWithPassword(email: string) {
+  async findByEmailWithPassword(
+    email: string,
+  ): Promise<UserWithPassword | null> {
     const [user] = await db
       .select({
         id: users.id,

@@ -3,7 +3,7 @@ import 'server-only';
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import resend, { FROM_EMAIL } from '@/lib/email';
 
-import { OrderEmailSendFailedError } from './errors';
+import { OrderEmailSendFailedError, OrderNotFoundError } from './errors';
 import { orderRepository } from './repository';
 import type {
   OrderConfirmationEmailData,
@@ -11,6 +11,7 @@ import type {
   OrderStatus,
   OrderSummary,
 } from './validators';
+import type { Order } from './schema';
 
 export const orderService = {
   getAll(limit?: number): Promise<OrderSummary[]> {
@@ -24,19 +25,19 @@ export const orderService = {
     return orderRepository.findManyInDateRange(startDate, endDate);
   },
 
-  async getDetail(id: string): Promise<OrderDetail | null> {
-    return orderRepository.findUniqueWithItems(id);
-  },
-
-  getOrdersByUser(userId: string): Promise<OrderDetail[]> {
-    return orderRepository.findManyByUser(userId);
+  async getDetail(id: string): Promise<OrderDetail> {
+    const order = await orderRepository.findUniqueWithItems(id);
+    if (!order) {
+      throw new OrderNotFoundError();
+    }
+    return order;
   },
 
   getCount(): Promise<number> {
     return orderRepository.count();
   },
 
-  async updateStatus(id: string, status: OrderStatus) {
+  async updateStatus(id: string, status: OrderStatus): Promise<Order> {
     return orderRepository.updateStatus(id, status);
   },
 
@@ -44,25 +45,38 @@ export const orderService = {
     userId: string,
     total: number,
     items: Array<{ productId: string; quantity: number; price: number }>,
-  ) {
+  ): Promise<Order> {
     return orderRepository.createOrder(userId, total, items);
   },
 
-  async processPayment(orderId: string) {
+  async processPayment(orderId: string): Promise<OrderDetail> {
     const order = await orderRepository.findUniqueWithItems(orderId);
-
-    if (!order) return null;
+    if (!order) {
+      throw new OrderNotFoundError();
+    }
 
     if (order.status !== 'PENDING') return order;
 
-    return orderRepository.executePaymentTransaction(orderId);
+    await orderRepository.executePaymentTransaction(orderId);
+    const updatedOrder = await orderRepository.findUniqueWithItems(orderId);
+    if (!updatedOrder) {
+      throw new OrderNotFoundError();
+    }
+    return updatedOrder;
   },
 
-  async findUniqueWithItems(orderId: string) {
-    return orderRepository.findUniqueWithItems(orderId);
+  async findUniqueWithItems(orderId: string): Promise<OrderDetail> {
+    const order = await orderRepository.findUniqueWithItems(orderId);
+    if (!order) {
+      throw new OrderNotFoundError();
+    }
+    return order;
   },
 
-  async updateOrderStatus(orderId: string, status: OrderStatus) {
+  async updateOrderStatus(
+    orderId: string,
+    status: OrderStatus,
+  ): Promise<Order> {
     return orderRepository.updateStatus(orderId, status);
   },
 

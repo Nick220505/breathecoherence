@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Category } from '@/features/category/validators';
 import {
@@ -14,10 +15,9 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
-import { useForm, type Resolver } from 'react-hook-form';
+import { useEffect } from 'react';
+import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
-import { useAction } from 'next-safe-action/hooks';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -49,13 +49,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { getAllCategories } from '@/features/category/actions';
-import { updateProduct } from '@/features/product/actions';
 import { updateProductSchema } from '@/features/product/validators';
 import type {
   ProductWithCategory,
   UpdateProduct,
 } from '@/features/product/validators';
+import type { Product } from '@/features/product/schema';
+import type { ErrorResponse } from '@/lib/types';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {
   product: ProductWithCategory;
@@ -69,21 +69,8 @@ export function EditProductDialog({
   const t = useTranslations('EditProductDialog');
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
-
-  const { execute, isExecuting } = useAction(updateProduct, {
-    onSuccess: ({ data: { name } }) => {
-      form.clearErrors();
-      toast.success(t('updated_title'), {
-        description: t('updated_description', { name }),
-      });
-      onOpenChange?.(false);
-    },
-    onError: ({ error: { serverError } }) => {
-      form.setError('root.serverError', {
-        message: t(`error.${serverError ?? ''}`) ?? t('error.generic'),
-      });
-    },
-  });
+  const [isPending, startTransition] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<UpdateProduct>({
     resolver: zodResolver(updateProductSchema, {
@@ -110,7 +97,7 @@ export function EditProductDialog({
     defaultValues: {
       id: product.id,
       name: product.name,
-      description: product.description,
+      description: product.description ?? '',
       categoryId: product.categoryId,
       price: product.price,
       stock: product.stock,
@@ -120,16 +107,47 @@ export function EditProductDialog({
 
   useEffect(() => {
     const loadCategories = async () => {
-      const { data: categoriesData, serverError } = await getAllCategories();
-      if (serverError || !categoriesData) {
-        toast.error(t('error.load_categories'));
-        return;
+      try {
+        const response = await fetch('/api/categories');
+        if (!response.ok) {
+          throw new Error(t('error'));
+        }
+        const data: Category[] = await response.json();
+        setCategories(data);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t('error'));
       }
-      setCategories(categoriesData);
     };
 
     void loadCategories();
   }, [t]);
+
+  const handleSubmit = async (values: UpdateProduct) => {
+    setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/products/${values.id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
+        const updatedProduct: Product = await response.json();
+        toast.success(t('updated_title'), {
+          description: t('updated_description', { name: updatedProduct.name }),
+        });
+        onOpenChange?.(false);
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
+  };
 
   const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -154,7 +172,10 @@ export function EditProductDialog({
     reader.readAsDataURL(file);
   };
 
-  const imageValue = form.watch('imageBase64');
+  const imageValue = useWatch({
+    control: form.control,
+    name: 'imageBase64',
+  });
 
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
@@ -166,7 +187,7 @@ export function EditProductDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(execute)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-6">
               {/* Hidden id field */}
               <FormField
@@ -377,12 +398,10 @@ export function EditProductDialog({
                 )}
               />
 
-              {form.formState.errors.root?.serverError && (
+              {error && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.serverError.message}
-                  </AlertDescription>
+                  <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
             </div>
@@ -393,8 +412,8 @@ export function EditProductDialog({
                   {t('cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isExecuting || uploadingImage}>
-                {isExecuting ? (
+              <Button type="submit" disabled={isPending || uploadingImage}>
+                {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     {t('editing')}

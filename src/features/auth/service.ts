@@ -54,7 +54,7 @@ export const authService = {
   },
 
   async login({ email, password }: Login): Promise<AuthUser> {
-    const user = await userService.findByEmail(email);
+    const user = await userService.findByEmailWithPassword(email);
 
     if (!user || !(await compare(password, user.password))) {
       throw new InvalidCredentialsError();

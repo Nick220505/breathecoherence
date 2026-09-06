@@ -29,10 +29,6 @@ export const createProductSchema = updateProductSchema.omit({ id: true });
 
 export type CreateProduct = z.infer<typeof createProductSchema>;
 
-export const deleteProductSchema = z.string();
-
-export const getProductByIdSchema = z.string();
-
 export const productWithCategorySchema = productSchema.extend({
   category: categorySchema.nullable(),
 });

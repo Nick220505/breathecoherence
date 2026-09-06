@@ -5,7 +5,7 @@ import { translationService } from '@/features/translation/service';
 import type { TranslationConfig } from '@/features/translation/types';
 import type { Locale } from '@/i18n/routing';
 
-import { ProductHasOrdersError } from './errors';
+import { ProductHasOrdersError, ProductNotFoundError } from './errors';
 import { productRepository } from './repository';
 import type {
   CreateProduct,
@@ -14,6 +14,7 @@ import type {
   ProductWithCategory,
   UpdateProduct,
 } from './validators';
+import type { ProductStockInfo } from './types';
 
 export const productService = {
   translationConfig: {
@@ -81,6 +82,10 @@ export const productService = {
   async getById(id: string, locale: Locale): Promise<ProductWithCategory> {
     const product = await productRepository.findById(id);
 
+    if (!product) {
+      throw new ProductNotFoundError();
+    }
+
     const translatedProduct = await translationService.getTranslatedEntity(
       product,
       locale,
@@ -126,8 +131,12 @@ export const productService = {
     );
   },
 
-  findByIdWithStock(id: string) {
-    return productRepository.findByIdWithStock(id);
+  async findByIdWithStock(id: string): Promise<ProductStockInfo> {
+    const product = await productRepository.findByIdWithStock(id);
+    if (!product) {
+      throw new ProductNotFoundError();
+    }
+    return product;
   },
 
   async create(data: CreateProduct, locale: Locale): Promise<Product> {
