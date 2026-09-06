@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq, sql } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
@@ -30,7 +30,7 @@ export const productRepository = {
       })
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
-      .orderBy(sql`${products.createdAt} desc`);
+      .orderBy(desc(products.createdAt));
   },
 
   findByCategory(categoryName: string): Promise<ProductWithCategory[]> {
@@ -56,7 +56,7 @@ export const productRepository = {
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(eq(categories.name, categoryName))
-      .orderBy(sql`${products.createdAt} desc`);
+      .orderBy(desc(products.createdAt));
   },
 
   async findById(id: string): Promise<ProductWithCategory | null> {

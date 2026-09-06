@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq, sql, and } from 'drizzle-orm';
+import { desc, eq, and } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { orders } from '@/features/orders/schema';
 import { users, type User, type UserInsert } from './schema';
@@ -8,10 +8,7 @@ import type { UserWithPassword } from './types';
 
 export const userRepository = {
   findMany(): Promise<User[]> {
-    return db
-      .select()
-      .from(users)
-      .orderBy(sql`${users.createdAt} desc`);
+    return db.select().from(users).orderBy(desc(users.createdAt));
   },
 
   async count(): Promise<number> {

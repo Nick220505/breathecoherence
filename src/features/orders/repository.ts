@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { eq, sql, and, gte, lte } from 'drizzle-orm';
+import { desc, eq, sql, and, gte, lte } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { orderItems, orders, type Order, type OrderItemInsert } from './schema';
 import { products } from '@/features/products/schema';
@@ -24,7 +24,7 @@ export const orderRepository = {
       })
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
-      .orderBy(sql`${orders.createdAt} desc`);
+      .orderBy(desc(orders.createdAt));
 
     if (limit) {
       return query.limit(limit);
@@ -54,7 +54,7 @@ export const orderRepository = {
       .where(
         and(gte(orders.createdAt, startDate), lte(orders.createdAt, endDate)),
       )
-      .orderBy(sql`${orders.createdAt} desc`);
+      .orderBy(desc(orders.createdAt));
   },
 
   async updateStatus(
