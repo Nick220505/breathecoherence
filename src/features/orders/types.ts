@@ -1,10 +1,10 @@
 import type { Order, OrderItem } from './schema';
+import type { Product } from '@/features/products/schema';
 
-export type OrderWithUser = {
-  id: string;
-  total: number;
-  status: 'PENDING' | 'PAID' | 'SHIPPED';
-  createdAt: Date;
+export type OrderWithUser = Pick<
+  Order,
+  'id' | 'total' | 'status' | 'createdAt'
+> & {
   user: string | null;
   itemCount: number;
 };
@@ -14,14 +14,10 @@ export type OrderWithItems = Order & {
 };
 
 export type OrderItemWithProduct = OrderItem & {
-  product: {
-    id: string;
-    name: string;
-    description: string;
-    price: number;
-    imageBase64: string | null;
-    categoryId: string;
-  } | null;
+  product: Pick<
+    Product,
+    'id' | 'name' | 'description' | 'price' | 'imageBase64' | 'categoryId'
+  > | null;
 };
 
 export type OrderWithItemsAndProducts = Order & {

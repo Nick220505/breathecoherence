@@ -1,16 +1,6 @@
 import type { Product } from './schema';
+import type { Category } from '@/features/categories/schema';
 
-export type ProductWithCategory = Product & {
-  category: {
-    id: string;
-    name: string;
-    description: string;
-    createdAt: Date;
-    updatedAt: Date;
-  } | null;
-};
+export type ProductWithCategory = Product & { category: Category | null };
 
-export type ProductStockInfo = {
-  stock: number;
-  name: string;
-};
+export type ProductStockInfo = { stock: number; name: string };
