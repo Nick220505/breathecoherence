@@ -526,10 +526,10 @@
     "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
   },
   "OrderTable": {
-    "id": "ID",
-    "user": "Usuario",
+    "customer_email": "Correo del Cliente",
     "total": "Total",
     "status_label": "Estado",
+    "item_count": "Cantidad de Artículos",
     "created_at": "Creado en",
     "actions": "Acciones",
     "edit_tooltip": "Actualizar estado del pedido",

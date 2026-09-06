@@ -29,6 +29,7 @@ export const orderSummarySchema = z.object({
   status: orderStatusEnum,
   createdAt: z.date(),
   user: z.string().nullable(),
+  itemCount: z.number(),
 });
 
 export type OrderSummary = z.infer<typeof orderSummarySchema>;

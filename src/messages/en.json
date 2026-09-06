@@ -526,10 +526,10 @@
     "UserNotFoundError": "User not found. It may have been deleted."
   },
   "OrderTable": {
-    "id": "ID",
-    "user": "User",
+    "customer_email": "Customer Email",
     "total": "Total",
     "status_label": "Status",
+    "item_count": "Item Count",
     "created_at": "Created At",
     "actions": "Actions",
     "edit_tooltip": "Update order status",

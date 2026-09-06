@@ -20,6 +20,7 @@ export const orderRepository = {
         status: orders.status,
         createdAt: orders.createdAt,
         user: users.email,
+        itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
       })
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
@@ -46,6 +47,7 @@ export const orderRepository = {
         status: orders.status,
         createdAt: orders.createdAt,
         user: users.email,
+        itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
       })
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))

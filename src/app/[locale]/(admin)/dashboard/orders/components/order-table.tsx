@@ -37,10 +37,10 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('id')}</TableHead>
-            <TableHead>{t('user')}</TableHead>
+            <TableHead>{t('customer_email')}</TableHead>
             <TableHead>{t('total')}</TableHead>
             <TableHead>{t('status_label')}</TableHead>
+            <TableHead>{t('item_count')}</TableHead>
             <TableHead>{t('created_at')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
@@ -48,8 +48,9 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
         <TableBody>
           {orders.map((order) => (
             <TableRow key={order.id}>
-              <TableCell className="font-medium">{order.id}</TableCell>
-              <TableCell>{order.user ? order.user : 'Guest'}</TableCell>
+              <TableCell className="font-medium">
+                {order.user || 'Guest'}
+              </TableCell>
               <TableCell>${order.total.toFixed(2)}</TableCell>
               <TableCell>
                 <Badge
@@ -64,6 +65,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                   {t(`status.${order.status.toLowerCase()}`)}
                 </Badge>
               </TableCell>
+              <TableCell>{order.itemCount}</TableCell>
               <TableCell>
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',

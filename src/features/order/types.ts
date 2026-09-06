@@ -6,6 +6,7 @@ export type OrderWithUser = {
   status: 'PENDING' | 'PAID' | 'SHIPPED';
   createdAt: Date;
   user: string | null;
+  itemCount: number;
 };
 
 export type OrderWithItems = Order & {
