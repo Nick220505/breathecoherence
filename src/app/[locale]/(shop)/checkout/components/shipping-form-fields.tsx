@@ -45,7 +45,7 @@ export function ShippingFormFields({
     <div className="space-y-6">
       <h2 className="flex items-center gap-2 text-xl font-semibold">
         <MapPin className="h-5 w-5" />
-        {t('shipping_info')}
+        {t('shippingInfo')}
       </h2>
 
       <div className="space-y-4">
@@ -243,13 +243,13 @@ export function ShippingFormFields({
               className="flex items-center gap-2 text-sm font-medium"
             >
               <MapPinIcon className="h-4 w-4" />
-              {t('zip_code')}
+              {t('zipCode')}
             </Label>
             <Input
               id="postalCode"
               {...register('postalCode')}
               className={cn(errors.postalCode && 'border-red-500')}
-              placeholder={t('placeholder.zip_code')}
+              placeholder={t('placeholder.zipCode')}
             />
             {errors.postalCode && (
               <motion.p
@@ -271,13 +271,13 @@ export function ShippingFormFields({
           className="flex items-center gap-2 text-sm font-medium"
         >
           <FileText className="h-4 w-4" />
-          {t('order_notes')}
+          {t('orderNotes')}
         </Label>
         <Textarea
           id="orderNotes"
           {...register('orderNotes')}
           className="min-h-[100px]"
-          placeholder={t('placeholder.order_notes')}
+          placeholder={t('placeholder.orderNotes')}
         />
       </div>
     </div>

@@ -16,7 +16,7 @@ export function CreateUserButton() {
     <>
       <Button onClick={() => setIsOpen(true)}>
         <Plus className="mr-2 h-4 w-4" />
-        {t('add_user')}
+        {t('addUser')}
       </Button>
 
       <CreateUserDialog open={isOpen} onOpenChange={setIsOpen} />

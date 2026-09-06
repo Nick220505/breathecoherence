@@ -38,7 +38,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
         <ReactMarkdown>{message.content}</ReactMarkdown>
         {message.products && message.products.length > 0 && (
           <div className="mt-4 space-y-2">
-            <p className="font-semibold">{t('recommended_products')}</p>
+            <p className="font-semibold">{t('recommendedProducts')}</p>
             {message.products.map((product) => (
               <ProductRecommendation key={product.id} product={product} />
             ))}

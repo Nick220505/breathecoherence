@@ -50,10 +50,10 @@ export function CreateCategoryDialog({
         const path = issue.path?.join('.') ?? '';
 
         if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.name_min');
+          return t('validation.nameMin');
         }
         if (path === 'description' && issue.code === 'too_small') {
-          return t('validation.description_min');
+          return t('validation.descriptionMin');
         }
       },
     }),
@@ -77,8 +77,8 @@ export function CreateCategoryDialog({
           throw new Error(t('error'));
         }
         const category: Category = await response.json();
-        toast.success(t('created_title'), {
-          description: t('created_description', { name: category.name }),
+        toast.success(t('createdTitle'), {
+          description: t('createdDescription', { name: category.name }),
         });
         onOpenChange?.(false);
         form.reset();
@@ -94,9 +94,9 @@ export function CreateCategoryDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
-              <DialogTitle>{t('add_category')}</DialogTitle>
+              <DialogTitle>{t('addCategory')}</DialogTitle>
               <DialogDescription className="sr-only">
-                {t('form_description')}
+                {t('formDescription')}
               </DialogDescription>
             </DialogHeader>
 

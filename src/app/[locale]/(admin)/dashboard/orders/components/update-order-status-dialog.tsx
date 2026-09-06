@@ -81,8 +81,8 @@ export function UpdateOrderStatusDialog({
           throw new Error(t('error'));
         }
         const updatedOrder: OrderWithItemsAndProducts = await response.json();
-        toast.success(t('updated_title'), {
-          description: t('updated_description', { id: updatedOrder.id }),
+        toast.success(t('updatedTitle'), {
+          description: t('updatedDescription', { id: updatedOrder.id }),
         });
         onOpenChange?.(false);
       } catch (error) {
@@ -116,7 +116,7 @@ export function UpdateOrderStatusDialog({
                   <FormItem>
                     <FormLabel className="flex items-center gap-2">
                       <Package className="h-4 w-4" />
-                      {t('status_label')}
+                      {t('statusLabel')}
                     </FormLabel>
                     <Select
                       onValueChange={field.onChange}
@@ -124,7 +124,7 @@ export function UpdateOrderStatusDialog({
                     >
                       <FormControl>
                         <SelectTrigger>
-                          <SelectValue placeholder={t('status_placeholder')} />
+                          <SelectValue placeholder={t('statusPlaceholder')} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>

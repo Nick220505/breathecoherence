@@ -42,8 +42,8 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
             <TableHead>{t('name')}</TableHead>
             <TableHead>{t('email')}</TableHead>
             <TableHead>{t('role')}</TableHead>
-            <TableHead>{t('created_at')}</TableHead>
-            <TableHead>{t('updated_at')}</TableHead>
+            <TableHead>{t('createdAt')}</TableHead>
+            <TableHead>{t('updatedAt')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -80,7 +80,7 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t('edit_tooltip')}</p>
+                      <p>{t('editTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
@@ -94,7 +94,7 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t('delete_tooltip')}</p>
+                      <p>{t('deleteTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>

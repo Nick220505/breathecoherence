@@ -47,8 +47,8 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
             <TableHead>{t('category')}</TableHead>
             <TableHead>{t('price')}</TableHead>
             <TableHead>{t('stock')}</TableHead>
-            <TableHead>{t('created_at')}</TableHead>
-            <TableHead>{t('updated_at')}</TableHead>
+            <TableHead>{t('createdAt')}</TableHead>
+            <TableHead>{t('updatedAt')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -72,7 +72,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
             }
 
             const stockDisplay =
-              product.stock > 0 ? product.stock : t('out_of_stock');
+              product.stock > 0 ? product.stock : t('outOfStock');
 
             return (
               <TableRow key={product.id}>
@@ -142,7 +142,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>{t('edit_tooltip')}</p>
+                        <p>{t('editTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
                     <Tooltip>
@@ -156,7 +156,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                         </Button>
                       </TooltipTrigger>
                       <TooltipContent>
-                        <p>{t('delete_tooltip')}</p>
+                        <p>{t('deleteTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
                   </div>

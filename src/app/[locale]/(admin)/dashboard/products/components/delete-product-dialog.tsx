@@ -45,8 +45,8 @@ export function DeleteProductDialog({
           throw new Error(t('error'));
         }
         const deletedProduct: Product = await response.json();
-        toast.success(t('deleted_title'), {
-          description: t('deleted_description', { name: deletedProduct.name }),
+        toast.success(t('deletedTitle'), {
+          description: t('deletedDescription', { name: deletedProduct.name }),
         });
         onOpenChange?.(false);
       } catch (error) {
@@ -59,10 +59,8 @@ export function DeleteProductDialog({
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t('delete_confirm_title')}</DialogTitle>
-          <DialogDescription>
-            {t('delete_confirm_description')}
-          </DialogDescription>
+          <DialogTitle>{t('deleteConfirmTitle')}</DialogTitle>
+          <DialogDescription>{t('deleteConfirmDescription')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <DialogClose asChild>
@@ -81,7 +79,7 @@ export function DeleteProductDialog({
                 {t('deleting')}
               </>
             ) : (
-              t('confirm_delete')
+              t('confirmDelete')
             )}
           </Button>
         </DialogFooter>

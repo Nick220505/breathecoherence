@@ -42,8 +42,8 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
           <TableRow>
             <TableHead>{t('name')}</TableHead>
             <TableHead>{t('description')}</TableHead>
-            <TableHead>{t('created_at')}</TableHead>
-            <TableHead>{t('updated_at')}</TableHead>
+            <TableHead>{t('createdAt')}</TableHead>
+            <TableHead>{t('updatedAt')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -76,7 +76,7 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t('edit_tooltip')}</p>
+                      <p>{t('editTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
@@ -90,7 +90,7 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t('delete_tooltip')}</p>
+                      <p>{t('deleteTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>

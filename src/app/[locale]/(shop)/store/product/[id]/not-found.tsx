@@ -65,7 +65,7 @@ export default function ProductNotFound() {
             >
               <Link href="/store">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                {t('back_to_store')}
+                {t('backToStore')}
               </Link>
             </Button>
           </motion.div>

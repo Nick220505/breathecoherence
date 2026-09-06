@@ -22,7 +22,7 @@ export function PayPalPaymentButton({
   if (!isFormValid) {
     return (
       <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
-        {t('complete_form')}
+        {t('completeForm')}
       </div>
     );
   }

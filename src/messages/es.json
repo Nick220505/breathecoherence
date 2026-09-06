@@ -2,8 +2,8 @@
   "Footer": {
     "rights": "Todos los derechos reservados.",
     "nav": {
-      "sacred_geometry": "Geometría Sagrada",
-      "flower_essences": "Esencias Florales"
+      "sacredGeometry": "Geometría Sagrada",
+      "flowerEssences": "Esencias Florales"
     }
   },
   "RegisterPage": {
@@ -79,7 +79,7 @@
     }
   },
   "LanguageToggle": {
-    "toggle_language": "Cambiar idioma",
+    "toggleLanguage": "Cambiar idioma",
     "languages": {
       "en": {
         "name": "English",
@@ -95,33 +95,22 @@
   },
   "StoreHeader": {
     "title": "Nuestros Productos",
-    "category_title": "Colección de {name}",
+    "categoryTitle": "Colección de {name}",
     "subtitle": "Descubre nuestra colección seleccionada de formas geométricas sagradas y esencias florales sanadoras, diseñadas para mejorar tu bienestar espiritual y emocional."
   },
-  "StorePage": {
-    "error": {
-      "loadCategories": "Error al cargar las categorías",
-      "loadProducts": "Error al cargar productos"
-    }
-  },
   "StoreContent": {
-    "no_products": "No se encontraron productos",
-    "try_adjusting": "Intenta ajustar tus filtros o vuelve más tarde para ver nuevos artículos."
+    "noProducts": "No se encontraron productos",
+    "tryAdjusting": "Intenta ajustar tus filtros o vuelve más tarde para ver nuevos artículos."
   },
   "StockStatusBadge": {
-    "out_of_stock": "Sin stock",
-    "low_stock": "Stock bajo",
-    "in_stock": "En stock",
-    "stock_label": "Stock",
-    "stock_count": "{count} en stock",
-    "out_of_stock_with_count": "Sin stock (0)",
-    "in_stock_with_count": "En stock ({count})"
+    "outOfStock": "Sin stock",
+    "inStockWithCount": "En stock ({count})"
   },
   "AddToCartButton": {
-    "add_to_cart": "Agregar al Carrito",
-    "adding_to_cart": "Agregando al carrito...",
-    "out_of_stock": "Sin stock",
-    "max_quantity_reached": "Cantidad máxima alcanzada"
+    "addToCart": "Agregar al Carrito",
+    "addingToCart": "Agregando al carrito...",
+    "outOfStock": "Sin stock",
+    "maxQuantityReached": "Cantidad máxima alcanzada"
   },
   "CustomBlendCard": {
     "title": "Crea Tu Mezcla Personalizada",
@@ -131,42 +120,36 @@
     "cta": "Crear Tu Mezcla"
   },
   "ProductCard": {
-    "view_details": "Ver Detalles",
-    "sacred_geometry": "Geometría Sagrada",
-    "flower_essence": "Esencia Floral",
-    "stock_label": "Stock",
-    "no_stock": "Sin stock",
-    "currently_unavailable": "No disponible actualmente"
+    "viewDetails": "Ver Detalles",
+    "sacredGeometry": "Geometría Sagrada",
+    "flowerEssence": "Esencia Floral"
   },
   "ProductsPage": {
-    "title": "Gestión de Productos",
-    "error": {
-      "loadProducts": "Error al cargar productos"
-    }
+    "title": "Gestión de Productos"
   },
   "CreateProductButton": {
-    "add_product": "Agregar Producto"
+    "addProduct": "Agregar Producto"
   },
   "ProductsLoading": {
     "title": "Gestión de Productos",
-    "add_product": "Agregar Producto",
+    "addProduct": "Agregar Producto",
     "image": "Imagen",
     "name": "Nombre",
     "category": "Categoría",
     "price": "Precio",
     "stock": "Stock",
-    "created_at": "Creado en",
-    "updated_at": "Actualizado en",
+    "createdAt": "Creado en",
+    "updatedAt": "Actualizado en",
     "actions": "Acciones"
   },
   "DeleteProductDialog": {
-    "delete_confirm_title": "Eliminar Producto",
-    "delete_confirm_description": "¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.",
+    "deleteConfirmTitle": "Eliminar Producto",
+    "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.",
     "cancel": "Cancelar",
     "deleting": "Eliminando Producto...",
-    "confirm_delete": "Eliminar",
-    "deleted_title": "Producto Eliminado",
-    "deleted_description": "El producto \"{name}\" ha sido eliminado exitosamente.",
+    "confirmDelete": "Eliminar",
+    "deletedTitle": "Producto Eliminado",
+    "deletedDescription": "El producto \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
     "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado."
   },
@@ -176,26 +159,26 @@
     "retry": "Intentar de nuevo"
   },
   "DeleteCategoryDialog": {
-    "delete_confirm_title": "Eliminar Categoría",
-    "delete_confirm_description": "¿Estás seguro de que deseas eliminar esta categoría? Esta acción no se puede deshacer.",
+    "deleteConfirmTitle": "Eliminar Categoría",
+    "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar esta categoría? Esta acción no se puede deshacer.",
     "cancel": "Cancelar",
     "deleting": "Eliminando Categoría...",
-    "confirm_delete": "Eliminar",
-    "deleted_title": "Categoría Eliminada",
-    "deleted_description": "La categoría \"{name}\" ha sido eliminada exitosamente.",
+    "confirmDelete": "Eliminar",
+    "deletedTitle": "Categoría Eliminada",
+    "deletedDescription": "La categoría \"{name}\" ha sido eliminada exitosamente.",
     "error": "Error al eliminar la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada."
   },
   "CreateProductDialog": {
-    "add_product": "Agregar Producto",
-    "form_description": "Formulario para agregar un nuevo producto",
+    "addProduct": "Agregar Producto",
+    "formDescription": "Formulario para agregar un nuevo producto",
     "name": "Nombre del Producto",
     "description": "Descripción",
     "category": "Categoría",
     "price": "Precio",
     "stock": "Stock",
     "image": "Imagen del Producto",
-    "categories_label": "Categorías",
+    "categoriesLabel": "Categorías",
     "placeholder": {
       "name": "Ingresa el nombre del producto",
       "description": "Ingresa la descripción del producto",
@@ -203,33 +186,35 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploading_image": "Subiendo imagen...",
+    "uploadingImage": "Subiendo imagen...",
     "preview": "Vista previa de imagen",
-    "choose_file": "Elegir Archivo",
-    "created_title": "Producto Creado",
-    "created_description": "El producto \"{name}\" ha sido creado exitosamente.",
+    "chooseFile": "Elegir Archivo",
+    "createdTitle": "Producto Creado",
+    "createdDescription": "El producto \"{name}\" ha sido creado exitosamente.",
     "adding": "Creando producto...",
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
-      "name_min": "El nombre debe tener al menos 3 caracteres",
-      "description_min": "La descripción debe tener al menos 10 caracteres",
-      "category_required": "Por favor seleccione una categoría",
-      "price_min": "El precio debe ser al menos 0",
-      "stock_min": "El stock debe ser al menos 0"
+      "nameMin": "El nombre debe tener al menos 3 caracteres",
+      "descriptionMin": "La descripción debe tener al menos 10 caracteres",
+      "categoryRequired": "Por favor seleccione una categoría",
+      "priceMin": "El precio debe ser al menos 0",
+      "stockMin": "El stock debe ser al menos 0"
     },
-    "error": "Error al crear el producto. Por favor, inténtalo de nuevo."
+    "error": "Error al crear el producto. Por favor, inténtalo de nuevo.",
+    "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
+    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo."
   },
   "EditProductDialog": {
-    "edit_product": "Editar Producto",
-    "edit_form_description": "Formulario para editar un producto existente",
+    "editProduct": "Editar Producto",
+    "editFormDescription": "Formulario para editar un producto existente",
     "name": "Nombre del Producto",
     "description": "Descripción",
     "category": "Categoría",
     "price": "Precio",
     "stock": "Stock",
     "image": "Imagen del Producto",
-    "categories_label": "Categorías",
+    "categoriesLabel": "Categorías",
     "placeholder": {
       "name": "Ingresa el nombre del producto",
       "description": "Ingresa la descripción del producto",
@@ -237,22 +222,24 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploading_image": "Subiendo imagen...",
+    "uploadingImage": "Subiendo imagen...",
     "preview": "Vista previa de imagen",
-    "choose_file": "Elegir Archivo",
-    "updated_title": "Producto Actualizado",
-    "updated_description": "El producto \"{name}\" ha sido actualizado exitosamente.",
+    "chooseFile": "Elegir Archivo",
+    "updatedTitle": "Producto Actualizado",
+    "updatedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
     "editing": "Guardando cambios...",
     "edit": "Guardar Cambios",
     "cancel": "Cancelar",
     "validation": {
-      "name_min": "El nombre debe tener al menos 3 caracteres",
-      "description_min": "La descripción debe tener al menos 10 caracteres",
-      "category_required": "Por favor seleccione una categoría",
-      "price_min": "El precio debe ser al menos 0",
-      "stock_min": "El stock debe ser al menos 0"
+      "nameMin": "El nombre debe tener al menos 3 caracteres",
+      "descriptionMin": "La descripción debe tener al menos 10 caracteres",
+      "categoryRequired": "Por favor seleccione una categoría",
+      "priceMin": "El precio debe ser al menos 0",
+      "stockMin": "El stock debe ser al menos 0"
     },
     "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
+    "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
+    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
     "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado."
   },
   "ProductTable": {
@@ -261,17 +248,17 @@
     "category": "Categoría",
     "price": "Precio",
     "stock": "Stock",
-    "created_at": "Creado en",
-    "updated_at": "Actualizado en",
+    "createdAt": "Creado en",
+    "updatedAt": "Actualizado en",
     "actions": "Acciones",
-    "out_of_stock": "Sin stock",
-    "edit_tooltip": "Editar producto",
-    "delete_tooltip": "Eliminar producto"
+    "outOfStock": "Sin stock",
+    "editTooltip": "Editar producto",
+    "deleteTooltip": "Eliminar producto"
   },
   "ProductNotFound": {
     "title": "Producto No Encontrado",
     "description": "No pudimos encontrar el producto que estás buscando. Es posible que haya sido eliminado o ya no esté disponible.",
-    "back_to_store": "Volver a la Tienda"
+    "backToStore": "Volver a la Tienda"
   },
   "FlowerEssencesPage": {
     "title": "Entendiendo las Esencias Florales",
@@ -291,41 +278,29 @@
     "title": "Panel de Control de Administrador"
   },
   "ProductsCard": {
-    "productsLabel": "Productos",
-    "error": {
-      "loadProductCount": "Error al cargar el conteo de productos"
-    }
+    "productsLabel": "Productos"
   },
   "CategoriesCard": {
-    "categoriesLabel": "Categorías",
-    "error": {
-      "loadCategoryCount": "Error al cargar el conteo de categorías"
-    }
+    "categoriesLabel": "Categorías"
   },
   "OrdersCard": {
-    "ordersLabel": "Pedidos",
-    "error": {
-      "loadOrderCount": "Error al cargar el conteo de pedidos"
-    }
+    "ordersLabel": "Pedidos"
   },
   "UsersCard": {
-    "usersLabel": "Usuarios",
-    "error": {
-      "loadUserCount": "Error al cargar el conteo de usuarios"
-    }
+    "usersLabel": "Usuarios"
   },
   "CheckoutPage": {
     "title": "Pago Seguro",
-    "order_summary": "Resumen del Pedido",
-    "payment_method": "Método de Pago",
+    "orderSummary": "Resumen del Pedido",
+    "paymentMethod": "Método de Pago",
     "total": "Total",
-    "empty_cart": "Tu Carrito está Vacío",
-    "empty_cart_message": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",
-    "continue_shopping": "Continuar Comprando",
-    "complete_form": "Por favor completa el formulario para proceder con el pago",
-    "card_payment": "Pago con Tarjeta",
+    "emptyCart": "Tu Carrito está Vacío",
+    "emptyCartMessage": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",
+    "continueShopping": "Continuar Comprando",
+    "completeForm": "Por favor completa el formulario para proceder con el pago",
+    "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
-    "loading_payment_form": "Cargando formulario de pago...",
+    "loadingPaymentForm": "Cargando formulario de pago...",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -347,100 +322,94 @@
     "placeholder": "Escribe tu mensaje..."
   },
   "ChatMessage": {
-    "recommended_products": "Productos Recomendados:"
+    "recommendedProducts": "Productos Recomendados:"
   },
   "ProductRecommendation": {
-    "view_details": "Ver Detalles"
+    "viewDetails": "Ver Detalles"
   },
   "TypingIndicator": {
     "typing": "Escribiendo..."
   },
   "CategoriesPage": {
-    "title": "Gestión de Categorías",
-    "error": {
-      "loadCategories": "Error al cargar las categorías"
-    }
+    "title": "Gestión de Categorías"
   },
   "CreateCategoryButton": {
-    "add_category": "Agregar Categoría"
+    "addCategory": "Agregar Categoría"
   },
   "CategoryTable": {
     "name": "Nombre",
     "description": "Descripción",
-    "created_at": "Creado en",
-    "updated_at": "Actualizado en",
+    "createdAt": "Creado en",
+    "updatedAt": "Actualizado en",
     "actions": "Acciones",
-    "edit_tooltip": "Editar categoría",
-    "delete_tooltip": "Eliminar categoría"
+    "editTooltip": "Editar categoría",
+    "deleteTooltip": "Eliminar categoría"
   },
   "CategoriesLoading": {
     "title": "Gestión de Categorías",
-    "add_category": "Agregar Categoría",
+    "addCategory": "Agregar Categoría",
     "name": "Nombre",
     "description": "Descripción",
-    "created_at": "Creado en",
-    "updated_at": "Actualizado en",
+    "createdAt": "Creado en",
+    "updatedAt": "Actualizado en",
     "actions": "Acciones"
   },
   "CreateCategoryDialog": {
-    "add_category": "Agregar Categoría",
-    "form_description": "Formulario para agregar una nueva categoría",
+    "addCategory": "Agregar Categoría",
+    "formDescription": "Formulario para agregar una nueva categoría",
     "name": "Nombre de la Categoría",
     "description": "Descripción",
     "placeholder": {
       "name": "Ingrese el nombre de la categoría",
       "description": "Ingrese la descripción de la categoría"
     },
-    "created_title": "Categoría Creada",
-    "created_description": "La categoría \"{name}\" ha sido creada exitosamente.",
+    "createdTitle": "Categoría Creada",
+    "createdDescription": "La categoría \"{name}\" ha sido creada exitosamente.",
     "adding": "Creando categoría...",
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
-      "name_min": "El nombre debe tener al menos 3 caracteres",
-      "description_min": "La descripción debe tener al menos 10 caracteres"
+      "nameMin": "El nombre debe tener al menos 3 caracteres",
+      "descriptionMin": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al crear la categoría. Por favor, inténtalo de nuevo."
   },
   "EditCategoryDialog": {
-    "edit_category": "Editar Categoría",
-    "edit_form_description": "Formulario para editar una categoría existente",
+    "editCategory": "Editar Categoría",
+    "editFormDescription": "Formulario para editar una categoría existente",
     "name": "Nombre de la Categoría",
     "description": "Descripción",
     "placeholder": {
       "name": "Ingrese el nombre de la categoría",
       "description": "Ingrese la descripción de la categoría"
     },
-    "updated_title": "Categoría Actualizada",
-    "updated_description": "La categoría \"{name}\" ha sido actualizada exitosamente.",
+    "updatedTitle": "Categoría Actualizada",
+    "updatedDescription": "La categoría \"{name}\" ha sido actualizada exitosamente.",
     "editing": "Guardando cambios...",
     "edit": "Guardar Cambios",
     "cancel": "Cancelar",
     "validation": {
-      "name_min": "El nombre debe tener al menos 3 caracteres",
-      "description_min": "La descripción debe tener al menos 10 caracteres"
+      "nameMin": "El nombre debe tener al menos 3 caracteres",
+      "descriptionMin": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada."
   },
   "UsersPage": {
-    "title": "Gestión de Usuarios",
-    "error": {
-      "loadUsers": "Error al cargar usuarios"
-    }
+    "title": "Gestión de Usuarios"
   },
   "CreateUserButton": {
-    "add_user": "Agregar Usuario"
+    "addUser": "Agregar Usuario"
   },
   "UserTable": {
     "name": "Nombre",
     "email": "Correo Electrónico",
     "role": "Rol",
-    "created_at": "Creado en",
-    "updated_at": "Actualizado en",
+    "createdAt": "Creado en",
+    "updatedAt": "Actualizado en",
     "actions": "Acciones",
-    "edit_tooltip": "Editar usuario",
-    "delete_tooltip": "Eliminar usuario",
+    "editTooltip": "Editar usuario",
+    "deleteTooltip": "Eliminar usuario",
     "roles": {
       "user": "Usuario",
       "admin": "Administrador"
@@ -448,17 +417,17 @@
   },
   "UsersLoading": {
     "title": "Gestión de Usuarios",
-    "add_user": "Agregar Usuario",
+    "addUser": "Agregar Usuario",
     "name": "Nombre",
     "email": "Correo Electrónico",
     "role": "Rol",
-    "created_at": "Creado en",
-    "updated_at": "Actualizado en",
+    "createdAt": "Creado en",
+    "updatedAt": "Actualizado en",
     "actions": "Acciones"
   },
   "CreateUserDialog": {
-    "add_user": "Agregar Usuario",
-    "form_description": "Formulario para agregar un nuevo usuario",
+    "addUser": "Agregar Usuario",
+    "formDescription": "Formulario para agregar un nuevo usuario",
     "name": "Nombre del Usuario",
     "email": "Correo Electrónico",
     "password": "Contraseña",
@@ -469,8 +438,8 @@
       "password": "Ingresa la contraseña",
       "role": "Selecciona el rol"
     },
-    "created_title": "Usuario Creado",
-    "created_description": "El usuario \"{name}\" ha sido creado exitosamente.",
+    "createdTitle": "Usuario Creado",
+    "createdDescription": "El usuario \"{name}\" ha sido creado exitosamente.",
     "adding": "Creando usuario...",
     "add": "Crear",
     "cancel": "Cancelar",
@@ -479,16 +448,16 @@
       "user": "Usuario"
     },
     "validation": {
-      "name_min": "El nombre debe tener al menos 1 carácter",
-      "email_invalid": "Por favor, introduce una dirección de correo electrónico válida",
-      "password_min": "La contraseña debe tener al menos 6 caracteres",
-      "role_invalid": "Por favor, selecciona un rol válido"
+      "nameMin": "El nombre debe tener al menos 1 carácter",
+      "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
+      "passwordMin": "La contraseña debe tener al menos 6 caracteres",
+      "roleInvalid": "Por favor, selecciona un rol válido"
     },
     "error": "Error al crear el usuario. Por favor, inténtalo de nuevo."
   },
   "EditUserDialog": {
-    "edit_user": "Editar Usuario",
-    "edit_form_description": "Formulario para editar un usuario existente",
+    "editUser": "Editar Usuario",
+    "editFormDescription": "Formulario para editar un usuario existente",
     "name": "Nombre del Usuario",
     "email": "Correo Electrónico",
     "role": "Rol",
@@ -497,8 +466,8 @@
       "email": "Ingresa el correo electrónico del usuario",
       "role": "Selecciona el rol"
     },
-    "updated_title": "Usuario Actualizado",
-    "updated_description": "El usuario \"{name}\" ha sido actualizado exitosamente.",
+    "updatedTitle": "Usuario Actualizado",
+    "updatedDescription": "El usuario \"{name}\" ha sido actualizado exitosamente.",
     "editing": "Guardando cambios...",
     "edit": "Guardar Cambios",
     "cancel": "Cancelar",
@@ -507,32 +476,32 @@
       "user": "Usuario"
     },
     "validation": {
-      "name_min": "El nombre debe tener al menos 1 carácter",
-      "email_invalid": "Por favor, introduce una dirección de correo electrónico válida",
-      "role_invalid": "Por favor, selecciona un rol válido"
+      "nameMin": "El nombre debe tener al menos 1 carácter",
+      "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
+      "roleInvalid": "Por favor, selecciona un rol válido"
     },
     "error": "Error al actualizar el usuario. Por favor, inténtalo de nuevo.",
     "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
   },
   "DeleteUserDialog": {
-    "delete_confirm_title": "Eliminar Usuario",
-    "delete_confirm_description": "¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.",
+    "deleteConfirmTitle": "Eliminar Usuario",
+    "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.",
     "cancel": "Cancelar",
     "deleting": "Eliminando Usuario...",
-    "confirm_delete": "Eliminar",
-    "deleted_title": "Usuario Eliminado",
-    "deleted_description": "El usuario \"{name}\" ha sido eliminado exitosamente.",
+    "confirmDelete": "Eliminar",
+    "deletedTitle": "Usuario Eliminado",
+    "deletedDescription": "El usuario \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el usuario. Por favor, inténtalo de nuevo.",
     "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
   },
   "OrderTable": {
-    "customer_email": "Correo del Cliente",
+    "customerEmail": "Correo del Cliente",
     "total": "Total",
-    "status_label": "Estado",
-    "item_count": "Cantidad de Artículos",
-    "created_at": "Creado en",
+    "statusLabel": "Estado",
+    "itemCount": "Cantidad de Artículos",
+    "createdAt": "Creado en",
     "actions": "Acciones",
-    "edit_tooltip": "Actualizar estado del pedido",
+    "editTooltip": "Actualizar estado del pedido",
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
@@ -542,8 +511,8 @@
   "UpdateOrderStatusDialog": {
     "title": "Actualizar Estado del Pedido",
     "description": "Cambiar el estado de este pedido",
-    "status_label": "Estado",
-    "status_placeholder": "Seleccionar estado",
+    "statusLabel": "Estado",
+    "statusPlaceholder": "Seleccionar estado",
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
@@ -552,16 +521,13 @@
     "cancel": "Cancelar",
     "update": "Actualizar Estado",
     "updating": "Actualizando...",
-    "updated_title": "Estado del Pedido Actualizado",
-    "updated_description": "El estado del pedido #{id} ha sido actualizado exitosamente.",
+    "updatedTitle": "Estado del Pedido Actualizado",
+    "updatedDescription": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
     "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado."
   },
   "OrdersPage": {
-    "title": "Gestión de Pedidos",
-    "error": {
-      "loadOrders": "Error al cargar pedidos"
-    }
+    "title": "Gestión de Pedidos"
   },
   "OrdersLoading": {
     "title": "Gestión de Pedidos",
@@ -586,18 +552,18 @@
   "CheckoutSuccessClient": {
     "title": "¡Pago Completado!",
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
-    "back_to_store": "Volver a la Tienda",
-    "order_details": "Detalles del Pedido",
-    "order_id": "ID del Pedido",
-    "confirmation_sent": "Se ha enviado una confirmación a tu correo electrónico.",
-    "no_order_details": "No se encontraron detalles del pedido.",
-    "view_order": "Ver Pedido",
-    "view_all_orders": "Ver Todos los Pedidos",
-    "continue_shopping": "Continuar Comprando",
-    "loading_details": "Cargando detalles del pedido...",
-    "error_fetching_order": "Error al obtener los detalles del pedido",
-    "try_view_orders": "Intenta ver tus pedidos en la sección de tu cuenta.",
-    "total_amount": "Monto Total",
+    "backToStore": "Volver a la Tienda",
+    "orderDetails": "Detalles del Pedido",
+    "orderId": "ID del Pedido",
+    "confirmationSent": "Se ha enviado una confirmación a tu correo electrónico.",
+    "noOrderDetails": "No se encontraron detalles del pedido.",
+    "viewOrder": "Ver Pedido",
+    "viewAllOrders": "Ver Todos los Pedidos",
+    "continueShopping": "Continuar Comprando",
+    "loadingDetails": "Cargando detalles del pedido...",
+    "errorFetchingOrder": "Error al obtener los detalles del pedido",
+    "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
+    "totalAmount": "Monto Total",
     "status": "Estado",
     "succeeded": "Exitoso"
   },
@@ -616,8 +582,8 @@
     "subtitle": "Esencia Floral Personalizada",
     "description": "Diseña tu propia mezcla única de hasta 7 esencias florales. Elige al menos 2 esencias para comenzar.",
     "price": "$19.99",
-    "whatsapp_help": "¿Necesitas ayuda para elegir tus esencias? Contáctanos por WhatsApp para una consulta personalizada.",
-    "learn_more": "Aprende Más Sobre las Esencias Florales",
+    "whatsappHelp": "¿Necesitas ayuda para elegir tus esencias? Contáctanos por WhatsApp para una consulta personalizada.",
+    "learnMore": "Aprende Más Sobre las Esencias Florales",
     "base": {
       "label": "Elige Tu Base",
       "brandy": "Brandy",
@@ -626,13 +592,14 @@
     "essence": {
       "label": "Esencia {number}"
     },
-    "add_to_cart": "Agregar Mezcla Personalizada al Carrito",
-    "adding_to_cart": "Agregando al carrito...",
-    "select_option": "Selecciona una esencia",
-    "skip_option": "Ninguna (opcional)",
-    "back_to_store": "Volver a la Tienda",
-    "image_alt": "Botella de mezcla personalizada con flores",
+    "addToCart": "Agregar Mezcla Personalizada al Carrito",
+    "addingToCart": "Agregando al carrito...",
+    "selectOption": "Selecciona una esencia",
+    "skipOption": "Ninguna (opcional)",
+    "backToStore": "Volver a la Tienda",
+    "imageAlt": "Botella de mezcla personalizada con flores",
     "cart": {
+      "name": "Mezcla Personalizada ({essences})",
       "description": "Base: {base}, Esencias: {essences}"
     }
   },
@@ -670,31 +637,26 @@
     }
   },
   "OrderDetailPage": {
-    "loading": "Cargando detalles del pedido...",
-    "error_title": "Error de Pedido",
-    "back_to_orders": "Volver a los Pedidos",
-    "not_found_title": "Pedido No Encontrado",
-    "not_found_message": "No se pudo encontrar el pedido que buscas.",
+    "backToOrders": "Volver a los Pedidos",
+    "notFoundTitle": "Pedido No Encontrado",
+    "notFoundMessage": "No se pudo encontrar el pedido que buscas.",
     "title": "Detalles del Pedido",
-    "order_details": "Detalles del Pedido",
-    "product_category": "Categoría de Producto",
+    "productCategory": "Categoría de Producto",
     "quantity": "Cantidad",
     "total": "Total",
-    "status_pending": "Pendiente",
-    "status_paid": "Pagado",
-    "status_shipped": "Enviado",
-    "error": {
-      "loadOrder": "Error al cargar detalles del pedido"
+    "status": {
+      "pending": "Pendiente",
+      "paid": "Pagado",
+      "shipped": "Enviado"
     }
   },
   "OrderDetailLoading": {
-    "back_to_orders": "Volver a los Pedidos",
+    "backToOrders": "Volver a los Pedidos",
     "title": "Detalles del Pedido",
-    "product_category": "Categoría de Producto",
+    "productCategory": "Categoría de Producto",
     "quantity": "Cantidad",
     "total": "Total"
   },
-
   "OrdersError": {
     "title": "Algo salió mal",
     "message": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
@@ -703,56 +665,51 @@
   "OrderHistoryPage": {
     "title": "Historial de Pedidos",
     "subtitle": "Ver y rastrear tus pedidos",
-    "guest_order_title": "Tu Pedido",
-    "guest_order_subtitle": "Ver detalles de tu compra reciente",
-    "no_orders_title": "Aún Sin Pedidos",
-    "no_orders_message": "Aún no has realizado pedidos. Comienza a comprar para verlos aquí.",
-    "browse_products": "Explorar Productos",
-    "order_id": "ID del Pedido",
+    "guestOrderTitle": "Tu Pedido",
+    "guestOrderSubtitle": "Ver detalles de tu compra reciente",
+    "noOrdersTitle": "Aún Sin Pedidos",
+    "noOrdersMessage": "Aún no has realizado pedidos. Comienza a comprar para verlos aquí.",
+    "browseProducts": "Explorar Productos",
+    "orderId": "ID del Pedido",
     "date": "Fecha",
     "status": "Estado",
     "total": "Total",
     "actions": "Acciones",
-    "view_details": "Ver Detalles",
+    "viewDetails": "Ver Detalles",
     "pending": "Pendiente",
     "paid": "Pagado",
-    "shipped": "Enviado",
-    "error": {
-      "loadOrders": "Error al cargar pedidos"
-    }
+    "shipped": "Enviado"
   },
   "OrderHistoryLoading": {
     "title": "Historial de Pedidos",
     "subtitle": "Ver y rastrear tus pedidos",
-    "order_id": "ID del Pedido",
+    "orderId": "ID del Pedido",
     "date": "Fecha",
     "status": "Estado",
     "total": "Total",
     "actions": "Acciones"
   },
   "PaypalPaymentButton": {
-    "complete_form": "Por favor completa el formulario para proceder con el pago",
+    "completeForm": "Por favor completa el formulario para proceder con el pago",
     "loading": "Cargando PayPal..."
   },
   "ProductDetails": {
-    "back_to_store": "Volver a la Tienda",
-    "select_option": "Selecciona una opción",
+    "backToStore": "Volver a la Tienda",
+    "selectOption": "Selecciona una opción",
     "base": {
       "label": "Base",
       "brandy": "Brandy",
       "water": "Agua"
     },
-    "add_to_cart": "Agregar al Carrito",
-    "adding_to_cart": "Agregando al carrito...",
+    "outOfStock": "Sin stock",
     "category": {
-      "sacred_geometry": "Geometría Sagrada",
-      "flower_essence": "Esencia Floral"
+      "sacredGeometry": "Geometría Sagrada",
+      "flowerEssence": "Esencia Floral"
     },
     "cart": {
       "name": "{name} - Base {base}",
       "description": "Base: {base}. {description}"
-    },
-    "stock_label": "Stock"
+    }
   },
   "ProductsError": {
     "title": "Algo salió mal",
@@ -768,22 +725,22 @@
     "loading": "Cargando"
   },
   "ShippingFormFields": {
-    "shipping_info": "Información de Envío",
-    "order_notes": "Notas del Pedido",
+    "shippingInfo": "Información de Envío",
+    "orderNotes": "Notas del Pedido",
     "name": "Nombre Completo *",
     "email": "Correo Electrónico *",
     "address": "Dirección *",
     "state": "Estado *",
     "city": "Ciudad *",
-    "zip_code": "Código ZIP *",
+    "zipCode": "Código ZIP *",
     "placeholder": {
       "name": "Ingresa tu nombre completo",
       "email": "Ingresa tu correo electrónico",
       "address": "Ingresa tu dirección de envío",
       "state": "Selecciona un Estado",
       "city": "Ingresa tu ciudad",
-      "zip_code": "Ingresa el código ZIP",
-      "order_notes": "Notas sobre tu pedido, ej. notas especiales para la entrega"
+      "zipCode": "Ingresa el código ZIP",
+      "orderNotes": "Notas sobre tu pedido, ej. notas especiales para la entrega"
     }
   },
   "SidebarNav": {
@@ -807,9 +764,8 @@
     "message": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
     "retry": "Intentar de Nuevo"
   },
-
   "StripePaymentForm": {
-    "pay_now": "Pagar Ahora",
+    "payNow": "Pagar Ahora",
     "processing": "Procesando...",
     "error": {
       "unknown": "Ocurrió un error desconocido",
@@ -821,10 +777,7 @@
     "totalRevenue": "Ingresos Totales",
     "last7Days": "Últimos 7 Días",
     "orders": "pedidos",
-    "revenue": "Ingresos",
-    "error": {
-      "loadSalesData": "Error al cargar datos de ventas"
-    }
+    "revenue": "Ingresos"
   },
   "OrderStatusChart": {
     "title": "Estado de Pedidos",
@@ -832,9 +785,6 @@
       "pending": "Pendiente",
       "paid": "Pagado",
       "shipped": "Enviado"
-    },
-    "error": {
-      "loadOrderStatusData": "Error al cargar datos de estado de pedidos"
     }
   },
   "ProductStockChart": {
@@ -842,12 +792,7 @@
     "inStock": "En Stock",
     "lowStock": "Stock Bajo",
     "outOfStock": "Sin Stock",
-    "stockAlerts": "Alertas de Stock",
-    "stockOverview": "Resumen de Stock",
-    "andMore": "y {count} más...",
-    "error": {
-      "loadStockData": "Error al cargar datos de stock"
-    }
+    "stockOverview": "Resumen de Stock"
   },
   "ProductStockBarChart": {
     "noProductsFound": "No se encontraron productos"
@@ -874,16 +819,13 @@
       "justNow": "Ahora mismo",
       "hoursAgo": "hace {hours}h",
       "daysAgo": "hace {days}d"
-    },
-    "error": {
-      "loadActivityData": "Error al cargar datos de actividad"
     }
   },
   "ProductError": {
     "title": "Algo Salió Mal",
     "description": "Encontramos un error al cargar este producto. Por favor, inténtalo de nuevo o regresa a la tienda.",
-    "error_code": "Código de error",
-    "try_again": "Intentar de Nuevo",
-    "back_to_store": "Volver a la Tienda"
+    "errorCode": "Código de error",
+    "tryAgain": "Intentar de Nuevo",
+    "backToStore": "Volver a la Tienda"
   }
 }

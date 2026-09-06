@@ -2,8 +2,8 @@
   "Footer": {
     "rights": "All rights reserved.",
     "nav": {
-      "sacred_geometry": "Sacred Geometry",
-      "flower_essences": "Flower Essences"
+      "sacredGeometry": "Sacred Geometry",
+      "flowerEssences": "Flower Essences"
     }
   },
   "RegisterPage": {
@@ -79,7 +79,7 @@
     }
   },
   "LanguageToggle": {
-    "toggle_language": "Toggle language",
+    "toggleLanguage": "Toggle language",
     "languages": {
       "en": {
         "name": "English",
@@ -95,33 +95,22 @@
   },
   "StoreHeader": {
     "title": "Our Products",
-    "category_title": "{name} Collection",
+    "categoryTitle": "{name} Collection",
     "subtitle": "Discover our curated collection of sacred geometric forms and healing flower essences, designed to enhance your spiritual and emotional well-being."
   },
-  "StorePage": {
-    "error": {
-      "loadCategories": "Failed to load categories",
-      "loadProducts": "Failed to load products"
-    }
-  },
   "StoreContent": {
-    "no_products": "No products found",
-    "try_adjusting": "Try adjusting your filters or check back later for new items."
+    "noProducts": "No products found",
+    "tryAdjusting": "Try adjusting your filters or check back later for new items."
   },
   "StockStatusBadge": {
-    "out_of_stock": "Out of stock",
-    "low_stock": "Low stock",
-    "in_stock": "In stock",
-    "stock_label": "Stock",
-    "stock_count": "{count} in stock",
-    "out_of_stock_with_count": "Out of stock (0)",
-    "in_stock_with_count": "In stock ({count})"
+    "outOfStock": "Out of stock",
+    "inStockWithCount": "In stock ({count})"
   },
   "AddToCartButton": {
-    "add_to_cart": "Add to Cart",
-    "adding_to_cart": "Adding to cart...",
-    "out_of_stock": "Out of stock",
-    "max_quantity_reached": "Maximum quantity reached"
+    "addToCart": "Add to Cart",
+    "addingToCart": "Adding to cart...",
+    "outOfStock": "Out of stock",
+    "maxQuantityReached": "Maximum quantity reached"
   },
   "CustomBlendCard": {
     "title": "Create Your Custom Blend",
@@ -131,42 +120,36 @@
     "cta": "Create Your Blend"
   },
   "ProductCard": {
-    "view_details": "View Details",
-    "sacred_geometry": "Sacred Geometry",
-    "flower_essence": "Flower Essence",
-    "stock_label": "Stock",
-    "no_stock": "Out of stock",
-    "currently_unavailable": "Currently unavailable"
+    "viewDetails": "View Details",
+    "sacredGeometry": "Sacred Geometry",
+    "flowerEssence": "Flower Essence"
   },
   "ProductsPage": {
-    "title": "Product Management",
-    "error": {
-      "loadProducts": "Failed to load products"
-    }
+    "title": "Product Management"
   },
   "CreateProductButton": {
-    "add_product": "Add Product"
+    "addProduct": "Add Product"
   },
   "ProductsLoading": {
     "title": "Product Management",
-    "add_product": "Add Product",
+    "addProduct": "Add Product",
     "image": "Image",
     "name": "Name",
     "category": "Category",
     "price": "Price",
     "stock": "Stock",
-    "created_at": "Created At",
-    "updated_at": "Updated At",
+    "createdAt": "Created At",
+    "updatedAt": "Updated At",
     "actions": "Actions"
   },
   "DeleteProductDialog": {
-    "delete_confirm_title": "Delete Product",
-    "delete_confirm_description": "Are you sure you want to delete this product? This action cannot be undone.",
+    "deleteConfirmTitle": "Delete Product",
+    "deleteConfirmDescription": "Are you sure you want to delete this product? This action cannot be undone.",
     "cancel": "Cancel",
     "deleting": "Deleting Product...",
-    "confirm_delete": "Delete",
-    "deleted_title": "Product Deleted",
-    "deleted_description": "The product \"{name}\" has been deleted successfully.",
+    "confirmDelete": "Delete",
+    "deletedTitle": "Product Deleted",
+    "deletedDescription": "The product \"{name}\" has been deleted successfully.",
     "error": "Failed to delete product. Please try again.",
     "ProductNotFoundError": "Product not found. It may have been already deleted."
   },
@@ -176,26 +159,26 @@
     "retry": "Try again"
   },
   "DeleteCategoryDialog": {
-    "delete_confirm_title": "Delete Category",
-    "delete_confirm_description": "Are you sure you want to delete this category? This action cannot be undone.",
+    "deleteConfirmTitle": "Delete Category",
+    "deleteConfirmDescription": "Are you sure you want to delete this category? This action cannot be undone.",
     "cancel": "Cancel",
     "deleting": "Deleting Category...",
-    "confirm_delete": "Delete",
-    "deleted_title": "Category Deleted",
-    "deleted_description": "The category \"{name}\" has been deleted successfully.",
+    "confirmDelete": "Delete",
+    "deletedTitle": "Category Deleted",
+    "deletedDescription": "The category \"{name}\" has been deleted successfully.",
     "error": "Failed to delete category. Please try again.",
     "CategoryNotFoundError": "Category not found. It may have been already deleted."
   },
   "CreateProductDialog": {
-    "add_product": "Add Product",
-    "form_description": "Form to add a new product",
+    "addProduct": "Add Product",
+    "formDescription": "Form to add a new product",
     "name": "Product Name",
     "description": "Description",
     "category": "Category",
     "price": "Price",
     "stock": "Stock",
     "image": "Product Image",
-    "categories_label": "Categories",
+    "categoriesLabel": "Categories",
     "placeholder": {
       "name": "Enter product name",
       "description": "Enter product description",
@@ -203,33 +186,35 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploading_image": "Uploading image...",
+    "uploadingImage": "Uploading image...",
     "preview": "Image preview",
-    "choose_file": "Choose File",
-    "created_title": "Product Created",
-    "created_description": "The product \"{name}\" has been created successfully.",
+    "chooseFile": "Choose File",
+    "createdTitle": "Product Created",
+    "createdDescription": "The product \"{name}\" has been created successfully.",
     "adding": "Creating product...",
     "add": "Create",
     "cancel": "Cancel",
     "validation": {
-      "name_min": "Name must be at least 3 characters",
-      "description_min": "Description must be at least 10 characters",
-      "category_required": "Please select a category",
-      "price_min": "Price must be at least 0",
-      "stock_min": "Stock must be at least 0"
+      "nameMin": "Name must be at least 3 characters",
+      "descriptionMin": "Description must be at least 10 characters",
+      "categoryRequired": "Please select a category",
+      "priceMin": "Price must be at least 0",
+      "stockMin": "Stock must be at least 0"
     },
-    "error": "Failed to create product. Please try again."
+    "error": "Failed to create product. Please try again.",
+    "imageTooLarge": "Image is too large. Maximum size is 5MB.",
+    "imageUploadError": "Failed to upload image. Please try again."
   },
   "EditProductDialog": {
-    "edit_product": "Edit Product",
-    "edit_form_description": "Form to edit an existing product",
+    "editProduct": "Edit Product",
+    "editFormDescription": "Form to edit an existing product",
     "name": "Product Name",
     "description": "Description",
     "category": "Category",
     "price": "Price",
     "stock": "Stock",
     "image": "Product Image",
-    "categories_label": "Categories",
+    "categoriesLabel": "Categories",
     "placeholder": {
       "name": "Enter product name",
       "description": "Enter product description",
@@ -237,22 +222,24 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploading_image": "Uploading image...",
+    "uploadingImage": "Uploading image...",
     "preview": "Image preview",
-    "choose_file": "Choose File",
-    "updated_title": "Product Updated",
-    "updated_description": "The product \"{name}\" has been updated successfully.",
+    "chooseFile": "Choose File",
+    "updatedTitle": "Product Updated",
+    "updatedDescription": "The product \"{name}\" has been updated successfully.",
     "editing": "Saving changes...",
     "edit": "Save Changes",
     "cancel": "Cancel",
     "validation": {
-      "name_min": "Name must be at least 3 characters",
-      "description_min": "Description must be at least 10 characters",
-      "category_required": "Please select a category",
-      "price_min": "Price must be at least 0",
-      "stock_min": "Stock must be at least 0"
+      "nameMin": "Name must be at least 3 characters",
+      "descriptionMin": "Description must be at least 10 characters",
+      "categoryRequired": "Please select a category",
+      "priceMin": "Price must be at least 0",
+      "stockMin": "Stock must be at least 0"
     },
     "error": "Failed to update product. Please try again.",
+    "imageTooLarge": "Image is too large. Maximum size is 5MB.",
+    "imageUploadError": "Failed to upload image. Please try again.",
     "ProductNotFoundError": "Product not found. It may have been deleted."
   },
   "ProductTable": {
@@ -261,17 +248,17 @@
     "category": "Category",
     "price": "Price",
     "stock": "Stock",
-    "created_at": "Created At",
-    "updated_at": "Updated At",
+    "createdAt": "Created At",
+    "updatedAt": "Updated At",
     "actions": "Actions",
-    "out_of_stock": "Out of stock",
-    "edit_tooltip": "Edit product",
-    "delete_tooltip": "Delete product"
+    "outOfStock": "Out of stock",
+    "editTooltip": "Edit product",
+    "deleteTooltip": "Delete product"
   },
   "ProductNotFound": {
     "title": "Product Not Found",
     "description": "We couldn't find the product you're looking for. It may have been removed or is no longer available.",
-    "back_to_store": "Back to Store"
+    "backToStore": "Back to Store"
   },
   "FlowerEssencesPage": {
     "title": "Understanding Flower Essences",
@@ -291,41 +278,29 @@
     "title": "Admin Dashboard"
   },
   "ProductsCard": {
-    "productsLabel": "Products",
-    "error": {
-      "loadProductCount": "Failed to load product count"
-    }
+    "productsLabel": "Products"
   },
   "CategoriesCard": {
-    "categoriesLabel": "Categories",
-    "error": {
-      "loadCategoryCount": "Failed to load category count"
-    }
+    "categoriesLabel": "Categories"
   },
   "OrdersCard": {
-    "ordersLabel": "Orders",
-    "error": {
-      "loadOrderCount": "Failed to load order count"
-    }
+    "ordersLabel": "Orders"
   },
   "UsersCard": {
-    "usersLabel": "Users",
-    "error": {
-      "loadUserCount": "Failed to load user count"
-    }
+    "usersLabel": "Users"
   },
   "CheckoutPage": {
     "title": "Secure Checkout",
-    "order_summary": "Order Summary",
-    "payment_method": "Payment Method",
+    "orderSummary": "Order Summary",
+    "paymentMethod": "Payment Method",
     "total": "Total",
-    "empty_cart": "Your Cart is Empty",
-    "empty_cart_message": "You have no items in your cart. Let's find something for you.",
-    "continue_shopping": "Continue Shopping",
-    "complete_form": "Please complete the form to proceed with payment",
-    "card_payment": "Card Payment",
+    "emptyCart": "Your Cart is Empty",
+    "emptyCartMessage": "You have no items in your cart. Let's find something for you.",
+    "continueShopping": "Continue Shopping",
+    "completeForm": "Please complete the form to proceed with payment",
+    "cardPayment": "Card Payment",
     "paypal": "PayPal",
-    "loading_payment_form": "Loading payment form...",
+    "loadingPaymentForm": "Loading payment form...",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -347,100 +322,94 @@
     "placeholder": "Type your message..."
   },
   "ChatMessage": {
-    "recommended_products": "Recommended Products:"
+    "recommendedProducts": "Recommended Products:"
   },
   "ProductRecommendation": {
-    "view_details": "View Details"
+    "viewDetails": "View Details"
   },
   "TypingIndicator": {
     "typing": "Typing..."
   },
   "CategoriesPage": {
-    "title": "Category Management",
-    "error": {
-      "loadCategories": "Failed to load categories"
-    }
+    "title": "Category Management"
   },
   "CreateCategoryButton": {
-    "add_category": "Add Category"
+    "addCategory": "Add Category"
   },
   "CategoryTable": {
     "name": "Name",
     "description": "Description",
-    "created_at": "Created At",
-    "updated_at": "Updated At",
+    "createdAt": "Created At",
+    "updatedAt": "Updated At",
     "actions": "Actions",
-    "edit_tooltip": "Edit category",
-    "delete_tooltip": "Delete category"
+    "editTooltip": "Edit category",
+    "deleteTooltip": "Delete category"
   },
   "CategoriesLoading": {
     "title": "Category Management",
-    "add_category": "Add Category",
+    "addCategory": "Add Category",
     "name": "Name",
     "description": "Description",
-    "created_at": "Created At",
-    "updated_at": "Updated At",
+    "createdAt": "Created At",
+    "updatedAt": "Updated At",
     "actions": "Actions"
   },
   "CreateCategoryDialog": {
-    "add_category": "Add Category",
-    "form_description": "Form to add a new category",
+    "addCategory": "Add Category",
+    "formDescription": "Form to add a new category",
     "name": "Category Name",
     "description": "Description",
     "placeholder": {
       "name": "Enter category name",
       "description": "Enter category description"
     },
-    "created_title": "Category Created",
-    "created_description": "The category \"{name}\" has been created successfully.",
+    "createdTitle": "Category Created",
+    "createdDescription": "The category \"{name}\" has been created successfully.",
     "adding": "Creating category...",
     "add": "Create",
     "cancel": "Cancel",
     "validation": {
-      "name_min": "Name must be at least 3 characters",
-      "description_min": "Description must be at least 10 characters"
+      "nameMin": "Name must be at least 3 characters",
+      "descriptionMin": "Description must be at least 10 characters"
     },
     "error": "Failed to create category. Please try again."
   },
   "EditCategoryDialog": {
-    "edit_category": "Edit Category",
-    "edit_form_description": "Form to edit an existing category",
+    "editCategory": "Edit Category",
+    "editFormDescription": "Form to edit an existing category",
     "name": "Category Name",
     "description": "Description",
     "placeholder": {
       "name": "Enter category name",
       "description": "Enter category description"
     },
-    "updated_title": "Category Updated",
-    "updated_description": "The category \"{name}\" has been updated successfully.",
+    "updatedTitle": "Category Updated",
+    "updatedDescription": "The category \"{name}\" has been updated successfully.",
     "editing": "Saving changes...",
     "edit": "Save Changes",
     "cancel": "Cancel",
     "validation": {
-      "name_min": "Name must be at least 3 characters",
-      "description_min": "Description must be at least 10 characters"
+      "nameMin": "Name must be at least 3 characters",
+      "descriptionMin": "Description must be at least 10 characters"
     },
     "error": "Failed to update category. Please try again.",
     "CategoryNotFoundError": "Category not found. It may have been deleted."
   },
   "UsersPage": {
-    "title": "User Management",
-    "error": {
-      "loadUsers": "Failed to load users"
-    }
+    "title": "User Management"
   },
   "CreateUserButton": {
-    "add_user": "Add User"
+    "addUser": "Add User"
   },
   "UserTable": {
     "name": "Name",
     "email": "Email",
     "role": "Role",
-    "created_at": "Created At",
-    "updated_at": "Updated At",
+    "createdAt": "Created At",
+    "updatedAt": "Updated At",
     "actions": "Actions",
-    "edit_tooltip": "Edit user",
-    "delete_tooltip": "Delete user",
+    "editTooltip": "Edit user",
+    "deleteTooltip": "Delete user",
     "roles": {
       "user": "User",
       "admin": "Admin"
@@ -448,17 +417,17 @@
   },
   "UsersLoading": {
     "title": "User Management",
-    "add_user": "Add User",
+    "addUser": "Add User",
     "name": "Name",
     "email": "Email",
     "role": "Role",
-    "created_at": "Created At",
-    "updated_at": "Updated At",
+    "createdAt": "Created At",
+    "updatedAt": "Updated At",
     "actions": "Actions"
   },
   "CreateUserDialog": {
-    "add_user": "Add User",
-    "form_description": "Form to add a new user",
+    "addUser": "Add User",
+    "formDescription": "Form to add a new user",
     "name": "User Name",
     "email": "Email",
     "password": "Password",
@@ -469,8 +438,8 @@
       "password": "Enter password",
       "role": "Select role"
     },
-    "created_title": "User Created",
-    "created_description": "The user \"{name}\" has been created successfully.",
+    "createdTitle": "User Created",
+    "createdDescription": "The user \"{name}\" has been created successfully.",
     "adding": "Creating user...",
     "add": "Create",
     "cancel": "Cancel",
@@ -479,16 +448,16 @@
       "user": "User"
     },
     "validation": {
-      "name_min": "Name must be at least 1 character",
-      "email_invalid": "Please enter a valid email",
-      "password_min": "Password must be at least 6 characters",
-      "role_invalid": "Please select a valid role"
+      "nameMin": "Name must be at least 1 character",
+      "emailInvalid": "Please enter a valid email",
+      "passwordMin": "Password must be at least 6 characters",
+      "roleInvalid": "Please select a valid role"
     },
     "error": "Failed to create user. Please try again."
   },
   "EditUserDialog": {
-    "edit_user": "Edit User",
-    "edit_form_description": "Form to edit an existing user",
+    "editUser": "Edit User",
+    "editFormDescription": "Form to edit an existing user",
     "name": "User Name",
     "email": "Email",
     "role": "Role",
@@ -497,8 +466,8 @@
       "email": "Enter user email",
       "role": "Select role"
     },
-    "updated_title": "User Updated",
-    "updated_description": "The user \"{name}\" has been updated successfully.",
+    "updatedTitle": "User Updated",
+    "updatedDescription": "The user \"{name}\" has been updated successfully.",
     "editing": "Saving changes...",
     "edit": "Save Changes",
     "cancel": "Cancel",
@@ -507,32 +476,32 @@
       "user": "User"
     },
     "validation": {
-      "name_min": "Name must be at least 1 character",
-      "email_invalid": "Please enter a valid email",
-      "role_invalid": "Please select a valid role"
+      "nameMin": "Name must be at least 1 character",
+      "emailInvalid": "Please enter a valid email",
+      "roleInvalid": "Please select a valid role"
     },
     "error": "Failed to update user. Please try again.",
     "UserNotFoundError": "User not found. It may have been deleted."
   },
   "DeleteUserDialog": {
-    "delete_confirm_title": "Delete User",
-    "delete_confirm_description": "Are you sure you want to delete this user? This action cannot be undone.",
+    "deleteConfirmTitle": "Delete User",
+    "deleteConfirmDescription": "Are you sure you want to delete this user? This action cannot be undone.",
     "cancel": "Cancel",
     "deleting": "Deleting User...",
-    "confirm_delete": "Delete",
-    "deleted_title": "User Deleted",
-    "deleted_description": "The user \"{name}\" has been deleted successfully.",
+    "confirmDelete": "Delete",
+    "deletedTitle": "User Deleted",
+    "deletedDescription": "The user \"{name}\" has been deleted successfully.",
     "error": "Failed to delete user. Please try again.",
     "UserNotFoundError": "User not found. It may have been deleted."
   },
   "OrderTable": {
-    "customer_email": "Customer Email",
+    "customerEmail": "Customer Email",
     "total": "Total",
-    "status_label": "Status",
-    "item_count": "Item Count",
-    "created_at": "Created At",
+    "statusLabel": "Status",
+    "itemCount": "Item Count",
+    "createdAt": "Created At",
     "actions": "Actions",
-    "edit_tooltip": "Update order status",
+    "editTooltip": "Update order status",
     "status": {
       "pending": "Pending",
       "paid": "Paid",
@@ -542,8 +511,8 @@
   "UpdateOrderStatusDialog": {
     "title": "Update Order Status",
     "description": "Change the status of this order",
-    "status_label": "Status",
-    "status_placeholder": "Select status",
+    "statusLabel": "Status",
+    "statusPlaceholder": "Select status",
     "status": {
       "pending": "Pending",
       "paid": "Paid",
@@ -552,16 +521,13 @@
     "cancel": "Cancel",
     "update": "Update Status",
     "updating": "Updating...",
-    "updated_title": "Order Status Updated",
-    "updated_description": "The status for order #{id} has been updated successfully.",
+    "updatedTitle": "Order Status Updated",
+    "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
     "OrderNotFoundError": "Order not found. It may have been deleted."
   },
   "OrdersPage": {
-    "title": "Order Management",
-    "error": {
-      "loadOrders": "Failed to load orders"
-    }
+    "title": "Order Management"
   },
   "OrdersLoading": {
     "title": "Order Management",
@@ -586,18 +552,18 @@
   "CheckoutSuccessClient": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
-    "back_to_store": "Back to Store",
-    "order_details": "Order Details",
-    "order_id": "Order ID",
-    "confirmation_sent": "A confirmation has been sent to your email address.",
-    "no_order_details": "No order details found.",
-    "view_order": "View Order",
-    "view_all_orders": "View All Orders",
-    "continue_shopping": "Continue Shopping",
-    "loading_details": "Loading order details...",
-    "error_fetching_order": "Error fetching order details",
-    "try_view_orders": "Try viewing your orders in the account section.",
-    "total_amount": "Total Amount",
+    "backToStore": "Back to Store",
+    "orderDetails": "Order Details",
+    "orderId": "Order ID",
+    "confirmationSent": "A confirmation has been sent to your email address.",
+    "noOrderDetails": "No order details found.",
+    "viewOrder": "View Order",
+    "viewAllOrders": "View All Orders",
+    "continueShopping": "Continue Shopping",
+    "loadingDetails": "Loading order details...",
+    "errorFetchingOrder": "Error fetching order details",
+    "tryViewOrders": "Try viewing your orders in the account section.",
+    "totalAmount": "Total Amount",
     "status": "Status",
     "succeeded": "Succeeded"
   },
@@ -616,8 +582,8 @@
     "subtitle": "Custom Flower Essence",
     "description": "Design your own unique blend of up to 7 flower essences. Choose at least 2 essences to get started.",
     "price": "$19.99",
-    "whatsapp_help": "Need help choosing your essences? Contact us on WhatsApp for a personalized consultation.",
-    "learn_more": "Learn More About Flower Essences",
+    "whatsappHelp": "Need help choosing your essences? Contact us on WhatsApp for a personalized consultation.",
+    "learnMore": "Learn More About Flower Essences",
     "base": {
       "label": "Choose Your Base",
       "brandy": "Brandy",
@@ -626,13 +592,14 @@
     "essence": {
       "label": "Essence {number}"
     },
-    "add_to_cart": "Add Custom Blend to Cart",
-    "adding_to_cart": "Adding to cart...",
-    "select_option": "Select an essence",
-    "skip_option": "None (optional)",
-    "back_to_store": "Back to Store",
-    "image_alt": "Custom blend bottle with flowers",
+    "addToCart": "Add Custom Blend to Cart",
+    "addingToCart": "Adding to cart...",
+    "selectOption": "Select an essence",
+    "skipOption": "None (optional)",
+    "backToStore": "Back to Store",
+    "imageAlt": "Custom blend bottle with flowers",
     "cart": {
+      "name": "Custom Blend ({essences})",
       "description": "Base: {base}, Essences: {essences}"
     }
   },
@@ -670,31 +637,26 @@
     }
   },
   "OrderDetailPage": {
-    "loading": "Loading order details...",
-    "error_title": "Order Error",
-    "back_to_orders": "Back to Orders",
-    "not_found_title": "Order Not Found",
-    "not_found_message": "The order you are looking for could not be found.",
+    "backToOrders": "Back to Orders",
+    "notFoundTitle": "Order Not Found",
+    "notFoundMessage": "The order you are looking for could not be found.",
     "title": "Order Details",
-    "order_details": "Order Details",
-    "product_category": "Product Category",
+    "productCategory": "Product Category",
     "quantity": "Quantity",
     "total": "Total",
-    "status_pending": "Pending",
-    "status_paid": "Paid",
-    "status_shipped": "Shipped",
-    "error": {
-      "loadOrder": "Failed to load order details"
+    "status": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "shipped": "Shipped"
     }
   },
   "OrderDetailLoading": {
-    "back_to_orders": "Back to Orders",
+    "backToOrders": "Back to Orders",
     "title": "Order Details",
-    "product_category": "Product Category",
+    "productCategory": "Product Category",
     "quantity": "Quantity",
     "total": "Total"
   },
-
   "OrdersError": {
     "title": "Something went wrong",
     "message": "An unexpected error occurred. Please try again.",
@@ -703,56 +665,51 @@
   "OrderHistoryPage": {
     "title": "Order History",
     "subtitle": "View and track your orders",
-    "guest_order_title": "Your Order",
-    "guest_order_subtitle": "View details of your recent purchase",
-    "no_orders_title": "No Orders Yet",
-    "no_orders_message": "You haven't placed any orders yet. Start shopping to see your orders here.",
-    "browse_products": "Browse Products",
-    "order_id": "Order ID",
+    "guestOrderTitle": "Your Order",
+    "guestOrderSubtitle": "View details of your recent purchase",
+    "noOrdersTitle": "No Orders Yet",
+    "noOrdersMessage": "You haven't placed any orders yet. Start shopping to see your orders here.",
+    "browseProducts": "Browse Products",
+    "orderId": "Order ID",
     "date": "Date",
     "status": "Status",
     "total": "Total",
     "actions": "Actions",
-    "view_details": "View Details",
+    "viewDetails": "View Details",
     "pending": "Pending",
     "paid": "Paid",
-    "shipped": "Shipped",
-    "error": {
-      "loadOrders": "Failed to load orders"
-    }
+    "shipped": "Shipped"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
     "subtitle": "View and track your orders",
-    "order_id": "Order ID",
+    "orderId": "Order ID",
     "date": "Date",
     "status": "Status",
     "total": "Total",
     "actions": "Actions"
   },
   "PaypalPaymentButton": {
-    "complete_form": "Please complete the form to proceed with payment",
+    "completeForm": "Please complete the form to proceed with payment",
     "loading": "Loading PayPal..."
   },
   "ProductDetails": {
-    "back_to_store": "Back to Store",
-    "select_option": "Select an option",
+    "backToStore": "Back to Store",
+    "selectOption": "Select an option",
     "base": {
       "label": "Base",
       "brandy": "Brandy",
       "water": "Water"
     },
-    "add_to_cart": "Add to Cart",
-    "adding_to_cart": "Adding to cart...",
+    "outOfStock": "Out of stock",
     "category": {
-      "sacred_geometry": "Sacred Geometry",
-      "flower_essence": "Flower Essence"
+      "sacredGeometry": "Sacred Geometry",
+      "flowerEssence": "Flower Essence"
     },
     "cart": {
       "name": "{name} - {base} Base",
       "description": "Base: {base}. {description}"
-    },
-    "stock_label": "Stock"
+    }
   },
   "ProductsError": {
     "title": "Something went wrong",
@@ -768,22 +725,22 @@
     "loading": "Loading"
   },
   "ShippingFormFields": {
-    "shipping_info": "Shipping Information",
-    "order_notes": "Order Notes",
+    "shippingInfo": "Shipping Information",
+    "orderNotes": "Order Notes",
     "name": "Full Name *",
     "email": "Email *",
     "address": "Address *",
     "state": "State *",
     "city": "City *",
-    "zip_code": "Zip Code *",
+    "zipCode": "Zip Code *",
     "placeholder": {
       "name": "Enter your full name",
       "email": "Enter your email address",
       "address": "Enter your shipping address",
       "state": "Select a State",
       "city": "Enter your city",
-      "zip_code": "Enter the ZIP code",
-      "order_notes": "Notes about your order, e.g. special notes for delivery"
+      "zipCode": "Enter the ZIP code",
+      "orderNotes": "Notes about your order, e.g. special notes for delivery"
     }
   },
   "SidebarNav": {
@@ -807,9 +764,8 @@
     "message": "An unexpected error occurred. Please try again.",
     "retry": "Try Again"
   },
-
   "StripePaymentForm": {
-    "pay_now": "Pay Now",
+    "payNow": "Pay Now",
     "processing": "Processing...",
     "error": {
       "unknown": "An unknown error occurred",
@@ -821,10 +777,7 @@
     "totalRevenue": "Total Revenue",
     "last7Days": "Last 7 Days",
     "orders": "orders",
-    "revenue": "Revenue",
-    "error": {
-      "loadSalesData": "Failed to load sales data"
-    }
+    "revenue": "Revenue"
   },
   "OrderStatusChart": {
     "title": "Order Status",
@@ -832,9 +785,6 @@
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped"
-    },
-    "error": {
-      "loadOrderStatusData": "Failed to load order status data"
     }
   },
   "ProductStockChart": {
@@ -842,12 +792,7 @@
     "inStock": "In Stock",
     "lowStock": "Low Stock",
     "outOfStock": "Out of Stock",
-    "stockAlerts": "Stock Alerts",
-    "stockOverview": "Stock Overview",
-    "andMore": "and {count} more...",
-    "error": {
-      "loadStockData": "Failed to load stock data"
-    }
+    "stockOverview": "Stock Overview"
   },
   "ProductStockBarChart": {
     "noProductsFound": "No products found"
@@ -874,16 +819,13 @@
       "justNow": "Just now",
       "hoursAgo": "{hours}h ago",
       "daysAgo": "{days}d ago"
-    },
-    "error": {
-      "loadActivityData": "Failed to load activity data"
     }
   },
   "ProductError": {
     "title": "Something Went Wrong",
     "description": "We encountered an error while loading this product. Please try again or return to the store.",
-    "error_code": "Error code",
-    "try_again": "Try Again",
-    "back_to_store": "Back to Store"
+    "errorCode": "Error code",
+    "tryAgain": "Try Again",
+    "backToStore": "Back to Store"
   }
 }

@@ -37,7 +37,7 @@ export function Footer() {
               }}
               className="text-muted-foreground hover:text-foreground text-sm transition-colors"
             >
-              {t('nav.sacred_geometry')}
+              {t('nav.sacredGeometry')}
             </Link>
             <Link
               href={{
@@ -46,7 +46,7 @@ export function Footer() {
               }}
               className="text-muted-foreground hover:text-foreground text-sm transition-colors"
             >
-              {t('nav.flower_essences')}
+              {t('nav.flowerEssences')}
             </Link>
           </div>
         </div>

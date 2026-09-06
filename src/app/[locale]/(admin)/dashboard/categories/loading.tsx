@@ -22,7 +22,7 @@ export default async function CategoriesLoading() {
           <CardTitle>{t('title')}</CardTitle>
           <Button disabled>
             <Plus className="mr-2 h-4 w-4" />
-            {t('add_category')}
+            {t('addCategory')}
           </Button>
         </div>
       </CardHeader>
@@ -32,8 +32,8 @@ export default async function CategoriesLoading() {
             <TableRow>
               <TableHead>{t('name')}</TableHead>
               <TableHead>{t('description')}</TableHead>
-              <TableHead>{t('created_at')}</TableHead>
-              <TableHead>{t('updated_at')}</TableHead>
+              <TableHead>{t('createdAt')}</TableHead>
+              <TableHead>{t('updatedAt')}</TableHead>
               <TableHead className="text-right">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>

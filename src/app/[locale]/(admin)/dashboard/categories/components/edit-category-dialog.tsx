@@ -54,10 +54,10 @@ export function EditCategoryDialog({
         const path = issue.path?.join('.') ?? '';
 
         if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.name_min');
+          return t('validation.nameMin');
         }
         if (path === 'description' && issue.code === 'too_small') {
-          return t('validation.description_min');
+          return t('validation.descriptionMin');
         }
       },
     }),
@@ -85,8 +85,8 @@ export function EditCategoryDialog({
           throw new Error(t('error'));
         }
         const updatedCategory: Category = await response.json();
-        toast.success(t('updated_title'), {
-          description: t('updated_description', { name: updatedCategory.name }),
+        toast.success(t('updatedTitle'), {
+          description: t('updatedDescription', { name: updatedCategory.name }),
         });
         onOpenChange?.(false);
       } catch (error) {
@@ -101,9 +101,9 @@ export function EditCategoryDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
-              <DialogTitle>{t('edit_category')}</DialogTitle>
+              <DialogTitle>{t('editCategory')}</DialogTitle>
               <DialogDescription className="sr-only">
-                {t('edit_form_description')}
+                {t('editFormDescription')}
               </DialogDescription>
             </DialogHeader>
 

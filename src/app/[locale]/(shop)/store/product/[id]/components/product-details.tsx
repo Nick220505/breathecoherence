@@ -31,7 +31,7 @@ const fadeIn = {
   transition: { duration: 0.5 },
 };
 
-const TRANSLATION_SELECT_OPTION = 'select_option';
+const TRANSLATION_SELECT_OPTION = 'selectOption';
 
 interface ProductDetailsProps {
   product: ProductWithCategory;
@@ -71,7 +71,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
       }
 
       if (!success) {
-        setAddToCartError(t('stock_error'));
+        setAddToCartError(t('outOfStock'));
       }
     } finally {
       setIsAdding(false);
@@ -91,7 +91,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
             className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
-            {t('back_to_store')}
+            {t('backToStore')}
           </Link>
         </motion.div>
 
@@ -146,8 +146,8 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               >
                 <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
                   {product.category?.name === 'Sacred Geometry'
-                    ? t('category.sacred_geometry')
-                    : t('category.flower_essence')}
+                    ? t('category.sacredGeometry')
+                    : t('category.flowerEssence')}
                 </div>
               </motion.div>
               <motion.h1

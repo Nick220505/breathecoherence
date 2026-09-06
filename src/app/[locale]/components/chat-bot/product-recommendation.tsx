@@ -46,9 +46,9 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
           className="h-auto flex-shrink-0 border-purple-500/30 px-3 py-2 text-xs leading-tight hover:bg-purple-500/10"
         >
           <span className="text-center">
-            {t('view_details').split(' ')[0]}
+            {t('viewDetails').split(' ')[0]}
             <br />
-            {t('view_details').split(' ')[1]}
+            {t('viewDetails').split(' ')[1]}
           </span>
         </Button>
       </Link>

@@ -46,10 +46,10 @@ export default async function OrderHistoryPage({
       <div className="container mx-auto px-4 py-8 md:py-12">
         <div className="mx-auto max-w-md space-y-8">
           <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
-          <h1 className="text-3xl font-bold">{t('no_orders_title')}</h1>
-          <p className="text-muted-foreground mb-6">{t('no_orders_message')}</p>
+          <h1 className="text-3xl font-bold">{t('noOrdersTitle')}</h1>
+          <p className="text-muted-foreground mb-6">{t('noOrdersMessage')}</p>
           <Link href="/store" className="inline-block">
-            <Button className="w-full">{t('browse_products')}</Button>
+            <Button className="w-full">{t('browseProducts')}</Button>
           </Link>
         </div>
       </div>
@@ -61,10 +61,10 @@ export default async function OrderHistoryPage({
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
           <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-3xl font-bold text-transparent">
-            {isGuestView ? t('guest_order_title') : t('title')}
+            {isGuestView ? t('guestOrderTitle') : t('title')}
           </h1>
           <p className="text-muted-foreground mt-2">
-            {isGuestView ? t('guest_order_subtitle') : t('subtitle')}
+            {isGuestView ? t('guestOrderSubtitle') : t('subtitle')}
           </p>
         </div>
 
@@ -72,7 +72,7 @@ export default async function OrderHistoryPage({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('order_id')}</TableHead>
+                <TableHead>{t('orderId')}</TableHead>
                 <TableHead>{t('date')}</TableHead>
                 <TableHead>{t('status')}</TableHead>
                 <TableHead className="text-right">{t('total')}</TableHead>
@@ -112,7 +112,7 @@ export default async function OrderHistoryPage({
                             : `/account/orders/${order.id}`
                         }
                       >
-                        {t('view_details')}
+                        {t('viewDetails')}
                       </NextLink>
                     </Button>
                   </TableCell>

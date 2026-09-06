@@ -44,15 +44,13 @@ export default async function OrderDetailPage({
         <div className="container mx-auto px-4 py-24 text-center">
           <div className="mx-auto max-w-md space-y-8">
             <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
-            <h1 className="text-3xl font-bold">{t('not_found_title')}</h1>
-            <p className="text-muted-foreground mb-6">
-              {t('not_found_message')}
-            </p>
+            <h1 className="text-3xl font-bold">{t('notFoundTitle')}</h1>
+            <p className="text-muted-foreground mb-6">{t('notFoundMessage')}</p>
             <NextLink
               href="/account/orders"
               className="inline-flex items-center rounded-md bg-linear-to-r from-purple-600 to-blue-600 px-8 py-2 font-medium text-white transition-colors hover:from-purple-700 hover:to-blue-700"
             >
-              {t('back_to_orders')}
+              {t('backToOrders')}
             </NextLink>
           </div>
         </div>
@@ -74,7 +72,7 @@ export default async function OrderDetailPage({
           className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          {t('back_to_orders')}
+          {t('backToOrders')}
         </NextLink>
 
         <div className="mb-8">
@@ -96,7 +94,7 @@ export default async function OrderDetailPage({
                 statusColorMap[order.status],
               )}
             >
-              {t(`status_${order.status.toLowerCase()}`)}
+              {t(`status.${order.status.toLowerCase()}`)}
             </span>
             <p className="text-muted-foreground text-sm">
               {new Date(order.createdAt).toLocaleString()}
@@ -130,7 +128,7 @@ export default async function OrderDetailPage({
                       {item.product?.name || 'Product'}
                     </h3>
                     <p className="text-muted-foreground text-sm">
-                      {t('product_category')}: Product
+                      {t('productCategory')}: Product
                     </p>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-4 sm:mt-0 sm:flex-col sm:items-end">

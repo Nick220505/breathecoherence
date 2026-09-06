@@ -14,7 +14,7 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
   const t = useTranslations('StoreHeader');
 
   const title = category
-    ? t('category_title', { name: category.name })
+    ? t('categoryTitle', { name: category.name })
     : t('title');
 
   const subtitle = category?.description ?? t('subtitle');

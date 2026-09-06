@@ -27,7 +27,7 @@ export default async function OrderHistoryLoading() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>{t('order_id')}</TableHead>
+                <TableHead>{t('orderId')}</TableHead>
                 <TableHead>{t('date')}</TableHead>
                 <TableHead>{t('status')}</TableHead>
                 <TableHead className="text-right">{t('total')}</TableHead>

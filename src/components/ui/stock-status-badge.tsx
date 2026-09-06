@@ -17,7 +17,7 @@ export function StockStatusBadge({ stock }: Readonly<StockStatusBadgeProps>) {
   }
 
   const stockDisplay =
-    stock > 0 ? t('in_stock_with_count', { count: stock }) : t('out_of_stock');
+    stock > 0 ? t('inStockWithCount', { count: stock }) : t('outOfStock');
 
   return (
     <Badge

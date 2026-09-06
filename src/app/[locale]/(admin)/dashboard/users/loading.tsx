@@ -22,7 +22,7 @@ export default async function UsersLoading() {
           <CardTitle>{t('title')}</CardTitle>
           <Button disabled>
             <Plus className="mr-2 h-4 w-4" />
-            {t('add_user')}
+            {t('addUser')}
           </Button>
         </div>
       </CardHeader>
@@ -33,8 +33,8 @@ export default async function UsersLoading() {
               <TableHead>{t('name')}</TableHead>
               <TableHead>{t('email')}</TableHead>
               <TableHead>{t('role')}</TableHead>
-              <TableHead>{t('created_at')}</TableHead>
-              <TableHead>{t('updated_at')}</TableHead>
+              <TableHead>{t('createdAt')}</TableHead>
+              <TableHead>{t('updatedAt')}</TableHead>
               <TableHead className="text-right">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>

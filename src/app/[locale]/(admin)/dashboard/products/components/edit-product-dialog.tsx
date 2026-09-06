@@ -78,19 +78,19 @@ export function EditProductDialog({
         const path = issue.path?.join('.') ?? '';
 
         if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.name_min');
+          return t('validation.nameMin');
         }
         if (path === 'description' && issue.code === 'too_small') {
-          return t('validation.description_min');
+          return t('validation.descriptionMin');
         }
         if (path === 'categoryId' && issue.code === 'too_small') {
-          return t('validation.category_required');
+          return t('validation.categoryRequired');
         }
         if (path === 'price' && issue.code === 'too_small') {
-          return t('validation.price_min');
+          return t('validation.priceMin');
         }
         if (path === 'stock' && issue.code === 'too_small') {
-          return t('validation.stock_min');
+          return t('validation.stockMin');
         }
       },
     }) as unknown as Resolver<UpdateProduct>,
@@ -139,8 +139,8 @@ export function EditProductDialog({
           throw new Error(t('error'));
         }
         const updatedProduct: Product = await response.json();
-        toast.success(t('updated_title'), {
-          description: t('updated_description', { name: updatedProduct.name }),
+        toast.success(t('updatedTitle'), {
+          description: t('updatedDescription', { name: updatedProduct.name }),
         });
         onOpenChange?.(false);
       } catch (error) {
@@ -154,7 +154,7 @@ export function EditProductDialog({
     if (!file) return;
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error(t('error.image_too_large'));
+      toast.error(t('imageTooLarge'));
       return;
     }
 
@@ -166,7 +166,7 @@ export function EditProductDialog({
       setUploadingImage(false);
     };
     reader.onerror = () => {
-      toast.error(t('error.image_upload'));
+      toast.error(t('imageUploadError'));
       setUploadingImage(false);
     };
     reader.readAsDataURL(file);
@@ -181,9 +181,9 @@ export function EditProductDialog({
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent className="sm:max-w-[48rem]">
         <DialogHeader>
-          <DialogTitle>{t('edit_product')}</DialogTitle>
+          <DialogTitle>{t('editProduct')}</DialogTitle>
           <DialogDescription className="sr-only">
-            {t('edit_form_description')}
+            {t('editFormDescription')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -261,7 +261,7 @@ export function EditProductDialog({
                           </FormControl>
                           <SelectContent>
                             <SelectGroup>
-                              <SelectLabel>{t('categories_label')}</SelectLabel>
+                              <SelectLabel>{t('categoriesLabel')}</SelectLabel>
                               {categories.map((category) => (
                                 <SelectItem
                                   key={category.id}
@@ -384,10 +384,10 @@ export function EditProductDialog({
                             {uploadingImage ? (
                               <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                {t('uploading_image')}
+                                {t('uploadingImage')}
                               </>
                             ) : (
-                              t('choose_file')
+                              t('chooseFile')
                             )}
                           </Button>
                         </div>

@@ -67,13 +67,13 @@ export function EditUserDialog({
         const path = issue.path?.join('.') ?? '';
 
         if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.name_min');
+          return t('validation.nameMin');
         }
         if (path === 'email' && issue.code === 'invalid_format') {
-          return t('validation.email_invalid');
+          return t('validation.emailInvalid');
         }
         if (path === 'role' && issue.code === 'invalid_value') {
-          return t('validation.role_invalid');
+          return t('validation.roleInvalid');
         }
       },
     }),
@@ -102,8 +102,8 @@ export function EditUserDialog({
           throw new Error(t('error'));
         }
         const updatedUser: User = await response.json();
-        toast.success(t('updated_title'), {
-          description: t('updated_description', { name: updatedUser.name }),
+        toast.success(t('updatedTitle'), {
+          description: t('updatedDescription', { name: updatedUser.name }),
         });
         onOpenChange?.(false);
       } catch (error) {
@@ -118,9 +118,9 @@ export function EditUserDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
-              <DialogTitle>{t('edit_user')}</DialogTitle>
+              <DialogTitle>{t('editUser')}</DialogTitle>
               <DialogDescription className="sr-only">
-                {t('edit_form_description')}
+                {t('editFormDescription')}
               </DialogDescription>
             </DialogHeader>
 

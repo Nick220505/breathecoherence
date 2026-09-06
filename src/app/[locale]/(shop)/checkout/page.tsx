@@ -156,13 +156,11 @@ export default function CheckoutPage() {
           className="mx-auto max-w-md space-y-8"
         >
           <ShoppingBag className="text-muted-foreground/50 mx-auto h-12 w-12" />
-          <h1 className="text-3xl font-bold">{t('empty_cart')}</h1>
-          <p className="text-muted-foreground mb-6">
-            {t('empty_cart_message')}
-          </p>
+          <h1 className="text-3xl font-bold">{t('emptyCart')}</h1>
+          <p className="text-muted-foreground mb-6">{t('emptyCartMessage')}</p>
           <Link href="/store" className="inline-block">
             <Button className="bg-linear-to-r from-purple-600 to-blue-600 px-8 hover:from-purple-700 hover:to-blue-700">
-              {t('continue_shopping')}
+              {t('continueShopping')}
             </Button>
           </Link>
         </motion.div>
@@ -197,7 +195,7 @@ export default function CheckoutPage() {
 
             <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
               <h2 className="mb-4 text-xl font-semibold">
-                {t('payment_method')}
+                {t('paymentMethod')}
               </h2>
               <RadioGroup
                 value={paymentMethod}
@@ -208,7 +206,7 @@ export default function CheckoutPage() {
                   <RadioGroupItem value="card" id="card" />
                   <Label htmlFor="card" className="flex items-center gap-2">
                     <CreditCard className="h-4 w-4" />
-                    {t('card_payment')}
+                    {t('cardPayment')}
                   </Label>
                 </div>
                 <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
@@ -237,14 +235,14 @@ export default function CheckoutPage() {
                     if (isValid) {
                       return (
                         <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
-                          {t('loading_payment_form')}
+                          {t('loadingPaymentForm')}
                         </div>
                       );
                     }
 
                     return (
                       <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
-                        {t('complete_form')}
+                        {t('completeForm')}
                       </div>
                     );
                   })()}
@@ -266,7 +264,7 @@ export default function CheckoutPage() {
           <div className="lg:col-span-1">
             <Card className="bg-card/50 sticky top-24 p-6 shadow-lg backdrop-blur-lg">
               <h2 className="mb-4 text-xl font-semibold">
-                {t('order_summary')}
+                {t('orderSummary')}
               </h2>
               <div className="space-y-4">
                 {cartItems.map((item) => (

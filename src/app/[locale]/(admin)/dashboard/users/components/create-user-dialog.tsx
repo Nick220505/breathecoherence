@@ -59,25 +59,20 @@ export function CreateUserDialog({
         const path = issue.path?.join('.') ?? '';
 
         if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.name_min');
+          return t('validation.nameMin');
         }
         if (path === 'email' && issue.code === 'invalid_format') {
-          return t('validation.email_invalid');
+          return t('validation.emailInvalid');
         }
         if (path === 'role' && issue.code === 'invalid_value') {
-          return t('validation.role_invalid');
+          return t('validation.roleInvalid');
         }
         if (path === 'password' && issue.code === 'too_small') {
-          return t('validation.password_min');
+          return t('validation.passwordMin');
         }
       },
     }),
-    defaultValues: {
-      name: '',
-      email: '',
-      password: '',
-      role: 'USER',
-    },
+    defaultValues: { name: '', email: '', password: '', role: 'USER' },
   });
 
   const handleSubmit = async (data: CreateUser) => {
@@ -95,19 +90,19 @@ export function CreateUserDialog({
           if (errorCode && t.has(errorCode)) {
             throw new Error(t(errorCode));
           }
-          throw new Error('Failed to create user');
+          throw new Error(t('error'));
         }
 
         const user: UserSummary = await response.json();
 
         form.reset();
         form.clearErrors();
-        toast.success(t('created_title'), {
-          description: t('created_description', { name: user.name }),
+        toast.success(t('createdTitle'), {
+          description: t('createdDescription', { name: user.name }),
         });
         onOpenChange?.(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
+        setError(err instanceof Error ? err.message : t('error'));
       }
     });
   };
@@ -118,9 +113,9 @@ export function CreateUserDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
-              <DialogTitle>{t('add_user')}</DialogTitle>
+              <DialogTitle>{t('addUser')}</DialogTitle>
               <DialogDescription className="sr-only">
-                {t('form_description')}
+                {t('formDescription')}
               </DialogDescription>
             </DialogHeader>
 

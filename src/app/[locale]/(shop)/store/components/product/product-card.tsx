@@ -66,8 +66,8 @@ export function ProductCard({
           <CardDescription className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
             <span>
               {categoryName === 'Sacred Geometry'
-                ? t('sacred_geometry')
-                : t('flower_essence')}
+                ? t('sacredGeometry')
+                : t('flowerEssence')}
             </span>
             <StockStatusBadge stock={product.stock} />
           </CardDescription>
@@ -108,7 +108,7 @@ export function ProductCard({
                 : 'bg-linear-to-r from-purple-600 to-blue-600 text-white group-hover:shadow-xl hover:from-purple-700 hover:to-blue-700',
             )}
           >
-            {t('view_details')}
+            {t('viewDetails')}
           </Button>
         </CardFooter>
       </Card>

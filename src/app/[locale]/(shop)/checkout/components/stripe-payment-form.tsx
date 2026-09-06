@@ -54,7 +54,7 @@ export function StripePaymentForm() {
       <PaymentElement />
       {error && <p className="text-sm text-red-500">{error}</p>}
       <Button type="submit" disabled={!stripe || isLoading} className="w-full">
-        {isLoading ? t('processing') : t('pay_now')}
+        {isLoading ? t('processing') : t('payNow')}
       </Button>
     </form>
   );

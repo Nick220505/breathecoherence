@@ -39,9 +39,9 @@ export function StoreContent({
       <div className="flex min-h-[50vh] flex-col items-center justify-center space-y-4">
         <div className="text-6xl">🔍</div>
         <h2 className="text-2xl font-semibold text-gray-600 dark:text-gray-400">
-          {t('no_products')}
+          {t('noProducts')}
         </h2>
-        <p className="text-gray-500 dark:text-gray-500">{t('try_adjusting')}</p>
+        <p className="text-gray-500 dark:text-gray-500">{t('tryAdjusting')}</p>
       </div>
     );
   }

@@ -17,7 +17,7 @@ export default async function OrderDetailLoading() {
           className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          {t('back_to_orders')}
+          {t('backToOrders')}
         </Link>
 
         <div className="mb-8">
@@ -48,7 +48,7 @@ export default async function OrderDetailLoading() {
                   <div className="space-y-2">
                     <Skeleton className="h-5 w-32" />
                     <div className="text-muted-foreground text-sm">
-                      {t('product_category')}:{' '}
+                      {t('productCategory')}:{' '}
                       <Skeleton className="inline h-4 w-16" />
                     </div>
                   </div>

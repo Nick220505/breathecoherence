@@ -71,7 +71,7 @@ export default function ProductError({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.45 }}
               >
-                {t('error_code')}: {error.digest}
+                {t('errorCode')}: {error.digest}
               </motion.p>
             )}
           </div>
@@ -87,7 +87,7 @@ export default function ProductError({
               className="transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
             >
               <RefreshCw className="mr-2 h-4 w-4" />
-              {t('try_again')}
+              {t('tryAgain')}
             </Button>
 
             <Button
@@ -97,7 +97,7 @@ export default function ProductError({
             >
               <Link href="/store">
                 <ArrowLeft className="mr-2 h-4 w-4" />
-                {t('back_to_store')}
+                {t('backToStore')}
               </Link>
             </Button>
           </motion.div>

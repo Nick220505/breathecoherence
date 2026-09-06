@@ -79,7 +79,7 @@ export function CustomBlendForm({
           className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          {t('back_to_store')}
+          {t('backToStore')}
         </Link>
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
@@ -87,7 +87,7 @@ export function CustomBlendForm({
             <div className="group relative aspect-square overflow-hidden rounded-2xl">
               <Image
                 src="/images/custom-blend.jpg"
-                alt={t('image_alt')}
+                alt={t('imageAlt')}
                 fill
                 className="transform object-cover transition-transform duration-500 group-hover:scale-105"
                 priority
@@ -114,7 +114,7 @@ export function CustomBlendForm({
                 {t('description')}
               </p>
               <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
-                {t('whatsapp_help')}
+                {t('whatsappHelp')}
               </p>
             </div>
 
@@ -124,7 +124,7 @@ export function CustomBlendForm({
                   variant="outline"
                   className="w-full border-purple-500/20 hover:bg-purple-500/5"
                 >
-                  {t('learn_more')}
+                  {t('learnMore')}
                 </Button>
               </Link>
             </div>
@@ -137,7 +137,7 @@ export function CustomBlendForm({
                 </label>
                 <Select onValueChange={setSelectedBase} value={selectedBase}>
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t('select_option')} />
+                    <SelectValue placeholder={t('selectOption')} />
                   </SelectTrigger>
                   <SelectContent className="max-h-[200px] overflow-y-auto">
                     <SelectItem value="brandy">{t('base.brandy')}</SelectItem>
@@ -164,7 +164,7 @@ export function CustomBlendForm({
                       <SelectTrigger className="w-full">
                         <SelectValue
                           placeholder={
-                            index < 2 ? t('select_option') : t('skip_option')
+                            index < 2 ? t('selectOption') : t('skipOption')
                           }
                         />
                       </SelectTrigger>
@@ -197,10 +197,10 @@ export function CustomBlendForm({
               {isAdding ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  {t('adding_to_cart')}
+                  {t('addingToCart')}
                 </>
               ) : (
-                t('add_to_cart')
+                t('addToCart')
               )}
             </Button>
           </div>

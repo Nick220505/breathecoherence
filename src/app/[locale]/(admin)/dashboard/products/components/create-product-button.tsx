@@ -16,7 +16,7 @@ export function CreateProductButton() {
     <>
       <Button onClick={() => setIsOpen(true)}>
         <Plus className="mr-2 h-4 w-4" />
-        {t('add_product')}
+        {t('addProduct')}
       </Button>
 
       <CreateProductDialog open={isOpen} onOpenChange={setIsOpen} />

@@ -51,12 +51,12 @@ export default function CheckoutSuccessClient({
           if (errorCode && t.has(errorCode)) {
             setError(t(errorCode));
           } else {
-            setError(t('error_fetching_order'));
+            setError(t('errorFetchingOrder'));
           }
         }
       } catch (error) {
         console.error('Error fetching order details:', error);
-        setError(t('error_fetching_order'));
+        setError(t('errorFetchingOrder'));
       } finally {
         setIsLoading(false);
       }
@@ -70,7 +70,7 @@ export default function CheckoutSuccessClient({
       return (
         <div className="flex justify-center py-8">
           <div className="border-primary h-6 w-6 animate-spin rounded-full border-t-2 border-b-2"></div>
-          <span className="ml-2">{t('loading_details')}</span>
+          <span className="ml-2">{t('loadingDetails')}</span>
         </div>
       );
     }
@@ -79,7 +79,7 @@ export default function CheckoutSuccessClient({
       return (
         <div className="text-red-500">
           <p>{error}</p>
-          <p className="mt-2 text-sm">{t('try_view_orders')}</p>
+          <p className="mt-2 text-sm">{t('tryViewOrders')}</p>
         </div>
       );
     }
@@ -88,7 +88,7 @@ export default function CheckoutSuccessClient({
       return (
         <>
           <p>
-            <span className="text-muted-foreground mr-2">{t('order_id')}:</span>
+            <span className="text-muted-foreground mr-2">{t('orderId')}:</span>
             <span className="font-medium">
               #{orderDetails.orderId.slice(0, 8)}
             </span>
@@ -96,7 +96,7 @@ export default function CheckoutSuccessClient({
           {Boolean(orderDetails.amount) && (
             <p>
               <span className="text-muted-foreground mr-2">
-                {t('total_amount')}:
+                {t('totalAmount')}:
               </span>
               <span className="font-medium">
                 ${orderDetails.amount.toFixed(2)}
@@ -111,12 +111,12 @@ export default function CheckoutSuccessClient({
                 : orderDetails.status}
             </span>
           </p>
-          <p className="text-muted-foreground">{t('confirmation_sent')}</p>
+          <p className="text-muted-foreground">{t('confirmationSent')}</p>
         </>
       );
     }
 
-    return <p className="text-muted-foreground">{t('no_order_details')}</p>;
+    return <p className="text-muted-foreground">{t('noOrderDetails')}</p>;
   };
 
   return (
@@ -139,7 +139,7 @@ export default function CheckoutSuccessClient({
         <Card className="bg-card/50 mb-8 overflow-hidden p-6 text-center shadow-lg backdrop-blur-lg">
           <div className="mb-4 flex items-center justify-center">
             <Package className="mr-2 h-5 w-5 text-green-500" />
-            <h2 className="text-xl font-semibold">{t('order_details')}</h2>
+            <h2 className="text-xl font-semibold">{t('orderDetails')}</h2>
           </div>
 
           <Separator className="mb-6" />
@@ -156,14 +156,14 @@ export default function CheckoutSuccessClient({
                   <NextLink
                     href={`/${locale}/account/orders/${orderDetails.orderId}`}
                   >
-                    {t('view_order')}
+                    {t('viewOrder')}
                     <ChevronRight className="ml-1 h-4 w-4" />
                   </NextLink>
                 </Button>
               )}
               <Button className="w-full sm:w-auto" variant="outline" asChild>
                 <NextLink href={`/${locale}/account/orders`}>
-                  {t('view_all_orders')}
+                  {t('viewAllOrders')}
                 </NextLink>
               </Button>
             </div>
@@ -171,9 +171,9 @@ export default function CheckoutSuccessClient({
         </Card>
 
         <div className="text-center">
-          <p className="text-muted-foreground mb-4">{t('continue_shopping')}</p>
+          <p className="text-muted-foreground mb-4">{t('continueShopping')}</p>
           <Button variant="outline" asChild>
-            <Link href="/store">{t('back_to_store')}</Link>
+            <Link href="/store">{t('backToStore')}</Link>
           </Button>
         </div>
       </motion.div>

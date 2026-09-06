@@ -66,7 +66,7 @@ export function LanguageToggle() {
     <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={t('toggle_language')}>
+          <Button variant="ghost" size="icon" aria-label={t('toggleLanguage')}>
             <Globe className="h-[1.2rem] w-[1.2rem]" />
           </Button>
         </DropdownMenuTrigger>

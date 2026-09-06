@@ -34,16 +34,16 @@ export function AddToCartButton({
       {isAdding ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          {t('adding_to_cart')}
+          {t('addingToCart')}
         </>
       ) : isOutOfStock ? (
-        t('out_of_stock')
+        t('outOfStock')
       ) : !canAddMore ? (
-        t('max_quantity_reached')
+        t('maxQuantityReached')
       ) : (
         <>
           <ShoppingCart className="mr-2 h-4 w-4" />
-          {t('add_to_cart')}
+          {t('addToCart')}
         </>
       )}
     </Button>

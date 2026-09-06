@@ -37,11 +37,11 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>{t('customer_email')}</TableHead>
+            <TableHead>{t('customerEmail')}</TableHead>
             <TableHead>{t('total')}</TableHead>
-            <TableHead>{t('status_label')}</TableHead>
-            <TableHead>{t('item_count')}</TableHead>
-            <TableHead>{t('created_at')}</TableHead>
+            <TableHead>{t('statusLabel')}</TableHead>
+            <TableHead>{t('itemCount')}</TableHead>
+            <TableHead>{t('createdAt')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -84,7 +84,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t('edit_tooltip')}</p>
+                      <p>{t('editTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                 </div>
