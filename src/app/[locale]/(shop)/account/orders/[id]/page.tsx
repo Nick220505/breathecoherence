@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/order/validators';
+import type { OrderStatus } from '@/features/orders/validators';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
@@ -7,12 +7,12 @@ import { getTranslations } from 'next-intl/server';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
-import { orderService } from '@/features/order/service';
-import { OrderNotFoundError } from '@/features/order/errors';
+import { orderService } from '@/features/orders/service';
+import { OrderNotFoundError } from '@/features/orders/errors';
 import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
-} from '@/features/order/types';
+} from '@/features/orders/types';
 
 export const dynamic = 'force-dynamic';
 

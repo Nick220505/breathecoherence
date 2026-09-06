@@ -7,7 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import type { Product, CartItem } from '@/features/product/validators';
+import type { Product, CartItem } from '@/features/products/validators';
 
 interface CartContextType {
   cart: CartItem[];

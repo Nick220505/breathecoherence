@@ -1,6 +1,6 @@
 'use client';
 
-import type { Product } from '@/features/product/validators';
+import type { Product } from '@/features/products/validators';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 

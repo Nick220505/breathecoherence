@@ -3,7 +3,7 @@ import 'server-only';
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { categories, type Category, type CategoryInsert } from './schema';
-import { products } from '@/features/product/schema';
+import { products } from '@/features/products/schema';
 
 export const categoryRepository = {
   findMany(): Promise<Category[]> {

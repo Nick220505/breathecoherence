@@ -3,9 +3,9 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { hasLocale } from 'next-intl';
 
-import { productService } from '@/features/product/service';
-import { createProductSchema } from '@/features/product/validators';
-import type { Product } from '@/features/product/schema';
+import { productService } from '@/features/products/service';
+import { createProductSchema } from '@/features/products/validators';
+import type { Product } from '@/features/products/schema';
 import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 

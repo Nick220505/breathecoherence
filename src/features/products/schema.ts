@@ -7,7 +7,7 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { categories } from '@/features/category/schema';
+import { categories } from '@/features/categories/schema';
 
 export const products = pgTable('products', {
   id: varchar('id', { length: 255 })

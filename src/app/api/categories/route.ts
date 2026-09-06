@@ -3,9 +3,9 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { hasLocale } from 'next-intl';
 
-import { categoryService } from '@/features/category/service';
-import { createCategorySchema } from '@/features/category/validators';
-import type { Category } from '@/features/category/schema';
+import { categoryService } from '@/features/categories/service';
+import { createCategorySchema } from '@/features/categories/validators';
+import type { Category } from '@/features/categories/schema';
 import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 

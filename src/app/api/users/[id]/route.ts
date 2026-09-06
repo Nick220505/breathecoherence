@@ -2,9 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
-import { userService } from '@/features/user/service';
-import { updateUserSchema, type UserSummary } from '@/features/user/validators';
-import { UserNotFoundError } from '@/features/user/errors';
+import { userService } from '@/features/users/service';
+import {
+  updateUserSchema,
+  type UserSummary,
+} from '@/features/users/validators';
+import { UserNotFoundError } from '@/features/users/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 export async function GET(

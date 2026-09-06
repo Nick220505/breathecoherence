@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { OrderTable } from './components/order-table';
-import { orderService } from '@/features/order/service';
+import { orderService } from '@/features/orders/service';
 
 export default async function OrdersPage() {
   const t = await getTranslations('OrdersPage');

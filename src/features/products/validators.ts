@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { categorySchema } from '@/features/category/validators';
+import { categorySchema } from '@/features/categories/validators';
 
 export const productSchema = z.object({
   id: z.string(),

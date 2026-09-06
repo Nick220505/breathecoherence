@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { CreateProductButton } from './components/create-product-button';
 import { ProductTable } from './components/product-table';
-import { productService } from '@/features/product/service';
+import { productService } from '@/features/products/service';
 import type { Locale } from '@/i18n/routing';
 
 export default async function ProductsPage() {

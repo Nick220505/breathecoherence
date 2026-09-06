@@ -32,7 +32,7 @@ import {
   updateCategorySchema,
   type Category,
   type UpdateCategory,
-} from '@/features/category/validators';
+} from '@/features/categories/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditCategoryDialogProps extends React.ComponentProps<typeof Dialog> {

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
 import { auth } from '@/auth';
-import { orderService } from '@/features/order/service';
-import { OrderNotFoundError } from '@/features/order/errors';
+import { orderService } from '@/features/orders/service';
+import { OrderNotFoundError } from '@/features/orders/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);

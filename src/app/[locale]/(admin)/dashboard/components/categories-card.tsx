@@ -1,7 +1,7 @@
 import { Folder } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { categoryService } from '@/features/category/service';
+import { categoryService } from '@/features/categories/service';
 
 export async function CategoriesCard() {
   const t = await getTranslations('CategoriesCard');

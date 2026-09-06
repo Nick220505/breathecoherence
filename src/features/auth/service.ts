@@ -5,8 +5,8 @@ import crypto from 'crypto';
 
 import { VerificationEmail } from '@/components/email-templates/verification-email';
 import resend, { FROM_EMAIL } from '@/lib/email';
-import { userService } from '@/features/user/service';
-import type { UserSummary } from '@/features/user/validators';
+import { userService } from '@/features/users/service';
+import type { UserSummary } from '@/features/users/validators';
 
 import {
   EmailSendFailedError,

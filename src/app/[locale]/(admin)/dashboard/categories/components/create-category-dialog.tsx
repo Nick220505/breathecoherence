@@ -10,8 +10,8 @@ import { toast } from 'sonner';
 import {
   createCategorySchema,
   type CreateCategory,
-} from '@/features/category/validators';
-import type { Category } from '@/features/category/schema';
+} from '@/features/categories/validators';
+import type { Category } from '@/features/categories/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';

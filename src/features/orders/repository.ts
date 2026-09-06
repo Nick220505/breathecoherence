@@ -3,8 +3,8 @@ import 'server-only';
 import { eq, sql, and, gte, lte } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { orderItems, orders, type Order, type OrderItemInsert } from './schema';
-import { products } from '@/features/product/schema';
-import { users } from '@/features/user/schema';
+import { products } from '@/features/products/schema';
+import { users } from '@/features/users/schema';
 import type {
   OrderWithUser,
   OrderWithItems,

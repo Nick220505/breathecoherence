@@ -15,8 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { ProductWithCategory } from '@/features/product/validators';
-import type { Product } from '@/features/product/schema';
+import type { ProductWithCategory } from '@/features/products/validators';
+import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteProductDialogProps extends React.ComponentProps<typeof Dialog> {

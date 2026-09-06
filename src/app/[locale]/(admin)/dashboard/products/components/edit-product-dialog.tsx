@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/category/validators';
+import type { Category } from '@/features/categories/validators';
 import {
   AlertCircle,
   Box,
@@ -49,12 +49,12 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { updateProductSchema } from '@/features/product/validators';
+import { updateProductSchema } from '@/features/products/validators';
 import type {
   ProductWithCategory,
   UpdateProduct,
-} from '@/features/product/validators';
-import type { Product } from '@/features/product/schema';
+} from '@/features/products/validators';
+import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {

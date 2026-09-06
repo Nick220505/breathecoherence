@@ -1,4 +1,4 @@
-import type { OrderStatus, OrderSummary } from '@/features/order/validators';
+import type { OrderStatus, OrderSummary } from '@/features/orders/validators';
 import { Package2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/table';
 import { Link } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
-import { orderService } from '@/features/order/service';
+import { orderService } from '@/features/orders/service';
 
 export const dynamic = 'force-dynamic';
 

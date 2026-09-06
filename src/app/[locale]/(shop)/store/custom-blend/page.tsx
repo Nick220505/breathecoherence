@@ -1,6 +1,6 @@
 import { getLocale } from 'next-intl/server';
 
-import { productService } from '@/features/product/service';
+import { productService } from '@/features/products/service';
 import type { Locale } from '@/i18n/routing';
 
 import { CustomBlendForm } from './components/custom-blend-form';

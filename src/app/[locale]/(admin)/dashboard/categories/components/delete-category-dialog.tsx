@@ -1,7 +1,7 @@
 'use client';
 
 import { useTransition } from 'react';
-import type { Category } from '@/features/category/validators';
+import type { Category } from '@/features/categories/validators';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';

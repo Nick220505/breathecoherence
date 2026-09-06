@@ -16,7 +16,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { checkoutSchema, type Checkout } from '@/features/order/validators';
+import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';

@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 
 import { AdminDashboardLink } from './admin-dashboard-link';
 import { NavigationCategoryButton } from './navigation-category-button';
-import { categoryService } from '@/features/category/service';
+import { categoryService } from '@/features/categories/service';
 import type { Locale } from '@/i18n/routing';
 
 export async function NavigationItems() {

@@ -4,7 +4,7 @@ import { generateText, Output } from 'ai';
 
 import { model } from '@/lib/gemini';
 import type { Locale } from '@/i18n/routing';
-import { productService } from '@/features/product/service';
+import { productService } from '@/features/products/service';
 
 import { createSystemPrompt } from './prompts';
 import {

@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
 import { auth } from '@/auth';
-import { orderService } from '@/features/order/service';
-import { productService } from '@/features/product/service';
-import { ProductNotFoundError } from '@/features/product/errors';
+import { orderService } from '@/features/orders/service';
+import { productService } from '@/features/products/service';
+import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);

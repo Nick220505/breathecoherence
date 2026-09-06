@@ -1,7 +1,7 @@
 import { ShoppingCart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { orderService } from '@/features/order/service';
+import { orderService } from '@/features/orders/service';
 
 export async function OrdersCard() {
   const t = await getTranslations('OrdersCard');

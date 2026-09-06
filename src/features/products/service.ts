@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { categoryService } from '@/features/category/service';
-import { translationService } from '@/features/translation/service';
-import type { TranslationConfig } from '@/features/translation/types';
+import { categoryService } from '@/features/categories/service';
+import { translationService } from '@/features/translations/service';
+import type { TranslationConfig } from '@/features/translations/types';
 import type { Locale } from '@/i18n/routing';
 
 import { ProductHasOrdersError, ProductNotFoundError } from './errors';

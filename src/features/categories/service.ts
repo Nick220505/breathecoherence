@@ -1,7 +1,7 @@
 import 'server-only';
 
-import { translationService } from '@/features/translation/service';
-import type { TranslationConfig } from '@/features/translation/types';
+import { translationService } from '@/features/translations/service';
+import type { TranslationConfig } from '@/features/translations/types';
 import type { Locale } from '@/i18n/routing';
 
 import { CategoryHasProductsError, CategoryNotFoundError } from './errors';

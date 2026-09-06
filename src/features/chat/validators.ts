@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { productSummarySchema } from '@/features/product/validators';
+import { productSummarySchema } from '@/features/products/validators';
 
 export const chatHistoryMessageSchema = z.object({
   role: z.enum(['user', 'assistant']),

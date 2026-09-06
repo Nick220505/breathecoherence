@@ -3,7 +3,7 @@ import { Img, Tailwind } from '@react-email/components';
 import type {
   EmailOrderItem,
   ShippingAddress,
-} from '@/features/order/validators';
+} from '@/features/orders/validators';
 import { emailTailwindConfig } from '@/lib/email-tailwind-config';
 
 interface OrderConfirmationEmailProps {

@@ -15,8 +15,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { UserSummary } from '@/features/user/validators';
-import type { User } from '@/features/user/schema';
+import type { UserSummary } from '@/features/users/validators';
+import type { User } from '@/features/users/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {

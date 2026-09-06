@@ -3,10 +3,10 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { hasLocale } from 'next-intl';
 
-import { productService } from '@/features/product/service';
-import { updateProductSchema } from '@/features/product/validators';
-import type { Product } from '@/features/product/schema';
-import { ProductNotFoundError } from '@/features/product/errors';
+import { productService } from '@/features/products/service';
+import { updateProductSchema } from '@/features/products/validators';
+import type { Product } from '@/features/products/schema';
+import { ProductNotFoundError } from '@/features/products/errors';
 import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 

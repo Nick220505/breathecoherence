@@ -1,8 +1,8 @@
 import Stripe from 'stripe';
 
-import { orderService } from '@/features/order/service';
-import { OrderNotFoundError } from '@/features/order/errors';
-import type { ShippingAddress } from '@/features/order/validators';
+import { orderService } from '@/features/orders/service';
+import { OrderNotFoundError } from '@/features/orders/errors';
+import type { ShippingAddress } from '@/features/orders/validators';
 
 export async function handlePaymentIntentSucceeded(
   paymentIntent: Stripe.PaymentIntent,

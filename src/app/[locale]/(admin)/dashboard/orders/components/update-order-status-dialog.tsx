@@ -36,9 +36,9 @@ import {
 import {
   orderStatusUpdateSchema,
   type OrderStatusUpdate,
-} from '@/features/order/validators';
-import type { OrderSummary } from '@/features/order/validators';
-import type { OrderWithItemsAndProducts } from '@/features/order/types';
+} from '@/features/orders/validators';
+import type { OrderSummary } from '@/features/orders/validators';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import type { ErrorResponse } from '@/lib/types';
 
 interface UpdateOrderStatusDialogProps extends React.ComponentProps<

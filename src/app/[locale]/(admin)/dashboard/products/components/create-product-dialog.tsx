@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/category/validators';
+import type { Category } from '@/features/categories/validators';
 import {
   AlertCircle,
   Box,
@@ -49,9 +49,9 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { createProductSchema } from '@/features/product/validators';
-import type { CreateProduct } from '@/features/product/validators';
-import type { Product } from '@/features/product/schema';
+import { createProductSchema } from '@/features/products/validators';
+import type { CreateProduct } from '@/features/products/validators';
+import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 export function CreateProductDialog({

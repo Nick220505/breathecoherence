@@ -2,8 +2,8 @@ import 'server-only';
 
 import { eq, sql } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
-import { categories } from '@/features/category/schema';
-import { orderItems } from '@/features/order/schema';
+import { categories } from '@/features/categories/schema';
+import { orderItems } from '@/features/orders/schema';
 import { products, type Product, type ProductInsert } from './schema';
 import type { ProductWithCategory, ProductStockInfo } from './types';
 

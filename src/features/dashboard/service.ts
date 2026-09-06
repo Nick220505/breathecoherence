@@ -1,8 +1,8 @@
 import 'server-only';
 
-import { orderService } from '@/features/order/service';
-import { productService } from '@/features/product/service';
-import { userService } from '@/features/user/service';
+import { orderService } from '@/features/orders/service';
+import { productService } from '@/features/products/service';
+import { userService } from '@/features/users/service';
 import type { Locale } from '@/i18n/routing';
 import type {
   OrderStatusData,

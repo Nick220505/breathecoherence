@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { CreateUserButton } from './components/create-user-button';
 import { UserTable } from './components/user-table';
-import { userService } from '@/features/user/service';
+import { userService } from '@/features/users/service';
 
 export default async function UsersPage() {
   const t = await getTranslations('UsersPage');

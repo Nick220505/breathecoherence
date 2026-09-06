@@ -2,7 +2,7 @@ import 'server-only';
 
 import { eq, sql, and } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
-import { orders } from '@/features/order/schema';
+import { orders } from '@/features/orders/schema';
 import { users, type User, type UserInsert } from './schema';
 import type { UserWithPassword } from './types';
 

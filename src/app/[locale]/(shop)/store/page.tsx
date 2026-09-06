@@ -1,13 +1,13 @@
 import { Suspense } from 'react';
 import { getLocale } from 'next-intl/server';
 
-import { categoryService } from '@/features/category/service';
-import { productService } from '@/features/product/service';
+import { categoryService } from '@/features/categories/service';
+import { productService } from '@/features/products/service';
 
 import { StoreContent } from './components/store-content';
 import { StoreHeader } from './components/store-header';
-import type { Category } from '@/features/category/schema';
-import type { ProductWithCategory } from '@/features/product/validators';
+import type { Category } from '@/features/categories/schema';
+import type { ProductWithCategory } from '@/features/products/validators';
 import type { Locale } from '@/i18n/routing';
 
 interface PageProps {

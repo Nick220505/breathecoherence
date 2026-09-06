@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
-import { orderService } from '@/features/order/service';
-import { orderStatusUpdateSchema } from '@/features/order/validators';
-import type { OrderDetail } from '@/features/order/validators';
-import { OrderNotFoundError } from '@/features/order/errors';
+import { orderService } from '@/features/orders/service';
+import { orderStatusUpdateSchema } from '@/features/orders/validators';
+import type { OrderDetail } from '@/features/orders/validators';
+import { OrderNotFoundError } from '@/features/orders/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 export async function GET(
