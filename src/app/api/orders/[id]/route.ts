@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { orderService } from '@/features/orders/service';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
-import type { OrderDetail } from '@/features/orders/validators';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -16,7 +16,7 @@ export async function GET(
     const { id } = await params;
     const order = await orderService.getDetail(id);
 
-    return NextResponse.json<OrderDetail>(order);
+    return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
@@ -53,7 +53,7 @@ export async function PATCH(
 
     const orderDetail = await orderService.getDetail(id);
 
-    return NextResponse.json<OrderDetail>(orderDetail);
+    return NextResponse.json<OrderWithItemsAndProducts>(orderDetail);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(

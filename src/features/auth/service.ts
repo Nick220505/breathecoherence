@@ -6,7 +6,7 @@ import crypto from 'crypto';
 import { VerificationEmail } from '@/components/email-templates/verification-email';
 import resend, { FROM_EMAIL } from '@/lib/email';
 import { userService } from '@/features/users/service';
-import type { UserSummary } from '@/features/users/validators';
+import type { UserSummary } from '@/features/users/types';
 
 import {
   EmailSendFailedError,
@@ -14,7 +14,8 @@ import {
   InvalidVerificationError,
   UserExistsError,
 } from './errors';
-import type { AuthUser, Login, Register, Verify } from './validators';
+import type { Login, Register, Verify } from './validators';
+import type { AuthUser } from './types';
 
 export const authService = {
   async register({ name, email, password }: Register): Promise<AuthUser> {

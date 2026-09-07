@@ -23,95 +23,26 @@ export const checkoutSchema = z.object({
 
 export type Checkout = z.infer<typeof checkoutSchema>;
 
-export const orderSummarySchema = z.object({
-  id: z.string(),
-  total: z.number(),
-  status: orderStatusEnum,
-  createdAt: z.date(),
-  user: z.string().nullable(),
-  itemCount: z.number(),
+export const paymentIntentRequestSchema = z.object({
+  amount: z.coerce.number().min(0),
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        name: z.string(),
+        price: z.coerce.number().min(0),
+        quantity: z.coerce.number().int().positive(),
+      }),
+    )
+    .min(1),
+  shippingDetails: z.object({
+    name: z.string(),
+    email: z.email(),
+    address: z.string(),
+    city: z.string(),
+    state: z.string(),
+    zipCode: z.string(),
+  }),
 });
 
-export type OrderSummary = z.infer<typeof orderSummarySchema>;
-
-export const orderItemSchema = z.object({
-  id: z.string(),
-  orderId: z.string(),
-  productId: z.string(),
-  quantity: z.number(),
-  price: z.number(),
-});
-
-export type OrderItem = z.infer<typeof orderItemSchema>;
-
-export const orderItemWithProductSchema = z.object({
-  id: z.string(),
-  orderId: z.string(),
-  productId: z.string(),
-  quantity: z.number(),
-  price: z.number(),
-  product: z
-    .object({
-      id: z.string(),
-      name: z.string(),
-      description: z.string(),
-      price: z.number(),
-      imageBase64: z.string().nullable(),
-      categoryId: z.string(),
-    })
-    .nullable(),
-});
-
-export type OrderItemWithProduct = z.infer<typeof orderItemWithProductSchema>;
-
-export const orderDetailSchema = z.object({
-  id: z.string(),
-  userId: z.string(),
-  total: z.number(),
-  status: orderStatusEnum,
-  createdAt: z.date(),
-  updatedAt: z.date(),
-  items: z.array(orderItemWithProductSchema),
-});
-
-export type OrderDetail = z.infer<typeof orderDetailSchema>;
-
-// Email related schemas
-export const emailOrderItemSchema = z.object({
-  name: z.string(),
-  price: z.number(),
-  quantity: z.number(),
-});
-
-export type EmailOrderItem = z.infer<typeof emailOrderItemSchema>;
-
-export const shippingAddressSchema = z.object({
-  address: z.string(),
-  city: z.string(),
-  state: z.string(),
-  zipCode: z.string(),
-});
-
-export type ShippingAddress = z.infer<typeof shippingAddressSchema>;
-
-export const orderConfirmationEmailDataSchema = z.object({
-  orderId: z.string(),
-  customerName: z.string(),
-  customerEmail: z.string(),
-  items: z.array(emailOrderItemSchema),
-  total: z.number(),
-  shippingAddress: shippingAddressSchema.optional(),
-});
-
-export type OrderConfirmationEmailData = z.infer<
-  typeof orderConfirmationEmailDataSchema
->;
-
-export const orderDetailsSchema = z.object({
-  orderId: z.string(),
-  status: z.string(),
-  amount: z.number(),
-  paymentIntentId: z.string(),
-});
-
-export type OrderDetails = z.infer<typeof orderDetailsSchema>;
+export type PaymentIntentRequest = z.infer<typeof paymentIntentRequestSchema>;

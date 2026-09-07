@@ -1,14 +1,5 @@
 import { z } from 'zod';
 
-export const authUserSchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  email: z.email(),
-  role: z.enum(['USER', 'ADMIN']),
-});
-
-export type AuthUser = z.infer<typeof authUserSchema>;
-
 export const loginSchema = z.object({
   email: z.email(),
   password: z.string().min(1),

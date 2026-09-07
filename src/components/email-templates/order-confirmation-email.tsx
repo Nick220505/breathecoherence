@@ -1,9 +1,6 @@
 import { Img, Tailwind } from '@react-email/components';
 
-import type {
-  EmailOrderItem,
-  ShippingAddress,
-} from '@/features/orders/validators';
+import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
 import { emailTailwindConfig } from '@/lib/email-tailwind-config';
 
 interface OrderConfirmationEmailProps {

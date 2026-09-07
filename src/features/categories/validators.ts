@@ -1,22 +1,14 @@
 import { z } from 'zod';
 
-export const categorySchema = z.object({
-  id: z.string(),
+export const createCategorySchema = z.object({
   name: z.string().min(3),
   description: z.string().min(10),
-  createdAt: z.date(),
-  updatedAt: z.date(),
 });
 
-export type Category = z.infer<typeof categorySchema>;
+export type CreateCategory = z.infer<typeof createCategorySchema>;
 
-export const updateCategorySchema = categorySchema.omit({
-  createdAt: true,
-  updatedAt: true,
+export const updateCategorySchema = createCategorySchema.extend({
+  id: z.string(),
 });
 
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;
-
-export const createCategorySchema = updateCategorySchema.omit({ id: true });
-
-export type CreateCategory = z.infer<typeof createCategorySchema>;

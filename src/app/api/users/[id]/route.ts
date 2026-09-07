@@ -3,10 +3,8 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
 import { userService } from '@/features/users/service';
-import {
-  updateUserSchema,
-  type UserSummary,
-} from '@/features/users/validators';
+import { updateUserSchema } from '@/features/users/validators';
+import type { UserSummary } from '@/features/users/types';
 import { UserNotFoundError } from '@/features/users/errors';
 import type { ErrorResponse } from '@/lib/types';
 

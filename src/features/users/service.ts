@@ -4,9 +4,9 @@ import { hash } from 'bcryptjs';
 
 import { UserHasOrdersError, UserNotFoundError } from './errors';
 import { userRepository } from './repository';
-import type { CreateUser, UpdateUser, UserSummary } from './validators';
+import type { CreateUser, UpdateUser } from './validators';
 import type { User } from './schema';
-import type { UserWithPassword } from './types';
+import type { UserSummary, UserWithPassword } from './types';
 
 export const userService = {
   getAll(): Promise<UserSummary[]> {

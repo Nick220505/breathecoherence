@@ -37,14 +37,14 @@ import {
   orderStatusUpdateSchema,
   type OrderStatusUpdate,
 } from '@/features/orders/validators';
-import type { OrderSummary } from '@/features/orders/validators';
+import type { OrderWithUser } from '@/features/orders/types';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import type { ErrorResponse } from '@/lib/types';
 
 interface UpdateOrderStatusDialogProps extends React.ComponentProps<
   typeof Dialog
 > {
-  order: OrderSummary;
+  order: OrderWithUser;
 }
 
 export function UpdateOrderStatusDialog({

@@ -19,18 +19,20 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { OrderSummary } from '@/features/orders/validators';
+import type { OrderWithUser } from '@/features/orders/types';
 
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 
 interface OrderTableProps {
-  orders: OrderSummary[];
+  orders: OrderWithUser[];
 }
 
 export function OrderTable({ orders }: Readonly<OrderTableProps>) {
   const t = useTranslations('OrderTable');
   const locale = useLocale();
-  const [updatingOrder, setUpdatingOrder] = useState<OrderSummary | null>(null);
+  const [updatingOrder, setUpdatingOrder] = useState<OrderWithUser | null>(
+    null,
+  );
 
   return (
     <>

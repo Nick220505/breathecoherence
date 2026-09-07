@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import type { OrderDetails } from '@/features/orders/validators';
+import type { OrderDetails } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';

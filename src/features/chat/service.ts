@@ -25,16 +25,8 @@ export const chatService = {
       const { output } = await generateText({
         model,
         system: createSystemPrompt(products),
-        messages: [
-          ...chatHistory,
-          {
-            role: 'user',
-            content: message,
-          },
-        ],
-        output: Output.object({
-          schema: chatResponseSchema,
-        }),
+        messages: [...chatHistory, { role: 'user', content: message }],
+        output: Output.object({ schema: chatResponseSchema }),
       });
 
       return output;

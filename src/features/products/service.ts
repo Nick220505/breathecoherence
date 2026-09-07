@@ -9,12 +9,11 @@ import { ProductHasOrdersError, ProductNotFoundError } from './errors';
 import { productRepository } from './repository';
 import type {
   CreateProduct,
-  Product,
   ProductSummary,
-  ProductWithCategory,
   UpdateProduct,
 } from './validators';
-import type { ProductStockInfo } from './types';
+import type { Product } from './schema';
+import type { ProductStockInfo, ProductWithCategory } from './types';
 
 export const productService = {
   translationConfig: {

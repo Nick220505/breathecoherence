@@ -4,6 +4,7 @@ import { desc, eq, sql, and, gte, lte } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
 import { orderItems, orders, type Order, type OrderItemInsert } from './schema';
 import { products } from '@/features/products/schema';
+import { InsufficientStockError } from '@/features/products/errors';
 import { users } from '@/features/users/schema';
 import type {
   OrderWithUser,
@@ -147,6 +148,15 @@ export const orderRepository = {
         .where(eq(orders.id, orderId));
 
       for (const item of items) {
+        const [product] = await tx
+          .select({ stock: products.stock })
+          .from(products)
+          .where(eq(products.id, item.productId));
+
+        if (!product || product.stock - item.quantity < 0) {
+          throw new InsufficientStockError();
+        }
+
         await tx
           .update(products)
           .set({ stock: sql`${products.stock} - ${item.quantity}` })

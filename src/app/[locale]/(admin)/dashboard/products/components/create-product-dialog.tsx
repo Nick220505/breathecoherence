@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/categories/validators';
+import type { Category } from '@/features/categories/schema';
 import {
   AlertCircle,
   Box,

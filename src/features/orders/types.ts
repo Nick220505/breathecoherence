@@ -23,3 +23,32 @@ export type OrderItemWithProduct = OrderItem & {
 export type OrderWithItemsAndProducts = Order & {
   items: OrderItemWithProduct[];
 };
+
+export type EmailOrderItem = {
+  name: string;
+  price: number;
+  quantity: number;
+};
+
+export type ShippingAddress = {
+  address: string;
+  city: string;
+  state: string;
+  zipCode: string;
+};
+
+export type OrderConfirmationEmailData = {
+  orderId: string;
+  customerName: string;
+  customerEmail: string;
+  items: EmailOrderItem[];
+  total: number;
+  shippingAddress?: ShippingAddress;
+};
+
+export type OrderDetails = {
+  orderId: string;
+  status: string;
+  amount: number;
+  paymentIntentId: string;
+};

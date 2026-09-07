@@ -7,7 +7,7 @@ import { productService } from '@/features/products/service';
 import { StoreContent } from './components/store-content';
 import { StoreHeader } from './components/store-header';
 import type { Category } from '@/features/categories/schema';
-import type { ProductWithCategory } from '@/features/products/validators';
+import type { ProductWithCategory } from '@/features/products/types';
 import type { Locale } from '@/i18n/routing';
 
 interface PageProps {

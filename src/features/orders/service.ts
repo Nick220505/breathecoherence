@@ -5,27 +5,27 @@ import resend, { FROM_EMAIL } from '@/lib/email';
 
 import { OrderEmailSendFailedError, OrderNotFoundError } from './errors';
 import { orderRepository } from './repository';
+import type { OrderStatus } from './validators';
+import type { Order } from './schema';
 import type {
   OrderConfirmationEmailData,
-  OrderDetail,
-  OrderStatus,
-  OrderSummary,
-} from './validators';
-import type { Order } from './schema';
+  OrderWithItemsAndProducts,
+  OrderWithUser,
+} from './types';
 
 export const orderService = {
-  getAll(limit?: number): Promise<OrderSummary[]> {
+  getAll(limit?: number): Promise<OrderWithUser[]> {
     return orderRepository.findMany(limit);
   },
 
   getOrdersInDateRange(
     startDate: Date,
     endDate: Date,
-  ): Promise<OrderSummary[]> {
+  ): Promise<OrderWithUser[]> {
     return orderRepository.findManyInDateRange(startDate, endDate);
   },
 
-  async getDetail(id: string): Promise<OrderDetail> {
+  async getDetail(id: string): Promise<OrderWithItemsAndProducts> {
     const order = await orderRepository.findUniqueWithItems(id);
     if (!order) {
       throw new OrderNotFoundError();
@@ -49,7 +49,7 @@ export const orderService = {
     return orderRepository.createOrder(userId, total, items);
   },
 
-  async processPayment(orderId: string): Promise<OrderDetail> {
+  async processPayment(orderId: string): Promise<OrderWithItemsAndProducts> {
     const order = await orderRepository.findUniqueWithItems(orderId);
     if (!order) {
       throw new OrderNotFoundError();
@@ -65,7 +65,9 @@ export const orderService = {
     return updatedOrder;
   },
 
-  async findUniqueWithItems(orderId: string): Promise<OrderDetail> {
+  async findUniqueWithItems(
+    orderId: string,
+  ): Promise<OrderWithItemsAndProducts> {
     const order = await orderRepository.findUniqueWithItems(orderId);
     if (!order) {
       throw new OrderNotFoundError();

@@ -1,4 +1,4 @@
-import type { OrderStatus, OrderSummary } from '@/features/orders/validators';
+import type { OrderStatus } from '@/features/orders/validators';
 import { Package2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
@@ -80,7 +80,7 @@ export default async function OrderHistoryPage({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {orders.map((order: OrderSummary) => (
+              {orders.map((order) => (
                 <TableRow key={order.id}>
                   <TableCell className="font-medium">
                     #{order.id.slice(0, 8)}

@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { UserSummary } from '@/features/users/validators';
+import type { UserSummary } from '@/features/users/types';
 import type { User } from '@/features/users/schema';
 import type { ErrorResponse } from '@/lib/types';
 

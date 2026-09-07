@@ -1,33 +1,15 @@
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { z } from 'zod';
 
 import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
+import { paymentIntentRequestSchema } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-
-interface CartItem {
-  id: string;
-  name: string;
-  price: number;
-  quantity: number;
-}
-
-interface PaymentRequest {
-  amount: number;
-  items: CartItem[];
-  shippingDetails: {
-    name: string;
-    email: string;
-    address: string;
-    city: string;
-    state: string;
-    zipCode: string;
-  };
-}
 
 export async function POST(req: Request) {
   try {
@@ -40,8 +22,18 @@ export async function POST(req: Request) {
       );
     }
 
-    const { amount, items, shippingDetails } =
-      (await req.json()) as PaymentRequest;
+    const { success, data, error } = paymentIntentRequestSchema.safeParse(
+      await req.json(),
+    );
+
+    if (!success) {
+      return NextResponse.json(
+        { error: 'Validation failed', details: z.flattenError(error) },
+        { status: 400 },
+      );
+    }
+
+    const { amount, items, shippingDetails } = data;
 
     for (const item of items) {
       const product = await productService.findByIdWithStock(item.id);

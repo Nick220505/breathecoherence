@@ -42,7 +42,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createUserSchema, type CreateUser } from '@/features/users/validators';
-import type { UserSummary } from '@/features/users/validators';
+import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 
 export function CreateUserDialog({

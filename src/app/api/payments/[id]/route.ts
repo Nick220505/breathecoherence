@@ -4,6 +4,7 @@ import Stripe from 'stripe';
 import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { InsufficientStockError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -68,6 +69,12 @@ export async function GET(_request: Request, context: RouteParams) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.constructor.name },
         { status: 404 },
+      );
+    }
+    if (error instanceof InsufficientStockError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.constructor.name },
+        { status: 409 },
       );
     }
     console.error('Error fetching payment details:', error);

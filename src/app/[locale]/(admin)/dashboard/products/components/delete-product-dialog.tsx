@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { ProductWithCategory } from '@/features/products/validators';
+import type { ProductWithCategory } from '@/features/products/types';
 import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 

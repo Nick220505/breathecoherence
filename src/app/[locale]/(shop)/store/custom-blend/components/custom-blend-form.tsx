@@ -13,7 +13,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { ProductWithCategory } from '@/features/products/validators';
+import type { ProductWithCategory } from '@/features/products/types';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/providers/cart-provider';
 

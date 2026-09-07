@@ -3,10 +3,8 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
 import { userService } from '@/features/users/service';
-import {
-  createUserSchema,
-  type UserSummary,
-} from '@/features/users/validators';
+import { createUserSchema } from '@/features/users/validators';
+import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 
 export async function GET() {

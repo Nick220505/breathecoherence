@@ -40,12 +40,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  updateUserSchema,
-  type UpdateUser,
-  type UserSummary,
-} from '@/features/users/validators';
+import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import type { User } from '@/features/users/schema';
+import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {

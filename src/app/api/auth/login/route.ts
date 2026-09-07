@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { authService } from '@/features/auth/service';
 import { InvalidCredentialsError } from '@/features/auth/errors';
 import { loginSchema } from '@/features/auth/validators';
-import type { AuthUser } from '@/features/auth/validators';
+import type { AuthUser } from '@/features/auth/types';
 import type { ErrorResponse } from '@/lib/types';
 
 export async function POST(request: NextRequest) {
