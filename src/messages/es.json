@@ -754,10 +754,25 @@
     "panel": "Panel de Administrador"
   },
   "UserMenu": {
+    "account": "Cuenta",
     "signout": "Cerrar Sesión",
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta"
+  },
+  "AccountPage": {
+    "title": "Datos de la cuenta",
+    "description": "Actualiza la información asociada a tu cuenta.",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "save": "Guardar cambios",
+    "saving": "Guardando...",
+    "success": "Tu cuenta se actualizó correctamente.",
+    "error": "No pudimos actualizar tu cuenta. Inténtalo de nuevo.",
+    "validation": {
+      "nameRequired": "El nombre es obligatorio.",
+      "emailInvalid": "Ingresa un correo electrónico válido."
+    }
   },
   "UsersError": {
     "title": "Algo salió mal",

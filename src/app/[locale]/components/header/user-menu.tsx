@@ -46,11 +46,16 @@ export function UserMenu() {
         <AnimatePresence>
           {session?.user ? (
             <>
-              <DropdownMenuItem disabled className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                <span className="font-medium">
-                  {session.user.name || session.user.email}
-                </span>
+              <DropdownMenuItem asChild>
+                <Link
+                  href={{ pathname: '/account' }}
+                  className="flex items-center gap-2"
+                >
+                  <User className="h-4 w-4" />
+                  <span className="font-medium">
+                    {session.user.name || session.user.email}
+                  </span>
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem>
                 <Link

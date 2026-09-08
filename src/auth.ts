@@ -83,12 +83,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    jwt({ token, user }) {
+    jwt({ token, user, trigger, session }) {
       if (user) {
         token.id = user.id;
         token.email = user.email;
         token.name = user.name;
         token.role = user.role;
+      }
+      if (trigger === 'update' && session) {
+        token.name = session.name ?? token.name;
+        token.email = session.email ?? token.email;
       }
       return token;
     },

@@ -754,10 +754,25 @@
     "panel": "Admin Panel"
   },
   "UserMenu": {
+    "account": "Account",
     "signout": "Sign Out",
     "orders": "Orders",
     "login": "Sign In",
     "register": "Create Account"
+  },
+  "AccountPage": {
+    "title": "Account details",
+    "description": "Update the information associated with your account.",
+    "name": "Name",
+    "email": "Email",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "success": "Your account was updated successfully.",
+    "error": "We could not update your account. Please try again.",
+    "validation": {
+      "nameRequired": "Name is required.",
+      "emailInvalid": "Enter a valid email address."
+    }
   },
   "UsersError": {
     "title": "Something went wrong",

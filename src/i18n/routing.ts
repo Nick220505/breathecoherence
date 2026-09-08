@@ -59,6 +59,10 @@ export const routing = defineRouting({
       en: '/account/orders',
       es: '/cuenta/pedidos',
     },
+    '/account': {
+      en: '/account',
+      es: '/cuenta',
+    },
   },
 });
 

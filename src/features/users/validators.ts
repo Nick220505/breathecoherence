@@ -24,3 +24,10 @@ export const updateUserSchema = z.object({
 });
 
 export type UpdateUser = z.infer<typeof updateUserSchema>;
+
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(1),
+  email: z.email(),
+});
+
+export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;
