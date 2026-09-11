@@ -4,7 +4,7 @@ import { compare } from 'bcryptjs';
 import crypto from 'crypto';
 
 import { VerificationEmail } from '@/components/email-templates/verification-email';
-import resend, { FROM_EMAIL } from '@/lib/email';
+import { sendEmail } from '@/lib/email';
 import { userService } from '@/features/users/service';
 import type { UserSummary } from '@/features/users/types';
 
@@ -68,17 +68,16 @@ export const authService = {
     email: string,
     verificationCode: string,
   ): Promise<void> {
-    const { error } = await resend.emails.send({
-      from: `Breathe Coherence <${FROM_EMAIL}>`,
-      to: email,
-      subject: 'Verify your email address',
-      react: VerificationEmail({
-        verificationCode,
-        companyName: 'Breathe Coherence',
-      }),
-    });
-
-    if (error) {
+    try {
+      await sendEmail({
+        to: email,
+        subject: 'Verify your email address',
+        react: VerificationEmail({
+          verificationCode,
+          companyName: 'Breathe Coherence',
+        }),
+      });
+    } catch {
       throw new EmailSendFailedError();
     }
   },

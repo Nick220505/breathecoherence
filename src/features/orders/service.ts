@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
-import resend, { FROM_EMAIL } from '@/lib/email';
+import { sendEmail } from '@/lib/email';
 
 import { OrderEmailSendFailedError, OrderNotFoundError } from './errors';
 import { orderRepository } from './repository';
@@ -90,20 +90,19 @@ export const orderService = {
     total,
     shippingAddress,
   }: OrderConfirmationEmailData): Promise<void> {
-    const { error } = await resend.emails.send({
-      from: `Breathe Coherence <${FROM_EMAIL}>`,
-      to: [customerEmail],
-      subject: `Order Confirmation #${orderId}`,
-      react: OrderConfirmationEmail({
-        orderId,
-        customerName,
-        items,
-        total,
-        shippingAddress,
-      }),
-    });
-
-    if (error) {
+    try {
+      await sendEmail({
+        to: [customerEmail],
+        subject: `Order Confirmation #${orderId}`,
+        react: OrderConfirmationEmail({
+          orderId,
+          customerName,
+          items,
+          total,
+          shippingAddress,
+        }),
+      });
+    } catch {
       throw new OrderEmailSendFailedError();
     }
   },
