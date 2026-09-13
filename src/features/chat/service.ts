@@ -3,7 +3,6 @@ import 'server-only';
 import { generateText, Output } from 'ai';
 
 import { model } from '@/lib/gemini';
-import type { Locale } from '@/i18n/routing';
 import { productService } from '@/features/products/service';
 
 import { createSystemPrompt } from './prompts';
@@ -17,7 +16,7 @@ export const chatService = {
   async processChat(
     message: string,
     chatHistory: ChatHistoryMessage[],
-    locale: Locale,
+    locale: string,
   ): Promise<ChatResponse> {
     try {
       const products = await productService.getSummaries(locale);

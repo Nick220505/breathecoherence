@@ -1,22 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
-import { hasLocale } from 'next-intl';
+import { getLocale } from 'next-intl/server';
 
 import { categoryService } from '@/features/categories/service';
 import { createCategorySchema } from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
-import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
-
+    const locale = await getLocale();
     const categories = await categoryService.getAll(locale);
 
     return NextResponse.json<Category[]>(categories);
@@ -31,12 +25,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
-
+    const locale = await getLocale();
     const body = await request.json();
     const { success, data, error } = createCategorySchema.safeParse(body);
 

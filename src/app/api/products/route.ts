@@ -1,22 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
-import { hasLocale } from 'next-intl';
+import { getLocale } from 'next-intl/server';
 
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
-import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
-
+    const locale = await getLocale();
     const products = await productService.getAll(locale);
 
     return NextResponse.json<Product[]>(products);
@@ -31,12 +25,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
-
+    const locale = await getLocale();
     const body = await request.json();
     const { success, data, error } = createProductSchema.safeParse(body);
 

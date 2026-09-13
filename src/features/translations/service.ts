@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { Locale, routing } from '@/i18n/routing';
+import { routing } from '@/i18n/routing';
 import { translate } from '@/lib/translation';
 
 import { translationRepository } from './repository';
@@ -26,7 +26,7 @@ function extractTranslatableFields(
 export const translationService = {
   async getTranslatedEntity<T extends Record<string, unknown>>(
     entity: T,
-    locale: Locale,
+    locale: string,
     config: TranslationConfig,
   ): Promise<T> {
     if (locale === routing.defaultLocale) {
@@ -58,7 +58,7 @@ export const translationService = {
   async createTranslations(
     entityId: string,
     data: Record<string, unknown>,
-    sourceLocale: Locale,
+    sourceLocale: string,
     config: TranslationConfig,
   ): Promise<void> {
     const translatableData = extractTranslatableFields(data, config);
@@ -77,7 +77,7 @@ export const translationService = {
   async buildTranslations(
     entityId: string,
     data: TranslatableFields,
-    sourceLocale: Locale,
+    sourceLocale: string,
     config: TranslationConfig,
   ): Promise<TranslationInsert[]> {
     const translationsToCreate: TranslationInsert[] = [];
@@ -101,8 +101,8 @@ export const translationService = {
   async buildLocaleTranslations(
     entityId: string,
     data: TranslatableFields,
-    sourceLocale: Locale,
-    targetLocale: Locale,
+    sourceLocale: string,
+    targetLocale: string,
     config: TranslationConfig,
   ): Promise<TranslationInsert[]> {
     const translations: TranslationInsert[] = [];
@@ -131,8 +131,8 @@ export const translationService = {
 
   async getTranslatedValue(
     fieldValue: string,
-    sourceLocale: Locale,
-    targetLocale: Locale,
+    sourceLocale: string,
+    targetLocale: string,
   ): Promise<string> {
     if (targetLocale === sourceLocale) {
       return fieldValue;
@@ -149,7 +149,7 @@ export const translationService = {
   async updateTranslations(
     entityId: string,
     data: Record<string, unknown>,
-    sourceLocale: Locale,
+    sourceLocale: string,
     config: TranslationConfig,
   ): Promise<void> {
     const translatableData = extractTranslatableFields(data, config);
@@ -169,7 +169,7 @@ export const translationService = {
   async processLocaleUpdates(
     entityId: string,
     data: TranslatableFields,
-    sourceLocale: Locale,
+    sourceLocale: string,
     config: TranslationConfig,
     updatedFields: string[],
   ): Promise<void> {
@@ -190,8 +190,8 @@ export const translationService = {
   async updateLocaleFields(
     entityId: string,
     data: TranslatableFields,
-    sourceLocale: Locale,
-    targetLocale: Locale,
+    sourceLocale: string,
+    targetLocale: string,
     config: TranslationConfig,
     updatedFields: string[],
   ): Promise<void> {
@@ -224,7 +224,7 @@ export const translationService = {
 
   async getDefaultLocaleData(
     data: Record<string, unknown>,
-    sourceLocale: Locale,
+    sourceLocale: string,
     config: TranslationConfig,
   ): Promise<TranslatableFields> {
     const translatableData = extractTranslatableFields(data, config);

@@ -3,7 +3,6 @@ import 'server-only';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
 import { userService } from '@/features/users/service';
-import type { Locale } from '@/i18n/routing';
 import type {
   OrderStatusData,
   ProductStockData,
@@ -65,7 +64,7 @@ export const dashboardService = {
     }));
   },
 
-  async getProductStockData(locale: Locale): Promise<ProductStockData[]> {
+  async getProductStockData(locale: string): Promise<ProductStockData[]> {
     const products = await productService.getAll(locale);
 
     return products

@@ -74,7 +74,7 @@ export default function AccountForm({
         form.clearErrors();
         await update(values);
         setFeedback('success');
-      } catch (error) {
+      } catch {
         setFeedback('error');
       }
     });

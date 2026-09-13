@@ -2,7 +2,6 @@ import 'server-only';
 
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
-import type { Locale } from '@/i18n/routing';
 
 import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
 import { categoryRepository } from './repository';
@@ -15,7 +14,7 @@ export const categoryService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
-  async getAll(locale: Locale): Promise<Category[]> {
+  async getAll(locale: string): Promise<Category[]> {
     const categories = await categoryRepository.findMany();
 
     return Promise.all(
@@ -29,7 +28,7 @@ export const categoryService = {
     );
   },
 
-  async getById(id: string, locale: Locale): Promise<Category> {
+  async getById(id: string, locale: string): Promise<Category> {
     const category = await categoryRepository.findById(id);
 
     if (!category) {
@@ -47,7 +46,7 @@ export const categoryService = {
     return categoryRepository.count();
   },
 
-  async create(data: CreateCategory, locale: Locale): Promise<Category> {
+  async create(data: CreateCategory, locale: string): Promise<Category> {
     const defaultLocaleData = await translationService.getDefaultLocaleData(
       data,
       locale,
@@ -76,7 +75,7 @@ export const categoryService = {
   async update(
     id: string,
     data: Omit<UpdateCategory, 'id'>,
-    locale: Locale,
+    locale: string,
   ): Promise<Category> {
     const defaultLocaleData = await translationService.getDefaultLocaleData(
       data,
@@ -103,7 +102,7 @@ export const categoryService = {
     );
   },
 
-  async delete(id: string, locale: Locale): Promise<Category> {
+  async delete(id: string, locale: string): Promise<Category> {
     const translatedCategory = await this.getById(id, locale);
 
     const hasProducts = await categoryRepository.hasProducts(id);

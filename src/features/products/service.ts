@@ -3,7 +3,6 @@ import 'server-only';
 import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
-import type { Locale } from '@/i18n/routing';
 
 import { ProductHasOrdersError, ProductNotFoundError } from './errors';
 import { productRepository } from './repository';
@@ -21,7 +20,7 @@ export const productService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
-  async getAll(locale: Locale): Promise<ProductWithCategory[]> {
+  async getAll(locale: string): Promise<ProductWithCategory[]> {
     const products = await productRepository.findMany();
 
     return Promise.all(
@@ -50,7 +49,7 @@ export const productService = {
 
   async getByCategory(
     categoryName: string,
-    locale: Locale,
+    locale: string,
   ): Promise<ProductWithCategory[]> {
     const products = await productRepository.findByCategory(categoryName);
 
@@ -78,7 +77,7 @@ export const productService = {
     );
   },
 
-  async getById(id: string, locale: Locale): Promise<ProductWithCategory> {
+  async getById(id: string, locale: string): Promise<ProductWithCategory> {
     const product = await productRepository.findById(id);
 
     if (!product) {
@@ -106,7 +105,7 @@ export const productService = {
     return productRepository.count();
   },
 
-  async getSummaries(locale: Locale): Promise<ProductSummary[]> {
+  async getSummaries(locale: string): Promise<ProductSummary[]> {
     const products = await productRepository.findMany();
 
     return Promise.all(
@@ -138,7 +137,7 @@ export const productService = {
     return product;
   },
 
-  async create(data: CreateProduct, locale: Locale): Promise<Product> {
+  async create(data: CreateProduct, locale: string): Promise<Product> {
     const { categoryId, ...restData } = data;
 
     const defaultLocaleData = await translationService.getDefaultLocaleData(
@@ -173,7 +172,7 @@ export const productService = {
   async update(
     id: string,
     data: Omit<UpdateProduct, 'id'>,
-    locale: Locale,
+    locale: string,
   ): Promise<Product> {
     const defaultLocaleData = await translationService.getDefaultLocaleData(
       data,
@@ -200,7 +199,7 @@ export const productService = {
     );
   },
 
-  async delete(id: string, locale: Locale): Promise<Product> {
+  async delete(id: string, locale: string): Promise<Product> {
     const translatedProduct = await this.getById(id, locale);
 
     const hasOrders = await productRepository.hasOrders(id);

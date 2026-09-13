@@ -1,7 +1,5 @@
 import * as deepl from 'deepl-node';
 
-import type { Locale } from '@/i18n/routing';
-
 const deeplApiKey = process.env.DEEPL_API_KEY;
 
 if (!deeplApiKey) {
@@ -12,7 +10,7 @@ const translator = new deepl.Translator(deeplApiKey);
 
 export async function translate(
   text: string,
-  targetLocale: Locale,
+  targetLocale: string,
 ): Promise<string> {
   const deepLTargetLang = (
     targetLocale === 'en' ? 'en-US' : targetLocale

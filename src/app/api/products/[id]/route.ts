@@ -1,25 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
-import { hasLocale } from 'next-intl';
+import { getLocale } from 'next-intl/server';
 
 import { productService } from '@/features/products/service';
 import { updateProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import { ProductNotFoundError } from '@/features/products/errors';
-import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 
 export async function GET(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
+    const locale = await getLocale();
     const { id } = await params;
 
     const product = await productService.getById(id, locale);
@@ -45,11 +40,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
+    const locale = await getLocale();
     const { id } = await params;
     const body = await request.json();
     const { success, data, error } = updateProductSchema.safeParse(body);
@@ -82,15 +73,11 @@ export async function PUT(
 }
 
 export async function DELETE(
-  request: NextRequest,
+  _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestedLocale = searchParams.get('locale') || 'en';
-    const locale = hasLocale(routing.locales, requestedLocale)
-      ? requestedLocale
-      : routing.defaultLocale;
+    const locale = await getLocale();
     const { id } = await params;
 
     const product = await productService.delete(id, locale);

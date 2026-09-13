@@ -1,26 +1,16 @@
 import { NextResponse } from 'next/server';
-import { hasLocale } from 'next-intl';
+import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
 import { chatRequestSchema } from '@/features/chat/validators';
 import { chatService } from '@/features/chat/service';
-import { routing } from '@/i18n/routing';
 import type { ErrorResponse } from '@/lib/types';
 
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
-    const { searchParams } = new URL(request.url);
-    const locale = searchParams.get('locale');
-
-    if (!locale || !hasLocale(routing.locales, locale)) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Invalid locale' },
-        { status: 400 },
-      );
-    }
-
+    const locale = await getLocale();
     const body = await request.json();
     const { data, error, success } = chatRequestSchema.safeParse(body);
 
