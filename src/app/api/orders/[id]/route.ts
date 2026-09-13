@@ -42,7 +42,7 @@ export async function PATCH(
     const { success, data, error } = orderStatusUpdateSchema.safeParse(body);
 
     if (!success) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Validation failed', details: z.flattenError(error) },
         { status: 400 },
       );

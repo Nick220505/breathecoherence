@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     const { success, data, error } = registerSchema.safeParse(body);
 
     if (!success) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Validation failed', details: z.flattenError(error) },
         { status: 400 },
       );

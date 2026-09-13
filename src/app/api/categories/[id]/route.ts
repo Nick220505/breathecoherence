@@ -55,7 +55,7 @@ export async function PUT(
     const { success, data, error } = updateCategorySchema.safeParse(body);
 
     if (!success) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Validation failed', details: z.flattenError(error) },
         { status: 400 },
       );

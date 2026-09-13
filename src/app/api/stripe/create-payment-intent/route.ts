@@ -27,7 +27,7 @@ export async function POST(req: Request) {
     );
 
     if (!success) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Validation failed', details: z.flattenError(error) },
         { status: 400 },
       );

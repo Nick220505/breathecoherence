@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { hasLocale } from 'next-intl';
+import { z } from 'zod';
 
 import { chatRequestSchema } from '@/features/chat/validators';
 import { chatService } from '@/features/chat/service';
@@ -24,8 +25,8 @@ export async function POST(request: Request) {
     const { data, error, success } = chatRequestSchema.safeParse(body);
 
     if (!success) {
-      return NextResponse.json(
-        { error: 'Invalid request', details: error.issues },
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Invalid request', details: z.flattenError(error) },
         { status: 400 },
       );
     }

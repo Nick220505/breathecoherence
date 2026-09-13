@@ -1,4 +1,5 @@
 export interface ErrorResponse {
-  error?: string;
+  error: string;
+  details?: unknown;
   errorCode?: string;
 }

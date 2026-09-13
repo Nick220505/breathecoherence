@@ -1,0 +1,671 @@
+# BreatheCoherence - Agent Instructions
+
+> **Project:** BreatheCoherence - E-commerce Platform with AI Chatbot
+
+---
+
+## Stack
+
+- **Framework:** Next.js 16 (App Router), React 19, TypeScript 6.x (strict mode)
+- **Database:** PostgreSQL with Drizzle ORM 0.45+
+- **Auth:** NextAuth.js (Authentication & Authorization)
+- **Payments:** Stripe
+- **Email:** Resend
+- **AI:** Google Gemini (via AI SDK)
+- **Translations:** DeepL + next-intl
+- **UI:** shadcn/ui (New York style) + Tailwind CSS v4 + Radix UI
+- **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
+- **i18n:** next-intl (English + other languages)
+- **Deployment:** Vercel
+
+---
+
+## Architecture Pattern (MANDATORY for all modules)
+
+Every feature follows this layered architecture:
+
+```
+src/
+  features/[module]/
+    schema.ts        ← Drizzle table definitions (pgTable) + base entity types ($inferSelect / $inferInsert) co-located after each table
+    validators.ts    ← Zod validation schemas (runtime values) + their inferred types (z.infer / z.input)
+    repository.ts    ← DB queries using Drizzle (import 'server-only')
+    service.ts       ← Business logic, orchestrates repository (import 'server-only')
+    types.ts         ← Enriched/derived types only (Pick/Omit/Partial, response shapes, interfaces, unions); imports base types type-only from ./schema
+    errors.ts        ← Custom error classes for this module
+
+  app/api/[module]/
+    route.ts         ← API Route Handler: auth(), parse body, call service, return NextResponse
+    [id]/
+      route.ts       ← Dynamic route (GET/PUT/DELETE by ID)
+
+  app/[locale]/[module]/
+    page.tsx         ← Server Component: calls SERVICE directly — never repository
+    [id]/
+      page.tsx       ← Detail view
+    components/      ← Module-specific components
+```
+
+### Schema, Validators & Types (MANDATORY file split)
+
+Each module separates its **base entity types**, its **validation contract**, and its **domain model** across three files. This is the standardized convention for every feature module.
+
+- **`schema.ts`** — Drizzle `pgTable` definitions AND the module's **base entity types**, co-located immediately after the table they derive from. A base entity type is derived directly from a table via the `$inferSelect` / `$inferInsert` shorthand with no further transformation. The base SELECT type is always declared; the base INSERT type is declared **only where it is actually consumed** (no "just-in-case" exports). `schema.ts` is the lowest layer and MUST NOT import anything (value or type) from its own module's `validators.ts` or `types.ts`. Base types derive from a table already declared in the file, so they add **no new imports**:
+
+  ```typescript
+  // src/features/products/schema.ts
+  import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+
+  export const products = pgTable('products', (t) => ({
+    id: t.serial().primaryKey(),
+    name: t.text().notNull(),
+    description: t.text(),
+    price: t.text('price').notNull(),
+    imageUrl: t.text('image_url'),
+    isActive: t.boolean('is_active').default(true).notNull(),
+    createdAt: t.timestamp('created_at').defaultNow().notNull(),
+    updatedAt: t.timestamp('updated_at').defaultNow().notNull(),
+  }));
+
+  export type Product = typeof products.$inferSelect;
+  ```
+
+- **`validators.ts`** — the module's **contract file**. It holds all runtime Zod schema values (exported and private helper schemas, plus any validation-only support values a schema needs at runtime) AND the TypeScript types inferred directly from those schemas via `z.infer` / `z.input`. Each inferred type is declared **immediately after the schema it derives from**:
+
+  ```typescript
+  // src/features/products/validators.ts
+  import { z } from 'zod';
+
+  export const createProductSchema = z.object({
+    name: z.string().min(1),
+    description: z.string().optional(),
+    price: z.string().min(1),
+    imageUrl: z.string().url().optional(),
+  });
+  export type CreateProductInput = z.infer<typeof createProductSchema>;
+
+  export const updateProductSchema = createProductSchema.partial();
+  export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+  ```
+
+- **`types.ts`** — enriched, composed & derived types only: DB-derived shapes (`Pick` / `Omit` / `Partial` over a base type), composed response shapes, plain interfaces, and string-union types. It contains **no Zod schemas, no `z.infer` / `z.input` aliases, and no base entity types** (`typeof table.$inferSelect` / `$inferInsert`). Base entity types live in `schema.ts`; `types.ts` imports them **type-only** from `./schema`:
+
+  ```typescript
+  // src/features/products/types.ts
+  import type { Product } from './schema';
+
+  export type ProductSummary = Pick<
+    Product,
+    'id' | 'name' | 'price' | 'imageUrl'
+  >;
+  ```
+
+**Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
+
+The layering chain is: `schema.ts → validators.ts → types.ts → repository.ts → service.ts → routes / UI`.
+
+### Request Flow (all modules follow this pattern)
+
+```
+UI Component (page.tsx)
+  → fetch /api/module
+    → API Route Handler (app/api/module/route.ts)
+      → auth() from NextAuth (get session)
+      → Validate request body with Zod safeParse
+      → Call ONE service method with complete data
+        → Service Layer (features/module/service.ts)
+          → Orchestrates business logic
+          → Calls repository methods  ← ONLY layer allowed to import repository
+          → Calls other services if needed
+            → Repository Layer (features/module/repository.ts)
+              → Drizzle ORM queries
+                → PostgreSQL
+```
+
+**Key Principle:** Route handlers are thin - they handle auth, validation, and call ONE service method. All business logic lives in the service layer.
+
+**Strict Layer Isolation (MANDATORY):** Repositories MUST only be imported and called from service files (`features/*/service.ts`). Pages (`app/[locale]/*/page.tsx`), API route handlers (`app/api/*/route.ts`), and React components MUST NEVER import from `features/*/repository.ts`. If a page or route needs data that doesn't have a matching service method yet, add the method to the service first.
+
+```typescript
+// ❌ BAD: importing repository in a page or route handler
+import { productRepository } from '@/features/products/repository';
+const products = await productRepository.findAll();
+
+// ✅ GOOD: add a service method and call that instead
+import { productService } from '@/features/products/service';
+const products = await productService.getProducts();
+```
+
+**Cross-module data:** When a service (e.g. `orderService`) needs data from another module (e.g. users), it should call the **other module's service**, not import the repository directly.
+
+```typescript
+// ❌ BAD: cross-module repository access from a service
+import { userRepository } from '@/features/users/repository';
+
+// ✅ GOOD: cross-module service-to-service call
+import { userService } from '@/features/users/service';
+```
+
+---
+
+## Conventions
+
+### Language & Documentation (MANDATORY)
+
+- **English Only:** All documentation, comments, variable names, commit messages, and text within the platform (unless specifically dealing with i18n localization keys) MUST be in English. Do not write or maintain documentation in other languages.
+
+### File Naming
+
+- **All files:** kebab-case (`user-profile.tsx`, `product-card.tsx`, `format-date.ts`, `parse-stripe.ts`)
+- **Pages:** kebab-case (`products/page.tsx`)
+- **API routes:** kebab-case (`/api/products/route.ts`)
+- **Dynamic route segments:** Always use `[id]` for dynamic parameters (e.g., `/api/products/[id]/route.ts`, not `[productId]`)
+- **Types:** PascalCase for interfaces/types only (`Product`, `Order`)
+- **No `Client` suffixes in component/file names:** Do not append `Client` to React component names or filenames just because they are client components. Mark the file with `'use client'` and use the domain name instead (e.g., `chat-bot.tsx` with `ChatBot`, not `chat-bot-client.tsx` with `ChatBotClient`)
+
+### Method Naming
+
+- **Collection Retrieval:** Always use `get[Entity]s` for methods that return a list/collection in the **service layer** (e.g., `getProducts`, `getUsers`). Do not use `list[Entity]` in the service layer. In the **repository layer**, continue to use `findAll` or `findMany` as the standard pattern. Both layers must maintain their distinct naming conventions for consistency (`getProducts` in service, `findAll` in repo).
+- **Method Ordering:** In both services and repositories, methods must be ordered sequentially following the standard CRUD lifecycle from safest to most destructive:
+  1. **Read (Collections)**: `findAll`, `get[Entity]s`, `search...`
+  2. **Read (Single)**: `findById`, `get[Entity]`
+  3. **Create**: `create`, `create[Entity]`
+  4. **Update**: `update`, `update[Entity]`
+  5. **Delete**: `delete`, `deactivate[Entity]`, `softDelete`
+
+### Code Style
+
+- **Type and Value Imports:** When importing both values and types from the same module, combine them into a single import statement using inline `type` modifiers instead of writing two separate import lines. Likewise, when importing multiple types from the same module, combine them into a single `import type { TypeA, TypeB } from '...'` statement.
+
+  ```typescript
+  // ❌ BAD: Separate imports for a schema value and its inferred type from the same file
+  import { createProductSchema } from '@/features/products/validators';
+  import type { CreateProductInput } from '@/features/products/validators';
+
+  // ✅ GOOD: Combined import using inline type
+  import {
+    createProductSchema,
+    type CreateProductInput,
+  } from '@/features/products/validators';
+  ```
+
+- **Exports:** Use named exports, NOT default exports
+- **Imports:** Group by: React/Next → Third-party → Local (separated by blank lines)
+- **Server Components:** Default for all pages unless client interactivity needed
+- **Client Components:** Mark with `'use client'` directive at top
+- **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
+
+  ```typescript
+  // ❌ BAD: inert string statement — does nothing, no protection
+  'server-only';
+
+  import { db } from '@/lib/drizzle';
+
+  // ✅ GOOD: side-effect import — fails the build if imported client-side
+  import 'server-only';
+
+  import { db } from '@/lib/drizzle';
+  ```
+
+- **React Component Props:** ALL React components MUST use named interfaces for props (not inline types). This ensures consistency, better IDE documentation, easier refactoring, and future-proofing for adding props.
+
+  ```typescript
+  // ❌ BAD: inline props
+  export function ChatBot({
+    disabled,
+    onSend,
+  }: {
+    disabled: boolean;
+    onSend: (text: string) => void;
+  }) {
+    // ...
+  }
+
+  // ✅ GOOD: named interface for props
+  interface ChatBotProps {
+    disabled: boolean;
+    onSend: (text: string) => void;
+  }
+
+  export function ChatBot({ disabled, onSend }: ChatBotProps) {
+    // ...
+  }
+  ```
+
+- **Async/await:** Always use async/await, never raw promises
+- **Return directly without variables:** Do not create intermediate variables just to return them immediately on the next line. Return the expression directly.
+- **No IIFE for async initialization:** Never use immediately-invoked function expressions `(async () => { ... })()` to wrap async calls inside pages or components. Declare a `let` variable and use a plain `try/catch` block instead.
+- **Error handling:** Use try/catch in API routes, throw custom errors from services
+- **Custom Error Messages:** Define the complete error message inside the custom error class constructor. In route handlers, return `{ error: error.message }` instead of hardcoding error strings in the catch block.
+- **Single-line Exception Throws:** Use single-line statements without curly braces when throwing exceptions after simple condition checks (e.g., `if (!resource) throw new ResourceNotFoundError();`)
+- **No underscore prefix on used variables:** Never prefix a variable or parameter with an underscore (`_`) if it is actually referenced in the code. Only use `_` prefix for truly unused destructured bindings or parameters.
+- **Never throw in repository:** Repository methods must NEVER throw errors. If a query might return nothing, return `undefined` or `null`. All error throwing (custom error classes) happens in the service layer only.
+- **Always top-level imports:** Never use dynamic `await import()` inside methods, hooks, or components. All imports must be at the top of the file as static ES module imports.
+- **Never namespace-import React:** Never use `import * as React from 'react'`. Always destructure specific hooks and APIs directly.
+- **React utility types:** When extending or referencing React utility types, use the `React.` namespace type directly instead of importing the utility type from `react`.
+- **Redirects in Server Components:** Always use `return redirect(...)` (not `redirect(...)` followed by a separate `return`).
+- **No comments:** Write self-documenting code with descriptive variable and function names instead of comments.
+- **No empty catch blocks:** Never use empty catch blocks (`catch {}`). Either handle the error appropriately or remove the try/catch.
+- **Never suppress with ESLint ignore comments:** Never use `eslint-disable` or `eslint-disable-next-line` comments to silence errors or warnings. Always fix the root cause properly.
+- **Always use Next.js Image component:** Never use raw `<img>` elements. Always import and use `Image` from `next/image`.
+- **Variable naming for fetch responses:** Use descriptive names like `response` instead of abbreviations like `res`. Avoid generic names like `json`, `result`, or `item`.
+- **Variable naming for parsed JSON:** Never use `data`, `json`, or generic terms when typing or declaring the result of `await response.json()`. Use a descriptive, domain-specific variable name.
+- **No UI-specific duplicate types:** Never create custom frontend types mapped to API responses (e.g., `type ProductRow`, `type UserOption`) in components. Always import and use the exact shared type from the backend's `types.ts` file.
+- **No UI suffixes in backend types:** Never name backend types (in `types.ts`) with UI-specific suffixes like `ListItem`, `Row`, or `Option`. Use the domain entity name directly.
+- **Type sharing:** Share types between frontend and backend. Define response types in `types.ts` and use them in both API routes (`NextResponse.json<Type>()`) and frontend fetch calls for full type safety.
+- **No inline API response types:** When typing `await response.json()` on the client, always import and use the exact shared type from the backend rather than defining inline anonymous object types.
+- **No catch fallbacks for JSON parsing:** Never append `.catch(() => ({}))` or `.catch(() => [])` to `await response.json()`. Let JSON parsing errors throw naturally and bubble up to the outer `try/catch` block.
+- **Function syntax:** Use arrow functions for functions defined inside components. Use function declarations for exported functions in separate files.
+- **Unused parameters:** If a function parameter is unused and it is the only parameter, it must be removed entirely rather than being prefixed with an underscore.
+
+### Database
+
+- **Timestamps:** Every table MUST have `created_at` and `updated_at`
+- **Migrations:** Run `npm run db:generate` after schema changes to create migration files. **NEVER run `npm run db:migrate` without user confirmation.**
+- **Schema location:** `src/features/[module]/schema.ts`
+- **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
+- **Repository pattern:** Pass complete data objects to repository methods, rather than separate parameters
+- **Optional query params pattern:** When a repository method accepts a query/filter object whose fields are all optional, put the default `= {}` on the destructured parameter in the **repository** signature — not in the service.
+
+### API Routes
+
+- **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
+- **Authentication:** ALWAYS call `auth()` from NextAuth first
+- **Validation:** Use Zod's `.safeParse()` method for request body validation
+- **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
+- **Validation errors:** Use `z.flattenError(error)` to format Zod validation errors (not the deprecated `.flatten()` method)
+- **Never rename error:** When destructuring Zod's `safeParse` result, never alias `error` to `parseError`. Use `error` directly.
+- **Single service call:** Route handlers should call ONE service method only
+- **Destructure in parameter signature:** When a service method receives a typed input object, destructure it directly in the parameter signature rather than with a `const` inside the body.
+- **Pass `data` directly:** Do not destructure the validated Zod `data` object before passing it to a service. Pass it as-is and let the service unpack what it needs.
+- **Type json() responses with variable annotations, not `as` assertions:** When typing the result of `await response.json()` or `await request.json()`, use a typed variable declaration or typed destructuring instead of a type assertion (`as`).
+- **Error handling:** Catch custom errors and map to appropriate HTTP status codes
+- **Success responses:** Return `NextResponse.json<Type>(data)` with 200 (default, omit status) or 201 (for creation).
+- **Collection responses:** For collections that are NOT paginated, return arrays directly from the API (e.g., `NextResponse.json<Type[]>(items)`) instead of wrapping them in `{ data }`.
+- **No content responses:** Use `new NextResponse(null, { status: 204 })` for operations that don't return data (like DELETE or void operations)
+- **Error responses:** Return `NextResponse.json<ErrorResponse>({ error })` with appropriate status. Use the existing `ErrorResponse` type from `src/lib/types.ts`:
+
+  ```typescript
+  // src/lib/types.ts
+  export interface ErrorResponse {
+    error: string;
+    details?: unknown;
+    errorCode?: string;
+  }
+  ```
+
+### Internationalization (i18n)
+
+- **All user-facing strings:** Must be in `src/messages/[locale].json` files
+- **Usage:** Import `useTranslations` from `next-intl` in components
+- **No prop drilling translations:** Each component must call `useTranslations` directly. Never pass translation objects or strings as props from parent to child.
+- **Locale routing:** All pages under `/[locale]/` directory
+- **Translation system:** The platform uses DeepL for automatic translation with a fallback system
+- **Match placeholder names to variable names:** ICU message placeholders in translation strings should match the variable name used in the component.
+
+### UI Components
+
+- **shadcn/ui:** Use components from `@/components/ui` (already configured)
+- **Icons:** Use `lucide-react` (already installed)
+- **Styling:** Tailwind CSS v4 utility classes
+- **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
+- **Toasts:** Use `sonner` for notifications
+- **Dialogs:** Use Radix UI Dialog from shadcn/ui
+- **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder
+- **Component collocation:** Place components close to where they are used, in the `components` folder next to the page where they are used.
+- **One component per file:** Each component MUST be in its own file
+- **Helper functions:** Functions used by a component should be defined inside that component as arrow functions, not outside
+- **No inline type imports:** Never use `import('module').Type` as an inline type reference. Always import the type statically at the top of the file using `import type { ... } from 'module'`
+- **Export named form input types from `validators.ts`:** Never write `z.input<typeof schema>` inline inside a component. Instead, rely on the named inferred type co-located with the schema in `features/[module]/validators.ts` and import it in the form component. Use the `FormInput` suffix convention.
+
+```typescript
+// ❌ BAD: inline z.input type in the component
+const form = useForm<z.input<typeof createProductSchema>>({ ... });
+
+// ✅ GOOD: declare the named type beside its schema in validators.ts and import it
+// features/products/validators.ts
+export const createProductSchema = z.object({ ... });
+export type CreateProductFormInput = z.input<typeof createProductSchema>;
+
+// components/product-form-dialog.tsx
+import {
+  createProductSchema,
+  type CreateProductFormInput,
+} from '@/features/products/validators';
+const form = useForm<CreateProductFormInput>({ ... });
+```
+
+---
+
+## Security Rules
+
+### Authentication & Authorization
+
+- **Every API route** must call `auth()` from NextAuth and validate the session
+- **User isolation:** Database queries should filter by user ID where applicable
+- **Authentication:** NextAuth.js handles authentication with session management
+
+### Data Handling
+
+- **Sensitive data:** Never log passwords, tokens, or PII
+- **File uploads:** Validate file types and sizes before processing
+- **SQL injection:** Use Drizzle's parameterized queries (never string concatenation)
+- **XSS prevention:** React escapes by default, but sanitize user HTML if needed
+- **Payment data:** Never store full credit card numbers - use Stripe tokens
+
+---
+
+## Common Patterns
+
+### Creating a New Module
+
+1. **Schema** (`src/features/[module]/schema.ts`) — Drizzle tables + base entity types co-located after each table:
+
+```typescript
+import { pgTable, serial, varchar, timestamp } from 'drizzle-orm/pg-core';
+
+export const products = pgTable('products', {
+  id: serial('id').primaryKey(),
+  name: varchar('name', { length: 255 }).notNull(),
+  description: varchar('description', { length: 1000 }),
+  price: varchar('price', { length: 50 }).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+export type Product = typeof products.$inferSelect;
+```
+
+2. **Validators** (`src/features/[module]/validators.ts`) — Zod schemas + their inferred types:
+
+```typescript
+import { z } from 'zod';
+
+export const createProductSchema = z.object({
+  name: z.string().min(1).max(255),
+  description: z.string().max(1000).optional(),
+  price: z.string().min(1),
+});
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+```
+
+3. **Types** (`src/features/[module]/types.ts`) — enriched & derived types only:
+
+```typescript
+import type { Product } from './schema';
+
+export type ProductSummary = Pick<Product, 'id' | 'name' | 'price'>;
+```
+
+4. **Repository** (`src/features/[module]/repository.ts`):
+
+```typescript
+import 'server-only';
+import { db } from '@/lib/drizzle';
+import { products } from './schema';
+import { eq } from 'drizzle-orm';
+import type { CreateProductInput } from './validators';
+
+export const productRepository = {
+  async findAll() {
+    return db.select().from(products);
+  },
+
+  async create(data: CreateProductInput) {
+    const [product] = await db.insert(products).values(data).returning();
+    return product;
+  },
+};
+```
+
+5. **Service** (`src/features/[module]/service.ts`):
+
+```typescript
+import 'server-only';
+import { productRepository } from './repository';
+import { ProductNotFoundError } from './errors';
+import type { CreateProductInput } from './validators';
+
+export const productService = {
+  async getProducts() {
+    return productRepository.findAll();
+  },
+
+  async getById(id: number) {
+    const product = await productRepository.findById(id);
+    if (!product) {
+      throw new ProductNotFoundError(id);
+    }
+    return product;
+  },
+
+  async create(data: CreateProductInput) {
+    return productRepository.create(data);
+  },
+};
+```
+
+6. **API Route** (`src/app/api/products/route.ts`):
+
+```typescript
+import { auth } from '@/auth';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { productService } from '@/features/products/service';
+import { createProductSchema } from '@/features/products/validators';
+import type { Product } from '@/features/products/types';
+import type { ErrorResponse } from '@/types/api';
+
+export async function GET() {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
+
+    const products = await productService.getProducts();
+
+    return NextResponse.json<Product[]>(products);
+  } catch (error) {
+    console.error('Error fetching products:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Failed to fetch products' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function POST(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
+
+    const body = await request.json();
+    const { success, data, error } = createProductSchema.safeParse(body);
+
+    if (!success) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Validation failed', details: z.flattenError(error) },
+        { status: 400 },
+      );
+    }
+
+    const product = await productService.create(data);
+
+    return NextResponse.json<Product>(product, { status: 201 });
+  } catch (error) {
+    console.error('Error creating product:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Failed to create product' },
+      { status: 500 },
+    );
+  }
+}
+```
+
+### Standard API Route Pattern
+
+```typescript
+import { auth } from '@/auth';
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+import { productService } from '@/features/products/service';
+import { createProductSchema } from '@/features/products/validators';
+import { ProductNotFoundError } from '@/features/products/errors';
+import type { Product } from '@/features/products/types';
+import type { ErrorResponse } from '@/types/api';
+
+export async function POST(request: NextRequest) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
+
+    const body = await request.json();
+    const { success, data, error } = createProductSchema.safeParse(body);
+
+    if (!success) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Validation failed', details: z.flattenError(error) },
+        { status: 400 },
+      );
+    }
+
+    const product = await productService.create(data);
+
+    return NextResponse.json<Product>(product, { status: 201 });
+  } catch (error) {
+    console.error('Error creating product:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Failed to create product' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
+
+    const { id } = await params;
+    const product = await productService.getById(Number(id));
+
+    return NextResponse.json<Product>(product);
+  } catch (error) {
+    if (error instanceof ProductNotFoundError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message },
+        { status: 404 },
+      );
+    }
+    console.error('Error fetching product:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Failed to fetch product' },
+      { status: 500 },
+    );
+  }
+}
+
+export async function DELETE(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const session = await auth();
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Unauthorized' },
+        { status: 401 },
+      );
+    }
+
+    const { id } = await params;
+    await productService.delete(Number(id));
+
+    return new NextResponse(null, { status: 204 });
+  } catch (error) {
+    if (error instanceof ProductNotFoundError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message },
+        { status: 404 },
+      );
+    }
+    console.error('Error deleting product:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Failed to delete product' },
+      { status: 500 },
+    );
+  }
+}
+```
+
+---
+
+## Build and Verification Commands
+
+- **Development:** `npm run dev`
+- **Build:** `npm run build`
+- **Type check:** `npm run type-check`
+- **Lint:** `npm run lint`
+- **Lint fix:** `npm run lint:fix`
+- **Format:** `npm run format`
+- **Database generate migration:** `npm run db:generate`
+- **Database migrate:** `npm run db:migrate`
+- **Database studio:** `npm run db:studio`
+
+---
+
+## AI Chatbot Integration
+
+The platform includes an AI chatbot powered by Google Gemini:
+
+- **Service:** `src/features/chat/service.ts`
+- **Prompts:** `src/features/chat/prompts.ts`
+- **Types:** `src/features/chat/types.ts`
+- **API Route:** `src/app/api/chat/route.ts`
+
+The chatbot uses the AI SDK with Google Gemini provider and supports context-aware conversations for product recommendations and customer support.
+
+---
+
+## Payment Integration
+
+Stripe integration for payment processing:
+
+- **Webhook handler:** `src/app/api/stripe/webhooks/route.ts`
+- **Payment intent:** `src/app/api/stripe/create-payment-intent/route.ts`
+- **Stripe handlers:** `src/app/api/stripe/webhooks/stripe-handlers.ts`
+
+---
+
+## Translation System
+
+The platform uses DeepL for automatic translation with a database-backed translation system:
+
+- **Service:** `src/features/translations/service.ts`
+- **Repository:** `src/features/translations/repository.ts`
+- **Schema:** `src/features/translations/schema.ts`
+- **Types:** `src/features/translations/types.ts`
+
+Translations are cached in the database and fetched automatically based on user locale preferences.
