@@ -12,7 +12,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Locale, routing, usePathname, useRouter } from '@/i18n/routing';
+import { routing, usePathname, useRouter } from '@/i18n/routing';
 
 export function LanguageToggle() {
   const t = useTranslations('LanguageToggle');
@@ -21,7 +21,7 @@ export function LanguageToggle() {
   const currentLocale = useLocale();
   const params = useParams();
 
-  const handleLanguageChange = (newLanguage: Locale) => {
+  const handleLanguageChange = (newLanguage: string) => {
     if (pathname === '/store/product/[id]') {
       const productId = params?.id as string;
       if (productId) {

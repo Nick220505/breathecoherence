@@ -8,7 +8,6 @@ import { StoreContent } from './components/store-content';
 import { StoreHeader } from './components/store-header';
 import type { Category } from '@/features/categories/schema';
 import type { ProductWithCategory } from '@/features/products/types';
-import type { Locale } from '@/i18n/routing';
 
 interface PageProps {
   searchParams?: Promise<{
@@ -19,7 +18,7 @@ interface PageProps {
 }
 
 export default async function StorePage(props: Readonly<PageProps>) {
-  const locale = (await getLocale()) as Locale;
+  const locale = await getLocale();
   const searchParams = await props.searchParams;
   const categoryQueryParam =
     searchParams?.category ?? searchParams?.categoria ?? '';

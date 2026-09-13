@@ -25,7 +25,6 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const locale = await getLocale();
     const body = await request.json();
     const { success, data, error } = createProductSchema.safeParse(body);
 
@@ -36,6 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const locale = await getLocale();
     const product = await productService.create(data, locale);
     revalidateTag('products', 'max');
 

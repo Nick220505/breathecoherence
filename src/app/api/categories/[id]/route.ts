@@ -40,7 +40,6 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const locale = await getLocale();
     const { id } = await params;
     const body = await request.json();
     const { success, data, error } = updateCategorySchema.safeParse(body);
@@ -52,6 +51,7 @@ export async function PUT(
       );
     }
 
+    const locale = await getLocale();
     const category = await categoryService.update(id, data, locale);
     revalidateTag('categories', 'max');
     revalidateTag('category', 'max');

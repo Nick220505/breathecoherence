@@ -4,7 +4,6 @@ import { getLocale } from 'next-intl/server';
 import { ProductDetails } from './components/product-details';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
-import type { Locale } from '@/i18n/routing';
 
 export default async function ProductPage({
   params,
@@ -12,7 +11,7 @@ export default async function ProductPage({
   params: Promise<{ id: string }>;
 }>) {
   const { id } = await params;
-  const locale = (await getLocale()) as Locale;
+  const locale = await getLocale();
 
   let product;
   try {

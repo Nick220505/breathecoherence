@@ -25,7 +25,6 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const locale = await getLocale();
     const body = await request.json();
     const { success, data, error } = createCategorySchema.safeParse(body);
 
@@ -36,6 +35,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const locale = await getLocale();
     const category = await categoryService.create(data, locale);
     revalidateTag('categories', 'max');
 

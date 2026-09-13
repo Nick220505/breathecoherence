@@ -4,11 +4,10 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { dashboardService } from '@/features/dashboard/service';
-import type { Locale } from '@/i18n/routing';
 import { ProductStockBarChart } from './product-stock-bar-chart';
 
 export async function ProductStockChart() {
-  const locale = (await getLocale()) as Locale;
+  const locale = await getLocale();
   const t = await getTranslations('ProductStockChart');
   const stockData = await dashboardService.getProductStockData(locale);
 

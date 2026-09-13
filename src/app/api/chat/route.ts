@@ -10,7 +10,6 @@ export const maxDuration = 60;
 
 export async function POST(request: Request) {
   try {
-    const locale = await getLocale();
     const body = await request.json();
     const { data, error, success } = chatRequestSchema.safeParse(body);
 
@@ -21,6 +20,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const locale = await getLocale();
     const chatResponse = await chatService.processChat(
       data.message,
       data.chatHistory,
