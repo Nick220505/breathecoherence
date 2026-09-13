@@ -6,6 +6,7 @@ import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
+import type { PaymentDetails } from '@/features/orders/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
@@ -58,7 +59,7 @@ export async function GET(_request: Request, context: RouteParams) {
       }
     }
 
-    return NextResponse.json({
+    return NextResponse.json<PaymentDetails>({
       paymentIntentId: id,
       orderId,
       status: paymentIntent.status,

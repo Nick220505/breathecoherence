@@ -52,3 +52,10 @@ export type OrderDetails = {
   amount: number;
   paymentIntentId: string;
 };
+
+export type PaymentDetails = {
+  paymentIntentId: string;
+  orderId: string;
+  status: string;
+  amount: number;
+};

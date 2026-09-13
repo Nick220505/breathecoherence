@@ -233,7 +233,7 @@ import { userService } from '@/features/users/service';
   ```
 
 - **Async/await:** Always use async/await, never raw promises
-- **Return directly without variables:** Do not create intermediate variables just to return them immediately on the next line. Return the expression directly.
+- **Assign variables before returning:** In API routes and service methods, assign `await` results to variables before returning them. This improves debugging, readability, error handling, and maintainability.
 - **No IIFE for async initialization:** Never use immediately-invoked function expressions `(async () => { ... })()` to wrap async calls inside pages or components. Declare a `let` variable and use a plain `try/catch` block instead.
 - **Error handling:** Use try/catch in API routes, throw custom errors from services
 - **Custom Error Messages:** Define the complete error message inside the custom error class constructor. In route handlers, return `{ error: error.message }` instead of hardcoding error strings in the catch block.

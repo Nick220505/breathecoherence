@@ -6,6 +6,11 @@ import {
   handlePaymentIntentFailed,
   handlePaymentIntentSucceeded,
 } from './stripe-handlers';
+import type { ErrorResponse } from '@/lib/types';
+
+interface WebhookResponse {
+  received: boolean;
+}
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
@@ -17,7 +22,7 @@ export async function POST(req: Request) {
     const signature = headersList.get('stripe-signature');
 
     if (!signature) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Missing stripe-signature header' },
         { status: 400 },
       );
@@ -30,7 +35,7 @@ export async function POST(req: Request) {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
       console.error('Webhook signature verification failed:', errorMessage);
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Webhook signature verification failed' },
         { status: 400 },
       );
@@ -47,9 +52,9 @@ export async function POST(req: Request) {
         break;
     }
 
-    return NextResponse.json({ received: true });
+    return NextResponse.json<WebhookResponse>({ received: true });
   } catch {
-    return NextResponse.json(
+    return NextResponse.json<ErrorResponse>(
       { error: 'Error processing webhook' },
       { status: 500 },
     );

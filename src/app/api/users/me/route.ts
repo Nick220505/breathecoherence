@@ -7,6 +7,7 @@ import { userService } from '@/features/users/service';
 import { UserNotFoundError } from '@/features/users/errors';
 import { profileUpdateSchema } from '@/features/users/validators';
 import type { ErrorResponse } from '@/lib/types';
+import type { UserSummary } from '@/features/users/types';
 
 export async function GET() {
   const session = await auth();
@@ -19,7 +20,8 @@ export async function GET() {
   }
 
   try {
-    return NextResponse.json(await userService.getById(session.user.id));
+    const user = await userService.getById(session.user.id);
+    return NextResponse.json<UserSummary>(user);
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(
@@ -50,7 +52,7 @@ export async function PUT(request: Request) {
     const result = profileUpdateSchema.safeParse(body);
 
     if (!result.success) {
-      return NextResponse.json(
+      return NextResponse.json<ErrorResponse>(
         { error: 'Validation failed', details: z.flattenError(result.error) },
         { status: 400 },
       );
@@ -59,7 +61,7 @@ export async function PUT(request: Request) {
     const user = await userService.update(session.user.id, result.data);
     revalidateTag('users', 'max');
 
-    return NextResponse.json(user);
+    return NextResponse.json<UserSummary>(user);
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(

@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { chatRequestSchema } from '@/features/chat/validators';
 import { chatService } from '@/features/chat/service';
 import type { ErrorResponse } from '@/lib/types';
+import type { ChatResponse } from '@/features/chat/validators';
 
 export const maxDuration = 60;
 
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
       locale,
     );
 
-    return NextResponse.json(chatResponse);
+    return NextResponse.json<ChatResponse>(chatResponse);
   } catch {
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to process chat request' },

@@ -11,6 +11,10 @@ import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
+interface PaymentIntentResponse {
+  clientSecret: string;
+}
+
 export async function POST(req: Request) {
   try {
     const session = await auth();
@@ -74,7 +78,16 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json({ clientSecret: paymentIntent.client_secret });
+    if (!paymentIntent.client_secret) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Failed to create payment intent' },
+        { status: 500 },
+      );
+    }
+
+    return NextResponse.json<PaymentIntentResponse>({
+      clientSecret: paymentIntent.client_secret,
+    });
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(
