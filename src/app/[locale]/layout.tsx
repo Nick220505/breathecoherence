@@ -5,7 +5,7 @@ import { notFound } from 'next/navigation';
 
 import { Toaster } from '@/components/ui/sonner';
 import { routing } from '@/i18n/routing';
-import { Providers } from '@/providers';
+import { Providers } from '@/components/providers';
 
 import { ChatBot } from './components/chat-bot';
 import { Footer } from './components/footer';

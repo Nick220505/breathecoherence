@@ -16,7 +16,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { useRouter } from '@/i18n/routing';
-import { useCart } from '@/providers/cart-provider';
+import { useCart } from '@/components/providers/cart-provider';
 
 export function CartButton() {
   const router = useRouter();

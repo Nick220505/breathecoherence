@@ -17,7 +17,7 @@ import {
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { ProductWithCategory } from '@/features/products/types';
 import { Link } from '@/i18n/routing';
-import { useCart } from '@/providers/cart-provider';
+import { useCart } from '@/components/providers/cart-provider';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },

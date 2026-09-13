@@ -15,7 +15,7 @@ import {
 } from '@/components/ui/select';
 import type { ProductWithCategory } from '@/features/products/types';
 import { Link } from '@/i18n/routing';
-import { useCart } from '@/providers/cart-provider';
+import { useCart } from '@/components/providers/cart-provider';
 
 interface CustomBlendFormProps {
   flowerEssences: ProductWithCategory[];
