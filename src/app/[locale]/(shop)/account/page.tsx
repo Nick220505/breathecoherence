@@ -1,4 +1,4 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import {
@@ -12,15 +12,12 @@ import { redirect } from '@/i18n/routing';
 
 import AccountForm from './components/account-form';
 
-export default async function AccountPage({
-  params,
-}: Readonly<{ params: Promise<{ locale: string }> }>) {
-  const { locale } = await params;
+export default async function AccountPage() {
   const session = await auth();
 
   if (!session?.user) {
-    redirect({ href: '/login', locale });
-    return null;
+    const locale = await getLocale();
+    return redirect({ href: '/login', locale });
   }
 
   const t = await getTranslations('AccountPage');

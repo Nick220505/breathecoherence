@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, Loader2 } from 'lucide-react';
@@ -38,7 +38,7 @@ interface VerificationFormProps {
 export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   const t = useTranslations('VerificationForm');
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Verify>({
@@ -62,32 +62,30 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
     defaultValues: { email, code: '' },
   });
 
-  const handleSubmit = async ({ email, code }: Verify) => {
-    setIsLoading(true);
+  const handleSubmit = async (values: Verify) => {
     setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch('/api/auth/verify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
 
-    try {
-      const response = await fetch('/api/auth/verify', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, code }),
-      });
-
-      if (!response.ok) {
-        const { errorCode }: ErrorResponse = await response.json();
-        if (errorCode && t.has(errorCode)) {
-          throw new Error(t(errorCode));
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
         }
-        throw new Error(t('error'));
-      }
 
-      form.clearErrors();
-      router.push('/login');
-    } catch (error) {
-      setError(error instanceof Error ? error.message : t('error'));
-    } finally {
-      setIsLoading(false);
-    }
+        form.clearErrors();
+        router.push('/login');
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
   };
 
   return (
@@ -148,7 +146,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   render={({ field }) => (
                     <FormItem className="flex flex-col items-center justify-center">
                       <FormControl>
-                        <InputOTP maxLength={6} {...field} disabled={isLoading}>
+                        <InputOTP maxLength={6} {...field} disabled={isPending}>
                           <InputOTPGroup>
                             <InputOTPSlot index={0} />
                             <InputOTPSlot index={1} />
@@ -171,10 +169,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                 />
                 <Button
                   type="submit"
-                  disabled={isLoading}
+                  disabled={isPending}
                   className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
                 >
-                  {isLoading ? (
+                  {isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       {t('loading')}

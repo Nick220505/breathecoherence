@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, AtSign, Loader2, Lock, Shield, User } from 'lucide-react';
@@ -24,7 +24,7 @@ import { Link, useRouter } from '@/i18n/routing';
 export default function RegisterForm() {
   const t = useTranslations('RegisterForm');
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Register>({
@@ -52,37 +52,30 @@ export default function RegisterForm() {
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
-  const handleSubmit = async ({
-    name,
-    email,
-    password,
-    confirmPassword,
-  }: Register) => {
-    setIsLoading(true);
+  const handleSubmit = async (values: Register) => {
     setError(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
 
-    try {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, confirmPassword }),
-      });
-
-      if (!response.ok) {
-        const { errorCode }: ErrorResponse = await response.json();
-        if (errorCode && t.has(errorCode)) {
-          throw new Error(t(errorCode));
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
         }
-        throw new Error(t('error'));
-      }
 
-      form.clearErrors();
-      router.push({ pathname: '/verify', query: { email } });
-    } catch (error) {
-      setError(error instanceof Error ? error.message : t('error'));
-    } finally {
-      setIsLoading(false);
-    }
+        form.clearErrors();
+        router.push({ pathname: '/verify', query: { email: values.email } });
+      } catch (error) {
+        setError(error instanceof Error ? error.message : t('error'));
+      }
+    });
   };
 
   return (
@@ -105,7 +98,7 @@ export default function RegisterForm() {
                   <Input
                     type="text"
                     placeholder={t('placeholder.name')}
-                    disabled={isLoading}
+                    disabled={isPending}
                     {...field}
                   />
                 </FormControl>
@@ -132,7 +125,7 @@ export default function RegisterForm() {
                   <Input
                     type="email"
                     placeholder={t('placeholder.email')}
-                    disabled={isLoading}
+                    disabled={isPending}
                     {...field}
                   />
                 </FormControl>
@@ -159,7 +152,7 @@ export default function RegisterForm() {
                   <Input
                     type="password"
                     placeholder={t('placeholder.password')}
-                    disabled={isLoading}
+                    disabled={isPending}
                     {...field}
                   />
                 </FormControl>
@@ -186,7 +179,7 @@ export default function RegisterForm() {
                   <Input
                     type="password"
                     placeholder={t('placeholder.confirmPassword')}
-                    disabled={isLoading}
+                    disabled={isPending}
                     {...field}
                   />
                 </FormControl>
@@ -213,10 +206,10 @@ export default function RegisterForm() {
         >
           <Button
             type="submit"
-            disabled={isLoading}
+            disabled={isPending}
             className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
           >
-            {isLoading ? (
+            {isPending ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 {t('creating')}

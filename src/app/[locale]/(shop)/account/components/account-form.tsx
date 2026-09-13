@@ -1,119 +1,151 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, AtSign, Check, Loader2, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { useSession } from 'next-auth/react';
+import {
+  profileUpdateSchema,
+  type ProfileUpdate,
+} from '@/features/users/validators';
+import type { ErrorResponse } from '@/lib/types';
 
-const accountFormSchema = z.object({
-  name: z.string().trim().min(1),
-  email: z.email(),
-});
-
-type AccountFormValues = z.infer<typeof accountFormSchema>;
+interface AccountFormProps {
+  name: string;
+  email: string;
+}
 
 export default function AccountForm({
   name,
   email,
-}: Readonly<AccountFormValues>) {
+}: Readonly<AccountFormProps>) {
   const t = useTranslations('AccountPage');
   const { update } = useSession();
-  const [isSaving, setIsSaving] = useState(false);
+  const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<'success' | 'error' | null>(null);
 
-  const form = useForm<AccountFormValues>({
-    resolver: zodResolver(accountFormSchema, {
+  const form = useForm<ProfileUpdate>({
+    resolver: zodResolver(profileUpdateSchema, {
       error: (issue) => {
-        if (issue.path?.[0] === 'name') return t('validation.nameRequired');
-        if (issue.path?.[0] === 'email') return t('validation.emailInvalid');
+        const path = issue.path?.join('.') ?? '';
+
+        if (path === 'name' && issue.code === 'too_small') {
+          return t('validation.nameRequired');
+        }
+        if (path === 'email' && issue.code === 'invalid_format') {
+          return t('validation.emailInvalid');
+        }
       },
     }),
     defaultValues: { name, email },
   });
 
-  const onSubmit = async (values: AccountFormValues) => {
-    setIsSaving(true);
+  const handleSubmit = async (values: ProfileUpdate) => {
     setFeedback(null);
+    startTransition(async () => {
+      try {
+        const response = await fetch('/api/users/me', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(values),
+        });
 
-    try {
-      const response = await fetch('/api/users/me', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            throw new Error(t(errorCode));
+          }
+          throw new Error(t('error'));
+        }
 
-      if (!response.ok) throw new Error('Account update failed');
-
-      await update(values);
-      setFeedback('success');
-    } catch {
-      setFeedback('error');
-    } finally {
-      setIsSaving(false);
-    }
+        form.clearErrors();
+        await update(values);
+        setFeedback('success');
+      } catch (error) {
+        setFeedback('error');
+      }
+    });
   };
 
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-      <div className="space-y-2">
-        <Label htmlFor="account-name">
-          <User className="h-4 w-4" />
-          {t('name')}
-        </Label>
-        <Input
-          id="account-name"
-          disabled={isSaving}
-          {...form.register('name')}
-        />
-        {form.formState.errors.name && (
-          <p className="text-destructive text-sm">
-            {form.formState.errors.name.message}
-          </p>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="account-email">
-          <AtSign className="h-4 w-4" />
-          {t('email')}
-        </Label>
-        <Input
-          id="account-email"
-          type="email"
-          disabled={isSaving}
-          {...form.register('email')}
-        />
-        {form.formState.errors.email && (
-          <p className="text-destructive text-sm">
-            {form.formState.errors.email.message}
-          </p>
-        )}
-      </div>
-
-      {feedback && (
-        <p
-          className={`flex items-center gap-2 rounded-md p-3 text-sm ${feedback === 'success' ? 'bg-green-500/10 text-green-700' : 'bg-red-500/10 text-red-600'}`}
-        >
-          {feedback === 'success' ? (
-            <Check className="h-4 w-4" />
-          ) : (
-            <AlertCircle className="h-4 w-4" />
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <FormField
+          control={form.control}
+          name="name"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                {t('name')}
+              </FormLabel>
+              <FormControl>
+                <Input disabled={isPending} {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
           )}
-          {feedback === 'success' ? t('success') : t('error')}
-        </p>
-      )}
+        />
 
-      <Button type="submit" disabled={isSaving} className="w-full sm:w-auto">
-        {isSaving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        {isSaving ? t('saving') : t('save')}
-      </Button>
-    </form>
+        <FormField
+          control={form.control}
+          name="email"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="flex items-center gap-2">
+                <AtSign className="h-4 w-4" />
+                {t('email')}
+              </FormLabel>
+              <FormControl>
+                <Input type="email" disabled={isPending} {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        {feedback && (
+          <p
+            className={`flex items-center gap-2 rounded-md p-3 text-sm ${feedback === 'success' ? 'bg-green-500/10 text-green-700' : 'bg-red-500/10 text-red-600'}`}
+          >
+            {feedback === 'success' ? (
+              <>
+                <Check className="h-4 w-4" />
+                {t('success')}
+              </>
+            ) : (
+              <>
+                <AlertCircle className="h-4 w-4" />
+                {t('error')}
+              </>
+            )}
+          </p>
+        )}
+
+        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+          {isPending ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              {t('saving')}
+            </>
+          ) : (
+            t('save')
+          )}
+        </Button>
+      </form>
+    </Form>
   );
 }
