@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config';
-import { playwright } from '@vitest/browser-playwright';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -15,7 +14,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/features/**/*', 'src/app/api/**/*'],
+      include: ['src/features/**/*', 'src/app/**/*'],
       exclude: ['**/*.test.ts', '**/*.test.tsx', '**/types.ts', '**/schema.ts'],
     },
     projects: [
@@ -24,20 +23,26 @@ export default defineConfig({
           name: 'unit',
           isolate: false,
           environment: 'node',
-          include: ['src/features/**/*.test.ts', 'src/app/api/**/*.test.ts'],
-          exclude: ['**/*.component.test.tsx', 'node_modules'],
+          include: ['src/features/**/*.test.ts'],
+          exclude: ['node_modules'],
+        },
+      },
+      {
+        test: {
+          name: 'integration',
+          isolate: false,
+          environment: 'node',
+          include: ['src/app/api/**/*.test.ts'],
+          exclude: ['node_modules'],
         },
       },
       {
         test: {
           name: 'component',
-          include: ['src/features/**/*.component.test.tsx'],
+          isolate: false,
+          environment: 'jsdom',
+          include: ['src/app/**/*.component.test.tsx'],
           exclude: ['node_modules'],
-          browser: {
-            enabled: true,
-            provider: playwright(),
-            instances: [{ browser: 'chromium' }],
-          },
         },
       },
     ],
