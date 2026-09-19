@@ -156,6 +156,7 @@ breathecoherence/
 - `npm run lint` - Run ESLint
 - `npm run lint:fix` - Run ESLint with auto-fixes
 - `npm run format` - Format the repository with Prettier
+- `npm run test` - Run Vitest tests
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio
