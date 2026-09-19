@@ -47,7 +47,7 @@ describe('AuthService', () => {
 
       vi.mocked(userService.findByEmail).mockResolvedValue(null);
       vi.mocked(userService.create).mockResolvedValue(mockUser as never);
-      vi.mocked(sendEmail).mockResolvedValue(undefined);
+      vi.mocked(sendEmail).mockResolvedValue({ id: 'test-id' } as never);
 
       const result = await authService.register({
         name: 'John Doe',

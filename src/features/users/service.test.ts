@@ -14,16 +14,6 @@ vi.mock('bcryptjs', () => ({
 }));
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/lib/drizzle', () => ({
-  db: {
-    select: vi.fn(),
-    insert: vi.fn(),
-    update: vi.fn(),
-    delete: vi.fn(),
-    $count: vi.fn(),
-  },
-}));
-
 vi.mock('./repository');
 
 describe('UserService', () => {
