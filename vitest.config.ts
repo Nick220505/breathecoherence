@@ -15,7 +15,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/features/**/*'],
+      include: ['src/features/**/*', 'src/app/api/**/*'],
       exclude: ['**/*.test.ts', '**/*.test.tsx', '**/types.ts', '**/schema.ts'],
     },
     projects: [
@@ -24,7 +24,7 @@ export default defineConfig({
           name: 'unit',
           isolate: false,
           environment: 'node',
-          include: ['src/features/**/*.test.ts'],
+          include: ['src/features/**/*.test.ts', 'src/app/api/**/*.test.ts'],
           exclude: ['**/*.component.test.tsx', 'node_modules'],
         },
       },
