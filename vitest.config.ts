@@ -12,6 +12,10 @@ export default defineConfig({
     },
   },
   test: {
+    env: {
+      RESEND_API_KEY: 'test_resend_api_key',
+      EMAIL_FROM: 'test@example.com',
+    },
     coverage: {
       provider: 'v8',
       include: ['src/features/**/*', 'src/app/**/*'],
