@@ -62,6 +62,10 @@ describe('Users [id] API Route', () => {
         new Error('Database connection failed'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { GET },
         params: { id: '1' },
@@ -72,6 +76,8 @@ describe('Users [id] API Route', () => {
           expect(data.error).toBe('Failed to fetch user');
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -177,6 +183,10 @@ describe('Users [id] API Route', () => {
         new Error('Database constraint violation'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { PUT },
         params: { id: '1' },
@@ -191,6 +201,8 @@ describe('Users [id] API Route', () => {
           expect(data.error).toBe('Failed to update user');
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -246,6 +258,10 @@ describe('Users [id] API Route', () => {
         new Error('Database constraint violation'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { DELETE },
         params: { id: '1' },
@@ -258,6 +274,8 @@ describe('Users [id] API Route', () => {
           expect(data.error).toBe('Failed to delete user');
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
   });
 });

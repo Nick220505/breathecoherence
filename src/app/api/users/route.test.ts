@@ -57,6 +57,10 @@ describe('Users API Route', () => {
         new Error('Database connection failed'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { GET },
         test: async ({ fetch }) => {
@@ -66,6 +70,8 @@ describe('Users API Route', () => {
           expect(data).toEqual({ error: 'Failed to fetch users' });
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -202,6 +208,10 @@ describe('Users API Route', () => {
         new Error('Database constraint violation'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { POST },
         test: async ({ fetch }) => {
@@ -215,6 +225,8 @@ describe('Users API Route', () => {
           expect(data).toEqual({ error: 'Failed to create user' });
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
 
     test('revalidates cache on successful creation', async () => {

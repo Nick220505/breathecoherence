@@ -82,6 +82,10 @@ describe('Users Me API Route', () => {
         new Error('Database connection failed'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { GET },
         test: async ({ fetch }) => {
@@ -91,6 +95,8 @@ describe('Users Me API Route', () => {
           expect(data.error).toBe('Failed to fetch account');
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
   });
 
@@ -205,6 +211,10 @@ describe('Users Me API Route', () => {
         new Error('Database constraint violation'),
       );
 
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
       await testApiHandler({
         appHandler: { PUT },
         test: async ({ fetch }) => {
@@ -218,6 +228,8 @@ describe('Users Me API Route', () => {
           expect(data.error).toBe('Failed to update account');
         },
       });
+
+      consoleErrorSpy.mockRestore();
     });
   });
 });
