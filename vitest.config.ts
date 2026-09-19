@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      '@/lib/drizzle': path.resolve(__dirname, './src/lib/drizzle.test'),
     },
   },
   test: {
@@ -16,6 +17,7 @@ export default defineConfig({
       RESEND_API_KEY: 'test_resend_api_key',
       EMAIL_FROM: 'test@example.com',
     },
+    setupFiles: ['./vitest.setup.ts'],
     coverage: {
       provider: 'v8',
       include: ['src/features/**/*', 'src/app/**/*'],
