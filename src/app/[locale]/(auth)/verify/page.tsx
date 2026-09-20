@@ -1,6 +1,7 @@
-import { redirect } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { redirect } from '@/i18n/routing';
 import { VerificationLoading } from './components/loading';
 import { VerificationForm } from './components/verification-form';
 
@@ -11,12 +12,13 @@ export default async function VerifyPage(
     }>;
   }>,
 ) {
+  const locale = await getLocale();
   const searchParams = await props.searchParams;
   const rawEmail = searchParams?.email;
-  const email = rawEmail ? decodeURIComponent(rawEmail) : undefined;
+  const email = rawEmail ? decodeURIComponent(rawEmail) : '';
 
   if (!email) {
-    redirect('/register');
+    redirect({ href: '/register', locale });
   }
 
   return (

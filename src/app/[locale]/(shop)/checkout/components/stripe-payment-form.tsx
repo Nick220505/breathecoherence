@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
+import { getPathname } from '@/i18n/routing';
 
 export function StripePaymentForm() {
   const t = useTranslations('StripePaymentForm');
@@ -34,7 +35,10 @@ export function StripePaymentForm() {
       const { error: submitError } = await stripe.confirmPayment({
         elements,
         confirmParams: {
-          return_url: `${window.location.origin}/${locale}/checkout/success`,
+          return_url: `${window.location.origin}${getPathname({
+            locale,
+            href: '/checkout/success',
+          })}`,
         },
       });
 
