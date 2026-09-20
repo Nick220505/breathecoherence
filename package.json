@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && prettier --write public/openapi.json",
     "type-check": "tsc --noEmit",
     "start": "next start",
     "lint": "eslint .",
@@ -70,6 +70,7 @@
     "zod": "^4.6.5"
   },
   "devDependencies": {
+    "@scalar/api-reference-react": "^0.9.70",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
@@ -86,6 +87,7 @@
     "husky": "^9.1.7",
     "jsdom": "^30.1.0",
     "lint-staged": "^17.5.1",
+    "next-openapi-gen": "^1.8.2",
     "prettier": "^3.9.8",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4.3.3",

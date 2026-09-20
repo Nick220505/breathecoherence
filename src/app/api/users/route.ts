@@ -7,6 +7,13 @@ import { createUserSchema } from '@/features/users/validators';
 import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get all users
+ * @description Retrieve a list of all users
+ * @response UserSummary[]
+ * @responseDescription Array of user summaries
+ * @openapi
+ */
 export async function GET() {
   try {
     const users = await userService.getAll();
@@ -21,6 +28,14 @@ export async function GET() {
   }
 }
 
+/**
+ * Create a new user
+ * @description Create a new user account
+ * @body CreateUser
+ * @response UserSummary
+ * @responseDescription Created user record
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
