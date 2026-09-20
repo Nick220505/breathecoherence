@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { chatService } from '@/features/chat/service';
 import {
   chatRequestSchema,
-  type ChatRequest,
   type ChatResponse,
 } from '@/features/chat/validators';
 import type { ErrorResponse } from '@/lib/types';

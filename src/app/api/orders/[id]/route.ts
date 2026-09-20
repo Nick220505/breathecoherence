@@ -4,10 +4,7 @@ import { z } from 'zod';
 
 import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
-import {
-  orderStatusUpdateSchema,
-  type OrderStatusUpdate,
-} from '@/features/orders/validators';
+import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import type { ErrorResponse } from '@/lib/types';

@@ -5,10 +5,7 @@ import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { productService } from '@/features/products/service';
-import {
-  updateProductSchema,
-  type UpdateProduct,
-} from '@/features/products/validators';
+import { updateProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';

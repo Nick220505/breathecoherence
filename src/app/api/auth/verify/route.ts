@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { InvalidVerificationError } from '@/features/auth/errors';
-import { verifySchema, type Verify } from '@/features/auth/validators';
+import { verifySchema } from '@/features/auth/validators';
 import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 

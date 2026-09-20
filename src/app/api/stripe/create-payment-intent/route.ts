@@ -4,10 +4,7 @@ import { z } from 'zod';
 
 import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
-import {
-  paymentIntentRequestSchema,
-  type PaymentIntentRequest,
-} from '@/features/orders/validators';
+import { paymentIntentRequestSchema } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';

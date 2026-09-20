@@ -5,10 +5,7 @@ import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { categoryService } from '@/features/categories/service';
-import {
-  updateCategorySchema,
-  type UpdateCategory,
-} from '@/features/categories/validators';
+import { updateCategorySchema } from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
 import { CategoryNotFoundError } from '@/features/categories/errors';
 import type { ErrorResponse } from '@/lib/types';

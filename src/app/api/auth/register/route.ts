@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { UserExistsError, EmailSendFailedError } from '@/features/auth/errors';
-import { registerSchema, type Register } from '@/features/auth/validators';
+import { registerSchema } from '@/features/auth/validators';
 import type { AuthUser } from '@/features/auth/types';
 import type { ErrorResponse } from '@/lib/types';
 
