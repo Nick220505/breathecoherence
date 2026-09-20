@@ -3,31 +3,50 @@ import { z } from 'zod';
 const roleEnum = z.enum(['USER', 'ADMIN']);
 
 export const createUserSchema = z.object({
-  name: z.string().min(1),
-  email: z.email(),
-  password: z.string().min(6),
-  role: roleEnum.optional(),
-  verifyToken: z.string().nullable().optional(),
-  verifyTokenExpiry: z.date().nullable().optional(),
+  name: z.string().min(1).describe("User's full name"),
+  email: z.email().describe("User's email address"),
+  password: z.string().min(6).describe("User's password (min 6 characters)"),
+  role: roleEnum.optional().describe("User's role (USER or ADMIN)"),
+  verifyToken: z
+    .string()
+    .nullable()
+    .optional()
+    .describe('Email verification token'),
+  verifyTokenExpiry: z
+    .date()
+    .nullable()
+    .optional()
+    .describe('Email verification token expiry date'),
 });
 
 export type CreateUser = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = z.object({
-  id: z.string(),
-  name: z.string().min(1).optional(),
-  email: z.email().optional(),
-  role: roleEnum.optional(),
-  emailVerified: z.boolean().optional(),
-  verifyToken: z.string().nullable().optional(),
-  verifyTokenExpiry: z.date().nullable().optional(),
+  id: z.string().describe('User ID'),
+  name: z.string().min(1).optional().describe("User's full name"),
+  email: z.email().optional().describe("User's email address"),
+  role: roleEnum.optional().describe("User's role (USER or ADMIN)"),
+  emailVerified: z
+    .boolean()
+    .optional()
+    .describe('Whether the email has been verified'),
+  verifyToken: z
+    .string()
+    .nullable()
+    .optional()
+    .describe('Email verification token'),
+  verifyTokenExpiry: z
+    .date()
+    .nullable()
+    .optional()
+    .describe('Email verification token expiry date'),
 });
 
 export type UpdateUser = z.infer<typeof updateUserSchema>;
 
 export const profileUpdateSchema = z.object({
-  name: z.string().trim().min(1),
-  email: z.email(),
+  name: z.string().trim().min(1).describe("User's full name"),
+  email: z.email().describe("User's email address"),
 });
 
 export type ProfileUpdate = z.infer<typeof profileUpdateSchema>;

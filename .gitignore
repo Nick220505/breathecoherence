@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# openapi-gen cache
+.openapi-gen/
+
 # next.js
 /.next/
 /out/

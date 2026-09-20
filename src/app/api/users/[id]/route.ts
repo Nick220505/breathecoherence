@@ -8,6 +8,14 @@ import type { UserSummary } from '@/features/users/types';
 import { UserNotFoundError } from '@/features/users/errors';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get user by ID
+ * @description Retrieve a specific user by their ID
+ * @param id - User ID
+ * @response UserSummary
+ * @responseDescription User details
+ * @openapi
+ */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -32,6 +40,15 @@ export async function GET(
   }
 }
 
+/**
+ * Update user by ID
+ * @description Update a specific user's information
+ * @param id - User ID
+ * @body UpdateUser
+ * @response UserSummary
+ * @responseDescription Updated user details
+ * @openapi
+ */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -67,6 +84,14 @@ export async function PUT(
   }
 }
 
+/**
+ * Delete user by ID
+ * @description Delete a specific user
+ * @param id - User ID
+ * @response UserSummary
+ * @responseDescription Deleted user details
+ * @openapi
+ */
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
