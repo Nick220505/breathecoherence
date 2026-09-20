@@ -5,10 +5,7 @@ import { z } from 'zod';
 import { auth } from '@/auth';
 import { userService } from '@/features/users/service';
 import { UserNotFoundError } from '@/features/users/errors';
-import {
-  profileUpdateSchema,
-  type ProfileUpdate,
-} from '@/features/users/validators';
+import { profileUpdateSchema } from '@/features/users/validators';
 import type { ErrorResponse } from '@/lib/types';
 import type { UserSummary } from '@/features/users/types';
 
