@@ -74,7 +74,7 @@ describe('UserTable', () => {
   test('renders empty table when no users', () => {
     render(<UserTable users={[]} />);
 
-    expect(screen.queryByText('John Doe')).not.toBeInTheDocument();
-    expect(screen.queryByText('Jane Smith')).not.toBeInTheDocument();
+    const table = screen.getByRole('table');
+    expect(table).toBeInTheDocument();
   });
 });
