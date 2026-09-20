@@ -1,13 +1,12 @@
 import type { OrderStatus } from '@/features/orders/validators';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
-import NextLink from 'next/link';
-import { getTranslations } from 'next-intl/server';
-import { redirect } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Link, redirect } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
@@ -28,10 +27,11 @@ export default async function OrderDetailPage({
   params,
   searchParams,
 }: Readonly<{
-  params: Promise<{ id: string; locale: string }>;
+  params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }>) {
   const { id: orderId } = await params;
+  const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
   const guestOrderId = resolvedSearchParams.guestId as string | undefined;
 
@@ -39,7 +39,7 @@ export default async function OrderDetailPage({
   const session = await auth();
 
   if (!session?.user) {
-    return redirect('/login');
+    return redirect({ href: '/login', locale });
   }
 
   let order: OrderWithItemsAndProducts;
@@ -53,12 +53,12 @@ export default async function OrderDetailPage({
             <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
             <h1 className="text-3xl font-bold">{t('notFoundTitle')}</h1>
             <p className="text-muted-foreground mb-6">{t('notFoundMessage')}</p>
-            <NextLink
+            <Link
               href="/account/orders"
               className="inline-flex items-center rounded-md bg-linear-to-r from-purple-600 to-blue-600 px-8 py-2 font-medium text-white transition-colors hover:from-purple-700 hover:to-blue-700"
             >
               {t('backToOrders')}
-            </NextLink>
+            </Link>
           </div>
         </div>
       );
@@ -67,20 +67,20 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
-  const backUrl = isGuestOrder
-    ? `/account/orders?guestId=${guestOrderId}`
-    : '/account/orders';
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
       <div className="mx-auto max-w-4xl">
-        <NextLink
-          href={backUrl}
+        <Link
+          href={{
+            pathname: '/account/orders',
+            query: isGuestOrder ? { guestId: guestOrderId } : undefined,
+          }}
           className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
           {t('backToOrders')}
-        </NextLink>
+        </Link>
 
         <div className="mb-8">
           <div>

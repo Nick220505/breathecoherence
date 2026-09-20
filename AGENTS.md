@@ -303,6 +303,25 @@ import { userService } from '@/features/users/service';
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
 - **Match placeholder names to variable names:** ICU message placeholders in translation strings should match the variable name used in the component.
 
+### Navigation & Routing
+
+This app uses next-intl's internationalized routing with localized pathnames. All navigation primitives MUST be imported from `@/i18n/routing`:
+
+- **Link**: Use `Link` from `@/i18n/routing` (never `next/link`)
+- **redirect**: Use `redirect` from `@/i18n/routing` (never `next/navigation`)
+- **useRouter**: Use `useRouter` from `@/i18n/routing` (never `next/navigation`)
+- **usePathname**: Use `usePathname` from `@/i18n/routing` (never `next/navigation`)
+
+These hooks automatically handle locale-specific pathnames (e.g., `/login` → `/iniciar-sesion` in Spanish).
+
+The following hooks from `next/navigation` are still used correctly as they have no i18n equivalent:
+
+- `useSearchParams`
+- `useParams`
+- `notFound`
+
+All route pathnames must be registered in `src/i18n/routing.ts` under the `pathnames` map before using them with the typed `Link` component.
+
 ### UI Components
 
 - **shadcn/ui:** Use components from `@/components/ui` (already configured)

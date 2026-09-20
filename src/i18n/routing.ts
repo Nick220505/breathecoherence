@@ -59,12 +59,20 @@ export const routing = defineRouting({
       en: '/account/orders',
       es: '/cuenta/pedidos',
     },
+    '/account/orders/[id]': {
+      en: '/account/orders/[id]',
+      es: '/cuenta/pedidos/[id]',
+    },
     '/account': {
       en: '/account',
       es: '/cuenta',
     },
+    '/checkout/success': {
+      en: '/checkout/success',
+      es: '/pago/exitoso',
+    },
   },
 });
 
-export const { Link, redirect, usePathname, useRouter } =
+export const { Link, redirect, usePathname, useRouter, getPathname } =
   createNavigation(routing);

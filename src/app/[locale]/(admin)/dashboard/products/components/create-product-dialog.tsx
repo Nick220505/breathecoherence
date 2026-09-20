@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Category } from '@/features/categories/schema';
 import {
@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
 import { useForm, useWatch, type Resolver } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -49,8 +48,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { createProductSchema } from '@/features/products/validators';
-import type { CreateProduct } from '@/features/products/validators';
+import {
+  createProductSchema,
+  type CreateProduct,
+} from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 

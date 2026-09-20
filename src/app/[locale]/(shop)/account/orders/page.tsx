@@ -1,8 +1,6 @@
 import type { OrderStatus } from '@/features/orders/validators';
 import { Package2 } from 'lucide-react';
-import NextLink from 'next/link';
-import { getTranslations } from 'next-intl/server';
-import { redirect } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { Button } from '@/components/ui/button';
@@ -15,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Link } from '@/i18n/routing';
+import { Link, redirect } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 
@@ -28,13 +26,11 @@ const statusColorMap: Record<OrderStatus, string> = {
 };
 
 export default async function OrderHistoryPage({
-  params,
   searchParams,
 }: Readonly<{
-  params: Promise<{ locale: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }>) {
-  const { locale } = await params;
+  const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
   const guestOrderId = resolvedSearchParams.guestId as string | undefined;
 
@@ -42,7 +38,7 @@ export default async function OrderHistoryPage({
   const session = await auth();
 
   if (!session?.user) {
-    return redirect('/login');
+    return redirect({ href: '/login', locale });
   }
 
   const orders = await orderService.getAll(undefined, session.user.id);
@@ -113,15 +109,17 @@ export default async function OrderHistoryPage({
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>
-                      <NextLink
-                        href={
-                          isGuestView
-                            ? `/account/orders/${order.id}?guestId=${guestOrderId}`
-                            : `/account/orders/${order.id}`
-                        }
+                      <Link
+                        href={{
+                          pathname: '/account/orders/[id]',
+                          params: { id: order.id },
+                          query: isGuestView
+                            ? { guestId: guestOrderId }
+                            : undefined,
+                        }}
                       >
                         {t('viewDetails')}
-                      </NextLink>
+                      </Link>
                     </Button>
                   </TableCell>
                 </TableRow>
