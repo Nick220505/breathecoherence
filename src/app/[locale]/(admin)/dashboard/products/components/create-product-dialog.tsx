@@ -48,8 +48,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { createProductSchema } from '@/features/products/validators';
-import type { CreateProduct } from '@/features/products/validators';
+import {
+  createProductSchema,
+  type CreateProduct,
+} from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 

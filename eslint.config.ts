@@ -7,7 +7,7 @@ const eslintConfig = defineConfig([
   ...nextTs,
   {
     rules: {
-      'no-duplicate-imports': ['error', { allowSeparateTypeImports: true }],
+      'no-duplicate-imports': ['error', { allowSeparateTypeImports: false }],
     },
   },
   // Override default ignores of eslint-config-next.

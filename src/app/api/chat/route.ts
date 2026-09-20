@@ -2,10 +2,12 @@ import { NextResponse } from 'next/server';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
-import { chatRequestSchema } from '@/features/chat/validators';
 import { chatService } from '@/features/chat/service';
+import {
+  chatRequestSchema,
+  type ChatResponse,
+} from '@/features/chat/validators';
 import type { ErrorResponse } from '@/lib/types';
-import type { ChatResponse } from '@/features/chat/validators';
 
 export const maxDuration = 60;
 
