@@ -1,7 +1,8 @@
 import { Menu } from 'lucide-react';
-import { redirect } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
+import { redirect } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -22,13 +23,14 @@ export default async function DashboardLayout({
   children,
 }: Readonly<DashboardLayoutProps>) {
   const session = await auth();
+  const locale = await getLocale();
 
   if (!session?.user) {
-    return redirect('/login');
+    return redirect({ href: '/login', locale });
   }
 
   if (session.user.role !== 'ADMIN') {
-    return redirect('/');
+    return redirect({ href: '/', locale });
   }
 
   return (

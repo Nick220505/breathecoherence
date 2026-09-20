@@ -314,6 +314,8 @@ This app uses next-intl's internationalized routing with localized pathnames. Al
 
 These hooks automatically handle locale-specific pathnames (e.g., `/login` → `/iniciar-sesion` in Spanish).
 
+This convention is enforced by the `no-restricted-imports` ESLint rule.
+
 The following hooks from `next/navigation` are still used correctly as they have no i18n equivalent:
 
 - `useSearchParams`
