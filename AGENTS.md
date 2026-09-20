@@ -475,7 +475,7 @@ import { z } from 'zod';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/types';
-import type { ErrorResponse } from '@/types/api';
+import type { ErrorResponse } from '@/lib/types';
 
 export async function GET() {
   try {
@@ -542,7 +542,7 @@ import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/types';
-import type { ErrorResponse } from '@/types/api';
+import type { ErrorResponse } from '@/lib/types';
 
 export async function POST(request: NextRequest) {
   try {
