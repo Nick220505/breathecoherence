@@ -5,12 +5,21 @@ import { z } from 'zod';
 import { chatService } from '@/features/chat/service';
 import {
   chatRequestSchema,
+  type ChatRequest,
   type ChatResponse,
 } from '@/features/chat/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 export const maxDuration = 60;
 
+/**
+ * AI chat endpoint
+ * @description Process chat messages with AI for product recommendations and support
+ * @body ChatRequest
+ * @response ChatResponse
+ * @responseDescription AI response with message and updated chat history
+ * @openapi
+ */
 export async function POST(request: Request) {
   try {
     const body = await request.json();

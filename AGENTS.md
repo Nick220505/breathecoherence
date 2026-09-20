@@ -294,6 +294,31 @@ import { userService } from '@/features/users/service';
   }
   ```
 
+### API Documentation (MANDATORY)
+
+- **All API routes MUST have OpenAPI documentation:** Every API route handler (GET, POST, PUT, PATCH, DELETE) must include JSDoc annotations with `@openapi` tag for automatic OpenAPI specification generation.
+- **JSDoc annotation pattern:** Use the following JSDoc pattern for all API route handlers:
+
+  ```typescript
+  /**
+   * [Action] [Resource]
+   * @description [Human-readable description]
+   * @body [SchemaName] (for POST/PUT/PATCH)
+   * @pathParams [paramName] (for dynamic routes)
+   * @response [Status:ResponseType] (e.g., 201:Product or just Product)
+   * @responseDescription [Optional description]
+   * @openapi
+   */
+  ```
+
+- **Schema references:** Use the exported Zod schema names from validators.ts for `@body` and `@response` tags
+- **Dynamic routes:** Use `@pathParams` tag for routes with `[id]` or other dynamic segments
+- **Status codes:** Include specific status codes (201 for creation, 204 for no content) where applicable
+- **No inline types:** Never use inline `z.infer<typeof schema>` in JSDoc annotations - use the exported type names
+- **Build integration:** OpenAPI spec is automatically generated during build (`npm run build`) to `public/openapi.json`
+- **Documentation UI:** Access the interactive API documentation at `/api-docs` (Scalar UI)
+- **Example:** Refer to `src/app/api/users/route.ts` for the correct documentation pattern
+
 ### Internationalization (i18n)
 
 - **All user-facing strings:** Must be in `src/messages/[locale].json` files

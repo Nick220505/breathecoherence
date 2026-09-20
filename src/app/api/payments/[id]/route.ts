@@ -16,6 +16,14 @@ interface RouteParams {
   }>;
 }
 
+/**
+ * Get payment details
+ * @description Retrieve payment intent details and associated order information
+ * @pathParams id
+ * @response PaymentDetails
+ * @responseDescription Payment intent details with order reference
+ * @openapi
+ */
 export async function GET(_request: Request, context: RouteParams) {
   try {
     const { id } = await context.params;

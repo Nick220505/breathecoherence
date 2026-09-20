@@ -5,11 +5,22 @@ import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { categoryService } from '@/features/categories/service';
-import { updateCategorySchema } from '@/features/categories/validators';
+import {
+  updateCategorySchema,
+  type UpdateCategory,
+} from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
 import { CategoryNotFoundError } from '@/features/categories/errors';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get category by ID
+ * @description Retrieve a single category by its ID
+ * @pathParams id
+ * @response Category
+ * @responseDescription Category details
+ * @openapi
+ */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -36,6 +47,15 @@ export async function GET(
   }
 }
 
+/**
+ * Update category
+ * @description Update an existing category (admin only)
+ * @pathParams id
+ * @body UpdateCategory
+ * @response Category
+ * @responseDescription Updated category record
+ * @openapi
+ */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -89,6 +109,14 @@ export async function PUT(
   }
 }
 
+/**
+ * Delete category
+ * @description Delete a category (admin only)
+ * @pathParams id
+ * @response Category
+ * @responseDescription Deleted category record
+ * @openapi
+ */
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },

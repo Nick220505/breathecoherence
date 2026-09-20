@@ -34,6 +34,22 @@
         },
         "required": ["role", "content"]
       },
+      "ChatRequest": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1
+          },
+          "chatHistory": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/chatHistoryMessageSchema"
+            }
+          }
+        },
+        "required": ["message", "chatHistory"]
+      },
       "chatRequestSchema": {
         "type": "object",
         "properties": {
@@ -49,6 +65,21 @@
           }
         },
         "required": ["message", "chatHistory"]
+      },
+      "ChatResponse": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "string"
+          },
+          "recommendedProducts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/productSummarySchema"
+            }
+          }
+        },
+        "required": ["response", "recommendedProducts"]
       },
       "chatResponseSchema": {
         "type": "object",
@@ -98,6 +129,20 @@
         },
         "required": ["name", "email", "address", "city", "state", "postalCode"]
       },
+      "CreateCategory": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "required": ["name", "description"]
+      },
       "createCategorySchema": {
         "type": "object",
         "properties": {
@@ -111,6 +156,56 @@
           }
         },
         "required": ["name", "description"]
+      },
+      "CreateProduct": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "imageBase64": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^data:image/"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "price",
+          "stock",
+          "imageBase64",
+          "categoryId"
+        ]
       },
       "createProductSchema": {
         "type": "object",
@@ -242,7 +337,21 @@
         },
         "required": ["name", "email", "password"]
       },
-      "ErrorResponse": {},
+      "id": {},
+      "Login": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["email", "password"]
+      },
       "loginSchema": {
         "type": "object",
         "properties": {
@@ -276,6 +385,18 @@
       "orderStatusEnum": {
         "type": "string",
         "enum": ["PENDING", "PAID", "SHIPPED"]
+      },
+      "OrderStatusUpdate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/orderStatusEnum"
+          }
+        },
+        "required": ["id", "status"]
       },
       "orderStatusUpdateSchema": {
         "type": "object",
@@ -325,6 +446,68 @@
           }
         },
         "required": ["paymentIntentId", "orderId", "status", "amount"]
+      },
+      "PaymentIntentRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "name": {
+                  "type": "string"
+                },
+                "price": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                }
+              },
+              "required": ["id", "name", "price", "quantity"]
+            },
+            "minItems": 1
+          },
+          "shippingDetails": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              },
+              "address": {
+                "type": "string"
+              },
+              "city": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "zipCode": {
+                "type": "string"
+              }
+            },
+            "required": ["name", "email", "address", "city", "state", "zipCode"]
+          }
+        },
+        "required": ["amount", "items", "shippingDetails"]
       },
       "paymentIntentRequestSchema": {
         "type": "object",
@@ -417,16 +600,6 @@
         },
         "required": ["id", "name", "price", "imageBase64"]
       },
-      "ProductWithCategory": {
-        "type": "object",
-        "properties": {
-          "category": {
-            "type": "object",
-            "nullable": true
-          }
-        },
-        "required": ["category"]
-      },
       "ProfileUpdate": {
         "type": "object",
         "properties": {
@@ -459,6 +632,28 @@
         },
         "required": ["name", "email"]
       },
+      "Register": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 6
+          },
+          "confirmPassword": {
+            "type": "string",
+            "minLength": 6
+          }
+        },
+        "required": ["name", "email", "password", "confirmPassword"]
+      },
       "registerSchema": {
         "type": "object",
         "properties": {
@@ -485,6 +680,23 @@
         "type": "string",
         "enum": ["USER", "ADMIN"]
       },
+      "UpdateCategory": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": ["name", "description", "id"]
+      },
       "updateCategorySchema": {
         "type": "object",
         "properties": {
@@ -501,6 +713,60 @@
           }
         },
         "required": ["name", "description", "id"]
+      },
+      "UpdateProduct": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "price": {
+            "type": "number",
+            "minimum": 0
+          },
+          "stock": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "imageBase64": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^data:image/"
+              },
+              {
+                "type": "string",
+                "maxLength": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "price",
+          "stock",
+          "imageBase64",
+          "categoryId",
+          "id"
+        ]
       },
       "updateProductSchema": {
         "type": "object",
@@ -645,6 +911,21 @@
       "UserSummary": {
         "type": "object"
       },
+      "Verify": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 6
+          }
+        },
+        "required": ["email", "code"]
+      },
       "verifySchema": {
         "type": "object",
         "properties": {
@@ -673,56 +954,26 @@
     "/auth/login": {
       "post": {
         "operationId": "post-auth-login",
-        "summary": "",
-        "description": "",
+        "summary": "User login",
+        "description": "Authenticate a user with email and password",
         "tags": ["Auth"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/loginSchema"
+                "$ref": "#/components/schemas/Login"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Authenticated user information",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthUser"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -733,56 +984,26 @@
     "/auth/register": {
       "post": {
         "operationId": "post-auth-register",
-        "summary": "",
-        "description": "",
+        "summary": "User registration",
+        "description": "Register a new user account",
         "tags": ["Auth"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/registerSchema"
+                "$ref": "#/components/schemas/Register"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Successful response",
+            "description": "Created user information",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthUser"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -793,46 +1014,26 @@
     "/auth/verify": {
       "post": {
         "operationId": "post-auth-verify",
-        "summary": "",
-        "description": "",
+        "summary": "Verify user email",
+        "description": "Verify a user's email address with verification code",
         "tags": ["Auth"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/verifySchema"
+                "$ref": "#/components/schemas/Verify"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Verified user information",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -843,31 +1044,20 @@
     "/categories": {
       "get": {
         "operationId": "get-categories",
-        "summary": "",
-        "description": "",
+        "summary": "Get all categories",
+        "description": "Retrieve a list of all categories",
         "tags": ["Categories"],
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Array of categories",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object",
-                    "properties": {}
+                    "$ref": "#/components/schemas/Category"
                   }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -876,67 +1066,26 @@
       },
       "post": {
         "operationId": "post-categories",
-        "summary": "",
-        "description": "",
+        "summary": "Create a new category",
+        "description": "Create a new category (admin only)",
         "tags": ["Categories"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/createCategorySchema"
+                "$ref": "#/components/schemas/CreateCategory"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Successful response",
+            "description": "Created category record",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Category"
                 }
               }
             }
@@ -947,8 +1096,8 @@
     "/categories/{id}": {
       "get": {
         "operationId": "get-categories-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Get category by ID",
+        "description": "Retrieve a single category by its ID",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -964,32 +1113,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Category details",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Category"
                 }
               }
             }
@@ -998,8 +1126,8 @@
       },
       "put": {
         "operationId": "put-categories-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Update category",
+        "description": "Update an existing category (admin only)",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -1017,69 +1145,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/updateCategorySchema"
+                "$ref": "#/components/schemas/UpdateCategory"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Updated category record",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Category"
                 }
               }
             }
@@ -1088,8 +1165,8 @@
       },
       "delete": {
         "operationId": "delete-categories-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Delete category",
+        "description": "Delete a category (admin only)",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -1105,52 +1182,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Deleted category record",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Category"
                 }
               }
             }
@@ -1161,90 +1197,26 @@
     "/chat": {
       "post": {
         "operationId": "post-chat",
-        "summary": "",
-        "description": "",
+        "summary": "AI chat endpoint",
+        "description": "Process chat messages with AI for product recommendations and support",
         "tags": ["Chat"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/chatRequestSchema"
+                "$ref": "#/components/schemas/ChatRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "AI response with message and updated chat history",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "response": {
-                      "type": "string"
-                    },
-                    "recommendedProducts": {
-                      "type": "array",
-                      "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "price": {
-                            "type": "number"
-                          },
-                          "imageBase64": {
-                            "type": "string",
-                            "nullable": true
-                          },
-                          "category": {
-                            "oneOf": [
-                              {
-                                "type": "object"
-                              },
-                              {
-                                "type": "object",
-                                "properties": {
-                                  "name": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": ["name"]
-                              }
-                            ]
-                          }
-                        },
-                        "required": ["id", "name", "price", "imageBase64"]
-                      }
-                    }
-                  },
-                  "required": ["response", "recommendedProducts"]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/ChatResponse"
                 }
               }
             }
@@ -1255,8 +1227,8 @@
     "/orders/{id}": {
       "get": {
         "operationId": "get-orders-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Get order by ID",
+        "description": "Retrieve a single order with its items and products",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -1272,41 +1244,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Order details with items and products",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrderWithItemsAndProducts"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1315,8 +1257,8 @@
       },
       "patch": {
         "operationId": "patch-orders-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Update order status",
+        "description": "Update the status of an order (admin only)",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -1334,68 +1276,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/orderStatusUpdateSchema"
+                "$ref": "#/components/schemas/OrderStatusUpdate"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Updated order details",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrderWithItemsAndProducts"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1406,8 +1298,8 @@
     "/payments/{id}": {
       "get": {
         "operationId": "get-payments-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Get payment details",
+        "description": "Retrieve payment intent details and associated order information",
         "tags": ["Payments"],
         "parameters": [
           {
@@ -1423,51 +1315,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Payment intent details with order reference",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentDetails"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1478,30 +1330,20 @@
     "/products": {
       "get": {
         "operationId": "get-products",
-        "summary": "",
-        "description": "",
+        "summary": "Get all products",
+        "description": "Retrieve a list of all products",
         "tags": ["Products"],
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Array of products",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ProductWithCategory"
+                    "$ref": "#/components/schemas/Product"
                   }
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1510,67 +1352,26 @@
       },
       "post": {
         "operationId": "post-products",
-        "summary": "",
-        "description": "",
+        "summary": "Create a new product",
+        "description": "Create a new product (admin only)",
         "tags": ["Products"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/createProductSchema"
+                "$ref": "#/components/schemas/CreateProduct"
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Successful response",
+            "description": "Created product record",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             }
@@ -1581,8 +1382,8 @@
     "/products/{id}": {
       "get": {
         "operationId": "get-products-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Get product by ID",
+        "description": "Retrieve a single product by its ID",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1598,31 +1399,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Product details",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ProductWithCategory"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             }
@@ -1631,8 +1412,8 @@
       },
       "put": {
         "operationId": "put-products-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Update product",
+        "description": "Update an existing product (admin only)",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1650,69 +1431,18 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/updateProductSchema"
+                "$ref": "#/components/schemas/UpdateProduct"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Updated product record",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             }
@@ -1721,8 +1451,8 @@
       },
       "delete": {
         "operationId": "delete-products-{id}",
-        "summary": "",
-        "description": "",
+        "summary": "Delete product",
+        "description": "Delete a product (admin only)",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1738,52 +1468,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Deleted product record",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/Product"
                 }
               }
             }
@@ -1794,66 +1483,26 @@
     "/stripe/create-payment-intent": {
       "post": {
         "operationId": "post-stripe-create-payment-intent",
-        "summary": "",
-        "description": "",
+        "summary": "Create payment intent",
+        "description": "Create a Stripe payment intent for checkout",
         "tags": ["Stripe"],
         "parameters": [],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/paymentIntentRequestSchema"
+                "$ref": "#/components/schemas/PaymentIntentRequest"
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Payment intent client secret",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentIntentResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
@@ -1864,37 +1513,17 @@
     "/stripe/webhooks": {
       "post": {
         "operationId": "post-stripe-webhooks",
-        "summary": "",
-        "description": "",
+        "summary": "Stripe webhook handler",
+        "description": "Process Stripe webhook events for payment intents",
         "tags": ["Stripe"],
         "parameters": [],
         "responses": {
           "200": {
-            "description": "Successful response",
+            "description": "Webhook processing confirmation",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WebhookResponse"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "500": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

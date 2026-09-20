@@ -3,10 +3,18 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { InvalidCredentialsError } from '@/features/auth/errors';
-import { loginSchema } from '@/features/auth/validators';
+import { loginSchema, type Login } from '@/features/auth/validators';
 import type { AuthUser } from '@/features/auth/types';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * User login
+ * @description Authenticate a user with email and password
+ * @body Login
+ * @response AuthUser
+ * @responseDescription Authenticated user information
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();

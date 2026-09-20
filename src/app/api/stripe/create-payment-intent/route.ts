@@ -4,7 +4,10 @@ import { z } from 'zod';
 
 import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
-import { paymentIntentRequestSchema } from '@/features/orders/validators';
+import {
+  paymentIntentRequestSchema,
+  type PaymentIntentRequest,
+} from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
@@ -15,6 +18,14 @@ interface PaymentIntentResponse {
   clientSecret: string;
 }
 
+/**
+ * Create payment intent
+ * @description Create a Stripe payment intent for checkout
+ * @body PaymentIntentRequest
+ * @response PaymentIntentResponse
+ * @responseDescription Payment intent client secret
+ * @openapi
+ */
 export async function POST(req: Request) {
   try {
     const session = await auth();

@@ -15,6 +15,13 @@ interface WebhookResponse {
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
+/**
+ * Stripe webhook handler
+ * @description Process Stripe webhook events for payment intents
+ * @response WebhookResponse
+ * @responseDescription Webhook processing confirmation
+ * @openapi
+ */
 export async function POST(req: Request) {
   try {
     const body = await req.text();

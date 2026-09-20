@@ -4,11 +4,22 @@ import { z } from 'zod';
 
 import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
-import { orderStatusUpdateSchema } from '@/features/orders/validators';
+import {
+  orderStatusUpdateSchema,
+  type OrderStatusUpdate,
+} from '@/features/orders/validators';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get order by ID
+ * @description Retrieve a single order with its items and products
+ * @pathParams id
+ * @response OrderWithItemsAndProducts
+ * @responseDescription Order details with items and products
+ * @openapi
+ */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -45,6 +56,15 @@ export async function GET(
   }
 }
 
+/**
+ * Update order status
+ * @description Update the status of an order (admin only)
+ * @pathParams id
+ * @body OrderStatusUpdate
+ * @response OrderWithItemsAndProducts
+ * @responseDescription Updated order details
+ * @openapi
+ */
 export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },

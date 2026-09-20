@@ -3,10 +3,18 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { UserExistsError, EmailSendFailedError } from '@/features/auth/errors';
-import { registerSchema } from '@/features/auth/validators';
+import { registerSchema, type Register } from '@/features/auth/validators';
 import type { AuthUser } from '@/features/auth/types';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * User registration
+ * @description Register a new user account
+ * @body Register
+ * @response 201:AuthUser
+ * @responseDescription Created user information
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();

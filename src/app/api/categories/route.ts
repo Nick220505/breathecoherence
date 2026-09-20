@@ -5,10 +5,20 @@ import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { categoryService } from '@/features/categories/service';
-import { createCategorySchema } from '@/features/categories/validators';
+import {
+  createCategorySchema,
+  type CreateCategory,
+} from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get all categories
+ * @description Retrieve a list of all categories
+ * @response Category[]
+ * @responseDescription Array of categories
+ * @openapi
+ */
 export async function GET() {
   try {
     const locale = await getLocale();
@@ -24,6 +34,14 @@ export async function GET() {
   }
 }
 
+/**
+ * Create a new category
+ * @description Create a new category (admin only)
+ * @body CreateCategory
+ * @response 201:Category
+ * @responseDescription Created category record
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

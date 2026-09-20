@@ -5,11 +5,22 @@ import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { productService } from '@/features/products/service';
-import { updateProductSchema } from '@/features/products/validators';
+import {
+  updateProductSchema,
+  type UpdateProduct,
+} from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get product by ID
+ * @description Retrieve a single product by its ID
+ * @pathParams id
+ * @response Product
+ * @responseDescription Product details
+ * @openapi
+ */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -36,6 +47,15 @@ export async function GET(
   }
 }
 
+/**
+ * Update product
+ * @description Update an existing product (admin only)
+ * @pathParams id
+ * @body UpdateProduct
+ * @response Product
+ * @responseDescription Updated product record
+ * @openapi
+ */
 export async function PUT(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -89,6 +109,14 @@ export async function PUT(
   }
 }
 
+/**
+ * Delete product
+ * @description Delete a product (admin only)
+ * @pathParams id
+ * @response Product
+ * @responseDescription Deleted product record
+ * @openapi
+ */
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },

@@ -5,10 +5,20 @@ import { getLocale } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { productService } from '@/features/products/service';
-import { createProductSchema } from '@/features/products/validators';
+import {
+  createProductSchema,
+  type CreateProduct,
+} from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get all products
+ * @description Retrieve a list of all products
+ * @response Product[]
+ * @responseDescription Array of products
+ * @openapi
+ */
 export async function GET() {
   try {
     const locale = await getLocale();
@@ -24,6 +34,14 @@ export async function GET() {
   }
 }
 
+/**
+ * Create a new product
+ * @description Create a new product (admin only)
+ * @body CreateProduct
+ * @response 201:Product
+ * @responseDescription Created product record
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();

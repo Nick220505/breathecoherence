@@ -3,10 +3,18 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { InvalidVerificationError } from '@/features/auth/errors';
-import { verifySchema } from '@/features/auth/validators';
+import { verifySchema, type Verify } from '@/features/auth/validators';
 import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Verify user email
+ * @description Verify a user's email address with verification code
+ * @body Verify
+ * @response UserSummary
+ * @responseDescription Verified user information
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
