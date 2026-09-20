@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
+import { auth } from '@/auth';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
@@ -25,6 +26,22 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const body = await request.json();
     const { success, data, error } = createProductSchema.safeParse(body);
 

@@ -17,7 +17,12 @@ describe('Users Me API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockAuth.mockResolvedValue({
-      user: { id: '1', name: 'John Doe', email: 'john@example.com' },
+      user: {
+        id: '1',
+        name: 'John Doe',
+        email: 'john@example.com',
+        role: 'USER',
+      },
     });
   });
 
@@ -97,6 +102,36 @@ describe('Users Me API Route', () => {
       });
 
       consoleErrorSpy.mockRestore();
+    });
+
+    test('returns 200 for USER session (self endpoint)', async () => {
+      mockAuth.mockResolvedValue({
+        user: {
+          id: '1',
+          name: 'John Doe',
+          email: 'john@example.com',
+          role: 'USER',
+        },
+      });
+
+      const mockUser: UserSummary = {
+        id: '1',
+        name: 'John Doe',
+        email: 'john@example.com',
+        role: 'USER',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      vi.mocked(userService.getById).mockResolvedValue(mockUser);
+
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+          expect(response.status).toBe(200);
+        },
+      });
     });
   });
 
@@ -230,6 +265,45 @@ describe('Users Me API Route', () => {
       });
 
       consoleErrorSpy.mockRestore();
+    });
+
+    test('returns 200 for USER session (self endpoint)', async () => {
+      mockAuth.mockResolvedValue({
+        user: {
+          id: '1',
+          name: 'John Doe',
+          email: 'john@example.com',
+          role: 'USER',
+        },
+      });
+
+      const requestBody = {
+        name: 'John Updated',
+        email: 'john.updated@example.com',
+      };
+
+      const mockUpdatedUser: UserSummary = {
+        id: '1',
+        name: 'John Updated',
+        email: 'john.updated@example.com',
+        role: 'USER',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+
+      vi.mocked(userService.update).mockResolvedValue(mockUpdatedUser);
+
+      await testApiHandler({
+        appHandler: { PUT },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PUT',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify(requestBody),
+          });
+          expect(response.status).toBe(200);
+        },
+      });
     });
   });
 });

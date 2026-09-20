@@ -13,7 +13,7 @@ import type {
 } from './types';
 
 export const orderRepository = {
-  async findMany(limit?: number): Promise<OrderWithUser[]> {
+  async findMany(limit?: number, userId?: string): Promise<OrderWithUser[]> {
     const query = db
       .select({
         id: orders.id,
@@ -26,6 +26,10 @@ export const orderRepository = {
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
       .orderBy(desc(orders.createdAt));
+
+    if (userId) {
+      return query.where(eq(orders.userId, userId));
+    }
 
     if (limit) {
       return query.limit(limit);
@@ -98,8 +102,16 @@ export const orderRepository = {
 
   async findUniqueWithItems(
     id: string,
+    userId?: string,
   ): Promise<OrderWithItemsAndProducts | null> {
-    const [order] = await db.select().from(orders).where(eq(orders.id, id));
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(
+        userId
+          ? and(eq(orders.id, id), eq(orders.userId, userId))
+          : eq(orders.id, id),
+      );
 
     if (!order) return null;
 

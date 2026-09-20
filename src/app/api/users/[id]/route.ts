@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
+import { auth } from '@/auth';
 import { userService } from '@/features/users/service';
 import { updateUserSchema } from '@/features/users/validators';
 import type { UserSummary } from '@/features/users/types';
@@ -21,6 +22,22 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const { id } = await params;
     const user = await userService.getById(id);
 
@@ -54,6 +71,22 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { success, data, error } = updateUserSchema.safeParse(body);
@@ -97,6 +130,22 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const { id } = await params;
     const user = await userService.delete(id);
     revalidateTag('users', 'max');

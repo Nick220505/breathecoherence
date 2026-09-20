@@ -3,7 +3,9 @@ import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { redirect } from 'next/navigation';
 
+import { auth } from '@/auth';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
@@ -34,10 +36,15 @@ export default async function OrderDetailPage({
   const guestOrderId = resolvedSearchParams.guestId as string | undefined;
 
   const t = await getTranslations('OrderDetailPage');
+  const session = await auth();
+
+  if (!session?.user) {
+    return redirect('/login');
+  }
 
   let order: OrderWithItemsAndProducts;
   try {
-    order = await orderService.findUniqueWithItems(orderId);
+    order = await orderService.findUniqueWithItems(orderId, session.user.id);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return (

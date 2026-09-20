@@ -14,8 +14,8 @@ import type {
 } from './types';
 
 export const orderService = {
-  getAll(limit?: number): Promise<OrderWithUser[]> {
-    return orderRepository.findMany(limit);
+  getAll(limit?: number, userId?: string): Promise<OrderWithUser[]> {
+    return orderRepository.findMany(limit, userId);
   },
 
   getOrdersInDateRange(
@@ -67,8 +67,9 @@ export const orderService = {
 
   async findUniqueWithItems(
     orderId: string,
+    userId?: string,
   ): Promise<OrderWithItemsAndProducts> {
-    const order = await orderRepository.findUniqueWithItems(orderId);
+    const order = await orderRepository.findUniqueWithItems(orderId, userId);
     if (!order) {
       throw new OrderNotFoundError();
     }

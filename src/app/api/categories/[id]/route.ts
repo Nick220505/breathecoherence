@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
+import { auth } from '@/auth';
 import { categoryService } from '@/features/categories/service';
 import { updateCategorySchema } from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
@@ -40,6 +41,22 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { success, data, error } = updateCategorySchema.safeParse(body);
@@ -77,6 +94,22 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const locale = await getLocale();
     const { id } = await params;
 

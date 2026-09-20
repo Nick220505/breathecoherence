@@ -1,5 +1,7 @@
 import { Menu } from 'lucide-react';
+import { redirect } from 'next/navigation';
 
+import { auth } from '@/auth';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -16,9 +18,19 @@ interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
-export default function DashboardLayout({
+export default async function DashboardLayout({
   children,
 }: Readonly<DashboardLayoutProps>) {
+  const session = await auth();
+
+  if (!session?.user) {
+    return redirect('/login');
+  }
+
+  if (session.user.role !== 'ADMIN') {
+    return redirect('/');
+  }
+
   return (
     <div className="min-h-screen w-full">
       <Sidebar />

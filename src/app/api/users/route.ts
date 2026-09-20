@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
+import { auth } from '@/auth';
 import { userService } from '@/features/users/service';
 import { createUserSchema } from '@/features/users/validators';
 import type { UserSummary } from '@/features/users/types';
@@ -16,6 +17,22 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function GET() {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const users = await userService.getAll();
 
     return NextResponse.json<UserSummary[]>(users);
@@ -38,6 +55,22 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const body = await request.json();
     const { success, data, error } = createUserSchema.safeParse(body);
 

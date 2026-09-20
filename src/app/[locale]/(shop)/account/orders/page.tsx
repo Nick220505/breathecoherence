@@ -2,7 +2,9 @@ import type { OrderStatus } from '@/features/orders/validators';
 import { Package2 } from 'lucide-react';
 import NextLink from 'next/link';
 import { getTranslations } from 'next-intl/server';
+import { redirect } from 'next/navigation';
 
+import { auth } from '@/auth';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -37,7 +39,13 @@ export default async function OrderHistoryPage({
   const guestOrderId = resolvedSearchParams.guestId as string | undefined;
 
   const t = await getTranslations('OrderHistoryPage');
-  const orders = await orderService.getAll();
+  const session = await auth();
+
+  if (!session?.user) {
+    return redirect('/login');
+  }
+
+  const orders = await orderService.getAll(undefined, session.user.id);
 
   const isGuestView = !!guestOrderId;
 

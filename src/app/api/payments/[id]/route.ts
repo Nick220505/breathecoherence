@@ -26,6 +26,7 @@ export async function GET(_request: Request, context: RouteParams) {
 
     if (
       session?.user &&
+      session.user.role !== 'ADMIN' &&
       paymentIntent.metadata?.userId &&
       paymentIntent.metadata.userId !== session.user.id
     ) {

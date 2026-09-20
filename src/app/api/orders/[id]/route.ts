@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
+import { auth } from '@/auth';
 import { orderService } from '@/features/orders/service';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
@@ -13,8 +14,20 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
     const { id } = await params;
-    const order = await orderService.getDetail(id);
+    const order = await orderService.findUniqueWithItems(
+      id,
+      session.user.role === 'ADMIN' ? undefined : session.user.id,
+    );
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
@@ -37,6 +50,22 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const { id } = await params;
     const body = await request.json();
     const { success, data, error } = orderStatusUpdateSchema.safeParse(body);
@@ -51,7 +80,7 @@ export async function PATCH(
     await orderService.updateOrderStatus(id, data.status);
     revalidateTag('orders', 'max');
 
-    const orderDetail = await orderService.getDetail(id);
+    const orderDetail = await orderService.findUniqueWithItems(id);
 
     return NextResponse.json<OrderWithItemsAndProducts>(orderDetail);
   } catch (error) {

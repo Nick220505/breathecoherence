@@ -8,9 +8,21 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/features/users/service');
 vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
+const mockAuth = vi.hoisted(() => vi.fn());
+
+vi.mock('@/auth', () => ({ auth: mockAuth }));
+
 describe('Users API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockAuth.mockResolvedValue({
+      user: {
+        id: '1',
+        name: 'John Doe',
+        email: 'john@example.com',
+        role: 'ADMIN',
+      },
+    });
   });
 
   describe('GET', () => {
@@ -72,6 +84,73 @@ describe('Users API Route', () => {
       });
 
       consoleErrorSpy.mockRestore();
+    });
+
+    describe('authorization', () => {
+      test('returns 401 without session', async () => {
+        mockAuth.mockResolvedValue(null);
+
+        await testApiHandler({
+          appHandler: { GET },
+          test: async ({ fetch }) => {
+            const response = await fetch();
+            expect(response.status).toBe(401);
+            expect(userService.getAll).not.toHaveBeenCalled();
+          },
+        });
+      });
+
+      test('returns 403 for non-admin session', async () => {
+        mockAuth.mockResolvedValue({
+          user: {
+            id: '1',
+            name: 'John Doe',
+            email: 'john@example.com',
+            role: 'USER',
+          },
+        });
+
+        await testApiHandler({
+          appHandler: { GET },
+          test: async ({ fetch }) => {
+            const response = await fetch();
+            expect(response.status).toBe(403);
+            expect(userService.getAll).not.toHaveBeenCalled();
+          },
+        });
+      });
+
+      test('returns 200 for admin session', async () => {
+        mockAuth.mockResolvedValue({
+          user: {
+            id: '1',
+            name: 'John Doe',
+            email: 'john@example.com',
+            role: 'ADMIN',
+          },
+        });
+
+        const mockUsers: UserSummary[] = [
+          {
+            id: '1',
+            name: 'John Doe',
+            email: 'john@example.com',
+            role: 'ADMIN',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        ];
+
+        vi.mocked(userService.getAll).mockResolvedValue(mockUsers);
+
+        await testApiHandler({
+          appHandler: { GET },
+          test: async ({ fetch }) => {
+            const response = await fetch();
+            expect(response.status).toBe(200);
+          },
+        });
+      });
     });
   });
 
@@ -258,6 +337,101 @@ describe('Users API Route', () => {
           });
           expect(userService.create).toHaveBeenCalledWith(requestBody);
         },
+      });
+    });
+
+    describe('authorization', () => {
+      test('returns 401 without session', async () => {
+        mockAuth.mockResolvedValue(null);
+
+        const requestBody = {
+          name: 'John Doe',
+          email: 'john@example.com',
+          password: 'password123',
+        };
+
+        await testApiHandler({
+          appHandler: { POST },
+          test: async ({ fetch }) => {
+            const response = await fetch({
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(requestBody),
+            });
+            expect(response.status).toBe(401);
+            expect(userService.create).not.toHaveBeenCalled();
+          },
+        });
+      });
+
+      test('returns 403 for non-admin session', async () => {
+        mockAuth.mockResolvedValue({
+          user: {
+            id: '1',
+            name: 'John Doe',
+            email: 'john@example.com',
+            role: 'USER',
+          },
+        });
+
+        const requestBody = {
+          name: 'John Doe',
+          email: 'john@example.com',
+          password: 'password123',
+        };
+
+        await testApiHandler({
+          appHandler: { POST },
+          test: async ({ fetch }) => {
+            const response = await fetch({
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(requestBody),
+            });
+            expect(response.status).toBe(403);
+            expect(userService.create).not.toHaveBeenCalled();
+          },
+        });
+      });
+
+      test('returns 201 for admin session', async () => {
+        mockAuth.mockResolvedValue({
+          user: {
+            id: '1',
+            name: 'John Doe',
+            email: 'john@example.com',
+            role: 'ADMIN',
+          },
+        });
+
+        const requestBody = {
+          name: 'John Doe',
+          email: 'john@example.com',
+          password: 'password123',
+        };
+
+        const mockCreatedUser: UserSummary = {
+          id: '1',
+          name: 'John Doe',
+          email: 'john@example.com',
+          role: 'USER',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        vi.mocked(userService.create).mockResolvedValue(mockCreatedUser);
+
+        await testApiHandler({
+          appHandler: { POST },
+          test: async ({ fetch }) => {
+            const response = await fetch({
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify(requestBody),
+            });
+            expect(response.status).toBe(201);
+          },
+        });
       });
     });
   });
