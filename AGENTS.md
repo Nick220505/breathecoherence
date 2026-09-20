@@ -337,23 +337,23 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **One component per file:** Each component MUST be in its own file
 - **Helper functions:** Functions used by a component should be defined inside that component as arrow functions, not outside
 - **No inline type imports:** Never use `import('module').Type` as an inline type reference. Always import the type statically at the top of the file using `import type { ... } from 'module'`
-- **Export named form input types from `validators.ts`:** Never write `z.input<typeof schema>` inline inside a component. Instead, rely on the named inferred type co-located with the schema in `features/[module]/validators.ts` and import it in the form component. Use the `FormInput` suffix convention.
+- **Export named types from `validators.ts`:** Never write `z.infer<typeof schema>` inline inside a component. Instead, rely on the named inferred type co-located with the schema in `features/[module]/validators.ts` and import it in the form component.
 
 ```typescript
-// ❌ BAD: inline z.input type in the component
-const form = useForm<z.input<typeof createProductSchema>>({ ... });
+// ❌ BAD: inline z.infer type in the component
+const form = useForm<z.infer<typeof createProductSchema>>({ ... });
 
 // ✅ GOOD: declare the named type beside its schema in validators.ts and import it
 // features/products/validators.ts
 export const createProductSchema = z.object({ ... });
-export type CreateProductFormInput = z.input<typeof createProductSchema>;
+export type CreateProduct = z.infer<typeof createProductSchema>;
 
 // components/product-form-dialog.tsx
 import {
   createProductSchema,
-  type CreateProductFormInput,
+  type CreateProduct,
 } from '@/features/products/validators';
-const form = useForm<CreateProductFormInput>({ ... });
+const form = useForm<CreateProduct>({ ... });
 ```
 
 ---
