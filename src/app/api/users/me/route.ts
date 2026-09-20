@@ -5,10 +5,21 @@ import { z } from 'zod';
 import { auth } from '@/auth';
 import { userService } from '@/features/users/service';
 import { UserNotFoundError } from '@/features/users/errors';
-import { profileUpdateSchema } from '@/features/users/validators';
+import {
+  profileUpdateSchema,
+  type ProfileUpdate,
+} from '@/features/users/validators';
 import type { ErrorResponse } from '@/lib/types';
 import type { UserSummary } from '@/features/users/types';
 
+/**
+ * Get current user
+ * @description Retrieve the currently authenticated user's profile
+ * @response UserSummary
+ * @responseDescription Current user details
+ * @auth cookieAuth
+ * @openapi
+ */
 export async function GET() {
   const session = await auth();
 
@@ -37,6 +48,15 @@ export async function GET() {
   }
 }
 
+/**
+ * Update current user profile
+ * @description Update the currently authenticated user's profile information
+ * @body ProfileUpdate
+ * @response UserSummary
+ * @responseDescription Updated user details
+ * @auth cookieAuth
+ * @openapi
+ */
 export async function PUT(request: Request) {
   const session = await auth();
 
