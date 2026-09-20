@@ -2,7 +2,6 @@
 
 import { motion } from 'motion/react';
 import { Check, ChevronRight, Package } from 'lucide-react';
-import NextLink from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -15,11 +14,7 @@ import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
 
-export default function CheckoutSuccessClient({
-  locale,
-}: Readonly<{
-  locale: string;
-}>) {
+export default function CheckoutSuccessClient() {
   const t = useTranslations('CheckoutSuccessClient');
   const searchParams = useSearchParams();
   const paymentIntentId = searchParams.get('payment_intent');
@@ -153,18 +148,19 @@ export default function CheckoutSuccessClient({
                   className="w-full bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 sm:w-auto"
                   asChild
                 >
-                  <NextLink
-                    href={`/${locale}/account/orders/${orderDetails.orderId}`}
+                  <Link
+                    href={{
+                      pathname: '/account/orders/[id]',
+                      params: { id: orderDetails.orderId },
+                    }}
                   >
                     {t('viewOrder')}
                     <ChevronRight className="ml-1 h-4 w-4" />
-                  </NextLink>
+                  </Link>
                 </Button>
               )}
               <Button className="w-full sm:w-auto" variant="outline" asChild>
-                <NextLink href={`/${locale}/account/orders`}>
-                  {t('viewAllOrders')}
-                </NextLink>
+                <Link href="/account/orders">{t('viewAllOrders')}</Link>
               </Button>
             </div>
           </div>

@@ -22,44 +22,13 @@ export function LanguageToggle() {
   const params = useParams();
 
   const handleLanguageChange = (newLanguage: string) => {
-    if (pathname === '/store/product/[id]') {
-      const productId = params?.id as string;
-      if (productId) {
-        router.replace(
-          { pathname: '/store/product/[id]', params: { id: productId } },
-          { locale: newLanguage },
-        );
-      } else {
-        router.replace({ pathname: '/' }, { locale: newLanguage });
-      }
-    } else {
-      const url = new URL(window.location.href);
-      const searchParams = url.searchParams;
-
-      const category =
-        searchParams.get('category') ?? searchParams.get('categoria');
-      const newSearchParams = new URLSearchParams();
-
-      if (category) {
-        const categoryParam = newLanguage === 'en' ? 'category' : 'categoria';
-        newSearchParams.set(categoryParam, category);
-      }
-      searchParams.forEach((value, key) => {
-        if (key !== 'category' && key !== 'categoria') {
-          newSearchParams.set(key, value);
-        }
-      });
-
-      const newPathname = pathname;
-
-      router.replace(
-        {
-          pathname: newPathname,
-          query: Object.fromEntries(newSearchParams),
-        },
-        { locale: newLanguage },
-      );
-    }
+    router.replace(
+      // @ts-expect-error -- TypeScript will validate that only known `params`
+      // are used in combination with a given `pathname`. Since the two will
+      // always match for the current route, we can skip runtime checks.
+      { pathname, params },
+      { locale: newLanguage },
+    );
   };
 
   return (

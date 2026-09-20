@@ -4,8 +4,11 @@ import { routing } from '@/i18n/routing';
 import { translate } from '@/lib/translation';
 
 import { translationRepository } from './repository';
-import type { TranslatableFields, TranslationConfig } from './types';
-import type { TranslationInsert } from './types';
+import type {
+  TranslatableFields,
+  TranslationConfig,
+  TranslationInsert,
+} from './types';
 
 function extractTranslatableFields(
   data: Record<string, unknown>,
