@@ -1,10 +1,8 @@
 import type { OrderStatus } from '@/features/orders/validators';
 import { Package2 } from 'lucide-react';
-import { getLocale } from 'next-intl/server';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { auth } from '@/auth';
-import { redirect } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -15,7 +13,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { Link } from '@/i18n/routing';
+import { Link, redirect } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 

@@ -1,14 +1,12 @@
 import type { OrderStatus } from '@/features/orders/validators';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
-import { getLocale } from 'next-intl/server';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { Link } from '@/i18n/routing';
-import { redirect } from '@/i18n/routing';
+import { Link, redirect } from '@/i18n/routing';
 import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
