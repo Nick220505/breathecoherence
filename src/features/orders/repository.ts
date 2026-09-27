@@ -160,19 +160,20 @@ export const orderRepository = {
         .where(eq(orders.id, orderId));
 
       for (const item of items) {
-        const [product] = await tx
-          .select({ stock: products.stock })
-          .from(products)
-          .where(eq(products.id, item.productId));
-
-        if (!product || product.stock - item.quantity < 0) {
-          throw new InsufficientStockError();
-        }
-
-        await tx
+        const [updated] = await tx
           .update(products)
           .set({ stock: sql`${products.stock} - ${item.quantity}` })
-          .where(eq(products.id, item.productId));
+          .where(
+            and(
+              eq(products.id, item.productId),
+              gte(products.stock, item.quantity),
+            ),
+          )
+          .returning({ id: products.id });
+
+        if (!updated) {
+          throw new InsufficientStockError();
+        }
       }
 
       return { ...order, items };

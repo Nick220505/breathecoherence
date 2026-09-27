@@ -1,0 +1,273 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { productService } from './service';
+import { productRepository } from './repository';
+import { ProductHasOrdersError, ProductNotFoundError } from './errors';
+import { translationService } from '@/features/translations/service';
+import type { ProductWithCategory } from './types';
+import type { Product } from './schema';
+
+vi.mock('server-only', () => ({}));
+vi.mock('./repository');
+vi.mock('@/features/translations/service', () => ({
+  translationService: {
+    getTranslatedEntity: vi.fn(),
+    getDefaultLocaleData: vi.fn(),
+    createTranslations: vi.fn(),
+    updateTranslations: vi.fn(),
+    deleteTranslations: vi.fn(),
+  },
+}));
+vi.mock('@/features/categories/service', () => ({
+  categoryService: {
+    translationConfig: {
+      entityType: 'Category',
+      translatableFields: ['name', 'description'],
+    },
+  },
+}));
+
+const category = {
+  id: 'category-1',
+  name: 'Sacred Geometry',
+  description: 'Geometry items',
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
+
+const buildProduct = (
+  overrides: Partial<ProductWithCategory> = {},
+): ProductWithCategory => ({
+  id: 'product-1',
+  name: 'Tourmaline Pendant',
+  description: 'A protective pendant',
+  price: 21.25,
+  stock: 5,
+  imageBase64: 'data:image/png;base64,AAAA',
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  categoryId: 'category-1',
+  category,
+  ...overrides,
+});
+
+describe('ProductService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(translationService.getTranslatedEntity).mockImplementation(
+      async (entity: unknown) => entity as never,
+    );
+  });
+
+  describe('getAll', () => {
+    test('returns products with translated categories', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+
+      const result = await productService.getAll('en');
+
+      expect(result).toHaveLength(1);
+      expect(result[0].id).toBe('product-1');
+      expect(result[0].category).toEqual(category);
+      expect(productRepository.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    test('handles a product without a category', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([
+        buildProduct({ category: null }),
+      ]);
+
+      const result = await productService.getAll('en');
+
+      expect(result[0].category).toBeNull();
+    });
+  });
+
+  describe('getByCategory', () => {
+    test('returns products for the given category name', async () => {
+      vi.mocked(productRepository.findByCategory).mockResolvedValue([
+        buildProduct(),
+      ]);
+
+      const result = await productService.getByCategory(
+        'Sacred Geometry',
+        'en',
+      );
+
+      expect(result).toHaveLength(1);
+      expect(productRepository.findByCategory).toHaveBeenCalledWith(
+        'Sacred Geometry',
+      );
+    });
+  });
+
+  describe('getById', () => {
+    test('returns the product when found', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+
+      const result = await productService.getById('product-1', 'en');
+
+      expect(result.id).toBe('product-1');
+      expect(productRepository.findById).toHaveBeenCalledWith('product-1');
+    });
+
+    test('throws ProductNotFoundError when missing', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(null);
+
+      await expect(productService.getById('missing', 'en')).rejects.toThrow(
+        ProductNotFoundError,
+      );
+    });
+  });
+
+  describe('getCount', () => {
+    test('returns the repository count', async () => {
+      vi.mocked(productRepository.count).mockResolvedValue(12);
+
+      expect(await productService.getCount()).toBe(12);
+    });
+  });
+
+  describe('getSummaries', () => {
+    test('never includes base64 image data in the summary', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+
+      const [summary] = await productService.getSummaries('en');
+
+      expect(summary.imageBase64).toBeNull();
+      expect(summary).toEqual({
+        id: 'product-1',
+        name: 'Tourmaline Pendant',
+        price: 21.25,
+        imageBase64: null,
+        category: { name: 'Sacred Geometry' },
+      });
+    });
+
+    test('omits the category key when the product has no category', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([
+        buildProduct({ category: null }),
+      ]);
+
+      const [summary] = await productService.getSummaries('en');
+
+      expect(summary.category).toBeUndefined();
+    });
+  });
+
+  describe('findByIdWithStock', () => {
+    test('returns stock info when found', async () => {
+      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
+        stock: 5,
+        name: 'Tourmaline Pendant',
+      });
+
+      const result = await productService.findByIdWithStock('product-1');
+
+      expect(result).toEqual({ stock: 5, name: 'Tourmaline Pendant' });
+    });
+
+    test('throws ProductNotFoundError when missing', async () => {
+      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue(null);
+
+      await expect(productService.findByIdWithStock('missing')).rejects.toThrow(
+        ProductNotFoundError,
+      );
+    });
+  });
+
+  describe('create', () => {
+    test('creates the product and its translations', async () => {
+      const created: Product = buildProduct();
+      vi.mocked(productRepository.create).mockResolvedValue(created);
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
+      } as never);
+
+      await productService.create(
+        {
+          name: 'Tourmaline Pendant',
+          description: 'A protective pendant',
+          price: 21.25,
+          stock: 5,
+          imageBase64: null,
+          categoryId: 'category-1',
+        },
+        'en',
+      );
+
+      expect(productRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Tourmaline Pendant',
+          categoryId: 'category-1',
+          stock: 5,
+        }),
+      );
+      expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('update', () => {
+    test('updates the product and its translations', async () => {
+      const updated: Product = buildProduct({ stock: 9 });
+      vi.mocked(productRepository.update).mockResolvedValue(updated);
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
+      } as never);
+
+      await productService.update(
+        'product-1',
+        {
+          name: 'Tourmaline Pendant',
+          description: 'A protective pendant',
+          price: 21.25,
+          stock: 9,
+          imageBase64: null,
+          categoryId: 'category-1',
+        },
+        'en',
+      );
+
+      expect(productRepository.update).toHaveBeenCalledWith(
+        'product-1',
+        expect.objectContaining({ stock: 9 }),
+      );
+      expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('delete', () => {
+    test('deletes a product that has no orders', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+      vi.mocked(productRepository.hasOrders).mockResolvedValue(false);
+      vi.mocked(productRepository.delete).mockResolvedValue(buildProduct());
+
+      const result = await productService.delete('product-1', 'en');
+
+      expect(result.id).toBe('product-1');
+      expect(translationService.deleteTranslations).toHaveBeenCalledTimes(1);
+      expect(productRepository.delete).toHaveBeenCalledWith('product-1');
+    });
+
+    test('throws ProductHasOrdersError and does not delete', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+      vi.mocked(productRepository.hasOrders).mockResolvedValue(true);
+
+      await expect(productService.delete('product-1', 'en')).rejects.toThrow(
+        ProductHasOrdersError,
+      );
+
+      expect(productRepository.delete).not.toHaveBeenCalled();
+      expect(translationService.deleteTranslations).not.toHaveBeenCalled();
+    });
+
+    test('throws ProductNotFoundError when the product is missing', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(null);
+
+      await expect(productService.delete('missing', 'en')).rejects.toThrow(
+        ProductNotFoundError,
+      );
+    });
+  });
+});

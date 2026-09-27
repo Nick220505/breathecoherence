@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { InsufficientStockError } from '@/features/products/errors';
 import type { ShippingAddress } from '@/features/orders/types';
 
 export async function handlePaymentIntentSucceeded(
@@ -57,6 +58,12 @@ export async function handlePaymentIntentSucceeded(
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       console.error('Order not found:', error);
+      return false;
+    }
+    if (error instanceof InsufficientStockError) {
+      console.error(
+        `Insufficient stock for paid order ${paymentIntent.metadata?.orderId}; order left PENDING and no confirmation email sent. Manual refund review required.`,
+      );
       return false;
     }
     console.error('Error handling payment_intent.succeeded:', error);

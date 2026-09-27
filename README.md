@@ -125,6 +125,20 @@ npm run dev
 
 The app will be available at `http://localhost:3000`.
 
+### Testing
+
+The suite runs under Vitest and is split into three projects: `unit`
+(`src/features/**/*.test.ts`), `integration` (`src/app/api/**/*.test.ts`), and
+`component` (`*.component.test.tsx`).
+
+All tests mock their repository, service, or external-client dependency and need
+no database, so the suite runs anywhere without extra setup.
+
+```bash
+npm test                    # run the suite
+npm test -- run --coverage  # run once with coverage
+```
+
 ## Project Structure
 
 ```text
@@ -156,7 +170,7 @@ breathecoherence/
 - `npm run lint` - Run ESLint
 - `npm run lint:fix` - Run ESLint with auto-fixes
 - `npm run format` - Format the repository with Prettier
-- `npm run test` - Run Vitest tests
+- `npm run test` - Run Vitest tests (`npm test -- run --coverage` for coverage)
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio
