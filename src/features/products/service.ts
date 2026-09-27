@@ -120,7 +120,7 @@ export const productService = {
           id: translatedProduct.id,
           name: translatedProduct.name,
           price: translatedProduct.price,
-          imageBase64: translatedProduct.imageBase64,
+          imageBase64: null,
           category: product.category
             ? { name: product.category.name }
             : undefined,

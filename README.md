@@ -84,7 +84,7 @@ EMAIL_FROM="noreply@example.com"
 RESEND_API_KEY="your_resend_api_key"
 
 DEEPL_API_KEY="your_deepl_api_key"
-NEXT_PUBLIC_GEMINI_API_KEY="your_gemini_api_key"
+GEMINI_API_KEY="your_gemini_api_key"
 
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="your_stripe_publishable_key"
 STRIPE_SECRET_KEY="your_stripe_secret_key"
@@ -97,7 +97,7 @@ Notes:
 
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint.
 - `NEXTAUTH_URL` is recommended for local and production environments.
-- The current codebase uses `NEXT_PUBLIC_GEMINI_API_KEY`; there is no separate server-only Gemini key in use today.
+- `GEMINI_API_KEY` is a server-only secret (no `NEXT_PUBLIC_` prefix). It must never be exposed to the client bundle; `src/lib/gemini.ts` is guarded with `import 'server-only'`.
 
 ### Database Workflow
 
