@@ -25,6 +25,10 @@ export const orderService = {
     return orderRepository.findManyInDateRange(startDate, endDate);
   },
 
+  getCount(): Promise<number> {
+    return orderRepository.count();
+  },
+
   async getDetail(id: string): Promise<OrderWithItemsAndProducts> {
     const order = await orderRepository.findUniqueWithItems(id);
     if (!order) {
@@ -33,12 +37,15 @@ export const orderService = {
     return order;
   },
 
-  getCount(): Promise<number> {
-    return orderRepository.count();
-  },
-
-  async updateStatus(id: string, status: OrderStatus): Promise<Order> {
-    return orderRepository.updateStatus(id, status);
+  async findUniqueWithItems(
+    orderId: string,
+    userId?: string,
+  ): Promise<OrderWithItemsAndProducts> {
+    const order = await orderRepository.findUniqueWithItems(orderId, userId);
+    if (!order) {
+      throw new OrderNotFoundError();
+    }
+    return order;
   },
 
   async createOrder(
@@ -47,6 +54,13 @@ export const orderService = {
     items: Array<{ productId: string; quantity: number; price: number }>,
   ): Promise<Order> {
     return orderRepository.createOrder(userId, total, items);
+  },
+
+  async updateOrderStatus(
+    orderId: string,
+    status: OrderStatus,
+  ): Promise<Order> {
+    return orderRepository.updateStatus(orderId, status);
   },
 
   async processPayment(orderId: string): Promise<OrderWithItemsAndProducts> {
@@ -63,24 +77,6 @@ export const orderService = {
       throw new OrderNotFoundError();
     }
     return updatedOrder;
-  },
-
-  async findUniqueWithItems(
-    orderId: string,
-    userId?: string,
-  ): Promise<OrderWithItemsAndProducts> {
-    const order = await orderRepository.findUniqueWithItems(orderId, userId);
-    if (!order) {
-      throw new OrderNotFoundError();
-    }
-    return order;
-  },
-
-  async updateOrderStatus(
-    orderId: string,
-    status: OrderStatus,
-  ): Promise<Order> {
-    return orderRepository.updateStatus(orderId, status);
   },
 
   async sendOrderConfirmationEmail({

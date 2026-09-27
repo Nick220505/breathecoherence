@@ -165,20 +165,6 @@ describe('OrderService', () => {
     });
   });
 
-  describe('updateStatus', () => {
-    test('delegates to the repository', async () => {
-      const updated = buildOrder({ status: 'PAID' });
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(updated);
-
-      await orderService.updateStatus('order-1', 'PAID');
-
-      expect(orderRepository.updateStatus).toHaveBeenCalledWith(
-        'order-1',
-        'PAID',
-      );
-    });
-  });
-
   describe('createOrder', () => {
     test('delegates to the repository', async () => {
       const created = buildOrder();
