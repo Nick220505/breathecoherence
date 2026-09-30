@@ -59,3 +59,10 @@ export type PaymentDetails = {
   status: string;
   amount: number;
 };
+
+export type CheckoutConfirmation = {
+  orderId: string;
+  status: string;
+  amount: number;
+  paymentIntentId?: string;
+};

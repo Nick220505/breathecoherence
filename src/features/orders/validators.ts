@@ -64,3 +64,17 @@ export const paymentIntentRequestSchema = z.object({
 });
 
 export type PaymentIntentRequest = z.infer<typeof paymentIntentRequestSchema>;
+
+export const physicalOrderRequestSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        quantity: z.coerce.number().int().positive(),
+      }),
+    )
+    .min(1),
+  shippingDetails: checkoutSchema,
+});
+
+export type PhysicalOrderRequest = z.infer<typeof physicalOrderRequestSchema>;

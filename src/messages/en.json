@@ -302,6 +302,11 @@
     "completeForm": "Please complete the form to proceed with payment",
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
+    "physicalPayment": "Pay at physical location",
+    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
+    "placePhysicalOrder": "Place Order",
+    "placingPhysicalOrder": "Placing order...",
+    "physicalOrderError": "We could not create your order. Please try again.",
     "loadingPaymentForm": "Loading payment form...",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
@@ -554,6 +559,8 @@
   "CheckoutSuccessClient": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
+    "physicalTitle": "Order Confirmed!",
+    "physicalSubtitle": "Your order is reserved. Pay when you collect it at our physical location.",
     "backToStore": "Back to Store",
     "orderDetails": "Order Details",
     "orderId": "Order ID",
@@ -567,7 +574,8 @@
     "tryViewOrders": "Try viewing your orders in the account section.",
     "totalAmount": "Total Amount",
     "status": "Status",
-    "succeeded": "Succeeded"
+    "succeeded": "Succeeded",
+    "pending": "Pending"
   },
   "CTASection": {
     "title": "Ready to Begin Your Journey?",

@@ -302,6 +302,11 @@
     "completeForm": "Por favor completa el formulario para proceder con el pago",
     "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
+    "physicalPayment": "Pago en punto físico",
+    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
+    "placePhysicalOrder": "Realizar Pedido",
+    "placingPhysicalOrder": "Realizando pedido...",
+    "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
     "loadingPaymentForm": "Cargando formulario de pago...",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
@@ -554,6 +559,8 @@
   "CheckoutSuccessClient": {
     "title": "¡Pago Completado!",
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
+    "physicalTitle": "¡Pedido Confirmado!",
+    "physicalSubtitle": "Tu pedido está reservado. Paga cuando lo recojas en nuestro punto físico.",
     "backToStore": "Volver a la Tienda",
     "orderDetails": "Detalles del Pedido",
     "orderId": "ID del Pedido",
@@ -567,7 +574,8 @@
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
     "totalAmount": "Monto Total",
     "status": "Estado",
-    "succeeded": "Exitoso"
+    "succeeded": "Exitoso",
+    "pending": "Pendiente"
   },
   "CTASection": {
     "title": "¿Listo para Comenzar tu Viaje?",
