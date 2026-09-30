@@ -3,8 +3,11 @@ import Stripe from 'stripe';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
+import {
+  calculateCheckoutTotals,
+  paymentIntentRequestSchema,
+} from '@/features/orders/validators';
 import { orderService } from '@/features/orders/service';
-import { paymentIntentRequestSchema } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
@@ -45,7 +48,12 @@ export async function POST(req: Request) {
       );
     }
 
-    const { amount, items, shippingDetails } = data;
+    const { items, shippingDetails } = data;
+    const subtotal = items.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+    const { total } = calculateCheckoutTotals(subtotal);
 
     for (const item of items) {
       const product = await productService.findByIdWithStock(item.id);
@@ -62,7 +70,7 @@ export async function POST(req: Request) {
 
     const order = await orderService.createOrder(
       session.user.id,
-      amount,
+      total,
       items.map((item) => ({
         productId: item.id,
         quantity: item.quantity,
@@ -71,7 +79,7 @@ export async function POST(req: Request) {
     );
 
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(amount * 100),
+      amount: Math.round(total * 100),
       currency: 'usd',
       payment_method_types: ['card'],
       metadata: {

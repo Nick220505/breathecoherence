@@ -16,7 +16,11 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { checkoutSchema, type Checkout } from '@/features/orders/validators';
+import {
+  calculateCheckoutTotals,
+  checkoutSchema,
+  type Checkout,
+} from '@/features/orders/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
@@ -79,7 +83,11 @@ export default function CheckoutPage() {
   } = form;
 
   const subtotal = parseFloat(total || '0');
-  const finalTotal = subtotal;
+  const {
+    subtotal: subtotalBeforeTax,
+    tax,
+    total: finalTotal,
+  } = calculateCheckoutTotals(subtotal);
 
   const [clientSecret, setClientSecret] = useState<string>();
 
@@ -97,7 +105,7 @@ export default function CheckoutPage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              amount: finalTotal,
+              amount: subtotalBeforeTax,
               items: cartItems.map((item) => ({
                 id: item.id,
                 name: item.name,
@@ -319,6 +327,14 @@ export default function CheckoutPage() {
                 <Separator />
 
                 <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>{t('subtotal')}</span>
+                    <span>${subtotalBeforeTax.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>{t('tax')}</span>
+                    <span>${tax.toFixed(2)}</span>
+                  </div>
                   <div className="flex justify-between text-lg font-bold">
                     <span>{t('total')}</span>
                     <span>${finalTotal.toFixed(2)}</span>

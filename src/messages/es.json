@@ -293,6 +293,8 @@
     "title": "Pago Seguro",
     "orderSummary": "Resumen del Pedido",
     "paymentMethod": "Método de Pago",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto (6%)",
     "total": "Total",
     "emptyCart": "Tu Carrito está Vacío",
     "emptyCartMessage": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",

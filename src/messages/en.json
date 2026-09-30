@@ -293,6 +293,8 @@
     "title": "Secure Checkout",
     "orderSummary": "Order Summary",
     "paymentMethod": "Payment Method",
+    "subtotal": "Subtotal",
+    "tax": "Sales Tax (6%)",
     "total": "Total",
     "emptyCart": "Your Cart is Empty",
     "emptyCartMessage": "You have no items in your cart. Let's find something for you.",

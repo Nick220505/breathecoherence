@@ -1,5 +1,23 @@
 import { z } from 'zod';
 
+export const SALES_TAX_RATE = 0.06;
+
+export function calculateCheckoutTotals(subtotal: number): {
+  subtotal: number;
+  tax: number;
+  total: number;
+  isTaxApplicable: boolean;
+} {
+  const tax = Number((subtotal * SALES_TAX_RATE).toFixed(2));
+
+  return {
+    subtotal: Number(subtotal.toFixed(2)),
+    tax,
+    total: Number((subtotal + tax).toFixed(2)),
+    isTaxApplicable: true,
+  };
+}
+
 export const orderStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
 
 export type OrderStatus = z.infer<typeof orderStatusEnum>;
