@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { productService } from './service';
 import { productRepository } from './repository';
-import { ProductHasOrdersError, ProductNotFoundError } from './errors';
+import {
+  InsufficientStockError,
+  ProductHasOrdersError,
+  ProductNotFoundError,
+} from './errors';
 import { translationService } from '@/features/translations/service';
 import type { ProductWithCategory } from './types';
 import type { Product } from './schema';
@@ -159,11 +163,16 @@ describe('ProductService', () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
         stock: 5,
         name: 'Tourmaline Pendant',
+        price: 21.25,
       });
 
       const result = await productService.findByIdWithStock('product-1');
 
-      expect(result).toEqual({ stock: 5, name: 'Tourmaline Pendant' });
+      expect(result).toEqual({
+        stock: 5,
+        name: 'Tourmaline Pendant',
+        price: 21.25,
+      });
     });
 
     test('throws ProductNotFoundError when missing', async () => {
@@ -172,6 +181,45 @@ describe('ProductService', () => {
       await expect(productService.findByIdWithStock('missing')).rejects.toThrow(
         ProductNotFoundError,
       );
+    });
+  });
+
+  describe('validateCartItems', () => {
+    test('combines duplicate items and returns current product data', async () => {
+      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
+        stock: 5,
+        name: 'Tourmaline Pendant',
+        price: 21.25,
+      });
+
+      const result = await productService.validateCartItems([
+        { id: 'product-1', quantity: 1 },
+        { id: 'product-1', quantity: 2 },
+      ]);
+
+      expect(result).toEqual([
+        {
+          id: 'product-1',
+          quantity: 3,
+          name: 'Tourmaline Pendant',
+          price: 21.25,
+        },
+      ]);
+      expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
+        'product-1',
+      );
+    });
+
+    test('rejects a cart quantity above current stock', async () => {
+      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
+        stock: 2,
+        name: 'Tourmaline Pendant',
+        price: 21.25,
+      });
+
+      await expect(
+        productService.validateCartItems([{ id: 'product-1', quantity: 3 }]),
+      ).rejects.toThrow(InsufficientStockError);
     });
   });
 

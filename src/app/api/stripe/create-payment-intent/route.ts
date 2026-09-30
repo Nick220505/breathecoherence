@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { z } from 'zod';
 
@@ -9,7 +9,10 @@ import {
 } from '@/features/orders/validators';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
-import { ProductNotFoundError } from '@/features/products/errors';
+import {
+  InsufficientStockError,
+  ProductNotFoundError,
+} from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -26,7 +29,7 @@ interface PaymentIntentResponse {
  * @responseDescription Payment intent client secret
  * @openapi
  */
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const session = await auth();
 
@@ -48,30 +51,18 @@ export async function POST(req: Request) {
       );
     }
 
-    const { items, shippingDetails } = data;
-    const subtotal = items.reduce(
+    const { shippingDetails } = data;
+    const validatedItems = await productService.validateCartItems(data.items);
+    const subtotal = validatedItems.reduce(
       (sum, item) => sum + item.price * item.quantity,
       0,
     );
     const { total } = calculateCheckoutTotals(subtotal);
 
-    for (const item of items) {
-      const product = await productService.findByIdWithStock(item.id);
-
-      if (product.stock < item.quantity) {
-        return NextResponse.json<ErrorResponse>(
-          {
-            error: `Insufficient stock for ${item.name}. Available: ${product.stock}, Requested: ${item.quantity}`,
-          },
-          { status: 400 },
-        );
-      }
-    }
-
     const order = await orderService.createOrder(
       session.user.id,
       total,
-      items.map((item) => ({
+      validatedItems.map((item) => ({
         productId: item.id,
         quantity: item.quantity,
         price: item.price,
@@ -109,6 +100,12 @@ export async function POST(req: Request) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.constructor.name },
         { status: 404 },
+      );
+    }
+    if (error instanceof InsufficientStockError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.constructor.name },
+        { status: 409 },
       );
     }
     console.error('Error creating payment intent:', error);

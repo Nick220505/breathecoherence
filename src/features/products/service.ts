@@ -4,7 +4,11 @@ import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 
-import { ProductHasOrdersError, ProductNotFoundError } from './errors';
+import {
+  InsufficientStockError,
+  ProductHasOrdersError,
+  ProductNotFoundError,
+} from './errors';
 import { productRepository } from './repository';
 import type {
   CreateProduct,
@@ -12,7 +16,12 @@ import type {
   UpdateProduct,
 } from './validators';
 import type { Product } from './schema';
-import type { ProductStockInfo, ProductWithCategory } from './types';
+import type {
+  CartItemInput,
+  ProductStockInfo,
+  ProductWithCategory,
+  ValidatedCartItem,
+} from './types';
 
 export const productService = {
   translationConfig: {
@@ -135,6 +144,34 @@ export const productService = {
       throw new ProductNotFoundError();
     }
     return product;
+  },
+
+  async validateCartItems(
+    items: CartItemInput[],
+  ): Promise<ValidatedCartItem[]> {
+    const quantities = new Map<string, number>();
+
+    for (const item of items) {
+      quantities.set(item.id, (quantities.get(item.id) ?? 0) + item.quantity);
+    }
+
+    const validatedItems: ValidatedCartItem[] = [];
+    for (const [id, quantity] of quantities) {
+      const product = await this.findByIdWithStock(id);
+
+      if (product.stock < quantity) {
+        throw new InsufficientStockError(product.name, product.stock, quantity);
+      }
+
+      validatedItems.push({
+        id,
+        quantity,
+        name: product.name,
+        price: product.price,
+      });
+    }
+
+    return validatedItems;
   },
 
   async create(data: CreateProduct, locale: string): Promise<Product> {

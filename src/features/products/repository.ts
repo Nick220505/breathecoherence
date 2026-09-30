@@ -121,7 +121,11 @@ export const productRepository = {
 
   async findByIdWithStock(id: string): Promise<ProductStockInfo | null> {
     const [product] = await db
-      .select({ stock: products.stock, name: products.name })
+      .select({
+        stock: products.stock,
+        name: products.name,
+        price: products.price,
+      })
       .from(products)
       .where(eq(products.id, id));
     return product;
