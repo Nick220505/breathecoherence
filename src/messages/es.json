@@ -653,6 +653,8 @@
     "title": "Detalles del Pedido",
     "productCategory": "Categoría de Producto",
     "quantity": "Cantidad",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto (6%)",
     "total": "Total",
     "status": {
       "pending": "Pendiente",

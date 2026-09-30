@@ -653,6 +653,8 @@
     "title": "Order Details",
     "productCategory": "Product Category",
     "quantity": "Quantity",
+    "subtotal": "Subtotal",
+    "tax": "Sales Tax (6%)",
     "total": "Total",
     "status": {
       "pending": "Pending",

@@ -1,4 +1,7 @@
-import type { OrderStatus } from '@/features/orders/validators';
+import {
+  calculateCheckoutTotals,
+  type OrderStatus,
+} from '@/features/orders/validators';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -67,6 +70,11 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
+  const subtotal = order.items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const { tax } = calculateCheckoutTotals(subtotal);
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
@@ -154,6 +162,14 @@ export default async function OrderDetailPage({
           <Separator className="my-6" />
 
           <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>{t('subtotal')}</span>
+              <span>${subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span>{t('tax')}</span>
+              <span>${tax.toFixed(2)}</span>
+            </div>
             <div className="flex justify-between text-lg font-bold">
               <span>{t('total')}</span>
               <span>${order.total.toFixed(2)}</span>
