@@ -171,6 +171,21 @@ describe('User Validators', () => {
         expect(result.data.role).toBe('ADMIN');
       }
     });
+
+    test('accepts EMPLOYEE role', () => {
+      const validData: CreateUser = {
+        name: 'Employee User',
+        email: 'employee@example.com',
+        password: 'password123',
+        role: 'EMPLOYEE',
+      };
+
+      const result = createUserSchema.safeParse(validData);
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data.role).toBe('EMPLOYEE');
+      }
+    });
   });
 
   describe('updateUserSchema', () => {

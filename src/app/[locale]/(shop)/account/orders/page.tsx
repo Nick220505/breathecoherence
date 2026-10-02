@@ -92,6 +92,7 @@ export default async function OrderHistoryPage({
                   <TableCell>
                     {new Intl.DateTimeFormat(locale, {
                       dateStyle: 'medium',
+                      timeZone: 'America/New_York',
                     }).format(order.createdAt)}
                   </TableCell>
                   <TableCell>

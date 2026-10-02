@@ -419,6 +419,7 @@
     "deleteTooltip": "Eliminar usuario",
     "roles": {
       "user": "Usuario",
+      "employee": "Empleado",
       "admin": "Administrador"
     }
   },
@@ -452,6 +453,7 @@
     "cancel": "Cancelar",
     "roles": {
       "admin": "Administrador",
+      "employee": "Empleado",
       "user": "Usuario"
     },
     "validation": {
@@ -480,6 +482,7 @@
     "cancel": "Cancelar",
     "roles": {
       "admin": "Administrador",
+      "employee": "Empleado",
       "user": "Usuario"
     },
     "validation": {

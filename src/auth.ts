@@ -5,7 +5,7 @@ import CredentialsProvider from 'next-auth/providers/credentials';
 import { InvalidCredentialsError } from '@/features/auth/errors';
 import { userService } from '@/features/users/service';
 
-type UserRole = 'ADMIN' | 'USER';
+type UserRole = 'USER' | 'EMPLOYEE' | 'ADMIN';
 
 declare module 'next-auth' {
   interface Session {

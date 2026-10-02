@@ -1,6 +1,8 @@
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
+import { auth } from '@/auth';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { redirect } from '@/i18n/routing';
 
 import { CreateUserButton } from './components/create-user-button';
 import { UserTable } from './components/user-table';
@@ -8,6 +10,13 @@ import { userService } from '@/features/users/service';
 
 export default async function UsersPage() {
   const t = await getTranslations('UsersPage');
+  const session = await auth();
+  const locale = await getLocale();
+
+  if (session?.user?.role !== 'ADMIN') {
+    return redirect({ href: '/dashboard', locale });
+  }
+
   const users = await userService.getAll();
 
   return (

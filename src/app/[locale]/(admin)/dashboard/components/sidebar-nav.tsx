@@ -1,6 +1,7 @@
 'use client';
 
 import { Folder, Home, Package, ShoppingCart, Users } from 'lucide-react';
+import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 
 import { Link, usePathname } from '@/i18n/routing';
@@ -16,14 +17,19 @@ interface NavItem {
 export function SidebarNav() {
   const pathname = usePathname();
   const t = useTranslations('SidebarNav');
+  const { data: session } = useSession();
+  const isManager = session?.user?.role === 'ADMIN';
 
   const navItems: NavItem[] = [
     { href: '/dashboard', label: t('dashboard'), icon: Home, exact: true },
     { href: '/dashboard/products', label: t('products'), icon: Package },
     { href: '/dashboard/categories', label: t('categories'), icon: Folder },
     { href: '/dashboard/orders', label: t('orders'), icon: ShoppingCart },
-    { href: '/dashboard/users', label: t('users'), icon: Users },
   ];
+
+  if (isManager) {
+    navItems.push({ href: '/dashboard/users', label: t('users'), icon: Users });
+  }
 
   return (
     <nav className="grid items-start px-2 text-sm font-medium lg:px-4">

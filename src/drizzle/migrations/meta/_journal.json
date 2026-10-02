@@ -15,6 +15,13 @@
       "when": 1790476070626,
       "tag": "0001_polite_hiroim",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790900900470,
+      "tag": "0002_freezing_greymalkin",
+      "breakpoints": true
     }
   ]
 }

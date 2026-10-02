@@ -112,7 +112,11 @@ export default async function OrderDetailPage({
               {t(`status.${order.status.toLowerCase()}`)}
             </span>
             <p className="text-muted-foreground text-sm">
-              {new Date(order.createdAt).toLocaleString()}
+              {new Intl.DateTimeFormat(locale, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+                timeZone: 'America/New_York',
+              }).format(new Date(order.createdAt))}
             </p>
           </div>
 

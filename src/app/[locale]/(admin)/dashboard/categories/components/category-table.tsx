@@ -56,12 +56,14 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'America/New_York',
                 }).format(category.createdAt)}
               </TableCell>
               <TableCell>
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'America/New_York',
                 }).format(category.updatedAt)}
               </TableCell>
               <TableCell className="text-right">

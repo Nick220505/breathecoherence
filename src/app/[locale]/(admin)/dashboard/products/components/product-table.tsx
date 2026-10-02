@@ -122,12 +122,14 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                   {new Intl.DateTimeFormat(locale, {
                     dateStyle: 'medium',
                     timeStyle: 'short',
+                    timeZone: 'America/New_York',
                   }).format(product.createdAt)}
                 </TableCell>
                 <TableCell>
                   {new Intl.DateTimeFormat(locale, {
                     dateStyle: 'medium',
                     timeStyle: 'short',
+                    timeZone: 'America/New_York',
                   }).format(product.updatedAt)}
                 </TableCell>
                 <TableCell className="text-right">

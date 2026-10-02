@@ -72,6 +72,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'America/New_York',
                 }).format(new Date(order.createdAt))}
               </TableCell>
               <TableCell className="text-right">
