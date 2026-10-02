@@ -163,6 +163,7 @@ describe('ProductService', () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
         stock: 5,
         name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
         price: 21.25,
       });
 
@@ -171,6 +172,7 @@ describe('ProductService', () => {
       expect(result).toEqual({
         stock: 5,
         name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
         price: 21.25,
       });
     });
@@ -189,6 +191,7 @@ describe('ProductService', () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
         stock: 5,
         name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
         price: 21.25,
       });
 
@@ -200,9 +203,13 @@ describe('ProductService', () => {
       expect(result).toEqual([
         {
           id: 'product-1',
+          productId: 'product-1',
           quantity: 3,
           name: 'Tourmaline Pendant',
+          description: 'A protective pendant',
+          imageBase64: null,
           price: 21.25,
+          customBlendEssenceIds: null,
         },
       ]);
       expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
@@ -210,10 +217,67 @@ describe('ProductService', () => {
       );
     });
 
+    test('validates custom blends against their selected essence stock', async () => {
+      vi.mocked(productRepository.findByIdWithStock).mockImplementation(
+        async (id) => {
+          const productsById = {
+            'essence-1': {
+              stock: 5,
+              name: 'Olive Essence',
+              description: 'Olive essence',
+              price: 12,
+            },
+            'essence-2': {
+              stock: 5,
+              name: 'Aspen Essence',
+              description: 'Aspen essence',
+              price: 13,
+            },
+          };
+
+          return productsById[id as keyof typeof productsById] ?? null;
+        },
+      );
+
+      const result = await productService.validateCartItems([
+        {
+          id: 'custom-blend',
+          quantity: 1,
+          customBlend: {
+            base: 'water',
+            essenceIds: ['essence-1', 'essence-2'],
+          },
+        },
+      ]);
+
+      expect(result).toEqual([
+        {
+          id: 'custom-blend',
+          productId: null,
+          quantity: 1,
+          name: 'Custom Blend (Olive Essence, Aspen Essence)',
+          description: 'Base: water; Essences: Olive Essence, Aspen Essence',
+          price: 19.99,
+          imageBase64: '/images/custom-blend.jpg',
+          customBlendEssenceIds: ['essence-1', 'essence-2'],
+        },
+      ]);
+      expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
+        'essence-1',
+      );
+      expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
+        'essence-2',
+      );
+      expect(productRepository.findByIdWithStock).not.toHaveBeenCalledWith(
+        'custom-blend',
+      );
+    });
+
     test('rejects a cart quantity above current stock', async () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
         stock: 2,
         name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
         price: 21.25,
       });
 

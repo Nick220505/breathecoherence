@@ -14,6 +14,10 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { ProductWithCategory } from '@/features/products/types';
+import {
+  CUSTOM_BLEND_CART_ID_PREFIX,
+  CUSTOM_BLEND_PRICE,
+} from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 
@@ -26,45 +30,53 @@ export function CustomBlendForm({
 }: Readonly<CustomBlendFormProps>) {
   const t = useTranslations('CustomBlendForm');
   const { addToCart } = useCart();
-  const [selectedBase, setSelectedBase] = useState<string>('');
-  const [selectedEssences, setSelectedEssences] = useState<string[]>(
+  const [selectedBase, setSelectedBase] = useState<'brandy' | 'water' | ''>('');
+  const [selectedEssenceIds, setSelectedEssenceIds] = useState<string[]>(
     Array(7).fill(''),
   );
   const [isAdding, setIsAdding] = useState(false);
 
   const handleEssenceChange = (value: string, index: number) => {
-    const newEssences = [...selectedEssences];
-    newEssences[index] = value;
-    setSelectedEssences(newEssences);
+    const newEssenceIds = [...selectedEssenceIds];
+    newEssenceIds[index] = value;
+    setSelectedEssenceIds(newEssenceIds);
   };
 
   const isValidSelection = () => {
     if (!selectedBase) return false;
-    const selectedCount = selectedEssences
+    const selectedCount = selectedEssenceIds
       .slice(0, 2)
-      .filter((essence) => essence).length;
+      .filter((essenceId) => essenceId).length;
     return selectedCount === 2;
   };
 
   const handleAddToCart = () => {
     setIsAdding(true);
     try {
-      const selectedEssencesList = selectedEssences.filter(
-        (essence) => essence,
+      const essenceIds = selectedEssenceIds.filter(Boolean);
+      const selectedEssences = essenceIds.map((essenceId) =>
+        flowerEssences.find((essence) => essence.id === essenceId),
+      );
+      const essenceNames = selectedEssences.map(
+        (essence) => essence?.name ?? '',
       );
       addToCart({
-        id: 'custom-blend',
-        name: t('cart.name', { essences: selectedEssencesList.join(', ') }),
+        id: `${CUSTOM_BLEND_CART_ID_PREFIX}${crypto.randomUUID()}`,
+        name: t('cart.name', { essences: essenceNames.join(', ') }),
         description: t('cart.description', {
           base: selectedBase,
-          essences: selectedEssencesList.join(', '),
+          essences: essenceNames.join(', '),
         }),
         categoryId: 'custom-blend-category',
-        price: 19.99,
+        price: CUSTOM_BLEND_PRICE,
         stock: 999,
         imageBase64: '/images/custom-blend.jpg',
         createdAt: new Date(),
         updatedAt: new Date(),
+        customBlend: {
+          base: selectedBase as 'brandy' | 'water',
+          essenceIds,
+        },
       });
     } finally {
       setIsAdding(false);
@@ -135,7 +147,12 @@ export function CustomBlendForm({
                   {t('base.label')}
                   <span className="ml-1 text-red-500">*</span>
                 </label>
-                <Select onValueChange={setSelectedBase} value={selectedBase}>
+                <Select
+                  onValueChange={(value: 'brandy' | 'water') =>
+                    setSelectedBase(value)
+                  }
+                  value={selectedBase}
+                >
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder={t('selectOption')} />
                   </SelectTrigger>
@@ -156,7 +173,7 @@ export function CustomBlendForm({
                       )}
                     </label>
                     <Select
-                      value={selectedEssences[index]}
+                      value={selectedEssenceIds[index]}
                       onValueChange={(value) =>
                         handleEssenceChange(value, index)
                       }
@@ -172,10 +189,10 @@ export function CustomBlendForm({
                         {flowerEssences.map((product) => (
                           <SelectItem
                             key={product.id}
-                            value={product.name}
+                            value={product.id}
                             disabled={
-                              selectedEssences.includes(product.name) &&
-                              selectedEssences[index] !== product.name
+                              selectedEssenceIds.includes(product.id) &&
+                              selectedEssenceIds[index] !== product.id
                             }
                           >
                             {product.name}

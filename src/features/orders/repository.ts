@@ -7,6 +7,7 @@ import { products } from '@/features/products/schema';
 import { InsufficientStockError } from '@/features/products/errors';
 import { users } from '@/features/users/schema';
 import type {
+  CreateOrderItem,
   OrderWithUser,
   OrderWithItems,
   OrderWithItemsAndProducts,
@@ -93,10 +94,16 @@ export const orderRepository = {
         .where(eq(orderItems.orderId, orderId));
 
       for (const item of items) {
-        await tx
-          .update(products)
-          .set({ stock: sql`${products.stock} + ${item.quantity}` })
-          .where(eq(products.id, item.productId));
+        const productIds = item.productId
+          ? [item.productId]
+          : (item.customBlendEssenceIds ?? []);
+
+        for (const productId of productIds) {
+          await tx
+            .update(products)
+            .set({ stock: sql`${products.stock} + ${item.quantity}` })
+            .where(eq(products.id, productId));
+        }
       }
 
       const [updated] = await tx
@@ -112,7 +119,7 @@ export const orderRepository = {
   async createOrder(
     userId: string,
     total: number,
-    items: Array<{ productId: string; quantity: number; price: number }>,
+    items: CreateOrderItem[],
   ): Promise<Order> {
     const [order] = await db
       .insert(orders)
@@ -127,6 +134,10 @@ export const orderRepository = {
       items.map((item): OrderItemInsert => ({
         orderId: order.id,
         productId: item.productId,
+        productName: item.productName,
+        productDescription: item.productDescription,
+        productImageBase64: item.productImageBase64,
+        customBlendEssenceIds: item.customBlendEssenceIds,
         quantity: item.quantity,
         price: item.price,
       })),
@@ -155,6 +166,10 @@ export const orderRepository = {
         id: orderItems.id,
         orderId: orderItems.orderId,
         productId: orderItems.productId,
+        productName: orderItems.productName,
+        productDescription: orderItems.productDescription,
+        productImageBase64: orderItems.productImageBase64,
+        customBlendEssenceIds: orderItems.customBlendEssenceIds,
         quantity: orderItems.quantity,
         price: orderItems.price,
         product: {
@@ -195,19 +210,25 @@ export const orderRepository = {
         .where(eq(orders.id, orderId));
 
       for (const item of items) {
-        const [updated] = await tx
-          .update(products)
-          .set({ stock: sql`${products.stock} - ${item.quantity}` })
-          .where(
-            and(
-              eq(products.id, item.productId),
-              gte(products.stock, item.quantity),
-            ),
-          )
-          .returning({ id: products.id });
+        const productIds = item.productId
+          ? [item.productId]
+          : (item.customBlendEssenceIds ?? []);
 
-        if (!updated) {
-          throw new InsufficientStockError();
+        for (const productId of productIds) {
+          const [updated] = await tx
+            .update(products)
+            .set({ stock: sql`${products.stock} - ${item.quantity}` })
+            .where(
+              and(
+                eq(products.id, productId),
+                gte(products.stock, item.quantity),
+              ),
+            )
+            .returning({ id: products.id });
+
+          if (!updated) {
+            throw new InsufficientStockError();
+          }
         }
       }
 

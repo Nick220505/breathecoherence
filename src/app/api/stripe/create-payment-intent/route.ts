@@ -63,7 +63,11 @@ export async function POST(req: NextRequest) {
       session.user.id,
       total,
       validatedItems.map((item) => ({
-        productId: item.id,
+        productId: item.productId,
+        productName: item.name,
+        productDescription: item.description,
+        productImageBase64: item.imageBase64,
+        customBlendEssenceIds: item.customBlendEssenceIds,
         quantity: item.quantity,
         price: item.price,
       })),

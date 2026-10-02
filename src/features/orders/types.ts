@@ -24,6 +24,16 @@ export type OrderWithItemsAndProducts = Order & {
   items: OrderItemWithProduct[];
 };
 
+export interface CreateOrderItem {
+  productId: string | null;
+  productName: string;
+  productDescription: string | null;
+  productImageBase64: string | null;
+  customBlendEssenceIds: string[] | null;
+  quantity: number;
+  price: number;
+}
+
 export type EmailOrderItem = {
   name: string;
   price: number;

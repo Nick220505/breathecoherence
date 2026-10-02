@@ -124,6 +124,7 @@ export const productRepository = {
       .select({
         stock: products.stock,
         name: products.name,
+        description: products.description,
         price: products.price,
       })
       .from(products)

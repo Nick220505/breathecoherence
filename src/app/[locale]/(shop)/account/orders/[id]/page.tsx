@@ -135,18 +135,17 @@ export default async function OrderDetailPage({
                       item.product?.imageBase64 &&
                       item.product.imageBase64.trim() !== ''
                         ? item.product.imageBase64
-                        : '/products/flower-essence.svg'
+                        : (item.productImageBase64 ??
+                          '/products/flower-essence.svg')
                     }
-                    alt={item.product?.name || 'Product'}
+                    alt={item.productName}
                     fill
                     className="object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="font-medium">
-                      {item.product?.name || 'Product'}
-                    </h3>
+                    <h3 className="font-medium">{item.productName}</h3>
                     <p className="text-muted-foreground text-sm">
                       {t('productCategory')}: Product
                     </p>

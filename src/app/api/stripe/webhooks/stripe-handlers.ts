@@ -28,7 +28,7 @@ export async function handlePaymentIntentSucceeded(
     const order = await orderService.findUniqueWithItems(orderId);
 
     const orderItems = order.items.map((item) => ({
-      name: item.product?.name || 'Product',
+      name: item.productName,
       price: item.price,
       quantity: item.quantity,
     }));

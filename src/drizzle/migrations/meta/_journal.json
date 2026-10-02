@@ -29,6 +29,13 @@
       "when": 1790901978328,
       "tag": "0003_spotty_mephisto",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790903006177,
+      "tag": "0004_breezy_magma",
+      "breakpoints": true
     }
   ]
 }

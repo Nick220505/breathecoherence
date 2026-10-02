@@ -8,6 +8,7 @@ import { orderRepository } from './repository';
 import type { OrderStatus } from './validators';
 import type { Order } from './schema';
 import type {
+  CreateOrderItem,
   OrderConfirmationEmailData,
   OrderWithItemsAndProducts,
   OrderWithUser,
@@ -51,7 +52,7 @@ export const orderService = {
   async createOrder(
     userId: string,
     total: number,
-    items: Array<{ productId: string; quantity: number; price: number }>,
+    items: CreateOrderItem[],
   ): Promise<Order> {
     return orderRepository.createOrder(userId, total, items);
   },

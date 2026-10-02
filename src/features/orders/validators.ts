@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+const customBlendSelectionSchema = z.object({
+  base: z.enum(['brandy', 'water']),
+  essenceIds: z
+    .array(z.string().min(1))
+    .min(2)
+    .max(7)
+    .refine((essenceIds) => new Set(essenceIds).size === essenceIds.length),
+});
+
 export const SALES_TAX_RATE = 0.06;
 
 export function calculateCheckoutTotals(subtotal: number): {
@@ -55,6 +64,7 @@ export const paymentIntentRequestSchema = z.object({
         name: z.string(),
         price: z.coerce.number().min(0),
         quantity: z.coerce.number().int().positive(),
+        customBlend: customBlendSelectionSchema.optional(),
       }),
     )
     .min(1),
@@ -76,6 +86,7 @@ export const physicalOrderRequestSchema = z.object({
       z.object({
         id: z.string().min(1),
         quantity: z.coerce.number().int().positive(),
+        customBlend: customBlendSelectionSchema.optional(),
       }),
     )
     .min(1),

@@ -38,6 +38,10 @@ const buildOrderWithItems = (
       id: 'item-1',
       orderId: 'order-1',
       productId: 'product-1',
+      productName: 'Tourmaline Pendant',
+      productDescription: 'A pendant',
+      productImageBase64: null,
+      customBlendEssenceIds: null,
       quantity: 2,
       price: 21.25,
       product: {
@@ -189,7 +193,17 @@ describe('OrderService', () => {
       const created = buildOrder();
       vi.mocked(orderRepository.createOrder).mockResolvedValue(created);
 
-      const items = [{ productId: 'product-1', quantity: 1, price: 10 }];
+      const items = [
+        {
+          productId: 'product-1',
+          productName: 'Tourmaline Pendant',
+          productDescription: 'A pendant',
+          productImageBase64: null,
+          customBlendEssenceIds: null,
+          quantity: 1,
+          price: 10,
+        },
+      ];
       const result = await orderService.createOrder('user-1', 10, items);
 
       expect(result).toEqual(created);
@@ -239,6 +253,10 @@ describe('OrderService', () => {
           id: item.id,
           orderId: item.orderId,
           productId: item.productId,
+          productName: item.productName,
+          productDescription: item.productDescription,
+          productImageBase64: item.productImageBase64,
+          customBlendEssenceIds: item.customBlendEssenceIds,
           quantity: item.quantity,
           price: item.price,
         })),

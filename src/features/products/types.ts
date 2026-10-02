@@ -3,16 +3,37 @@ import type { Category } from '@/features/categories/schema';
 
 export type ProductWithCategory = Product & { category: Category | null };
 
-export type CartItem = Product & { quantity: number };
+export interface CustomBlendSelection {
+  base: 'brandy' | 'water';
+  essenceIds: string[];
+}
+
+export type CartProduct = Product & {
+  customBlend?: CustomBlendSelection;
+};
+
+export type CartItem = CartProduct & { quantity: number };
 
 export interface CartItemInput {
   id: string;
   quantity: number;
+  customBlend?: CustomBlendSelection;
 }
 
-export interface ValidatedCartItem extends CartItemInput {
+export interface ValidatedCartItem {
+  id: string;
+  productId: string | null;
+  quantity: number;
   name: string;
+  description: string;
+  imageBase64: string | null;
   price: number;
+  customBlendEssenceIds: string[] | null;
 }
 
-export type ProductStockInfo = { stock: number; name: string; price: number };
+export type ProductStockInfo = {
+  stock: number;
+  name: string;
+  description: string;
+  price: number;
+};

@@ -8,14 +8,14 @@ import {
   useState,
 } from 'react';
 import type { Product } from '@/features/products/schema';
-import type { CartItem } from '@/features/products/types';
+import type { CartItem, CartProduct } from '@/features/products/types';
 
 interface CartContextType {
   cart: CartItem[];
   total: string;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
-  addToCart: (product: Product) => boolean;
+  addToCart: (product: CartProduct) => boolean;
   removeFromCart: (itemId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => boolean;
   getTotalPrice: () => number;
@@ -52,12 +52,16 @@ export function CartProvider({ children }: CartProviderProps) {
   );
 
   const addToCart = useCallback(
-    (product: Product): boolean => {
+    (product: CartProduct): boolean => {
       if (!canAddToCart(product)) {
         return false;
       }
 
       setCart((prevCart) => {
+        if (product.customBlend) {
+          return [...prevCart, { ...product, quantity: 1 }];
+        }
+
         const existingItem = prevCart.find((item) => item.id === product.id);
         if (existingItem) {
           const newQuantity = (existingItem.quantity ?? 0) + 1;

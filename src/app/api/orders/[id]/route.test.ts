@@ -28,6 +28,10 @@ const buildOrder = (
       id: 'item-1',
       orderId: 'order-1',
       productId: 'product-1',
+      productName: 'Tourmaline Pendant',
+      productDescription: 'A pendant',
+      productImageBase64: null,
+      customBlendEssenceIds: null,
       quantity: 1,
       price: 21.25,
       product: {

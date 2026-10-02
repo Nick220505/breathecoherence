@@ -118,6 +118,7 @@ export default function CheckoutPage() {
                 name: item.name,
                 price: item.price || 0,
                 quantity: item.quantity || 1,
+                customBlend: item.customBlend,
               })),
               shippingDetails: {
                 name: formData.name || '',
@@ -174,6 +175,7 @@ export default function CheckoutPage() {
           items: cartItems.map((item) => ({
             id: item.id,
             quantity: item.quantity,
+            customBlend: item.customBlend,
           })),
           shippingDetails: data,
         }),

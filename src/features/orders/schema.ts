@@ -1,8 +1,10 @@
 import {
   doublePrecision,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
+  text,
   timestamp,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -40,9 +42,13 @@ export const orderItems = pgTable('order_items', {
   orderId: varchar('order_id', { length: 255 })
     .notNull()
     .references(() => orders.id),
-  productId: varchar('product_id', { length: 255 })
-    .notNull()
-    .references(() => products.id),
+  productId: varchar('product_id', { length: 255 }).references(
+    () => products.id,
+  ),
+  productName: varchar('product_name', { length: 255 }).notNull(),
+  productDescription: text('product_description'),
+  productImageBase64: text('product_image_base64'),
+  customBlendEssenceIds: jsonb('custom_blend_essence_ids').$type<string[]>(),
   quantity: integer('quantity').notNull(),
   price: doublePrecision('price').notNull(),
 });
