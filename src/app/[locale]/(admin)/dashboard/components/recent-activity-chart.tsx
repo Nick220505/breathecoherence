@@ -99,6 +99,11 @@ export async function RecentActivityChart() {
                                 {t('status.shipped')}
                               </Badge>
                             ),
+                            RETURNED: (
+                              <Badge variant="destructive">
+                                {t('status.returned')}
+                              </Badge>
+                            ),
                           }[activity.status] ?? null}
                         </div>
                       )}

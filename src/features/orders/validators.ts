@@ -18,7 +18,12 @@ export function calculateCheckoutTotals(subtotal: number): {
   };
 }
 
-export const orderStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
+export const orderStatusEnum = z.enum([
+  'PENDING',
+  'PAID',
+  'SHIPPED',
+  'RETURNED',
+]);
 
 export type OrderStatus = z.infer<typeof orderStatusEnum>;
 

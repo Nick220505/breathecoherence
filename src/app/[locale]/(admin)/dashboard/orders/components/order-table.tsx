@@ -61,6 +61,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                       PENDING: 'secondary' as const,
                       PAID: 'default' as const,
                       SHIPPED: 'outline' as const,
+                      RETURNED: 'destructive' as const,
                     }[order.status] ?? ('secondary' as const)
                   }
                 >

@@ -64,7 +64,7 @@ export const orderRepository = {
 
   async updateStatus(
     id: string,
-    status: 'PENDING' | 'PAID' | 'SHIPPED',
+    status: 'PENDING' | 'PAID' | 'SHIPPED' | 'RETURNED',
   ): Promise<Order> {
     const [updated] = await db
       .update(orders)
@@ -72,6 +72,41 @@ export const orderRepository = {
       .where(eq(orders.id, id))
       .returning();
     return updated;
+  },
+
+  async processReturn(orderId: string): Promise<Order | null> {
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .select()
+        .from(orders)
+        .where(eq(orders.id, orderId));
+
+      if (!order) return null;
+
+      if (order.status === 'RETURNED') {
+        return order;
+      }
+
+      const items = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
+
+      for (const item of items) {
+        await tx
+          .update(products)
+          .set({ stock: sql`${products.stock} + ${item.quantity}` })
+          .where(eq(products.id, item.productId));
+      }
+
+      const [updated] = await tx
+        .update(orders)
+        .set({ status: 'RETURNED', updatedAt: new Date() })
+        .where(eq(orders.id, orderId))
+        .returning();
+
+      return updated;
+    });
   },
 
   async createOrder(

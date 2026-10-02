@@ -151,7 +151,7 @@ describe('OrderService', () => {
   });
 
   describe('updateOrderStatus', () => {
-    test('delegates to the repository', async () => {
+    test('delegates to the repository for regular statuses', async () => {
       const updated = buildOrder({ status: 'SHIPPED' });
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(updated);
 
@@ -162,6 +162,25 @@ describe('OrderService', () => {
         'order-1',
         'SHIPPED',
       );
+    });
+
+    test('processes a return by restoring stock and marking the order as returned', async () => {
+      const returnedOrder = buildOrder({ status: 'RETURNED' });
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PAID' }),
+      );
+      vi.mocked(orderRepository.processReturn).mockResolvedValue(returnedOrder);
+
+      const result = await orderService.updateOrderStatus(
+        'order-1',
+        'RETURNED',
+      );
+
+      expect(result).toEqual(returnedOrder);
+      expect(orderRepository.findUniqueWithItems).toHaveBeenCalledWith(
+        'order-1',
+      );
+      expect(orderRepository.processReturn).toHaveBeenCalledWith('order-1');
     });
   });
 

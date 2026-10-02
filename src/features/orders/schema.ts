@@ -14,6 +14,7 @@ export const orderStatusEnum = pgEnum('order_status', [
   'PENDING',
   'PAID',
   'SHIPPED',
+  'RETURNED',
 ]);
 
 export const orders = pgTable('orders', {

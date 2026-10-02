@@ -41,6 +41,7 @@ export async function OrderStatusChart() {
                             PENDING: '#eab308',
                             PAID: '#22c55e',
                             SHIPPED: '#3b82f6',
+                            RETURNED: '#ef4444',
                           }[status.status] ?? '#6b7280',
                       }}
                     />
@@ -50,6 +51,7 @@ export async function OrderStatusChart() {
                           PENDING: 'secondary' as const,
                           PAID: 'default' as const,
                           SHIPPED: 'outline' as const,
+                          RETURNED: 'destructive' as const,
                         }[status.status] ?? ('secondary' as const)
                       }
                     >

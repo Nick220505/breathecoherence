@@ -515,7 +515,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     }
   },
   "UpdateOrderStatusDialog": {
@@ -526,7 +527,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     },
     "cancel": "Cancel",
     "update": "Update Status",
@@ -693,7 +695,8 @@
     "viewDetails": "View Details",
     "pending": "Pending",
     "paid": "Paid",
-    "shipped": "Shipped"
+    "shipped": "Shipped",
+    "returned": "Returned"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
@@ -814,7 +817,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     }
   },
   "ProductStockChart": {
@@ -843,7 +847,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     },
     "timeAgo": {
       "justNow": "Just now",

@@ -97,6 +97,7 @@ export function UpdateOrderStatusDialog({
     { value: 'PENDING', label: t('status.pending') },
     { value: 'PAID', label: t('status.paid') },
     { value: 'SHIPPED', label: t('status.shipped') },
+    { value: 'RETURNED', label: t('status.returned') },
   ] as const;
 
   return (

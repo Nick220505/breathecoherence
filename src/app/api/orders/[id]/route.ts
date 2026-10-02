@@ -76,7 +76,7 @@ export async function PATCH(
       );
     }
 
-    if (session.user.role !== 'ADMIN') {
+    if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },

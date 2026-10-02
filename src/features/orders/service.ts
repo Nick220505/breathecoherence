@@ -60,6 +60,19 @@ export const orderService = {
     orderId: string,
     status: OrderStatus,
   ): Promise<Order> {
+    if (status === 'RETURNED') {
+      const existingOrder = await orderRepository.findUniqueWithItems(orderId);
+      if (!existingOrder) {
+        throw new OrderNotFoundError();
+      }
+
+      const returnedOrder = await orderRepository.processReturn(orderId);
+      if (!returnedOrder) {
+        throw new OrderNotFoundError();
+      }
+      return returnedOrder;
+    }
+
     return orderRepository.updateStatus(orderId, status);
   },
 
