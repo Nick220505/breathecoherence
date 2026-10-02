@@ -237,6 +237,23 @@ describe('Orders [id] API Route', () => {
       });
     });
 
+    test('requires return approval instead of directly setting RETURNED', async () => {
+      await testApiHandler({
+        appHandler: { PATCH },
+        params: { id: 'order-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: 'order-1', status: 'RETURNED' }),
+          });
+
+          expect(response.status).toBe(400);
+          expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+        },
+      });
+    });
+
     test('returns 401 without a session', async () => {
       mockAuth.mockResolvedValue(null);
 

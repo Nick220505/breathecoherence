@@ -1,4 +1,9 @@
-import type { Order, OrderItem } from './schema';
+import type {
+  Order,
+  OrderItem,
+  ReturnRequest,
+  ReturnRequestStatus,
+} from './schema';
 import type { Product } from '@/features/products/schema';
 
 export type OrderWithUser = Pick<
@@ -34,6 +39,31 @@ export interface CreateOrderItem {
   price: number;
 }
 
+export interface ReturnRequestNotification {
+  id: string;
+  type: 'RETURN_REQUEST';
+  orderId: string;
+  status: ReturnRequestStatus;
+  reason: string;
+  createdAt: string;
+  customerName: string | null;
+  customerEmail: string;
+}
+
+export interface OrderNotification {
+  id: string;
+  type: 'ORDER';
+  orderId: string;
+  status: Order['status'];
+  createdAt: string;
+}
+
+export type Notification = ReturnRequestNotification | OrderNotification;
+
+export type ReturnRequestWithCustomer = ReturnRequest & {
+  customerName: string | null;
+  customerEmail: string;
+};
 export type EmailOrderItem = {
   name: string;
   price: number;

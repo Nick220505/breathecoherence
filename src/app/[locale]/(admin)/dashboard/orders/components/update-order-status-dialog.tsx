@@ -62,7 +62,7 @@ export function UpdateOrderStatusDialog({
     resolver: zodResolver(orderStatusUpdateSchema),
     defaultValues: {
       id: order.id,
-      status: order.status,
+      status: order.status === 'RETURNED' ? 'SHIPPED' : order.status,
     },
   });
 

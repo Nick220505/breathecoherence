@@ -1,0 +1,248 @@
+'use client';
+
+import { useSession } from 'next-auth/react';
+import { useLocale, useTranslations } from 'next-intl';
+import { Check, Bell, X } from 'lucide-react';
+import { useEffect, useState, useTransition } from 'react';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from '@/components/ui/sheet';
+import type { Notification } from '@/features/orders/types';
+import { Link } from '@/i18n/routing';
+import type { ErrorResponse } from '@/lib/types';
+
+export function NotificationBell() {
+  const t = useTranslations('NotificationBell');
+  const locale = useLocale();
+  const { data: session } = useSession();
+  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const isStaff =
+    session?.user?.role === 'EMPLOYEE' || session?.user?.role === 'ADMIN';
+
+  useEffect(() => {
+    if (!session?.user) return;
+
+    let isActive = true;
+    const loadNotifications = async () => {
+      try {
+        const response = await fetch('/api/notifications');
+        if (!response.ok) return;
+
+        const notifications: Notification[] = await response.json();
+        if (isActive) setNotifications(notifications);
+      } catch {
+        if (isActive) setNotifications([]);
+      }
+    };
+
+    void loadNotifications();
+    const intervalId = window.setInterval(
+      () => void loadNotifications(),
+      30000,
+    );
+
+    return () => {
+      isActive = false;
+      window.clearInterval(intervalId);
+    };
+  }, [session?.user]);
+
+  const refreshNotifications = async () => {
+    const response = await fetch('/api/notifications');
+    if (!response.ok) throw new Error(t('error'));
+    const latestNotifications: Notification[] = await response.json();
+    setNotifications(latestNotifications);
+  };
+
+  const handleDecision = (
+    requestId: string,
+    status: 'APPROVED' | 'REJECTED',
+  ) => {
+    setPendingRequestId(requestId);
+    startTransition(async () => {
+      try {
+        const response = await fetch(`/api/return-requests/${requestId}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status }),
+        });
+
+        if (!response.ok) {
+          const errorResponse: ErrorResponse = await response.json();
+          throw new Error(errorResponse.error || t('error'));
+        }
+
+        await refreshNotifications();
+        toast.success(
+          status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'),
+        );
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : t('error'));
+      } finally {
+        setPendingRequestId(null);
+      }
+    });
+  };
+
+  if (!session?.user) return null;
+
+  const pendingCount = notifications.filter(
+    (notification) =>
+      notification.type === 'RETURN_REQUEST' &&
+      (isStaff
+        ? notification.status === 'REQUESTED'
+        : notification.status !== 'REQUESTED'),
+  ).length;
+
+  const formatCreatedAt = (createdAt: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'America/New_York',
+    }).format(new Date(createdAt));
+
+  return (
+    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+      <SheetTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative"
+          aria-label={t('open')}
+          title={t('open')}
+        >
+          <Bell className="h-5 w-5" />
+          {pendingCount > 0 && (
+            <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]">
+              {pendingCount > 9 ? '9+' : pendingCount}
+            </span>
+          )}
+        </Button>
+      </SheetTrigger>
+      <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
+        <SheetHeader className="border-b px-5 pb-4">
+          <SheetTitle>{t('title')}</SheetTitle>
+          <SheetDescription>{t('description')}</SheetDescription>
+        </SheetHeader>
+        <div className="space-y-3 px-5 pb-6">
+          {notifications.length === 0 ? (
+            <p className="text-muted-foreground py-8 text-center text-sm">
+              {t('empty')}
+            </p>
+          ) : (
+            notifications.map((notification) => (
+              <article
+                key={`${notification.type}-${notification.id}`}
+                className="bg-muted/40 space-y-3 rounded-md border p-3"
+              >
+                {notification.type === 'ORDER' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {t('orderTitle', {
+                          id: notification.orderId.slice(0, 8),
+                        })}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {t(`orderStatus.${notification.status.toLowerCase()}`)}
+                        {' · '}
+                        {formatCreatedAt(notification.createdAt)}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href={{
+                          pathname: '/account/orders/[id]',
+                          params: { id: notification.orderId },
+                        }}
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewOrder')}
+                      </Link>
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {isStaff
+                          ? t('returnRequest', {
+                              customer:
+                                notification.customerName ??
+                                notification.customerEmail,
+                              id: notification.orderId.slice(0, 8),
+                            })
+                          : t('returnStatus', {
+                              id: notification.orderId.slice(0, 8),
+                              status: t(
+                                `returnStatusLabel.${notification.status.toLowerCase()}`,
+                              ),
+                            })}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {formatCreatedAt(notification.createdAt)}
+                      </p>
+                      {isStaff && (
+                        <p className="mt-2 text-sm">{notification.reason}</p>
+                      )}
+                    </div>
+                    {isStaff && notification.status === 'REQUESTED' ? (
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          size="sm"
+                          disabled={isPending}
+                          onClick={() =>
+                            handleDecision(notification.id, 'APPROVED')
+                          }
+                        >
+                          <Check className="h-4 w-4" />
+                          {pendingRequestId === notification.id
+                            ? t('processing')
+                            : t('approve')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={isPending}
+                          onClick={() =>
+                            handleDecision(notification.id, 'REJECTED')
+                          }
+                        >
+                          <X className="h-4 w-4" />
+                          {t('reject')}
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button variant="outline" size="sm" asChild>
+                        <Link
+                          href={{
+                            pathname: '/account/orders/[id]',
+                            params: { id: notification.orderId },
+                          }}
+                          onClick={() => setIsOpen(false)}
+                        >
+                          {t('viewOrder')}
+                        </Link>
+                      </Button>
+                    )}
+                  </>
+                )}
+              </article>
+            ))
+          )}
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -55,3 +55,34 @@ export const orderItems = pgTable('order_items', {
 
 export type OrderItem = typeof orderItems.$inferSelect;
 export type OrderItemInsert = typeof orderItems.$inferInsert;
+
+export const returnRequestStatusEnum = pgEnum('return_request_status', [
+  'REQUESTED',
+  'APPROVED',
+  'REJECTED',
+]);
+
+export const returnRequests = pgTable('return_requests', {
+  id: varchar('id', { length: 255 })
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  orderId: varchar('order_id', { length: 255 })
+    .notNull()
+    .unique()
+    .references(() => orders.id),
+  requesterId: varchar('requester_id', { length: 255 })
+    .notNull()
+    .references(() => users.id),
+  reason: text('reason').notNull(),
+  status: returnRequestStatusEnum('status').notNull().default('REQUESTED'),
+  reviewedById: varchar('reviewed_by_id', { length: 255 }).references(
+    () => users.id,
+  ),
+  reviewedAt: timestamp('reviewed_at'),
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+export type ReturnRequest = typeof returnRequests.$inferSelect;
+export type ReturnRequestInsert = typeof returnRequests.$inferInsert;
+export type ReturnRequestStatus = ReturnRequest['status'];

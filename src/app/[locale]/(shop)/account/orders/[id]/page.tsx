@@ -17,6 +17,7 @@ import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
 } from '@/features/orders/types';
+import { RequestReturnButton } from './components/request-return-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -71,6 +72,10 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
+  const returnRequest = await orderService.findReturnRequestByOrder(
+    orderId,
+    session.user.id,
+  );
   const subtotal = order.items.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0,
@@ -99,6 +104,13 @@ export default async function OrderDetailPage({
             <p className="text-muted-foreground mt-1">
               #{order.id.slice(0, 8)}
             </p>
+          </div>
+          <div className="mt-4">
+            <RequestReturnButton
+              orderId={order.id}
+              orderStatus={order.status}
+              requestStatus={returnRequest?.status ?? null}
+            />
           </div>
         </div>
 

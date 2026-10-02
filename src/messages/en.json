@@ -664,8 +664,29 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     }
+  },
+  "RequestReturnButton": {
+    "request": "Request a return",
+    "title": "Request a return",
+    "description": "Tell us why you want to return order #{orderId}.",
+    "reason": "Reason for return",
+    "reasonPlaceholder": "Describe the issue or reason for your request",
+    "cancel": "Cancel",
+    "submit": "Send request",
+    "submitting": "Sending...",
+    "statusLabel": "Return request",
+    "status": {
+      "requested": "Waiting for review",
+      "approved": "Approved",
+      "rejected": "Declined"
+    },
+    "requestedTitle": "Return request sent",
+    "error": "Could not send the return request. Please try again.",
+    "ReturnRequestNotAllowedError": "Only paid or shipped orders can be returned.",
+    "ReturnRequestAlreadyExistsError": "A return request already exists for this order."
   },
   "OrderDetailLoading": {
     "backToOrders": "Back to Orders",
@@ -777,6 +798,33 @@
     "orders": "Orders",
     "login": "Sign In",
     "register": "Create Account"
+  },
+  "NotificationBell": {
+    "open": "Open notifications",
+    "title": "Notifications",
+    "description": "Recent orders and return requests",
+    "empty": "No notifications yet.",
+    "orderTitle": "Order #{id}",
+    "orderStatus": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "shipped": "Shipped",
+      "returned": "Returned"
+    },
+    "viewOrder": "View order",
+    "returnRequest": "{customer} requested a return for order #{id}.",
+    "returnStatus": "Return request for order #{id}: {status}",
+    "returnStatusLabel": {
+      "requested": "Waiting for review",
+      "approved": "Approved",
+      "rejected": "Declined"
+    },
+    "approve": "Approve",
+    "reject": "Decline",
+    "processing": "Processing...",
+    "approvedToast": "Return approved and stock restored.",
+    "rejectedToast": "Return request declined.",
+    "error": "Could not update notifications. Please try again."
   },
   "AccountPage": {
     "title": "Account details",

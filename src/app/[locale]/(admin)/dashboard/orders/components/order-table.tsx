@@ -82,6 +82,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                     <TooltipTrigger asChild>
                       <Button
                         size="icon"
+                        disabled={order.status === 'RETURNED'}
                         onClick={() => setUpdatingOrder(order)}
                       >
                         <Edit className="h-4 w-4" />

@@ -1,8 +1,15 @@
 import 'server-only';
 
-import { desc, eq, sql, and, gte, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
 import { db } from '@/lib/drizzle';
-import { orderItems, orders, type Order, type OrderItemInsert } from './schema';
+import {
+  orderItems,
+  orders,
+  returnRequests,
+  type Order,
+  type OrderItemInsert,
+  type ReturnRequest,
+} from './schema';
 import { products } from '@/features/products/schema';
 import { InsufficientStockError } from '@/features/products/errors';
 import { users } from '@/features/users/schema';
@@ -11,7 +18,9 @@ import type {
   OrderWithUser,
   OrderWithItems,
   OrderWithItemsAndProducts,
+  ReturnRequestWithCustomer,
 } from './types';
+import type { OrderEditableStatus } from './validators';
 
 export const orderRepository = {
   async findMany(limit?: number, userId?: string): Promise<OrderWithUser[]> {
@@ -63,10 +72,7 @@ export const orderRepository = {
       .orderBy(desc(orders.createdAt));
   },
 
-  async updateStatus(
-    id: string,
-    status: 'PENDING' | 'PAID' | 'SHIPPED' | 'RETURNED',
-  ): Promise<Order> {
+  async updateStatus(id: string, status: OrderEditableStatus): Promise<Order> {
     const [updated] = await db
       .update(orders)
       .set({ status, updatedAt: new Date() })
@@ -75,44 +81,153 @@ export const orderRepository = {
     return updated;
   },
 
-  async processReturn(orderId: string): Promise<Order | null> {
+  async findReturnRequestByOrder(
+    orderId: string,
+    requesterId?: string,
+  ): Promise<ReturnRequest | null> {
+    const [request] = await db
+      .select()
+      .from(returnRequests)
+      .where(
+        requesterId
+          ? and(
+              eq(returnRequests.orderId, orderId),
+              eq(returnRequests.requesterId, requesterId),
+            )
+          : eq(returnRequests.orderId, orderId),
+      );
+
+    return request ?? null;
+  },
+
+  async findReturnRequestById(id: string): Promise<ReturnRequest | null> {
+    const [request] = await db
+      .select()
+      .from(returnRequests)
+      .where(eq(returnRequests.id, id));
+
+    return request ?? null;
+  },
+
+  async createReturnRequest(data: {
+    orderId: string;
+    requesterId: string;
+    reason: string;
+  }): Promise<ReturnRequest | null> {
+    const [created] = await db
+      .insert(returnRequests)
+      .values(data)
+      .onConflictDoNothing({ target: returnRequests.orderId })
+      .returning();
+
+    return created ?? null;
+  },
+
+  async findReturnRequestsForUser(
+    requesterId: string,
+  ): Promise<ReturnRequestWithCustomer[]> {
+    return db
+      .select({
+        id: returnRequests.id,
+        orderId: returnRequests.orderId,
+        requesterId: returnRequests.requesterId,
+        reason: returnRequests.reason,
+        status: returnRequests.status,
+        reviewedById: returnRequests.reviewedById,
+        reviewedAt: returnRequests.reviewedAt,
+        createdAt: returnRequests.createdAt,
+        updatedAt: returnRequests.updatedAt,
+        customerName: users.name,
+        customerEmail: users.email,
+      })
+      .from(returnRequests)
+      .innerJoin(users, eq(returnRequests.requesterId, users.id))
+      .where(eq(returnRequests.requesterId, requesterId))
+      .orderBy(desc(returnRequests.createdAt));
+  },
+
+  async findPendingReturnRequests(): Promise<ReturnRequestWithCustomer[]> {
+    return db
+      .select({
+        id: returnRequests.id,
+        orderId: returnRequests.orderId,
+        requesterId: returnRequests.requesterId,
+        reason: returnRequests.reason,
+        status: returnRequests.status,
+        reviewedById: returnRequests.reviewedById,
+        reviewedAt: returnRequests.reviewedAt,
+        createdAt: returnRequests.createdAt,
+        updatedAt: returnRequests.updatedAt,
+        customerName: users.name,
+        customerEmail: users.email,
+      })
+      .from(returnRequests)
+      .innerJoin(users, eq(returnRequests.requesterId, users.id))
+      .where(eq(returnRequests.status, 'REQUESTED'))
+      .orderBy(desc(returnRequests.createdAt));
+  },
+
+  async resolveReturnRequest(
+    id: string,
+    reviewerId: string,
+    status: 'APPROVED' | 'REJECTED',
+  ): Promise<ReturnRequest | null> {
     return db.transaction(async (tx) => {
-      const [order] = await tx
+      const [request] = await tx
         .select()
-        .from(orders)
-        .where(eq(orders.id, orderId));
+        .from(returnRequests)
+        .where(eq(returnRequests.id, id))
+        .for('update');
 
-      if (!order) return null;
+      if (!request || request.status !== 'REQUESTED') return null;
 
-      if (order.status === 'RETURNED') {
-        return order;
-      }
+      if (status === 'APPROVED') {
+        const [order] = await tx
+          .select()
+          .from(orders)
+          .where(eq(orders.id, request.orderId))
+          .for('update');
 
-      const items = await tx
-        .select()
-        .from(orderItems)
-        .where(eq(orderItems.orderId, orderId));
-
-      for (const item of items) {
-        const productIds = item.productId
-          ? [item.productId]
-          : (item.customBlendEssenceIds ?? []);
-
-        for (const productId of productIds) {
-          await tx
-            .update(products)
-            .set({ stock: sql`${products.stock} + ${item.quantity}` })
-            .where(eq(products.id, productId));
+        if (!order || !['PAID', 'SHIPPED'].includes(order.status)) {
+          return null;
         }
+
+        const items = await tx
+          .select()
+          .from(orderItems)
+          .where(eq(orderItems.orderId, request.orderId));
+
+        for (const item of items) {
+          const productIds = item.productId
+            ? [item.productId]
+            : (item.customBlendEssenceIds ?? []);
+
+          for (const productId of productIds) {
+            await tx
+              .update(products)
+              .set({ stock: sql`${products.stock} + ${item.quantity}` })
+              .where(eq(products.id, productId));
+          }
+        }
+
+        await tx
+          .update(orders)
+          .set({ status: 'RETURNED', updatedAt: new Date() })
+          .where(eq(orders.id, request.orderId));
       }
 
-      const [updated] = await tx
-        .update(orders)
-        .set({ status: 'RETURNED', updatedAt: new Date() })
-        .where(eq(orders.id, orderId))
+      const [updatedRequest] = await tx
+        .update(returnRequests)
+        .set({
+          status,
+          reviewedById: reviewerId,
+          reviewedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(returnRequests.id, id))
         .returning();
 
-      return updated;
+      return updatedRequest ?? null;
     });
   },
 

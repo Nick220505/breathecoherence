@@ -3,12 +3,21 @@ import 'server-only';
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import { sendEmail } from '@/lib/email';
 
-import { OrderEmailSendFailedError, OrderNotFoundError } from './errors';
+import {
+  OrderEmailSendFailedError,
+  OrderNotFoundError,
+  ReturnRequestAlreadyExistsError,
+  ReturnRequestAlreadyResolvedError,
+  ReturnRequestNotAllowedError,
+  ReturnRequestNotFoundError,
+} from './errors';
 import { orderRepository } from './repository';
-import type { OrderStatus } from './validators';
+import type { OrderEditableStatus } from './validators';
 import type { Order } from './schema';
+import type { UserRole } from '@/features/users/schema';
 import type {
   CreateOrderItem,
+  Notification,
   OrderConfirmationEmailData,
   OrderWithItemsAndProducts,
   OrderWithUser,
@@ -28,6 +37,110 @@ export const orderService = {
 
   getCount(): Promise<number> {
     return orderRepository.count();
+  },
+
+  async getNotifications(
+    userId: string,
+    role: UserRole,
+  ): Promise<Notification[]> {
+    if (role === 'USER') {
+      const [orders, returnRequests] = await Promise.all([
+        orderRepository.findMany(undefined, userId),
+        orderRepository.findReturnRequestsForUser(userId),
+      ]);
+      const orderNotifications: Notification[] = orders
+        .slice(0, 10)
+        .map((order) => ({
+          id: order.id,
+          type: 'ORDER',
+          orderId: order.id,
+          status: order.status,
+          createdAt: order.createdAt.toISOString(),
+        }));
+      const requestNotifications: Notification[] = returnRequests.map(
+        (request) => ({
+          id: request.id,
+          type: 'RETURN_REQUEST',
+          orderId: request.orderId,
+          status: request.status,
+          reason: request.reason,
+          createdAt: request.createdAt.toISOString(),
+          customerName: request.customerName,
+          customerEmail: request.customerEmail,
+        }),
+      );
+
+      return [...orderNotifications, ...requestNotifications]
+        .toSorted(
+          (first, second) =>
+            new Date(second.createdAt).getTime() -
+            new Date(first.createdAt).getTime(),
+        )
+        .slice(0, 20);
+    }
+
+    const returnRequests = await orderRepository.findPendingReturnRequests();
+
+    return returnRequests.map((request) => ({
+      id: request.id,
+      type: 'RETURN_REQUEST',
+      orderId: request.orderId,
+      status: request.status,
+      reason: request.reason,
+      createdAt: request.createdAt.toISOString(),
+      customerName: request.customerName,
+      customerEmail: request.customerEmail,
+    }));
+  },
+
+  async findReturnRequestByOrder(orderId: string, requesterId?: string) {
+    return orderRepository.findReturnRequestByOrder(orderId, requesterId);
+  },
+
+  async createReturnRequest({
+    orderId,
+    requesterId,
+    reason,
+  }: {
+    orderId: string;
+    requesterId: string;
+    reason: string;
+  }) {
+    const order = await orderRepository.findUniqueWithItems(
+      orderId,
+      requesterId,
+    );
+    if (!order) throw new OrderNotFoundError();
+    if (order.status !== 'PAID' && order.status !== 'SHIPPED') {
+      throw new ReturnRequestNotAllowedError();
+    }
+
+    const returnRequest = await orderRepository.createReturnRequest({
+      orderId,
+      requesterId,
+      reason,
+    });
+    if (!returnRequest) throw new ReturnRequestAlreadyExistsError();
+
+    return returnRequest;
+  },
+
+  async resolveReturnRequest(
+    requestId: string,
+    reviewerId: string,
+    status: 'APPROVED' | 'REJECTED',
+  ) {
+    const returnRequest = await orderRepository.resolveReturnRequest(
+      requestId,
+      reviewerId,
+      status,
+    );
+    if (returnRequest) return returnRequest;
+
+    const existingRequest =
+      await orderRepository.findReturnRequestById(requestId);
+    if (!existingRequest) throw new ReturnRequestNotFoundError();
+    throw new ReturnRequestAlreadyResolvedError();
   },
 
   async getDetail(id: string): Promise<OrderWithItemsAndProducts> {
@@ -59,21 +172,8 @@ export const orderService = {
 
   async updateOrderStatus(
     orderId: string,
-    status: OrderStatus,
+    status: OrderEditableStatus,
   ): Promise<Order> {
-    if (status === 'RETURNED') {
-      const existingOrder = await orderRepository.findUniqueWithItems(orderId);
-      if (!existingOrder) {
-        throw new OrderNotFoundError();
-      }
-
-      const returnedOrder = await orderRepository.processReturn(orderId);
-      if (!returnedOrder) {
-        throw new OrderNotFoundError();
-      }
-      return returnedOrder;
-    }
-
     return orderRepository.updateStatus(orderId, status);
   },
 

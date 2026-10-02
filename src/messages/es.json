@@ -664,8 +664,29 @@
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "returned": "Devuelto"
     }
+  },
+  "RequestReturnButton": {
+    "request": "Solicitar devolución",
+    "title": "Solicitar devolución",
+    "description": "Cuéntanos por qué deseas devolver el pedido #{orderId}.",
+    "reason": "Motivo de la devolución",
+    "reasonPlaceholder": "Describe el problema o el motivo de tu solicitud",
+    "cancel": "Cancelar",
+    "submit": "Enviar solicitud",
+    "submitting": "Enviando...",
+    "statusLabel": "Solicitud de devolución",
+    "status": {
+      "requested": "En espera de revisión",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
+    },
+    "requestedTitle": "Solicitud de devolución enviada",
+    "error": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
+    "ReturnRequestNotAllowedError": "Solo se pueden devolver pedidos pagados o enviados.",
+    "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud de devolución."
   },
   "OrderDetailLoading": {
     "backToOrders": "Volver a los Pedidos",
@@ -777,6 +798,33 @@
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta"
+  },
+  "NotificationBell": {
+    "open": "Abrir notificaciones",
+    "title": "Notificaciones",
+    "description": "Pedidos recientes y solicitudes de devolución",
+    "empty": "Todavía no hay notificaciones.",
+    "orderTitle": "Pedido #{id}",
+    "orderStatus": {
+      "pending": "Pendiente",
+      "paid": "Pagado",
+      "shipped": "Enviado",
+      "returned": "Devuelto"
+    },
+    "viewOrder": "Ver pedido",
+    "returnRequest": "{customer} solicitó devolver el pedido #{id}.",
+    "returnStatus": "Solicitud de devolución del pedido #{id}: {status}",
+    "returnStatusLabel": {
+      "requested": "En espera de revisión",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
+    },
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "processing": "Procesando...",
+    "approvedToast": "Devolución aprobada y stock restituido.",
+    "rejectedToast": "Solicitud de devolución rechazada.",
+    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
   },
   "AccountPage": {
     "title": "Datos de la cuenta",

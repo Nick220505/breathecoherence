@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { orderService } from './service';
 import { orderRepository } from './repository';
-import { OrderEmailSendFailedError, OrderNotFoundError } from './errors';
+import {
+  OrderEmailSendFailedError,
+  OrderNotFoundError,
+  ReturnRequestAlreadyExistsError,
+  ReturnRequestNotAllowedError,
+} from './errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
 import type {
@@ -167,24 +172,69 @@ describe('OrderService', () => {
         'SHIPPED',
       );
     });
+  });
 
-    test('processes a return by restoring stock and marking the order as returned', async () => {
-      const returnedOrder = buildOrder({ status: 'RETURNED' });
+  describe('createReturnRequest', () => {
+    test('creates a request for the order owner after payment', async () => {
       vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
         buildOrderWithItems({ status: 'PAID' }),
       );
-      vi.mocked(orderRepository.processReturn).mockResolvedValue(returnedOrder);
-
-      const result = await orderService.updateOrderStatus(
-        'order-1',
-        'RETURNED',
+      const returnRequest = {
+        id: 'return-1',
+        orderId: 'order-1',
+        requesterId: 'user-1',
+        reason: 'The item arrived damaged',
+        status: 'REQUESTED' as const,
+        reviewedById: null,
+        reviewedAt: null,
+        createdAt: new Date('2026-01-02T00:00:00Z'),
+        updatedAt: new Date('2026-01-02T00:00:00Z'),
+      };
+      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(
+        returnRequest,
       );
 
-      expect(result).toEqual(returnedOrder);
+      const result = await orderService.createReturnRequest({
+        orderId: 'order-1',
+        requesterId: 'user-1',
+        reason: 'The item arrived damaged',
+      });
+
+      expect(result).toEqual(returnRequest);
       expect(orderRepository.findUniqueWithItems).toHaveBeenCalledWith(
         'order-1',
+        'user-1',
       );
-      expect(orderRepository.processReturn).toHaveBeenCalledWith('order-1');
+    });
+
+    test('rejects a request for an unpaid order', async () => {
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PENDING' }),
+      );
+
+      await expect(
+        orderService.createReturnRequest({
+          orderId: 'order-1',
+          requesterId: 'user-1',
+          reason: 'The item arrived damaged',
+        }),
+      ).rejects.toThrow(ReturnRequestNotAllowedError);
+      expect(orderRepository.createReturnRequest).not.toHaveBeenCalled();
+    });
+
+    test('rejects a duplicate request for the same order', async () => {
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'SHIPPED' }),
+      );
+      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(null);
+
+      await expect(
+        orderService.createReturnRequest({
+          orderId: 'order-1',
+          requesterId: 'user-1',
+          reason: 'The item arrived damaged',
+        }),
+      ).rejects.toThrow(ReturnRequestAlreadyExistsError);
     });
   });
 
