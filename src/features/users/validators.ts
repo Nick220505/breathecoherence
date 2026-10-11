@@ -2,8 +2,7 @@ import { z } from 'zod';
 
 import { roleEnum } from './schema';
 
-export const roleSchema = z.enum(roleEnum.enumValues);
-export type UserRole = z.infer<typeof roleSchema>;
+const roleSchema = z.enum(roleEnum.enumValues);
 
 export const createUserSchema = z.object({
   name: z.string().min(1).describe("User's full name"),

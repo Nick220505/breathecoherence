@@ -14,7 +14,7 @@ import {
 import { orderRepository } from './repository';
 import type { OrderEditableStatus } from './validators';
 import type { Order } from './schema';
-import type { UserRole } from '@/features/users/validators';
+import type { UserRole } from '@/features/users/schema';
 import type {
   CreateOrderItem,
   Notification,
