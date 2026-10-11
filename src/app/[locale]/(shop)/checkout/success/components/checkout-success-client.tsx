@@ -101,7 +101,7 @@ export default function CheckoutSuccessClient() {
           <p>
             <span className="text-muted-foreground mr-2">{t('status')}:</span>
             <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-300">
-              {orderDetails.status === 'succeeded'
+              {orderDetails.status === 'PAID'
                 ? t('succeeded')
                 : orderDetails.status}
             </span>

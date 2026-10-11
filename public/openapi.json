@@ -278,7 +278,7 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
             "description": "User's role (USER or ADMIN)"
@@ -318,7 +318,7 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
             "description": "User's role (USER or ADMIN)"
@@ -382,9 +382,8 @@
         },
         "required": ["product"]
       },
-      "orderStatusEnum": {
-        "type": "string",
-        "enum": ["PENDING", "PAID", "SHIPPED"]
+      "orderStatusSchema": {
+        "type": "string"
       },
       "OrderStatusUpdate": {
         "type": "object",
@@ -393,7 +392,7 @@
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/orderStatusEnum"
+            "$ref": "#/components/schemas/orderStatusSchema"
           }
         },
         "required": ["id", "status"]
@@ -405,7 +404,7 @@
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/orderStatusEnum"
+            "$ref": "#/components/schemas/orderStatusSchema"
           }
         },
         "required": ["id", "status"]
@@ -676,9 +675,8 @@
         },
         "required": ["name", "email", "password", "confirmPassword"]
       },
-      "roleEnum": {
-        "type": "string",
-        "enum": ["USER", "ADMIN"]
+      "roleSchema": {
+        "type": "string"
       },
       "UpdateCategory": {
         "type": "object",
@@ -842,7 +840,7 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
             "description": "User's role (USER or ADMIN)"
@@ -885,7 +883,7 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
             "description": "User's role (USER or ADMIN)"

@@ -1,12 +1,12 @@
 import { z } from 'zod';
+import { orderStatusEnum } from './schema';
 
-export const orderStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
-
-export type OrderStatus = z.infer<typeof orderStatusEnum>;
+export const orderStatusSchema = z.enum(orderStatusEnum.enumValues);
+export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
 export const orderStatusUpdateSchema = z.object({
   id: z.string(),
-  status: orderStatusEnum,
+  status: orderStatusSchema,
 });
 
 export type OrderStatusUpdate = z.infer<typeof orderStatusUpdateSchema>;
