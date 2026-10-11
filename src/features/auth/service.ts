@@ -9,6 +9,12 @@ import { userService } from '@/features/users/service';
 import type { UserSummary } from '@/features/users/types';
 
 import {
+  COMPANY_NAME,
+  VERIFY_TOKEN_EXPIRY_MS,
+  VERIFY_TOKEN_MAX,
+  VERIFY_TOKEN_MIN,
+} from './constants';
+import {
   EmailSendFailedError,
   InvalidCredentialsError,
   InvalidVerificationError,
@@ -25,14 +31,16 @@ export const authService = {
       throw new UserExistsError();
     }
 
-    const verifyToken = crypto.randomInt(100000, 999999).toString();
+    const verifyToken = crypto
+      .randomInt(VERIFY_TOKEN_MIN, VERIFY_TOKEN_MAX)
+      .toString();
 
     const user = await userService.create({
       name,
       email,
       password,
       verifyToken,
-      verifyTokenExpiry: new Date(Date.now() + 30 * 60 * 1000),
+      verifyTokenExpiry: new Date(Date.now() + VERIFY_TOKEN_EXPIRY_MS),
     });
 
     await this.sendVerificationEmail(email, verifyToken);
@@ -74,7 +82,7 @@ export const authService = {
         subject: 'Verify your email address',
         react: VerificationEmail({
           verificationCode,
-          companyName: 'Breathe Coherence',
+          companyName: COMPANY_NAME,
         }),
       });
     } catch {

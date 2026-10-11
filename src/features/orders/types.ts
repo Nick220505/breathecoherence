@@ -5,6 +5,7 @@ import type {
   ReturnRequestStatus,
 } from './schema';
 import type { Product } from '@/features/products/schema';
+import type { OrderStatus } from './validators';
 
 export type OrderWithUser = Pick<
   Order,
@@ -88,7 +89,7 @@ export type OrderConfirmationEmailData = {
 
 export type OrderDetails = {
   orderId: string;
-  status: string;
+  status: OrderStatus;
   amount: number;
   paymentIntentId: string;
 };

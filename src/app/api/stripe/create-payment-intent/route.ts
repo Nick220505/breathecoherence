@@ -4,6 +4,10 @@ import { z } from 'zod';
 
 import { auth } from '@/auth';
 import {
+  DEFAULT_PAYMENT_CURRENCY,
+  PAYMENT_METHOD_TYPES,
+} from '@/features/orders/constants';
+import {
   calculateCheckoutTotals,
   paymentIntentRequestSchema,
 } from '@/features/orders/validators';
@@ -75,8 +79,8 @@ export async function POST(req: NextRequest) {
 
     const paymentIntent = await stripe.paymentIntents.create({
       amount: Math.round(total * 100),
-      currency: 'usd',
-      payment_method_types: ['card'],
+      currency: DEFAULT_PAYMENT_CURRENCY,
+      payment_method_types: [...PAYMENT_METHOD_TYPES],
       metadata: {
         orderId: order.id,
         userId: session.user.id,
