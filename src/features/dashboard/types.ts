@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/orders/validators';
+import type { OrderStatus } from '@/features/orders/schema';
 
 export interface SalesOverviewData {
   date: string;

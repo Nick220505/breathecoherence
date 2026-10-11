@@ -1,8 +1,7 @@
 import 'server-only';
 
 import { orderService } from '@/features/orders/service';
-import { orderStatusEnum } from '@/features/orders/schema';
-import type { OrderStatus } from '@/features/orders/validators';
+import { orderStatusEnum, type OrderStatus } from '@/features/orders/schema';
 import { productService } from '@/features/products/service';
 import { userService } from '@/features/users/service';
 import type {

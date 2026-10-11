@@ -554,9 +554,6 @@
         },
         "required": ["id", "type", "orderId", "status", "createdAt"]
       },
-      "orderStatusSchema": {
-        "type": "string"
-      },
       "OrderStatusUpdate": {
         "type": "object",
         "properties": {
