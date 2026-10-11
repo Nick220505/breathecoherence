@@ -2,6 +2,8 @@ import 'server-only';
 
 import { hash } from 'bcryptjs';
 
+import { BCRYPT_SALT_ROUNDS } from '@/features/auth/constants';
+
 import { UserHasOrdersError, UserNotFoundError } from './errors';
 import { userRepository } from './repository';
 import type { CreateUser, UpdateUser } from './validators';
@@ -43,7 +45,7 @@ export const userService = {
   async create(data: CreateUser): Promise<UserSummary> {
     return userRepository.create({
       ...data,
-      password: await hash(data.password, 12),
+      password: await hash(data.password, BCRYPT_SALT_ROUNDS),
     });
   },
 

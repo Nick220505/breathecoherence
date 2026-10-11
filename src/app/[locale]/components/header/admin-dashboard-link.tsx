@@ -10,10 +10,9 @@ import { Link } from '@/i18n/routing';
 export function AdminDashboardLink() {
   const t = useTranslations('AdminDashboardLink');
   const { data: session } = useSession();
-  const canAccessDashboard =
-    session?.user?.role === 'ADMIN' || session?.user?.role === 'EMPLOYEE';
-
-  if (!canAccessDashboard) return null;
+  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+    return null;
+  }
 
   return (
     <div>

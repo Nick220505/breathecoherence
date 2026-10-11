@@ -8,8 +8,6 @@ import {
 
 export const roleEnum = pgEnum('role', ['USER', 'EMPLOYEE', 'ADMIN']);
 
-export type UserRole = 'USER' | 'EMPLOYEE' | 'ADMIN';
-
 export const users = pgTable('users', {
   id: varchar('id', { length: 255 })
     .primaryKey()
