@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { orderService } from './service';
 import { orderRepository } from './repository';
-import { OrderEmailSendFailedError, OrderNotFoundError } from './errors';
+import {
+  OrderEmailSendFailedError,
+  OrderNotFoundError,
+  ReturnRequestAlreadyExistsError,
+  ReturnRequestNotAllowedError,
+} from './errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
 import type {
@@ -38,6 +43,10 @@ const buildOrderWithItems = (
       id: 'item-1',
       orderId: 'order-1',
       productId: 'product-1',
+      productName: 'Tourmaline Pendant',
+      productDescription: 'A pendant',
+      productImageBase64: null,
+      customBlendEssenceIds: null,
       quantity: 2,
       price: 21.25,
       product: {
@@ -151,7 +160,7 @@ describe('OrderService', () => {
   });
 
   describe('updateOrderStatus', () => {
-    test('delegates to the repository', async () => {
+    test('delegates to the repository for regular statuses', async () => {
       const updated = buildOrder({ status: 'SHIPPED' });
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(updated);
 
@@ -165,12 +174,86 @@ describe('OrderService', () => {
     });
   });
 
+  describe('createReturnRequest', () => {
+    test('creates a request for the order owner after payment', async () => {
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PAID' }),
+      );
+      const returnRequest = {
+        id: 'return-1',
+        orderId: 'order-1',
+        requesterId: 'user-1',
+        reason: 'The item arrived damaged',
+        status: 'REQUESTED' as const,
+        reviewedById: null,
+        reviewedAt: null,
+        createdAt: new Date('2026-01-02T00:00:00Z'),
+        updatedAt: new Date('2026-01-02T00:00:00Z'),
+      };
+      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(
+        returnRequest,
+      );
+
+      const result = await orderService.createReturnRequest({
+        orderId: 'order-1',
+        requesterId: 'user-1',
+        reason: 'The item arrived damaged',
+      });
+
+      expect(result).toEqual(returnRequest);
+      expect(orderRepository.findUniqueWithItems).toHaveBeenCalledWith(
+        'order-1',
+        'user-1',
+      );
+    });
+
+    test('rejects a request for an unpaid order', async () => {
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PENDING' }),
+      );
+
+      await expect(
+        orderService.createReturnRequest({
+          orderId: 'order-1',
+          requesterId: 'user-1',
+          reason: 'The item arrived damaged',
+        }),
+      ).rejects.toThrow(ReturnRequestNotAllowedError);
+      expect(orderRepository.createReturnRequest).not.toHaveBeenCalled();
+    });
+
+    test('rejects a duplicate request for the same order', async () => {
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'SHIPPED' }),
+      );
+      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(null);
+
+      await expect(
+        orderService.createReturnRequest({
+          orderId: 'order-1',
+          requesterId: 'user-1',
+          reason: 'The item arrived damaged',
+        }),
+      ).rejects.toThrow(ReturnRequestAlreadyExistsError);
+    });
+  });
+
   describe('createOrder', () => {
     test('delegates to the repository', async () => {
       const created = buildOrder();
       vi.mocked(orderRepository.createOrder).mockResolvedValue(created);
 
-      const items = [{ productId: 'product-1', quantity: 1, price: 10 }];
+      const items = [
+        {
+          productId: 'product-1',
+          productName: 'Tourmaline Pendant',
+          productDescription: 'A pendant',
+          productImageBase64: null,
+          customBlendEssenceIds: null,
+          quantity: 1,
+          price: 10,
+        },
+      ];
       const result = await orderService.createOrder('user-1', 10, items);
 
       expect(result).toEqual(created);
@@ -220,6 +303,10 @@ describe('OrderService', () => {
           id: item.id,
           orderId: item.orderId,
           productId: item.productId,
+          productName: item.productName,
+          productDescription: item.productDescription,
+          productImageBase64: item.productImageBase64,
+          customBlendEssenceIds: item.customBlendEssenceIds,
           quantity: item.quantity,
           price: item.price,
         })),

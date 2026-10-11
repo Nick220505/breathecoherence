@@ -20,6 +20,7 @@ const COLORS = {
   PENDING: '#eab308', // yellow-500
   PAID: '#22c55e', // green-500
   SHIPPED: '#3b82f6', // blue-500
+  RETURNED: '#ef4444', // red-500
   DELIVERED: '#8b5cf6', // violet-500
   CANCELLED: '#ef4444', // red-500
 };

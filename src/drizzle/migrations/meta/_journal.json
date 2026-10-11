@@ -15,6 +15,34 @@
       "when": 1790476070626,
       "tag": "0001_polite_hiroim",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1790900900470,
+      "tag": "0002_freezing_greymalkin",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1790901978328,
+      "tag": "0003_spotty_mephisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1790903006177,
+      "tag": "0004_breezy_magma",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1790904279635,
+      "tag": "0005_cold_solo",
+      "breakpoints": true
     }
   ]
 }

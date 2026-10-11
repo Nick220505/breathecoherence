@@ -2,6 +2,7 @@ import { CartButton } from './cart-button';
 import { LanguageToggle } from './language-toggle';
 import { Logo } from './logo';
 import { MobileMenu } from './mobile-menu';
+import { NotificationBell } from './notification-bell';
 import { NavigationItems } from './navigation-items';
 import { ThemeToggle } from './theme-toggle';
 import { UserMenu } from './user-menu';
@@ -19,6 +20,7 @@ export function Header() {
 
         <div className="flex items-center space-x-4">
           <CartButton />
+          <NotificationBell />
 
           <div className="hidden items-center space-x-4 sm:flex">
             <LanguageToggle />

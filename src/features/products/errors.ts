@@ -13,8 +13,12 @@ export class ProductNotFoundError extends Error {
 }
 
 export class InsufficientStockError extends Error {
-  constructor() {
-    super('Insufficient stock to fulfill the order');
+  constructor(productName?: string, available?: number, requested?: number) {
+    super(
+      productName && available !== undefined && requested !== undefined
+        ? `Insufficient stock for ${productName}. Available: ${available}, Requested: ${requested}`
+        : 'Insufficient stock to fulfill the order',
+    );
     this.name = 'InsufficientStockError';
   }
 }

@@ -199,6 +199,9 @@ export function CreateUserDialog({
                       </FormControl>
                       <SelectContent>
                         <SelectItem value="USER">{t('roles.user')}</SelectItem>
+                        <SelectItem value="EMPLOYEE">
+                          {t('roles.employee')}
+                        </SelectItem>
                         <SelectItem value="ADMIN">
                           {t('roles.admin')}
                         </SelectItem>
