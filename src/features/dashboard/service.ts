@@ -93,7 +93,7 @@ export const dashboardService = {
       activities.push({
         id: order.id,
         type: 'order',
-        description: order.user ? `Order from ${order.user}` : 'Guest order',
+        actorEmail: order.user,
         createdAt: order.createdAt.toISOString(),
         status: order.status,
         amount: order.total,
@@ -104,7 +104,7 @@ export const dashboardService = {
       activities.push({
         id: user.id,
         type: 'user',
-        description: `New user: ${user.email}`,
+        actorEmail: user.email,
         createdAt: user.createdAt.toISOString(),
       });
     });

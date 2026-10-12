@@ -77,7 +77,11 @@ export async function RecentActivityChart() {
                     </div>
 
                     <p className="text-muted-foreground truncate text-sm">
-                      {activity.description}
+                      {activity.type === 'user'
+                        ? t('userJoined', { email: activity.actorEmail ?? '' })
+                        : activity.actorEmail
+                          ? t('orderFrom', { email: activity.actorEmail })
+                          : t('guestOrder')}
                     </p>
 
                     <div className="flex items-center justify-between">

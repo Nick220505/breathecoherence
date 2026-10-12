@@ -22,13 +22,10 @@ export function LanguageToggle() {
   const params = useParams();
 
   const handleLanguageChange = (newLanguage: string) => {
-    router.replace(
-      // @ts-expect-error -- TypeScript will validate that only known `params`
-      // are used in combination with a given `pathname`. Since the two will
-      // always match for the current route, we can skip runtime checks.
-      { pathname, params },
-      { locale: newLanguage },
-    );
+    const currentRoute = { pathname, params } as Parameters<
+      typeof router.replace
+    >[0];
+    router.replace(currentRoute, { locale: newLanguage });
   };
 
   return (

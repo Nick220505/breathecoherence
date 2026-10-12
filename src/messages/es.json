@@ -276,7 +276,13 @@
     "cta": "Explora Nuestras Esencias Florales"
   },
   "DashboardPage": {
-    "title": "Panel de Control de Administrador"
+    "title": "Panel de Control de Administrador",
+    "metadataDescription": "Administra tus productos e inventario"
+  },
+  "DashboardLayout": {
+    "openNavigation": "Abrir menú de navegación",
+    "navigationTitle": "Menú de navegación",
+    "navigationDescription": "Enlaces de navegación del panel de administración"
   },
   "ProductsCard": {
     "productsLabel": "Productos"
@@ -562,7 +568,7 @@
     "total": "Total",
     "checkout": "Pagar"
   },
-  "CheckoutSuccessClient": {
+  "CheckoutSuccess": {
     "title": "¡Pago Completado!",
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
     "physicalTitle": "¡Pedido Confirmado!",
@@ -581,7 +587,8 @@
     "totalAmount": "Monto Total",
     "status": "Estado",
     "succeeded": "Exitoso",
-    "pending": "Pendiente"
+    "pending": "Pendiente",
+    "loading": "Cargando..."
   },
   "CTASection": {
     "title": "¿Listo para Comenzar tu Viaje?",
@@ -657,7 +664,6 @@
     "notFoundTitle": "Pedido No Encontrado",
     "notFoundMessage": "No se pudo encontrar el pedido que buscas.",
     "title": "Detalles del Pedido",
-    "productCategory": "Categoría de Producto",
     "quantity": "Cantidad",
     "subtotal": "Subtotal",
     "tax": "Impuesto (6%)",
@@ -868,7 +874,8 @@
       "paid": "Pagado",
       "shipped": "Enviado",
       "returned": "Devuelto"
-    }
+    },
+    "orderCount": "{count} pedidos ({percentage}%)"
   },
   "ProductStockChart": {
     "title": "Stock de Productos",
@@ -903,7 +910,10 @@
       "justNow": "Ahora mismo",
       "hoursAgo": "hace {hours}h",
       "daysAgo": "hace {days}d"
-    }
+    },
+    "orderFrom": "Pedido de {email}",
+    "guestOrder": "Pedido de invitado",
+    "userJoined": "Nuevo usuario: {email}"
   },
   "ProductError": {
     "title": "Algo Salió Mal",

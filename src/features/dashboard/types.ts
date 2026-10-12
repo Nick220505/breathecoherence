@@ -20,7 +20,7 @@ export interface ProductStockData {
 export interface RecentActivityData {
   id: string;
   type: 'order' | 'user';
-  description: string;
+  actorEmail: string | null;
   createdAt: string;
   status?: string;
   amount?: number;

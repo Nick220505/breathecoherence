@@ -1,11 +1,14 @@
+import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
-import CheckoutSuccessClient from './components/checkout-success-client';
+import { CheckoutSuccess } from './components/checkout-success';
 
 export default async function CheckoutSuccessPage() {
+  const t = await getTranslations('CheckoutSuccess');
+
   return (
-    <Suspense fallback={<div>Loading...</div>}>
-      <CheckoutSuccessClient />
+    <Suspense fallback={<div>{t('loading')}</div>}>
+      <CheckoutSuccess />
     </Suspense>
   );
 }

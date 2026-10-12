@@ -96,8 +96,8 @@ export function ChatBot() {
         return;
       }
 
-      const { response, recommendedProducts } =
-        (await chatResponse.json()) as ChatResponse;
+      const { response, recommendedProducts }: ChatResponse =
+        await chatResponse.json();
 
       setMessages((prev) => [
         ...prev,

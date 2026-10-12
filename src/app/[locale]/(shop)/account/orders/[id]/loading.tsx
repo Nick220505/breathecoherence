@@ -47,10 +47,6 @@ export default async function OrderDetailLoading() {
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div className="space-y-2">
                     <Skeleton className="h-5 w-32" />
-                    <div className="text-muted-foreground text-sm">
-                      {t('productCategory')}:{' '}
-                      <Skeleton className="inline h-4 w-16" />
-                    </div>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-4 sm:mt-0 sm:flex-col sm:items-end">
                     <div className="text-muted-foreground text-sm">

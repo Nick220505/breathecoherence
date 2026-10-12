@@ -8,64 +8,23 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { useTranslations } from 'next-intl';
+import { useLocale } from 'next-intl';
 
 import type { SalesOverviewData } from '@/features/dashboard/types';
+
+import { SalesOverviewTooltip } from './sales-overview-tooltip';
 
 interface SalesOverviewBarChartProps {
   data: SalesOverviewData[];
 }
 
-interface TooltipProps {
-  active?: boolean;
-  payload?: Array<{
-    value?: number;
-    payload?: {
-      orders: number;
-    };
-  }>;
-  label?: string;
-}
-
-interface CustomTooltipProps extends TooltipProps {
-  revenueLabel: string;
-  ordersLabel: string;
-}
-
-const CustomTooltip = ({
-  active,
-  payload,
-  label,
-  revenueLabel,
-  ordersLabel,
-}: CustomTooltipProps) => {
-  if (active && payload?.length) {
-    return (
-      <div className="bg-background rounded-lg border p-2 shadow-sm">
-        <div className="flex flex-col space-y-1">
-          <span className="text-muted-foreground text-[0.70rem] uppercase">
-            {label}
-          </span>
-          <span className="font-bold">
-            {revenueLabel}: ${payload[0]?.value}
-          </span>
-          <span className="font-bold">
-            {ordersLabel}: {payload[0]?.payload?.orders}
-          </span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
-
 export function SalesOverviewBarChart({
   data,
 }: Readonly<SalesOverviewBarChartProps>) {
-  const t = useTranslations('SalesOverviewChart');
+  const locale = useLocale();
   const chartData = data
     .map((day) => ({
-      date: new Date(day.date).toLocaleDateString('en-US', {
+      date: new Date(day.date).toLocaleDateString(locale, {
         month: 'short',
         day: 'numeric',
       }),
@@ -91,14 +50,7 @@ export function SalesOverviewBarChart({
           axisLine={false}
           tickFormatter={(value) => `$${value}`}
         />
-        <Tooltip
-          content={
-            <CustomTooltip
-              revenueLabel={t('revenue')}
-              ordersLabel={t('orders')}
-            />
-          }
-        />
+        <Tooltip content={<SalesOverviewTooltip />} />
         <Bar
           dataKey="revenue"
           fill="hsl(var(--primary))"

@@ -41,7 +41,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
-import type { User } from '@/features/users/schema';
 import type { UserSummary } from '@/features/users/types';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -97,7 +96,7 @@ export function EditUserDialog({
           }
           throw new Error(t('error'));
         }
-        const updatedUser: User = await response.json();
+        const updatedUser: UserSummary = await response.json();
         toast.success(t('updatedTitle'), {
           description: t('updatedDescription', { name: updatedUser.name }),
         });

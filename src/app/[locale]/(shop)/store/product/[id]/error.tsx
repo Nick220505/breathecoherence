@@ -14,13 +14,15 @@ const fadeInUp = {
   transition: { duration: 0.5 },
 };
 
+interface ProductErrorProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
 export default function ProductError({
   error,
   reset,
-}: {
-  error: Error & { digest?: string };
-  reset: () => void;
-}) {
+}: Readonly<ProductErrorProps>) {
   const t = useTranslations('ProductError');
 
   useEffect(() => {

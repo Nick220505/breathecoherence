@@ -17,7 +17,10 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
+import type {
+  CheckoutConfirmation,
+  PaymentIntentResponse,
+} from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { Link, useRouter } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
@@ -136,8 +139,8 @@ export default function CheckoutPage() {
             }
             return;
           }
-          const data = (await response.json()) as { clientSecret: string };
-          setClientSecret(data.clientSecret);
+          const paymentIntent: PaymentIntentResponse = await response.json();
+          setClientSecret(paymentIntent.clientSecret);
         } catch (error) {
           console.error('Error creating payment intent:', error);
         }

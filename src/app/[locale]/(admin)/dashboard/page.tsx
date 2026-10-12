@@ -1,11 +1,9 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-
 import { CategoriesCard } from './components/categories-card';
+import { ChartSkeleton } from './components/chart-skeleton';
 import { DashboardCardSkeleton } from './components/dashboard-card-skeleton';
 import { OrderStatusChart } from './components/order-status-chart';
 import { OrdersCard } from './components/orders-card';
@@ -15,27 +13,16 @@ import { RecentActivityChart } from './components/recent-activity-chart';
 import { SalesOverviewChart } from './components/sales-overview-chart';
 import { UsersCard } from './components/users-card';
 
-export const metadata: Metadata = {
-  title: 'Admin Dashboard',
-  description: 'Manage your products and inventory',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('DashboardPage');
+
+  return {
+    title: t('title'),
+    description: t('metadataDescription'),
+  };
+}
 
 export const revalidate = 3600;
-
-function ChartSkeleton() {
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <Skeleton className="h-6 w-32" />
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Skeleton className="h-64 w-full" />
-      </CardContent>
-    </Card>
-  );
-}
 
 export default async function DashboardPage() {
   const t = await getTranslations('DashboardPage');

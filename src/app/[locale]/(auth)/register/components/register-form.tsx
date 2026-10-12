@@ -21,7 +21,7 @@ import { registerSchema, type Register } from '@/features/auth/validators';
 import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
 
-export default function RegisterForm() {
+export function RegisterForm() {
   const t = useTranslations('RegisterForm');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();

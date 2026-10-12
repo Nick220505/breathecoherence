@@ -276,7 +276,13 @@
     "cta": "Explore Our Flower Essences"
   },
   "DashboardPage": {
-    "title": "Admin Dashboard"
+    "title": "Admin Dashboard",
+    "metadataDescription": "Manage your products and inventory"
+  },
+  "DashboardLayout": {
+    "openNavigation": "Open navigation menu",
+    "navigationTitle": "Navigation Menu",
+    "navigationDescription": "Admin panel navigation links"
   },
   "ProductsCard": {
     "productsLabel": "Products"
@@ -562,7 +568,7 @@
     "total": "Total",
     "checkout": "Checkout"
   },
-  "CheckoutSuccessClient": {
+  "CheckoutSuccess": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
     "physicalTitle": "Order Confirmed!",
@@ -581,7 +587,8 @@
     "totalAmount": "Total Amount",
     "status": "Status",
     "succeeded": "Succeeded",
-    "pending": "Pending"
+    "pending": "Pending",
+    "loading": "Loading..."
   },
   "CTASection": {
     "title": "Ready to Begin Your Journey?",
@@ -657,7 +664,6 @@
     "notFoundTitle": "Order Not Found",
     "notFoundMessage": "The order you are looking for could not be found.",
     "title": "Order Details",
-    "productCategory": "Product Category",
     "quantity": "Quantity",
     "subtotal": "Subtotal",
     "tax": "Sales Tax (6%)",
@@ -868,7 +874,8 @@
       "paid": "Paid",
       "shipped": "Shipped",
       "returned": "Returned"
-    }
+    },
+    "orderCount": "{count} orders ({percentage}%)"
   },
   "ProductStockChart": {
     "title": "Product Stock",
@@ -903,7 +910,10 @@
       "justNow": "Just now",
       "hoursAgo": "{hours}h ago",
       "daysAgo": "{days}d ago"
-    }
+    },
+    "orderFrom": "Order from {email}",
+    "guestOrder": "Guest order",
+    "userJoined": "New user: {email}"
   },
   "ProductError": {
     "title": "Something Went Wrong",

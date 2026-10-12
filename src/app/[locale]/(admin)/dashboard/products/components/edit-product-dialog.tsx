@@ -110,8 +110,8 @@ export function EditProductDialog({
         if (!response.ok) {
           throw new Error(t('error'));
         }
-        const data: Category[] = await response.json();
-        setCategories(data);
+        const loadedCategories: Category[] = await response.json();
+        setCategories(loadedCategories);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t('error'));
       }
