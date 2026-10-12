@@ -49,6 +49,15 @@ export default defineConfig({
           exclude: ['node_modules'],
         },
       },
+      {
+        test: {
+          name: 'static',
+          isolate: false,
+          environment: 'node',
+          include: ['src/messages/**/*.test.ts', 'eslint-rules/**/*.test.ts'],
+          exclude: ['node_modules'],
+        },
+      },
     ],
   },
 });

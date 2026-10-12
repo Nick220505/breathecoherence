@@ -106,7 +106,7 @@ export default async function OrderHistoryPage({
                         statusColorMap[order.status],
                       )}
                     >
-                      {t(order.status.toLowerCase())}
+                      {t(`orderStatus.${order.status.toLowerCase()}`)}
                     </span>
                   </TableCell>
                   <TableCell className="text-right">
