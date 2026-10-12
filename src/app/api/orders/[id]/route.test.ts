@@ -75,9 +75,7 @@ describe('Orders [id] API Route', () => {
 
   describe('GET', () => {
     test('returns the order for an admin', async () => {
-      vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(
-        buildOrder(),
-      );
+      vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
 
       await testApiHandler({
         appHandler: { GET },
@@ -87,7 +85,7 @@ describe('Orders [id] API Route', () => {
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.id).toBe('order-1');
-          expect(orderService.findUniqueWithItems).toHaveBeenCalledWith(
+          expect(orderService.getById).toHaveBeenCalledWith(
             'order-1',
             undefined,
           );
@@ -97,9 +95,7 @@ describe('Orders [id] API Route', () => {
 
     test('scopes the lookup to the authenticated user for non-admins', async () => {
       asUser();
-      vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(
-        buildOrder(),
-      );
+      vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
 
       await testApiHandler({
         appHandler: { GET },
@@ -107,7 +103,7 @@ describe('Orders [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch();
           expect(response.status).toBe(200);
-          expect(orderService.findUniqueWithItems).toHaveBeenCalledWith(
+          expect(orderService.getById).toHaveBeenCalledWith(
             'order-1',
             'user-1',
           );
@@ -117,7 +113,7 @@ describe('Orders [id] API Route', () => {
 
     test('returns 404 when the order is not accessible', async () => {
       asUser();
-      vi.mocked(orderService.findUniqueWithItems).mockRejectedValue(
+      vi.mocked(orderService.getById).mockRejectedValue(
         new OrderNotFoundError(),
       );
 
@@ -135,7 +131,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 500 on an unexpected error', async () => {
-      vi.mocked(orderService.findUniqueWithItems).mockRejectedValue(
+      vi.mocked(orderService.getById).mockRejectedValue(
         new Error('Database exploded'),
       );
       const consoleErrorSpy = vi
@@ -166,7 +162,7 @@ describe('Orders [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch();
           expect(response.status).toBe(401);
-          expect(orderService.findUniqueWithItems).not.toHaveBeenCalled();
+          expect(orderService.getById).not.toHaveBeenCalled();
         },
       });
     });

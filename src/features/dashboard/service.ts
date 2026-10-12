@@ -16,10 +16,10 @@ export const dashboardService = {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const orders = await orderService.getOrdersInDateRange(
-      sevenDaysAgo,
-      new Date(),
-    );
+    const orders = await orderService.getOrdersInDateRange({
+      startDate: sevenDaysAgo,
+      endDate: new Date(),
+    });
 
     const salesByDay = new Map<string, { revenue: number; orders: number }>();
 

@@ -10,11 +10,7 @@ import {
 } from './errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
-import type {
-  OrderWithItems,
-  OrderWithItemsAndProducts,
-  OrderWithUser,
-} from './types';
+import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
 import type { Order } from './schema';
 
 vi.mock('server-only', () => ({}));
@@ -62,13 +58,25 @@ const buildOrderWithItems = (
   ...overrides,
 });
 
+const returnRequest = {
+  id: 'return-1',
+  orderId: 'order-1',
+  requesterId: 'user-1',
+  reason: 'The item arrived damaged',
+  status: 'REQUESTED' as const,
+  reviewedById: null,
+  reviewedAt: null,
+  createdAt: new Date('2026-01-02T00:00:00Z'),
+  updatedAt: new Date('2026-01-02T00:00:00Z'),
+};
+
 describe('OrderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
   describe('getAll', () => {
-    test('passes through the repository result', async () => {
+    test('passes the filters through to the repository', async () => {
       const summaries: OrderWithUser[] = [
         {
           id: 'order-1',
@@ -81,24 +89,28 @@ describe('OrderService', () => {
       ];
       vi.mocked(orderRepository.findMany).mockResolvedValue(summaries);
 
-      const result = await orderService.getAll(10, 'user-1');
+      const result = await orderService.getAll({ userId: 'user-1', limit: 10 });
 
       expect(result).toEqual(summaries);
-      expect(orderRepository.findMany).toHaveBeenCalledWith(10, 'user-1');
+      expect(orderRepository.findMany).toHaveBeenCalledWith({
+        userId: 'user-1',
+        limit: 10,
+      });
     });
   });
 
   describe('getOrdersInDateRange', () => {
     test('passes the date window through to the repository', async () => {
-      const start = new Date('2026-01-01T00:00:00Z');
-      const end = new Date('2026-02-01T00:00:00Z');
+      const dateRange = {
+        startDate: new Date('2026-01-01T00:00:00Z'),
+        endDate: new Date('2026-02-01T00:00:00Z'),
+      };
       vi.mocked(orderRepository.findManyInDateRange).mockResolvedValue([]);
 
-      await orderService.getOrdersInDateRange(start, end);
+      await orderService.getOrdersInDateRange(dateRange);
 
       expect(orderRepository.findManyInDateRange).toHaveBeenCalledWith(
-        start,
-        end,
+        dateRange,
       );
     });
   });
@@ -111,100 +123,90 @@ describe('OrderService', () => {
     });
   });
 
-  describe('getDetail', () => {
+  describe('getNotifications', () => {
+    test('asks the repository for at most ten of the user orders', async () => {
+      vi.mocked(orderRepository.findMany).mockResolvedValue([]);
+      vi.mocked(orderRepository.findReturnRequestsForUser).mockResolvedValue(
+        [],
+      );
+
+      await orderService.getNotifications('user-1', 'USER');
+
+      expect(orderRepository.findMany).toHaveBeenCalledWith({
+        userId: 'user-1',
+        limit: 10,
+      });
+    });
+  });
+
+  describe('getById', () => {
     test('returns the order when found', async () => {
       const order = buildOrderWithItems();
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(order);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(order);
 
-      const result = await orderService.getDetail('order-1');
+      const result = await orderService.getById('order-1');
 
       expect(result).toEqual(order);
-      expect(orderRepository.findUniqueWithItems).toHaveBeenCalledWith(
-        'order-1',
+      expect(orderRepository.findWithItems).toHaveBeenCalledWith({
+        id: 'order-1',
+        userId: undefined,
+      });
+    });
+
+    test('scopes the lookup to the user', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems(),
       );
+
+      await orderService.getById('order-1', 'user-1');
+
+      expect(orderRepository.findWithItems).toHaveBeenCalledWith({
+        id: 'order-1',
+        userId: 'user-1',
+      });
     });
 
     test('throws OrderNotFoundError when not found', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(null);
-
-      await expect(orderService.getDetail('missing')).rejects.toThrow(
-        OrderNotFoundError,
-      );
-    });
-  });
-
-  describe('findUniqueWithItems', () => {
-    test('scopes the lookup to the user', async () => {
-      const order = buildOrderWithItems();
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(order);
-
-      const result = await orderService.findUniqueWithItems(
-        'order-1',
-        'user-1',
-      );
-
-      expect(result).toEqual(order);
-      expect(orderRepository.findUniqueWithItems).toHaveBeenCalledWith(
-        'order-1',
-        'user-1',
-      );
-    });
-
-    test('throws OrderNotFoundError when the order is not visible to the user', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(null);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
 
       await expect(
-        orderService.findUniqueWithItems('order-1', 'someone-else'),
+        orderService.getById('order-1', 'someone-else'),
       ).rejects.toThrow(OrderNotFoundError);
     });
   });
 
-  describe('updateStatus', () => {
-    test('updates the status and returns the refreshed order', async () => {
-      const shippedOrder = buildOrder({ status: 'SHIPPED' });
-      const shippedOrderWithItems = { ...shippedOrder, items: [] };
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(shippedOrder);
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
-        shippedOrderWithItems,
-      );
+  describe('create', () => {
+    test('delegates the complete order to the repository', async () => {
+      const created = buildOrder();
+      vi.mocked(orderRepository.create).mockResolvedValue(created);
+      const newOrder = {
+        userId: 'user-1',
+        total: 10,
+        items: [
+          {
+            productId: 'product-1',
+            productName: 'Tourmaline Pendant',
+            productDescription: 'A pendant',
+            productImageBase64: null,
+            customBlendEssenceIds: null,
+            quantity: 1,
+            price: 10,
+          },
+        ],
+      };
 
-      const result = await orderService.updateStatus('order-1', {
-        status: 'SHIPPED',
-      });
+      const result = await orderService.create(newOrder);
 
-      expect(result).toEqual(shippedOrderWithItems);
-      expect(orderRepository.updateStatus).toHaveBeenCalledWith(
-        'order-1',
-        'SHIPPED',
-      );
-    });
-
-    test('throws OrderNotFoundError when the order does not exist', async () => {
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
-
-      await expect(
-        orderService.updateStatus('missing', { status: 'SHIPPED' }),
-      ).rejects.toThrow(OrderNotFoundError);
-      expect(orderRepository.findUniqueWithItems).not.toHaveBeenCalled();
+      expect(result).toEqual(created);
+      expect(orderRepository.create).toHaveBeenCalledWith(newOrder);
     });
   });
 
   describe('createReturnRequest', () => {
     test('creates a request for the order owner after payment', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
         buildOrderWithItems({ status: 'PAID' }),
       );
-      const returnRequest = {
-        id: 'return-1',
-        orderId: 'order-1',
-        requesterId: 'user-1',
-        reason: 'The item arrived damaged',
-        status: 'REQUESTED' as const,
-        reviewedById: null,
-        reviewedAt: null,
-        createdAt: new Date('2026-01-02T00:00:00Z'),
-        updatedAt: new Date('2026-01-02T00:00:00Z'),
-      };
       vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(
         returnRequest,
       );
@@ -216,14 +218,14 @@ describe('OrderService', () => {
       });
 
       expect(result).toEqual(returnRequest);
-      expect(orderRepository.findUniqueWithItems).toHaveBeenCalledWith(
-        'order-1',
-        'user-1',
-      );
+      expect(orderRepository.findWithItems).toHaveBeenCalledWith({
+        id: 'order-1',
+        userId: 'user-1',
+      });
     });
 
     test('rejects a request for an unpaid order', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
         buildOrderWithItems({ status: 'PENDING' }),
       );
 
@@ -238,10 +240,12 @@ describe('OrderService', () => {
     });
 
     test('rejects a duplicate request for the same order', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
         buildOrderWithItems({ status: 'SHIPPED' }),
       );
-      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(null);
+      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(
+        undefined,
+      );
 
       await expect(
         orderService.createReturnRequest({
@@ -253,36 +257,38 @@ describe('OrderService', () => {
     });
   });
 
-  describe('createOrder', () => {
-    test('delegates to the repository', async () => {
-      const created = buildOrder();
-      vi.mocked(orderRepository.createOrder).mockResolvedValue(created);
-
-      const items = [
-        {
-          productId: 'product-1',
-          productName: 'Tourmaline Pendant',
-          productDescription: 'A pendant',
-          productImageBase64: null,
-          customBlendEssenceIds: null,
-          quantity: 1,
-          price: 10,
-        },
-      ];
-      const result = await orderService.createOrder('user-1', 10, items);
-
-      expect(result).toEqual(created);
-      expect(orderRepository.createOrder).toHaveBeenCalledWith(
-        'user-1',
-        10,
-        items,
+  describe('updateStatus', () => {
+    test('updates the status and returns the refreshed order', async () => {
+      const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(
+        buildOrder({ status: 'SHIPPED' }),
       );
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(shippedOrder);
+
+      const result = await orderService.updateStatus('order-1', {
+        status: 'SHIPPED',
+      });
+
+      expect(result).toEqual(shippedOrder);
+      expect(orderRepository.updateStatus).toHaveBeenCalledWith({
+        id: 'order-1',
+        status: 'SHIPPED',
+      });
+    });
+
+    test('throws OrderNotFoundError when the order does not exist', async () => {
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
+
+      await expect(
+        orderService.updateStatus('missing', { status: 'SHIPPED' }),
+      ).rejects.toThrow(OrderNotFoundError);
+      expect(orderRepository.findWithItems).not.toHaveBeenCalled();
     });
   });
 
   describe('processPayment', () => {
     test('throws OrderNotFoundError when the order does not exist', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(null);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
 
       await expect(orderService.processPayment('missing')).rejects.toThrow(
         OrderNotFoundError,
@@ -291,12 +297,8 @@ describe('OrderService', () => {
     });
 
     test('returns the order unchanged when it is not PENDING', async () => {
-      const paidOrder = buildOrderWithItems({
-        status: 'PAID',
-      });
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
-        paidOrder,
-      );
+      const paidOrder = buildOrderWithItems({ status: 'PAID' });
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(paidOrder);
 
       const result = await orderService.processPayment('order-1');
 
@@ -305,29 +307,11 @@ describe('OrderService', () => {
     });
 
     test('executes the payment transaction and returns the refreshed order', async () => {
-      const pendingOrder = buildOrderWithItems({ status: 'PENDING' });
-      const paidOrder = buildOrderWithItems({ status: 'PAID' });
-
-      vi.mocked(orderRepository.findUniqueWithItems)
-        .mockResolvedValueOnce(pendingOrder)
-        .mockResolvedValueOnce(paidOrder);
-
-      const transactionResult: OrderWithItems = {
-        ...buildOrder({ status: 'PAID' }),
-        items: pendingOrder.items.map((item) => ({
-          id: item.id,
-          orderId: item.orderId,
-          productId: item.productId,
-          productName: item.productName,
-          productDescription: item.productDescription,
-          productImageBase64: item.productImageBase64,
-          customBlendEssenceIds: item.customBlendEssenceIds,
-          quantity: item.quantity,
-          price: item.price,
-        })),
-      };
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }));
       vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
-        transactionResult,
+        'paid',
       );
 
       const result = await orderService.processPayment('order-1');
@@ -338,12 +322,25 @@ describe('OrderService', () => {
       expect(result.status).toBe('PAID');
     });
 
-    test('propagates InsufficientStockError from the transaction', async () => {
-      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+    test('treats a concurrently processed payment as success', async () => {
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }));
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'already-processed',
+      );
+
+      const result = await orderService.processPayment('order-1');
+
+      expect(result.status).toBe('PAID');
+    });
+
+    test('throws InsufficientStockError when the transaction ran out of stock', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
         buildOrderWithItems({ status: 'PENDING' }),
       );
-      vi.mocked(orderRepository.executePaymentTransaction).mockRejectedValue(
-        new InsufficientStockError(),
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'insufficient-stock',
       );
 
       await expect(orderService.processPayment('order-1')).rejects.toThrow(

@@ -42,7 +42,7 @@ export default async function OrderHistoryPage({
     return redirect({ href: '/login', locale });
   }
 
-  const orders = await orderService.getAll(undefined, session.user.id);
+  const orders = await orderService.getAll({ userId: session.user.id });
 
   const isGuestView = !!guestOrderId;
 
