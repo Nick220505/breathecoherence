@@ -46,16 +46,16 @@ export async function POST(
     }
 
     const returnRequest = await orderService.createReturnRequest({
+      ...data,
       orderId,
       requesterId: session.user.id,
-      reason: data.reason,
     });
 
     return NextResponse.json<ReturnRequest>(returnRequest, { status: 201 });
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
@@ -64,7 +64,7 @@ export async function POST(
       error instanceof ReturnRequestAlreadyExistsError
     ) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }

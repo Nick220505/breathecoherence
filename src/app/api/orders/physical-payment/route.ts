@@ -2,25 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
-import { OrderEmailSendFailedError } from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
-import type { CheckoutConfirmation } from '@/features/orders/types';
-import {
-  calculateCheckoutTotals,
-  physicalOrderRequestSchema,
-} from '@/features/orders/validators';
+import { checkoutService } from '@/features/checkout/service';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
+import { physicalOrderRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
   ProductNotFoundError,
 } from '@/features/products/errors';
-import { productService } from '@/features/products/service';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Create an order for payment at a physical location
  * @description Create a pending order without using an online payment provider
  * @body PhysicalOrderRequest
- * @response CheckoutConfirmation
+ * @response 201:CheckoutConfirmation
  * @responseDescription Pending order confirmation
  * @openapi
  */
@@ -35,9 +30,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { success, data, error } = physicalOrderRequestSchema.safeParse(
-      await request.json(),
-    );
+    const body = await request.json();
+    const { success, data, error } = physicalOrderRequestSchema.safeParse(body);
 
     if (!success) {
       return NextResponse.json<ErrorResponse>(
@@ -46,57 +40,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const validatedItems = await productService.validateCartItems(data.items);
-    const subtotal = validatedItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0,
-    );
-    const { total } = calculateCheckoutTotals(subtotal);
-    const order = await orderService.createOrder(
+    const confirmation = await checkoutService.createPhysicalOrder(
       session.user.id,
-      total,
-      validatedItems.map((item) => ({
-        productId: item.productId,
-        productName: item.name,
-        productDescription: item.description,
-        productImageBase64: item.imageBase64,
-        customBlendEssenceIds: item.customBlendEssenceIds,
-        quantity: item.quantity,
-        price: item.price,
-      })),
+      data,
     );
-
-    try {
-      await orderService.sendOrderConfirmationEmail({
-        orderId: order.id,
-        customerName: data.shippingDetails.name,
-        customerEmail: data.shippingDetails.email,
-        items: validatedItems.map((item) => ({
-          name: item.name,
-          price: item.price,
-          quantity: item.quantity,
-        })),
-        total,
-        shippingAddress: {
-          address: data.shippingDetails.address,
-          city: data.shippingDetails.city,
-          state: data.shippingDetails.state,
-          zipCode: data.shippingDetails.postalCode,
-        },
-      });
-    } catch (error) {
-      if (error instanceof OrderEmailSendFailedError) {
-        console.error('Physical payment order email failed:', error);
-      } else {
-        throw error;
-      }
-    }
-
-    const confirmation: CheckoutConfirmation = {
-      orderId: order.id,
-      status: order.status,
-      amount: total,
-    };
 
     return NextResponse.json<CheckoutConfirmation>(confirmation, {
       status: 201,
@@ -104,13 +51,13 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
     if (error instanceof InsufficientStockError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }

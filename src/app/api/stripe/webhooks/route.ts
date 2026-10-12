@@ -1,30 +1,21 @@
 import { headers } from 'next/headers';
-import { NextResponse } from 'next/server';
-import Stripe from 'stripe';
+import { NextRequest, NextResponse } from 'next/server';
 
-import {
-  handlePaymentIntentFailed,
-  handlePaymentIntentSucceeded,
-} from './stripe-handlers';
+import { InvalidWebhookSignatureError } from '@/features/payments/errors';
+import { paymentService } from '@/features/payments/service';
+import type { WebhookResponse } from '@/features/payments/types';
 import type { ErrorResponse } from '@/lib/types';
-
-interface WebhookResponse {
-  received: boolean;
-}
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
 /**
  * Stripe webhook handler
- * @description Process Stripe webhook events for payment intents
+ * @description Process Stripe webhook events for payment intents. Public endpoint, authenticated by the Stripe signature instead of a session.
  * @response WebhookResponse
  * @responseDescription Webhook processing confirmation
  * @openapi
  */
-export async function POST(req: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.text();
+    const body = await request.text();
     const headersList = await headers();
     const signature = headersList.get('stripe-signature');
 
@@ -35,32 +26,16 @@ export async function POST(req: Request) {
       );
     }
 
-    let event: Stripe.Event;
-    try {
-      event = stripe.webhooks.constructEvent(body, signature, webhookSecret);
-    } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error';
-      console.error('Webhook signature verification failed:', errorMessage);
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Webhook signature verification failed' },
-        { status: 400 },
-      );
-    }
-
-    switch (event.type) {
-      case 'payment_intent.succeeded':
-        await handlePaymentIntentSucceeded(event.data.object);
-        break;
-      case 'payment_intent.payment_failed':
-        await handlePaymentIntentFailed(event.data.object);
-        break;
-      default:
-        break;
-    }
+    await paymentService.processWebhook(body, signature);
 
     return NextResponse.json<WebhookResponse>({ received: true });
   } catch (error) {
+    if (error instanceof InvalidWebhookSignatureError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message },
+        { status: 400 },
+      );
+    }
     console.error('Error processing webhook:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error processing webhook' },

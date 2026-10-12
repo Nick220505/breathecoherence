@@ -11,7 +11,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get all products
- * @description Retrieve a list of all products
+ * @description Retrieve a list of all products. Public endpoint.
  * @response Product[]
  * @responseDescription Array of products
  * @openapi

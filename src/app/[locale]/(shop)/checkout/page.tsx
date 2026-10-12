@@ -16,12 +16,9 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import {
-  calculateCheckoutTotals,
-  checkoutSchema,
-  type Checkout,
-} from '@/features/orders/validators';
-import type { CheckoutConfirmation } from '@/features/orders/types';
+import { calculateCheckoutTotals } from '@/features/checkout/pricing';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
+import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { Link, useRouter } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';

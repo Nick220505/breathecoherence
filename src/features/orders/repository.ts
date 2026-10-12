@@ -72,7 +72,10 @@ export const orderRepository = {
       .orderBy(desc(orders.createdAt));
   },
 
-  async updateStatus(id: string, status: OrderEditableStatus): Promise<Order> {
+  async updateStatus(
+    id: string,
+    status: OrderEditableStatus,
+  ): Promise<Order | undefined> {
     const [updated] = await db
       .update(orders)
       .set({ status, updatedAt: new Date() })

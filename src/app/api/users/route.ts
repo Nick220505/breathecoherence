@@ -49,7 +49,7 @@ export async function GET() {
  * Create a new user
  * @description Create a new user account
  * @body CreateUser
- * @response UserSummary
+ * @response 201:UserSummary
  * @responseDescription Created user record
  * @openapi
  */

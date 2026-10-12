@@ -264,7 +264,7 @@ export const productService = {
 
   async update(
     id: string,
-    data: Omit<UpdateProduct, 'id'>,
+    data: UpdateProduct,
     locale: string,
   ): Promise<Product> {
     const defaultLocaleData = await translationService.getDefaultLocaleData(

@@ -53,7 +53,7 @@ export const userService = {
     });
   },
 
-  async update(id: string, data: Omit<UpdateUser, 'id'>): Promise<UserSummary> {
+  async update(id: string, data: UpdateUser): Promise<UserSummary> {
     const updatedUser = await userRepository.update(id, data);
     if (!updatedUser) throw new UserNotFoundError();
     return updatedUser;

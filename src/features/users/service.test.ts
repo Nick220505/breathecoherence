@@ -299,7 +299,7 @@ describe('UserService', () => {
 
   describe('update', () => {
     test('updates user successfully', async () => {
-      const updateData: Omit<UpdateUser, 'id'> = {
+      const updateData: UpdateUser = {
         name: 'Updated Name',
         email: 'updated@example.com',
       };
@@ -328,7 +328,7 @@ describe('UserService', () => {
     });
 
     test('updates user with partial data', async () => {
-      const updateData: Omit<UpdateUser, 'id'> = {
+      const updateData: UpdateUser = {
         name: 'Updated Name',
       };
 

@@ -74,7 +74,7 @@ export const categoryService = {
 
   async update(
     id: string,
-    data: Omit<UpdateCategory, 'id'>,
+    data: UpdateCategory,
     locale: string,
   ): Promise<Category> {
     const defaultLocaleData = await translationService.getDefaultLocaleData(

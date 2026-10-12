@@ -12,7 +12,7 @@ import type { ErrorResponse } from '@/lib/types';
 /**
  * Get user by ID
  * @description Retrieve a specific user by their ID
- * @param id - User ID
+ * @pathParams id
  * @response UserSummary
  * @responseDescription User details
  * @openapi
@@ -45,7 +45,7 @@ export async function GET(
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
@@ -60,7 +60,7 @@ export async function GET(
 /**
  * Update user by ID
  * @description Update a specific user's information
- * @param id - User ID
+ * @pathParams id
  * @body UpdateUser
  * @response UserSummary
  * @responseDescription Updated user details
@@ -105,7 +105,7 @@ export async function PUT(
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
@@ -120,7 +120,7 @@ export async function PUT(
 /**
  * Delete user by ID
  * @description Delete a specific user
- * @param id - User ID
+ * @pathParams id
  * @response UserSummary
  * @responseDescription Deleted user details
  * @openapi
@@ -154,7 +154,7 @@ export async function DELETE(
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }

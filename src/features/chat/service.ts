@@ -8,14 +8,13 @@ import { productService } from '@/features/products/service';
 import { createSystemPrompt } from './prompts';
 import {
   chatResponseSchema,
-  type ChatHistoryMessage,
+  type ChatRequest,
   type ChatResponse,
 } from './validators';
 
 export const chatService = {
   async processChat(
-    message: string,
-    chatHistory: ChatHistoryMessage[],
+    { message, chatHistory }: ChatRequest,
     locale: string,
   ): Promise<ChatResponse> {
     try {

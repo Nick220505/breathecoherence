@@ -730,9 +730,12 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 Stripe integration for payment processing:
 
-- **Webhook handler:** `src/app/api/stripe/webhooks/route.ts`
-- **Payment intent:** `src/app/api/stripe/create-payment-intent/route.ts`
-- **Stripe handlers:** `src/app/api/stripe/webhooks/stripe-handlers.ts`
+- **Stripe client:** `src/lib/stripe.ts` (the only place that instantiates Stripe)
+- **Checkout service:** `src/features/checkout/service.ts` (cart validation, pending order creation, payment intent creation)
+- **Payment service:** `src/features/payments/service.ts` (payment details, webhook verification and event handling)
+- **Checkout totals:** `src/features/checkout/pricing.ts` (shared by server and client)
+- **Webhook route:** `src/app/api/stripe/webhooks/route.ts`
+- **Payment intent route:** `src/app/api/stripe/create-payment-intent/route.ts`
 
 ---
 
