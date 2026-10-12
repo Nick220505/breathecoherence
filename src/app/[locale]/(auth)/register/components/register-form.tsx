@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, AtSign, Loader2, Lock, Shield, User } from 'lucide-react';
@@ -25,7 +25,6 @@ export function RegisterForm() {
   const t = useTranslations('RegisterForm');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Register>({
     resolver: zodResolver(registerSchema, {
@@ -53,7 +52,7 @@ export function RegisterForm() {
   });
 
   const handleSubmit = async (values: Register) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch('/api/auth/register', {
@@ -73,7 +72,9 @@ export function RegisterForm() {
         form.clearErrors();
         router.push({ pathname: '/verify', query: { email: values.email } });
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -189,14 +190,14 @@ export function RegisterForm() {
           />
         </motion.div>
 
-        {error && (
+        {form.formState.errors.root && (
           <motion.p
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
           >
             <AlertCircle className="h-4 w-4" />
-            {error}
+            {form.formState.errors.root.message}
           </motion.p>
         )}
 
