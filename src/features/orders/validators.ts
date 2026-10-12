@@ -1,7 +1,9 @@
 import { z } from 'zod';
 
+import { customBlendBaseEnum } from '@/features/products/validators';
+
 const customBlendSelectionSchema = z.object({
-  base: z.enum(['brandy', 'water']),
+  base: customBlendBaseEnum,
   essenceIds: z
     .array(z.string().min(1))
     .min(2)

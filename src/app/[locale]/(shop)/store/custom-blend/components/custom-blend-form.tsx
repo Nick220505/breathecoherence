@@ -17,6 +17,7 @@ import type { ProductWithCategory } from '@/features/products/types';
 import {
   CUSTOM_BLEND_CART_ID_PREFIX,
   CUSTOM_BLEND_PRICE,
+  type CustomBlendBase,
 } from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
@@ -31,8 +32,7 @@ export function CustomBlendForm({
   const t = useTranslations('CustomBlendForm');
   const { addToCart } = useCart();
 
-  type Base = 'brandy' | 'water' | '';
-  const [selectedBase, setSelectedBase] = useState<Base>('');
+  const [selectedBase, setSelectedBase] = useState<CustomBlendBase | ''>('');
   const [selectedEssenceIds, setSelectedEssenceIds] = useState<string[]>(
     Array(7).fill(''),
   );
