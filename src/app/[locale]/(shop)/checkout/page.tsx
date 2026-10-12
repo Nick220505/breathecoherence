@@ -81,7 +81,7 @@ export default function CheckoutPage() {
     handleSubmit,
     watch,
     getValues,
-    formState: { isValid },
+    formState: { isValid, isSubmitting },
   } = form;
 
   const subtotal = parseFloat(total || '0');
@@ -92,8 +92,6 @@ export default function CheckoutPage() {
   } = calculateCheckoutTotals(subtotal);
 
   const [clientSecret, setClientSecret] = useState<string>();
-  const [isSubmittingPhysicalOrder, setIsSubmittingPhysicalOrder] =
-    useState(false);
   const [physicalOrderError, setPhysicalOrderError] = useState<string | null>(
     null,
   );
@@ -164,7 +162,6 @@ export default function CheckoutPage() {
   ]);
 
   const handlePhysicalOrder = async (data: Checkout) => {
-    setIsSubmittingPhysicalOrder(true);
     setPhysicalOrderError(null);
 
     try {
@@ -199,8 +196,6 @@ export default function CheckoutPage() {
     } catch (error) {
       console.error('Error creating physical payment order:', error);
       setPhysicalOrderError(t('physicalOrderError'));
-    } finally {
-      setIsSubmittingPhysicalOrder(false);
     }
   };
 
@@ -334,10 +329,10 @@ export default function CheckoutPage() {
                   <Button
                     type="button"
                     className="w-full"
-                    disabled={!isValid || isSubmittingPhysicalOrder}
+                    disabled={!isValid || isSubmitting}
                     onClick={() => void handleSubmit(handlePhysicalOrder)()}
                   >
-                    {isSubmittingPhysicalOrder
+                    {isSubmitting
                       ? t('placingPhysicalOrder')
                       : t('placePhysicalOrder')}
                   </Button>

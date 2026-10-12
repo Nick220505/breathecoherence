@@ -63,7 +63,6 @@ export function CreateProductDialog({
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<CreateProduct>({
     resolver: zodResolver(createProductSchema, {
@@ -115,7 +114,7 @@ export function CreateProductDialog({
   }, [t]);
 
   const handleSubmit = async (values: CreateProduct) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch('/api/products', {
@@ -137,7 +136,9 @@ export function CreateProductDialog({
         onOpenChange?.(false);
         form.reset();
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -380,10 +381,12 @@ export function CreateProductDialog({
                 )}
               />
 
-              {error && (
+              {form.formState.errors.root && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>
+                    {form.formState.errors.root.message}
+                  </AlertDescription>
                 </Alert>
               )}
             </div>
