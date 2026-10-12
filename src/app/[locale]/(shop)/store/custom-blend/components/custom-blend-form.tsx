@@ -13,12 +13,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import type { ProductWithCategory } from '@/features/products/types';
 import {
   CUSTOM_BLEND_CART_ID_PREFIX,
   CUSTOM_BLEND_PRICE,
-  type CustomBlendBase,
-} from '@/features/products/validators';
+} from '@/features/products/constants';
+import type { ProductWithCategory } from '@/features/products/types';
+import { type CustomBlendBase } from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 

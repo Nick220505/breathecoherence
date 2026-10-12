@@ -5,15 +5,17 @@ import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 
 import {
+  CUSTOM_BLEND_CART_ID,
+  CUSTOM_BLEND_CART_ID_PREFIX,
+  CUSTOM_BLEND_PRICE,
+} from './constants';
+import {
   InsufficientStockError,
   ProductHasOrdersError,
   ProductNotFoundError,
 } from './errors';
 import { productRepository } from './repository';
 import {
-  CUSTOM_BLEND_CART_ID,
-  CUSTOM_BLEND_CART_ID_PREFIX,
-  CUSTOM_BLEND_PRICE,
   type CreateProduct,
   type ProductSummary,
   type UpdateProduct,
