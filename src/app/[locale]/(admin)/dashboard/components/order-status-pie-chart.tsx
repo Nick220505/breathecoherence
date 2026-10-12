@@ -11,70 +11,34 @@ import {
 import { useTranslations } from 'next-intl';
 
 import type { OrderStatusData } from '@/features/dashboard/types';
+import type { OrderStatus } from '@/features/orders/schema';
+
+import { OrderStatusTooltip } from './order-status-tooltip';
 
 interface OrderStatusPieChartProps {
   data: OrderStatusData[];
 }
 
-const COLORS = {
-  PENDING: '#eab308', // yellow-500
-  PAID: '#22c55e', // green-500
-  SHIPPED: '#3b82f6', // blue-500
-  RETURNED: '#ef4444', // red-500
-  DELIVERED: '#8b5cf6', // violet-500
-  CANCELLED: '#ef4444', // red-500
-};
-
-interface TooltipProps {
-  active?: boolean;
-  payload?: Array<{
-    payload: {
-      status: string;
-      count: number;
-      percentage: string;
-      fill: string;
-      translatedStatus: string;
-    };
-  }>;
-}
-
-const CustomTooltip = ({ active, payload }: TooltipProps) => {
-  if (active && payload?.length) {
-    const data = payload[0].payload;
-    return (
-      <div className="bg-background rounded-lg border p-3 shadow-sm">
-        <div className="flex items-center space-x-2">
-          <div
-            className="h-3 w-3 rounded-full"
-            style={{ backgroundColor: data.fill }}
-          />
-          <div className="flex flex-col">
-            <span className="font-medium">{data.translatedStatus}</span>
-            <span className="text-muted-foreground text-sm">
-              {data.count} orders ({data.percentage}%)
-            </span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-  return null;
+const statusColors: Record<OrderStatus, string> = {
+  PENDING: '#eab308',
+  PAID: '#22c55e',
+  SHIPPED: '#3b82f6',
+  RETURNED: '#ef4444',
 };
 
 export function OrderStatusPieChart({
   data,
 }: Readonly<OrderStatusPieChartProps>) {
-  const t = useTranslations('OrderStatusChart');
+  const t = useTranslations('OrderStatusPieChart');
   const total = data.reduce((sum, item) => sum + item.count, 0);
 
   const chartData = data.map((item) => ({
     ...item,
     percentage: total > 0 ? ((item.count / total) * 100).toFixed(1) : '0',
-    fill: COLORS[item.status as keyof typeof COLORS] || COLORS.PENDING,
+    fill: statusColors[item.status],
     translatedStatus: t(`status.${item.status.toLowerCase()}`),
   }));
 
-  // Find the status with the highest count for center display
   const dominantStatus =
     chartData.length > 0
       ? chartData.reduce((prev, current) =>
@@ -130,7 +94,7 @@ export function OrderStatusPieChart({
             />
           )}
         </Pie>
-        <Tooltip content={<CustomTooltip />} />
+        <Tooltip content={<OrderStatusTooltip />} />
       </PieChart>
     </ResponsiveContainer>
   );

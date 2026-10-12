@@ -15,8 +15,8 @@ import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
 
-export default function CheckoutSuccessClient() {
-  const t = useTranslations('CheckoutSuccessClient');
+export function CheckoutSuccess() {
+  const t = useTranslations('CheckoutSuccess');
   const searchParams = useSearchParams();
   const paymentIntentId = searchParams.get('payment_intent');
   const orderId = searchParams.get('order_id');

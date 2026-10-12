@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card';
 import { Link } from '@/i18n/routing';
 
-import LoginForm from './components/login-form';
+import { LoginForm } from './components/login-form';
 
 export default async function LoginPage() {
   const t = await getTranslations('LoginPage');

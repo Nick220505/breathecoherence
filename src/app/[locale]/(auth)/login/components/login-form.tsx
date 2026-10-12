@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, AtSign, Loader2, Lock } from 'lucide-react';
@@ -22,11 +22,10 @@ import { loginSchema, type Login } from '@/features/auth/validators';
 import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
 
-export default function LoginForm() {
+export function LoginForm() {
   const t = useTranslations('LoginForm');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Login>({
     resolver: zodResolver(loginSchema, {
@@ -45,7 +44,7 @@ export default function LoginForm() {
   });
 
   const handleSubmit = async (values: Login) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch('/api/auth/login', {
@@ -70,12 +69,14 @@ export default function LoginForm() {
         });
 
         if (error) {
-          setError(t('error'));
+          form.setError('root', { message: t('error') });
         } else {
           router.push('/');
         }
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -137,14 +138,14 @@ export default function LoginForm() {
           />
         </motion.div>
 
-        {error && (
+        {form.formState.errors.root && (
           <motion.p
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
           >
             <AlertCircle className="h-4 w-4" />
-            {error}
+            {form.formState.errors.root.message}
           </motion.p>
         )}
 

@@ -26,13 +26,15 @@ const statusColorMap: Record<OrderStatus, string> = {
   RETURNED: 'bg-red-100 text-red-800',
 };
 
+interface OrderDetailPageProps {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 export default async function OrderDetailPage({
   params,
   searchParams,
-}: Readonly<{
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}>) {
+}: Readonly<OrderDetailPageProps>) {
   const { id: orderId } = await params;
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
@@ -156,9 +158,6 @@ export default async function OrderDetailPage({
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="font-medium">{item.productName}</h3>
-                    <p className="text-muted-foreground text-sm">
-                      {t('productCategory')}: Product
-                    </p>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-4 sm:mt-0 sm:flex-col sm:items-end">
                     <p className="text-muted-foreground text-sm">

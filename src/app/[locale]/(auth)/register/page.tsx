@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card';
 import { Link } from '@/i18n/routing';
 
-import RegisterForm from './components/register-form';
+import { RegisterForm } from './components/register-form';
 
 export default async function RegisterPage() {
   const t = await getTranslations('RegisterPage');

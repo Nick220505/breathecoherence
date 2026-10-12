@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
@@ -51,7 +51,6 @@ export function CreateUserDialog({
 }: Readonly<React.ComponentProps<typeof Dialog>>) {
   const t = useTranslations('CreateUserDialog');
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<CreateUser>({
     resolver: zodResolver(createUserSchema, {
@@ -76,7 +75,7 @@ export function CreateUserDialog({
   });
 
   const handleSubmit = async (data: CreateUser) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch('/api/users', {
@@ -102,7 +101,9 @@ export function CreateUserDialog({
         });
         onOpenChange?.(false);
       } catch (err) {
-        setError(err instanceof Error ? err.message : t('error'));
+        form.setError('root', {
+          message: err instanceof Error ? err.message : t('error'),
+        });
       }
     });
   };
@@ -212,10 +213,12 @@ export function CreateUserDialog({
                 )}
               />
 
-              {error && (
+              {form.formState.errors.root && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>
+                    {form.formState.errors.root.message}
+                  </AlertDescription>
                 </Alert>
               )}
             </div>

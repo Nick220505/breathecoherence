@@ -1,5 +1,5 @@
 import { Menu } from 'lucide-react';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { auth } from '@/auth';
 import { redirect } from '@/i18n/routing';
@@ -33,6 +33,8 @@ export default async function DashboardLayout({
     return redirect({ href: '/', locale });
   }
 
+  const t = await getTranslations('DashboardLayout');
+
   return (
     <div className="min-h-screen w-full">
       <Sidebar />
@@ -42,13 +44,15 @@ export default async function DashboardLayout({
             <SheetTrigger asChild>
               <Button variant="outline" size="icon">
                 <Menu className="h-5 w-5" />
-                <span className="sr-only">Open navigation menu</span>
+                <span className="sr-only">{t('openNavigation')}</span>
               </Button>
             </SheetTrigger>
             <SheetContent side="left" className="flex flex-col p-0">
-              <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
+              <SheetTitle className="sr-only">
+                {t('navigationTitle')}
+              </SheetTitle>
               <SheetDescription className="sr-only">
-                Admin panel navigation links
+                {t('navigationDescription')}
               </SheetDescription>
               <MobileSidebar />
             </SheetContent>

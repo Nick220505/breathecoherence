@@ -17,7 +17,10 @@ import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
+import type {
+  CheckoutConfirmation,
+  PaymentIntentResponse,
+} from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { Link, useRouter } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
@@ -78,7 +81,7 @@ export default function CheckoutPage() {
     handleSubmit,
     watch,
     getValues,
-    formState: { isValid },
+    formState: { isValid, isSubmitting },
   } = form;
 
   const subtotal = parseFloat(total || '0');
@@ -89,8 +92,6 @@ export default function CheckoutPage() {
   } = calculateCheckoutTotals(subtotal);
 
   const [clientSecret, setClientSecret] = useState<string>();
-  const [isSubmittingPhysicalOrder, setIsSubmittingPhysicalOrder] =
-    useState(false);
   const [physicalOrderError, setPhysicalOrderError] = useState<string | null>(
     null,
   );
@@ -136,8 +137,8 @@ export default function CheckoutPage() {
             }
             return;
           }
-          const data = (await response.json()) as { clientSecret: string };
-          setClientSecret(data.clientSecret);
+          const paymentIntent: PaymentIntentResponse = await response.json();
+          setClientSecret(paymentIntent.clientSecret);
         } catch (error) {
           console.error('Error creating payment intent:', error);
         }
@@ -161,7 +162,6 @@ export default function CheckoutPage() {
   ]);
 
   const handlePhysicalOrder = async (data: Checkout) => {
-    setIsSubmittingPhysicalOrder(true);
     setPhysicalOrderError(null);
 
     try {
@@ -196,8 +196,6 @@ export default function CheckoutPage() {
     } catch (error) {
       console.error('Error creating physical payment order:', error);
       setPhysicalOrderError(t('physicalOrderError'));
-    } finally {
-      setIsSubmittingPhysicalOrder(false);
     }
   };
 
@@ -331,10 +329,10 @@ export default function CheckoutPage() {
                   <Button
                     type="button"
                     className="w-full"
-                    disabled={!isValid || isSubmittingPhysicalOrder}
+                    disabled={!isValid || isSubmitting}
                     onClick={() => void handleSubmit(handlePhysicalOrder)()}
                   >
-                    {isSubmittingPhysicalOrder
+                    {isSubmitting
                       ? t('placingPhysicalOrder')
                       : t('placePhysicalOrder')}
                   </Button>

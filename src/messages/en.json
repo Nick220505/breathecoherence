@@ -276,7 +276,13 @@
     "cta": "Explore Our Flower Essences"
   },
   "DashboardPage": {
-    "title": "Admin Dashboard"
+    "title": "Admin Dashboard",
+    "metadataDescription": "Manage your products and inventory"
+  },
+  "DashboardLayout": {
+    "openNavigation": "Open navigation menu",
+    "navigationTitle": "Navigation Menu",
+    "navigationDescription": "Admin panel navigation links"
   },
   "ProductsCard": {
     "productsLabel": "Products"
@@ -562,7 +568,7 @@
     "total": "Total",
     "checkout": "Checkout"
   },
-  "CheckoutSuccessClient": {
+  "CheckoutSuccess": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
     "physicalTitle": "Order Confirmed!",
@@ -582,6 +588,9 @@
     "status": "Status",
     "succeeded": "Succeeded",
     "pending": "Pending"
+  },
+  "CheckoutSuccessPage": {
+    "loading": "Loading..."
   },
   "CTASection": {
     "title": "Ready to Begin Your Journey?",
@@ -657,7 +666,6 @@
     "notFoundTitle": "Order Not Found",
     "notFoundMessage": "The order you are looking for could not be found.",
     "title": "Order Details",
-    "productCategory": "Product Category",
     "quantity": "Quantity",
     "subtotal": "Subtotal",
     "tax": "Sales Tax (6%)",
@@ -729,7 +737,7 @@
     "total": "Total",
     "actions": "Actions"
   },
-  "PaypalPaymentButton": {
+  "PayPalPaymentButton": {
     "completeForm": "Please complete the form to proceed with payment",
     "loading": "Loading PayPal..."
   },
@@ -829,7 +837,9 @@
   },
   "AccountPage": {
     "title": "Account details",
-    "description": "Update the information associated with your account.",
+    "description": "Update the information associated with your account."
+  },
+  "AccountForm": {
     "name": "Name",
     "email": "Email",
     "save": "Save changes",
@@ -857,9 +867,11 @@
   "SalesOverviewChart": {
     "title": "Sales Overview",
     "totalRevenue": "Total Revenue",
-    "last7Days": "Last 7 Days",
-    "orders": "orders",
-    "revenue": "Revenue"
+    "last7Days": "Last 7 Days"
+  },
+  "SalesOverviewTooltip": {
+    "revenue": "Revenue",
+    "orders": "orders"
   },
   "OrderStatusChart": {
     "title": "Order Status",
@@ -869,6 +881,17 @@
       "shipped": "Shipped",
       "returned": "Returned"
     }
+  },
+  "OrderStatusPieChart": {
+    "status": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "shipped": "Shipped",
+      "returned": "Returned"
+    }
+  },
+  "OrderStatusTooltip": {
+    "orderCount": "{count} orders ({percentage}%)"
   },
   "ProductStockChart": {
     "title": "Product Stock",
@@ -903,7 +926,10 @@
       "justNow": "Just now",
       "hoursAgo": "{hours}h ago",
       "daysAgo": "{days}d ago"
-    }
+    },
+    "orderFrom": "Order from {email}",
+    "guestOrder": "Guest order",
+    "userJoined": "New user: {email}"
   },
   "ProductError": {
     "title": "Something Went Wrong",
