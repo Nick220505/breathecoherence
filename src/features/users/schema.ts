@@ -21,7 +21,10 @@ export const users = pgTable('users', {
   verifyToken: varchar('verify_token', { length: 255 }).unique(),
   verifyTokenExpiry: timestamp('verify_token_expiry'),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at')
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 });
 
 export type User = typeof users.$inferSelect;

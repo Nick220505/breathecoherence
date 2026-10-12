@@ -135,6 +135,8 @@ export const orderRepository = {
         customBlendEssenceIds: orderItems.customBlendEssenceIds,
         quantity: orderItems.quantity,
         price: orderItems.price,
+        createdAt: orderItems.createdAt,
+        updatedAt: orderItems.updatedAt,
         product: {
           id: products.id,
           name: products.name,
@@ -217,7 +219,7 @@ export const orderRepository = {
   }): Promise<Order | undefined> {
     const [updated] = await db
       .update(orders)
-      .set({ status, updatedAt: new Date() })
+      .set({ status })
       .where(eq(orders.id, id))
       .returning();
     return updated;
@@ -272,7 +274,7 @@ export const orderRepository = {
 
         await tx
           .update(orders)
-          .set({ status: 'RETURNED', updatedAt: new Date() })
+          .set({ status: 'RETURNED' })
           .where(eq(orders.id, request.orderId));
       }
 
@@ -282,7 +284,6 @@ export const orderRepository = {
           status,
           reviewedById: reviewerId,
           reviewedAt: new Date(),
-          updatedAt: new Date(),
         })
         .where(eq(returnRequests.id, id))
         .returning();
@@ -299,7 +300,7 @@ export const orderRepository = {
         async (tx): Promise<PaymentTransactionResult> => {
           const [order] = await tx
             .update(orders)
-            .set({ status: 'PAID', updatedAt: new Date() })
+            .set({ status: 'PAID' })
             .where(and(eq(orders.id, orderId), eq(orders.status, 'PENDING')))
             .returning();
 

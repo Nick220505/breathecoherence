@@ -1,4 +1,11 @@
-import { index, pgTable, text, timestamp, varchar } from 'drizzle-orm/pg-core';
+import {
+  index,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  varchar,
+} from 'drizzle-orm/pg-core';
 
 export const translations = pgTable(
   'translations',
@@ -12,10 +19,18 @@ export const translations = pgTable(
     field: varchar('field', { length: 255 }).notNull(),
     value: text('value').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (t) => [
-    index('unique_translation').on(t.entityType, t.entityId, t.locale, t.field),
+    uniqueIndex('unique_translation').on(
+      t.entityType,
+      t.entityId,
+      t.locale,
+      t.field,
+    ),
     index('translation_index').on(t.entityType, t.entityId, t.locale),
   ],
 );

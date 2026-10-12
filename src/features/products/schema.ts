@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   doublePrecision,
+  index,
   integer,
   pgTable,
   text,
@@ -23,12 +24,18 @@ export const products = pgTable(
     stock: integer('stock').notNull(),
     imageBase64: text('image_base64'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
-    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
     categoryId: varchar('category_id', { length: 255 })
       .notNull()
       .references(() => categories.id),
   },
-  (table) => [check('stock_non_negative', sql`${table.stock} >= 0`)],
+  (table) => [
+    check('stock_non_negative', sql`${table.stock} >= 0`),
+    index('products_category_id_idx').on(table.categoryId),
+  ],
 );
 
 export type Product = typeof products.$inferSelect;
