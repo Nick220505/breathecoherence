@@ -69,7 +69,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
-    vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
     vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue(
       undefined,
     );
@@ -378,7 +378,7 @@ describe('paymentService.processWebhook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
-    vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
     vi.mocked(orderService.updateStatus).mockResolvedValue(
       buildOrder({ status: 'PENDING' }),
     );

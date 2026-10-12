@@ -1,69 +1,79 @@
 import 'server-only';
 
-import { and, desc, eq, gte, lte, sql } from 'drizzle-orm';
+import {
+  and,
+  desc,
+  eq,
+  gte,
+  lte,
+  sql,
+  TransactionRollbackError,
+} from 'drizzle-orm';
+
+import { products } from '@/features/products/schema';
+import { users } from '@/features/users/schema';
 import { db } from '@/lib/drizzle';
+
 import {
   orderItems,
   orders,
   returnRequests,
   type Order,
-  type OrderItemInsert,
   type ReturnRequest,
 } from './schema';
-import { products } from '@/features/products/schema';
-import { InsufficientStockError } from '@/features/products/errors';
-import { users } from '@/features/users/schema';
 import type {
-  CreateOrderItem,
-  OrderWithUser,
-  OrderWithItems,
+  CreateOrderInput,
+  OrderDateRange,
+  OrderFilters,
   OrderWithItemsAndProducts,
+  OrderWithUser,
+  PaymentTransactionResult,
   ReturnRequestWithCustomer,
 } from './types';
 import type { OrderEditableStatus } from './validators';
 
+const orderWithUserColumns = {
+  id: orders.id,
+  total: orders.total,
+  status: orders.status,
+  createdAt: orders.createdAt,
+  user: users.email,
+  itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
+};
+
+const returnRequestWithCustomerColumns = {
+  id: returnRequests.id,
+  orderId: returnRequests.orderId,
+  requesterId: returnRequests.requesterId,
+  reason: returnRequests.reason,
+  status: returnRequests.status,
+  reviewedById: returnRequests.reviewedById,
+  reviewedAt: returnRequests.reviewedAt,
+  createdAt: returnRequests.createdAt,
+  updatedAt: returnRequests.updatedAt,
+  customerName: users.name,
+  customerEmail: users.email,
+};
+
 export const orderRepository = {
-  async findMany(limit?: number, userId?: string): Promise<OrderWithUser[]> {
+  findMany({ userId, limit }: OrderFilters = {}): Promise<OrderWithUser[]> {
     const query = db
-      .select({
-        id: orders.id,
-        total: orders.total,
-        status: orders.status,
-        createdAt: orders.createdAt,
-        user: users.email,
-        itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
-      })
+      .select(orderWithUserColumns)
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
-      .orderBy(desc(orders.createdAt));
+      .where(userId ? eq(orders.userId, userId) : undefined)
+      .orderBy(desc(orders.createdAt))
+      .$dynamic();
 
-    if (userId) {
-      return query.where(eq(orders.userId, userId));
-    }
-
-    if (limit) {
-      return query.limit(limit);
-    }
-    return query;
+    return limit ? query.limit(limit) : query;
   },
 
-  async count(): Promise<number> {
-    return db.$count(orders);
-  },
-
-  async findManyInDateRange(
-    startDate: Date,
-    endDate: Date,
-  ): Promise<OrderWithUser[]> {
+  findManyInDateRange({
+    startDate,
+    endDate,
+  }: OrderDateRange): Promise<OrderWithUser[]> {
     return db
-      .select({
-        id: orders.id,
-        total: orders.total,
-        status: orders.status,
-        createdAt: orders.createdAt,
-        user: users.email,
-        itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
-      })
+      .select(orderWithUserColumns)
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
       .where(
@@ -72,22 +82,90 @@ export const orderRepository = {
       .orderBy(desc(orders.createdAt));
   },
 
-  async updateStatus(
-    id: string,
-    status: OrderEditableStatus,
-  ): Promise<Order | undefined> {
-    const [updated] = await db
-      .update(orders)
-      .set({ status, updatedAt: new Date() })
-      .where(eq(orders.id, id))
-      .returning();
-    return updated;
+  findReturnRequestsForUser(
+    requesterId: string,
+  ): Promise<ReturnRequestWithCustomer[]> {
+    return db
+      .select(returnRequestWithCustomerColumns)
+      .from(returnRequests)
+      .innerJoin(users, eq(returnRequests.requesterId, users.id))
+      .where(eq(returnRequests.requesterId, requesterId))
+      .orderBy(desc(returnRequests.createdAt));
   },
 
-  async findReturnRequestByOrder(
-    orderId: string,
-    requesterId?: string,
-  ): Promise<ReturnRequest | null> {
+  findPendingReturnRequests(): Promise<ReturnRequestWithCustomer[]> {
+    return db
+      .select(returnRequestWithCustomerColumns)
+      .from(returnRequests)
+      .innerJoin(users, eq(returnRequests.requesterId, users.id))
+      .where(eq(returnRequests.status, 'REQUESTED'))
+      .orderBy(desc(returnRequests.createdAt));
+  },
+
+  count(): Promise<number> {
+    return db.$count(orders);
+  },
+
+  async findWithItems({
+    id,
+    userId,
+  }: {
+    id: string;
+    userId?: string;
+  }): Promise<OrderWithItemsAndProducts | undefined> {
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(
+        userId
+          ? and(eq(orders.id, id), eq(orders.userId, userId))
+          : eq(orders.id, id),
+      );
+
+    if (!order) return undefined;
+
+    const items = await db
+      .select({
+        id: orderItems.id,
+        orderId: orderItems.orderId,
+        productId: orderItems.productId,
+        productName: orderItems.productName,
+        productDescription: orderItems.productDescription,
+        productImageBase64: orderItems.productImageBase64,
+        customBlendEssenceIds: orderItems.customBlendEssenceIds,
+        quantity: orderItems.quantity,
+        price: orderItems.price,
+        product: {
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          imageBase64: products.imageBase64,
+          categoryId: products.categoryId,
+        },
+      })
+      .from(orderItems)
+      .leftJoin(products, eq(orderItems.productId, products.id))
+      .where(eq(orderItems.orderId, id));
+
+    return { ...order, items };
+  },
+
+  async findReturnRequestById(id: string): Promise<ReturnRequest | undefined> {
+    const [request] = await db
+      .select()
+      .from(returnRequests)
+      .where(eq(returnRequests.id, id));
+    return request;
+  },
+
+  async findReturnRequestByOrder({
+    orderId,
+    requesterId,
+  }: {
+    orderId: string;
+    requesterId?: string;
+  }): Promise<ReturnRequest | undefined> {
     const [request] = await db
       .select()
       .from(returnRequests)
@@ -99,82 +177,61 @@ export const orderRepository = {
             )
           : eq(returnRequests.orderId, orderId),
       );
-
-    return request ?? null;
+    return request;
   },
 
-  async findReturnRequestById(id: string): Promise<ReturnRequest | null> {
-    const [request] = await db
-      .select()
-      .from(returnRequests)
-      .where(eq(returnRequests.id, id));
+  create({ userId, total, items }: CreateOrderInput): Promise<Order> {
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .insert(orders)
+        .values({ userId, status: 'PENDING', total })
+        .returning();
 
-    return request ?? null;
+      await tx
+        .insert(orderItems)
+        .values(items.map((item) => ({ ...item, orderId: order.id })));
+
+      return order;
+    });
   },
 
   async createReturnRequest(data: {
     orderId: string;
     requesterId: string;
     reason: string;
-  }): Promise<ReturnRequest | null> {
+  }): Promise<ReturnRequest | undefined> {
     const [created] = await db
       .insert(returnRequests)
       .values(data)
       .onConflictDoNothing({ target: returnRequests.orderId })
       .returning();
-
-    return created ?? null;
+    return created;
   },
 
-  async findReturnRequestsForUser(
-    requesterId: string,
-  ): Promise<ReturnRequestWithCustomer[]> {
-    return db
-      .select({
-        id: returnRequests.id,
-        orderId: returnRequests.orderId,
-        requesterId: returnRequests.requesterId,
-        reason: returnRequests.reason,
-        status: returnRequests.status,
-        reviewedById: returnRequests.reviewedById,
-        reviewedAt: returnRequests.reviewedAt,
-        createdAt: returnRequests.createdAt,
-        updatedAt: returnRequests.updatedAt,
-        customerName: users.name,
-        customerEmail: users.email,
-      })
-      .from(returnRequests)
-      .innerJoin(users, eq(returnRequests.requesterId, users.id))
-      .where(eq(returnRequests.requesterId, requesterId))
-      .orderBy(desc(returnRequests.createdAt));
+  async updateStatus({
+    id,
+    status,
+  }: {
+    id: string;
+    status: OrderEditableStatus;
+  }): Promise<Order | undefined> {
+    const [updated] = await db
+      .update(orders)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(orders.id, id))
+      .returning();
+    return updated;
   },
 
-  async findPendingReturnRequests(): Promise<ReturnRequestWithCustomer[]> {
-    return db
-      .select({
-        id: returnRequests.id,
-        orderId: returnRequests.orderId,
-        requesterId: returnRequests.requesterId,
-        reason: returnRequests.reason,
-        status: returnRequests.status,
-        reviewedById: returnRequests.reviewedById,
-        reviewedAt: returnRequests.reviewedAt,
-        createdAt: returnRequests.createdAt,
-        updatedAt: returnRequests.updatedAt,
-        customerName: users.name,
-        customerEmail: users.email,
-      })
-      .from(returnRequests)
-      .innerJoin(users, eq(returnRequests.requesterId, users.id))
-      .where(eq(returnRequests.status, 'REQUESTED'))
-      .orderBy(desc(returnRequests.createdAt));
-  },
-
-  async resolveReturnRequest(
-    id: string,
-    reviewerId: string,
-    status: 'APPROVED' | 'REJECTED',
-  ): Promise<ReturnRequest | null> {
+  resolveReturnRequest({
+    id,
+    reviewerId,
+    status,
+  }: {
+    id: string;
+    reviewerId: string;
+    status: 'APPROVED' | 'REJECTED';
+  }): Promise<ReturnRequest | undefined> {
     return db.transaction(async (tx) => {
       const [request] = await tx
         .select()
@@ -182,7 +239,7 @@ export const orderRepository = {
         .where(eq(returnRequests.id, id))
         .for('update');
 
-      if (!request || request.status !== 'REQUESTED') return null;
+      if (!request || request.status !== 'REQUESTED') return undefined;
 
       if (status === 'APPROVED') {
         const [order] = await tx
@@ -192,7 +249,7 @@ export const orderRepository = {
           .for('update');
 
         if (!order || !['PAID', 'SHIPPED'].includes(order.status)) {
-          return null;
+          return undefined;
         }
 
         const items = await tx
@@ -230,123 +287,58 @@ export const orderRepository = {
         .where(eq(returnRequests.id, id))
         .returning();
 
-      return updatedRequest ?? null;
+      return updatedRequest;
     });
-  },
-
-  async createOrder(
-    userId: string,
-    total: number,
-    items: CreateOrderItem[],
-  ): Promise<Order> {
-    const [order] = await db
-      .insert(orders)
-      .values({
-        userId,
-        status: 'PENDING',
-        total,
-      })
-      .returning();
-
-    await db.insert(orderItems).values(
-      items.map((item): OrderItemInsert => ({
-        orderId: order.id,
-        productId: item.productId,
-        productName: item.productName,
-        productDescription: item.productDescription,
-        productImageBase64: item.productImageBase64,
-        customBlendEssenceIds: item.customBlendEssenceIds,
-        quantity: item.quantity,
-        price: item.price,
-      })),
-    );
-
-    return order;
-  },
-
-  async findUniqueWithItems(
-    id: string,
-    userId?: string,
-  ): Promise<OrderWithItemsAndProducts | null> {
-    const [order] = await db
-      .select()
-      .from(orders)
-      .where(
-        userId
-          ? and(eq(orders.id, id), eq(orders.userId, userId))
-          : eq(orders.id, id),
-      );
-
-    if (!order) return null;
-
-    const items = await db
-      .select({
-        id: orderItems.id,
-        orderId: orderItems.orderId,
-        productId: orderItems.productId,
-        productName: orderItems.productName,
-        productDescription: orderItems.productDescription,
-        productImageBase64: orderItems.productImageBase64,
-        customBlendEssenceIds: orderItems.customBlendEssenceIds,
-        quantity: orderItems.quantity,
-        price: orderItems.price,
-        product: {
-          id: products.id,
-          name: products.name,
-          description: products.description,
-          price: products.price,
-          imageBase64: products.imageBase64,
-          categoryId: products.categoryId,
-        },
-      })
-      .from(orderItems)
-      .leftJoin(products, eq(orderItems.productId, products.id))
-      .where(eq(orderItems.orderId, id));
-
-    return { ...order, items };
   },
 
   async executePaymentTransaction(
     orderId: string,
-  ): Promise<OrderWithItems | null> {
-    return db.transaction(async (tx) => {
-      const [order] = await tx
-        .update(orders)
-        .set({ status: 'PAID', updatedAt: new Date() })
-        .where(and(eq(orders.id, orderId), eq(orders.status, 'PENDING')))
-        .returning();
+  ): Promise<PaymentTransactionResult> {
+    try {
+      const paymentResult = await db.transaction(
+        async (tx): Promise<PaymentTransactionResult> => {
+          const [order] = await tx
+            .update(orders)
+            .set({ status: 'PAID', updatedAt: new Date() })
+            .where(and(eq(orders.id, orderId), eq(orders.status, 'PENDING')))
+            .returning();
 
-      if (!order) return null;
+          if (!order) return 'already-processed';
 
-      const items = await tx
-        .select()
-        .from(orderItems)
-        .where(eq(orderItems.orderId, orderId));
+          const items = await tx
+            .select()
+            .from(orderItems)
+            .where(eq(orderItems.orderId, orderId));
 
-      for (const item of items) {
-        const productIds = item.productId
-          ? [item.productId]
-          : (item.customBlendEssenceIds ?? []);
+          for (const item of items) {
+            const productIds = item.productId
+              ? [item.productId]
+              : (item.customBlendEssenceIds ?? []);
 
-        for (const productId of productIds) {
-          const [updated] = await tx
-            .update(products)
-            .set({ stock: sql`${products.stock} - ${item.quantity}` })
-            .where(
-              and(
-                eq(products.id, productId),
-                gte(products.stock, item.quantity),
-              ),
-            )
-            .returning({ id: products.id });
+            for (const productId of productIds) {
+              const [updated] = await tx
+                .update(products)
+                .set({ stock: sql`${products.stock} - ${item.quantity}` })
+                .where(
+                  and(
+                    eq(products.id, productId),
+                    gte(products.stock, item.quantity),
+                  ),
+                )
+                .returning({ id: products.id });
 
-          if (!updated) {
-            throw new InsufficientStockError();
+              if (!updated) tx.rollback();
+            }
           }
-        }
-      }
 
-      return { ...order, items };
-    });
+          return 'paid';
+        },
+      );
+      return paymentResult;
+    } catch (error) {
+      if (error instanceof TransactionRollbackError)
+        return 'insufficient-stock';
+      throw error;
+    }
   },
 };

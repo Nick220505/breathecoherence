@@ -12,7 +12,7 @@ const mockCreatePaymentIntent = vi.hoisted(() => vi.fn());
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service', () => ({
   orderService: {
-    createOrder: vi.fn(),
+    create: vi.fn(),
     sendOrderConfirmationEmail: vi.fn(),
   },
 }));
@@ -47,7 +47,7 @@ describe('checkoutService', () => {
         customBlendEssenceIds: ['essence-1', 'essence-2'],
       },
     ]);
-    vi.mocked(orderService.createOrder).mockResolvedValue({
+    vi.mocked(orderService.create).mockResolvedValue({
       id: 'order-1',
       userId: 'user-1',
       status: 'PENDING',
@@ -82,18 +82,22 @@ describe('checkoutService', () => {
         status: 'PENDING',
         amount: 21.19,
       });
-      expect(orderService.createOrder).toHaveBeenCalledWith('user-1', 21.19, [
-        {
-          productId: null,
-          productName: 'Custom Blend (Olive Essence, Aspen Essence)',
-          productDescription:
-            'Base: water; Essences: Olive Essence, Aspen Essence',
-          productImageBase64: '/images/custom-blend.jpg',
-          customBlendEssenceIds: ['essence-1', 'essence-2'],
-          quantity: 1,
-          price: 19.99,
-        },
-      ]);
+      expect(orderService.create).toHaveBeenCalledWith({
+        userId: 'user-1',
+        total: 21.19,
+        items: [
+          {
+            productId: null,
+            productName: 'Custom Blend (Olive Essence, Aspen Essence)',
+            productDescription:
+              'Base: water; Essences: Olive Essence, Aspen Essence',
+            productImageBase64: '/images/custom-blend.jpg',
+            customBlendEssenceIds: ['essence-1', 'essence-2'],
+            quantity: 1,
+            price: 19.99,
+          },
+        ],
+      });
       expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           items: [

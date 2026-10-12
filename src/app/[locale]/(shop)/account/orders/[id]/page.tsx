@@ -47,7 +47,7 @@ export default async function OrderDetailPage({
 
   let order: OrderWithItemsAndProducts;
   try {
-    order = await orderService.findUniqueWithItems(orderId, session.user.id);
+    order = await orderService.getById(orderId, session.user.id);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return (
@@ -70,7 +70,7 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
-  const returnRequest = await orderService.findReturnRequestByOrder(
+  const returnRequest = await orderService.getReturnRequestByOrder(
     orderId,
     session.user.id,
   );

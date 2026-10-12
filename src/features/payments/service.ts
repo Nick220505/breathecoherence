@@ -84,7 +84,7 @@ export const paymentService = {
     try {
       await orderService.processPayment(metadata.orderId);
 
-      const order = await orderService.findUniqueWithItems(metadata.orderId);
+      const order = await orderService.getById(metadata.orderId);
 
       const { customerAddress, customerCity, customerState, customerZipCode } =
         metadata;

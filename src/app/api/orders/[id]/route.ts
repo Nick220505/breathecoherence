@@ -32,7 +32,7 @@ export async function GET(
     }
 
     const { id } = await params;
-    const order = await orderService.findUniqueWithItems(
+    const order = await orderService.getById(
       id,
       session.user.role === 'ADMIN' ? undefined : session.user.id,
     );

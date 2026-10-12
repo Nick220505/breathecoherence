@@ -14,10 +14,6 @@ export type OrderWithUser = Pick<
   itemCount: number;
 };
 
-export type OrderWithItems = Order & {
-  items: OrderItem[];
-};
-
 export type OrderItemWithProduct = OrderItem & {
   product: Pick<
     Product,
@@ -38,6 +34,25 @@ export interface CreateOrderItem {
   quantity: number;
   price: number;
 }
+
+export interface CreateOrderInput {
+  userId: string;
+  total: number;
+  items: CreateOrderItem[];
+}
+
+export interface OrderFilters {
+  userId?: string;
+  limit?: number;
+}
+
+export interface OrderDateRange {
+  startDate: Date;
+  endDate: Date;
+}
+
+export type PaymentTransactionResult =
+  'paid' | 'already-processed' | 'insufficient-stock';
 
 export interface ReturnRequestNotification {
   id: string;

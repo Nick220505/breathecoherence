@@ -30,10 +30,10 @@ export const checkoutService = {
     );
     const { total } = calculateCheckoutTotals(subtotal);
 
-    const order = await orderService.createOrder(
+    const order = await orderService.create({
       userId,
       total,
-      validatedItems.map((item) => ({
+      items: validatedItems.map((item) => ({
         productId: item.productId,
         productName: item.name,
         productDescription: item.description,
@@ -42,7 +42,7 @@ export const checkoutService = {
         quantity: item.quantity,
         price: item.price,
       })),
-    );
+    });
 
     return { order, validatedItems, total };
   },
