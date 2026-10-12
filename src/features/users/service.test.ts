@@ -106,7 +106,7 @@ describe('UserService', () => {
     });
   });
 
-  describe('findByEmail', () => {
+  describe('getByEmail', () => {
     test('returns user when found', async () => {
       const mockUser: User = {
         id: '1',
@@ -122,7 +122,7 @@ describe('UserService', () => {
       };
       vi.mocked(userRepository.findByEmail).mockResolvedValue(mockUser);
 
-      const result = await userService.findByEmail('john@example.com');
+      const result = await userService.getByEmail('john@example.com');
       expect(result).not.toBeNull();
       expect(result?.id).toBe(mockUser.id);
       expect(result?.name).toBe(mockUser.name);
@@ -136,7 +136,7 @@ describe('UserService', () => {
     test('returns undefined when user not found', async () => {
       vi.mocked(userRepository.findByEmail).mockResolvedValue(undefined);
 
-      const result = await userService.findByEmail('nonexistent@example.com');
+      const result = await userService.getByEmail('nonexistent@example.com');
       expect(result).toBeUndefined();
       expect(userRepository.findByEmail).toHaveBeenCalledWith(
         'nonexistent@example.com',
@@ -144,7 +144,7 @@ describe('UserService', () => {
     });
   });
 
-  describe('findByEmailAndVerifyToken', () => {
+  describe('getByEmailAndVerifyToken', () => {
     test('returns the verification record when found with matching token', async () => {
       const mockVerification: UserVerification = {
         id: '1',
@@ -154,15 +154,15 @@ describe('UserService', () => {
         mockVerification,
       );
 
-      const result = await userService.findByEmailAndVerifyToken(
+      const result = await userService.getByEmailAndVerifyToken(
         'john@example.com',
         'token123',
       );
       expect(result).toEqual(mockVerification);
-      expect(userRepository.findByEmailAndVerifyToken).toHaveBeenCalledWith(
-        'john@example.com',
-        'token123',
-      );
+      expect(userRepository.findByEmailAndVerifyToken).toHaveBeenCalledWith({
+        email: 'john@example.com',
+        verifyToken: 'token123',
+      });
     });
 
     test('returns undefined when user not found', async () => {
@@ -170,19 +170,19 @@ describe('UserService', () => {
         undefined,
       );
 
-      const result = await userService.findByEmailAndVerifyToken(
+      const result = await userService.getByEmailAndVerifyToken(
         'john@example.com',
         'wrong_token',
       );
       expect(result).toBeUndefined();
-      expect(userRepository.findByEmailAndVerifyToken).toHaveBeenCalledWith(
-        'john@example.com',
-        'wrong_token',
-      );
+      expect(userRepository.findByEmailAndVerifyToken).toHaveBeenCalledWith({
+        email: 'john@example.com',
+        verifyToken: 'wrong_token',
+      });
     });
   });
 
-  describe('findByEmailWithPassword', () => {
+  describe('getByEmailWithPassword', () => {
     test('returns user with password when found', async () => {
       const mockUser: UserWithPassword = {
         id: '1',
@@ -199,7 +199,7 @@ describe('UserService', () => {
       );
 
       const result =
-        await userService.findByEmailWithPassword('john@example.com');
+        await userService.getByEmailWithPassword('john@example.com');
       expect(result).not.toBeNull();
       expect(result?.id).toBe(mockUser.id);
       expect(result?.name).toBe(mockUser.name);
@@ -216,7 +216,7 @@ describe('UserService', () => {
         undefined,
       );
 
-      const result = await userService.findByEmailWithPassword(
+      const result = await userService.getByEmailWithPassword(
         'nonexistent@example.com',
       );
       expect(result).toBeUndefined();

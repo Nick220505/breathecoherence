@@ -9,3 +9,7 @@ export type UserWithPassword = UserSummary &
   Pick<User, 'password' | 'emailVerified'>;
 
 export type UserVerification = Pick<User, 'id' | 'verifyTokenExpiry'>;
+
+export interface UserFilters {
+  limit?: number;
+}

@@ -32,9 +32,7 @@ export interface ValidatedCartItem {
   customBlendEssenceIds: string[] | null;
 }
 
-export type ProductStockInfo = {
-  stock: number;
-  name: string;
-  description: string;
-  price: number;
-};
+export type ProductStockInfo = Pick<
+  Product,
+  'stock' | 'name' | 'description' | 'price'
+>;

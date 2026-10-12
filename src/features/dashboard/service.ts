@@ -39,13 +39,14 @@ export const dashboardService = {
       }
     });
 
-    return Array.from(salesByDay.entries())
-      .map(([date, data]) => ({
+    const salesOverview = Array.from(salesByDay.entries())
+      .map(([date, dailySales]) => ({
         date,
-        revenue: data.revenue,
-        orders: data.orders,
+        revenue: dailySales.revenue,
+        orders: dailySales.orders,
       }))
       .sort((a, b) => a.date.localeCompare(b.date));
+    return salesOverview;
   },
 
   async getOrderStatusData(): Promise<OrderStatusData[]> {
@@ -60,28 +61,30 @@ export const dashboardService = {
       statusCounts.set(order.status, current + 1);
     }
 
-    return Array.from(statusCounts.entries()).map(([status, count]) => ({
-      status,
-      count,
-    }));
+    const orderStatusData = Array.from(statusCounts.entries()).map(
+      ([status, count]) => ({ status, count }),
+    );
+    return orderStatusData;
   },
 
   async getProductStockData(locale: string): Promise<ProductStockData[]> {
     const products = await productService.getAll(locale);
 
-    return products
+    const productStockData = products
       .map((product) => ({
         id: product.id,
         name: product.name,
         stock: product.stock,
       }))
       .sort((a, b) => a.stock - b.stock);
+    return productStockData;
   },
 
   async getRecentActivityData(): Promise<RecentActivityData[]> {
+    const recentActivityLimit = 10;
     const [recentOrders, recentUsers] = await Promise.all([
-      orderService.getAll(),
-      userService.getAll(),
+      orderService.getAll({ limit: recentActivityLimit }),
+      userService.getAll({ limit: recentActivityLimit }),
     ]);
 
     const activities: RecentActivityData[] = [];
@@ -106,11 +109,12 @@ export const dashboardService = {
       });
     });
 
-    return activities
+    const recentActivity = activities
       .toSorted(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       )
-      .slice(0, 10);
+      .slice(0, recentActivityLimit);
+    return recentActivity;
   },
 };

@@ -5,8 +5,8 @@ import type { TranslationConfig } from '@/features/translations/types';
 
 import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
 import { categoryRepository } from './repository';
-import type { CreateCategory, UpdateCategory } from './validators';
 import type { Category } from './schema';
+import type { CreateCategory, UpdateCategory } from './validators';
 
 export const categoryService = {
   translationConfig: {
@@ -17,7 +17,7 @@ export const categoryService = {
   async getAll(locale: string): Promise<Category[]> {
     const categories = await categoryRepository.findMany();
 
-    return Promise.all(
+    const translatedCategories = await Promise.all(
       categories.map((category) =>
         translationService.getTranslatedEntity(
           category,
@@ -26,24 +26,24 @@ export const categoryService = {
         ),
       ),
     );
+    return translatedCategories;
+  },
+
+  async getCount(): Promise<number> {
+    const categoryCount = await categoryRepository.count();
+    return categoryCount;
   },
 
   async getById(id: string, locale: string): Promise<Category> {
     const category = await categoryRepository.findById(id);
+    if (!category) throw new CategoryNotFoundError();
 
-    if (!category) {
-      throw new CategoryNotFoundError();
-    }
-
-    return translationService.getTranslatedEntity(
+    const translatedCategory = await translationService.getTranslatedEntity(
       category,
       locale,
       this.translationConfig,
     );
-  },
-
-  getCount(): Promise<number> {
-    return categoryRepository.count();
+    return translatedCategory;
   },
 
   async create(data: CreateCategory, locale: string): Promise<Category> {
@@ -65,11 +65,12 @@ export const categoryService = {
       this.translationConfig,
     );
 
-    return translationService.getTranslatedEntity(
+    const translatedCategory = await translationService.getTranslatedEntity(
       newCategory,
       locale,
       this.translationConfig,
     );
+    return translatedCategory;
   },
 
   async update(
@@ -87,6 +88,7 @@ export const categoryService = {
       ...data,
       ...defaultLocaleData,
     });
+    if (!updatedCategory) throw new CategoryNotFoundError();
 
     await translationService.updateTranslations(
       id,
@@ -95,24 +97,21 @@ export const categoryService = {
       this.translationConfig,
     );
 
-    return translationService.getTranslatedEntity(
+    const translatedCategory = await translationService.getTranslatedEntity(
       updatedCategory,
       locale,
       this.translationConfig,
     );
+    return translatedCategory;
   },
 
   async delete(id: string, locale: string): Promise<Category> {
     const translatedCategory = await this.getById(id, locale);
 
     const hasProducts = await categoryRepository.hasProducts(id);
-
-    if (hasProducts) {
-      throw new CategoryHasProductsError();
-    }
+    if (hasProducts) throw new CategoryHasProductsError();
 
     await translationService.deleteTranslations(id, this.translationConfig);
-
     await categoryRepository.delete(id);
 
     return translatedCategory;
