@@ -293,6 +293,8 @@
     "title": "Pago Seguro",
     "orderSummary": "Resumen del Pedido",
     "paymentMethod": "Método de Pago",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto (6%)",
     "total": "Total",
     "emptyCart": "Tu Carrito está Vacío",
     "emptyCartMessage": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",
@@ -300,6 +302,11 @@
     "completeForm": "Por favor completa el formulario para proceder con el pago",
     "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
+    "physicalPayment": "Pago en punto físico",
+    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
+    "placePhysicalOrder": "Realizar Pedido",
+    "placingPhysicalOrder": "Realizando pedido...",
+    "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
     "loadingPaymentForm": "Cargando formulario de pago...",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
@@ -412,6 +419,7 @@
     "deleteTooltip": "Eliminar usuario",
     "roles": {
       "user": "Usuario",
+      "employee": "Empleado",
       "admin": "Administrador"
     }
   },
@@ -445,6 +453,7 @@
     "cancel": "Cancelar",
     "roles": {
       "admin": "Administrador",
+      "employee": "Empleado",
       "user": "Usuario"
     },
     "validation": {
@@ -473,6 +482,7 @@
     "cancel": "Cancelar",
     "roles": {
       "admin": "Administrador",
+      "employee": "Empleado",
       "user": "Usuario"
     },
     "validation": {
@@ -505,7 +515,8 @@
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "returned": "Devuelto"
     }
   },
   "UpdateOrderStatusDialog": {
@@ -516,7 +527,8 @@
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "returned": "Devuelto"
     },
     "cancel": "Cancelar",
     "update": "Actualizar Estado",
@@ -552,6 +564,8 @@
   "CheckoutSuccessClient": {
     "title": "¡Pago Completado!",
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
+    "physicalTitle": "¡Pedido Confirmado!",
+    "physicalSubtitle": "Tu pedido está reservado. Paga cuando lo recojas en nuestro punto físico.",
     "backToStore": "Volver a la Tienda",
     "orderDetails": "Detalles del Pedido",
     "orderId": "ID del Pedido",
@@ -565,7 +579,8 @@
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
     "totalAmount": "Monto Total",
     "status": "Estado",
-    "succeeded": "Exitoso"
+    "succeeded": "Exitoso",
+    "pending": "Pendiente"
   },
   "CTASection": {
     "title": "¿Listo para Comenzar tu Viaje?",
@@ -643,12 +658,35 @@
     "title": "Detalles del Pedido",
     "productCategory": "Categoría de Producto",
     "quantity": "Cantidad",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto (6%)",
     "total": "Total",
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "returned": "Devuelto"
     }
+  },
+  "RequestReturnButton": {
+    "request": "Solicitar devolución",
+    "title": "Solicitar devolución",
+    "description": "Cuéntanos por qué deseas devolver el pedido #{orderId}.",
+    "reason": "Motivo de la devolución",
+    "reasonPlaceholder": "Describe el problema o el motivo de tu solicitud",
+    "cancel": "Cancelar",
+    "submit": "Enviar solicitud",
+    "submitting": "Enviando...",
+    "statusLabel": "Solicitud de devolución",
+    "status": {
+      "requested": "En espera de revisión",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
+    },
+    "requestedTitle": "Solicitud de devolución enviada",
+    "error": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
+    "ReturnRequestNotAllowedError": "Solo se pueden devolver pedidos pagados o enviados.",
+    "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud de devolución."
   },
   "OrderDetailLoading": {
     "backToOrders": "Volver a los Pedidos",
@@ -678,7 +716,8 @@
     "viewDetails": "Ver Detalles",
     "pending": "Pendiente",
     "paid": "Pagado",
-    "shipped": "Enviado"
+    "shipped": "Enviado",
+    "returned": "Devuelto"
   },
   "OrderHistoryLoading": {
     "title": "Historial de Pedidos",
@@ -760,6 +799,33 @@
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta"
   },
+  "NotificationBell": {
+    "open": "Abrir notificaciones",
+    "title": "Notificaciones",
+    "description": "Pedidos recientes y solicitudes de devolución",
+    "empty": "Todavía no hay notificaciones.",
+    "orderTitle": "Pedido #{id}",
+    "orderStatus": {
+      "pending": "Pendiente",
+      "paid": "Pagado",
+      "shipped": "Enviado",
+      "returned": "Devuelto"
+    },
+    "viewOrder": "Ver pedido",
+    "returnRequest": "{customer} solicitó devolver el pedido #{id}.",
+    "returnStatus": "Solicitud de devolución del pedido #{id}: {status}",
+    "returnStatusLabel": {
+      "requested": "En espera de revisión",
+      "approved": "Aprobada",
+      "rejected": "Rechazada"
+    },
+    "approve": "Aprobar",
+    "reject": "Rechazar",
+    "processing": "Procesando...",
+    "approvedToast": "Devolución aprobada y stock restituido.",
+    "rejectedToast": "Solicitud de devolución rechazada.",
+    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
+  },
   "AccountPage": {
     "title": "Datos de la cuenta",
     "description": "Actualiza la información asociada a tu cuenta.",
@@ -799,7 +865,8 @@
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "returned": "Devuelto"
     }
   },
   "ProductStockChart": {
@@ -828,7 +895,8 @@
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
-      "shipped": "Enviado"
+      "shipped": "Enviado",
+      "returned": "Devuelto"
     },
     "timeAgo": {
       "justNow": "Ahora mismo",

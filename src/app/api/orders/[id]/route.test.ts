@@ -28,6 +28,10 @@ const buildOrder = (
       id: 'item-1',
       orderId: 'order-1',
       productId: 'product-1',
+      productName: 'Tourmaline Pendant',
+      productDescription: 'A pendant',
+      productImageBase64: null,
+      customBlendEssenceIds: null,
       quantity: 1,
       price: 21.25,
       product: {
@@ -228,6 +232,23 @@ describe('Orders [id] API Route', () => {
           const data = await response.json();
           expect(data.error).toBe('Validation failed');
           expect(data.details).toBeDefined();
+          expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('requires return approval instead of directly setting RETURNED', async () => {
+      await testApiHandler({
+        appHandler: { PATCH },
+        params: { id: 'order-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ id: 'order-1', status: 'RETURNED' }),
+          });
+
+          expect(response.status).toBe(400);
           expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
         },
       });

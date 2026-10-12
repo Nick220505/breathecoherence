@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/orders/validators';
+import type { OrderStatus } from '@/features/orders/schema';
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -23,6 +23,7 @@ const statusColorMap: Record<OrderStatus, string> = {
   PENDING: 'bg-yellow-100 text-yellow-800',
   PAID: 'bg-green-100 text-green-800',
   SHIPPED: 'bg-blue-100 text-blue-800',
+  RETURNED: 'bg-red-100 text-red-800',
 };
 
 export default async function OrderHistoryPage({
@@ -92,6 +93,7 @@ export default async function OrderHistoryPage({
                   <TableCell>
                     {new Intl.DateTimeFormat(locale, {
                       dateStyle: 'medium',
+                      timeZone: 'America/New_York',
                     }).format(order.createdAt)}
                   </TableCell>
                   <TableCell>

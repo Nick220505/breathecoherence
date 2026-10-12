@@ -133,7 +133,7 @@ const products = await productRepository.findAll();
 
 // ✅ GOOD: add a service method and call that instead
 import { productService } from '@/features/products/service';
-const products = await productService.getProducts();
+const products = await productService.getAll(locale);
 ```
 
 **Cross-module data:** When a service (e.g. `orderService`) needs data from another module (e.g. users), it should call the **other module's service**, not import the repository directly.
@@ -165,10 +165,10 @@ import { userService } from '@/features/users/service';
 
 ### Method Naming
 
-- **Collection Retrieval:** Always use `get[Entity]s` for methods that return a list/collection in the **service layer** (e.g., `getProducts`, `getUsers`). Do not use `list[Entity]` in the service layer. In the **repository layer**, continue to use `findAll` or `findMany` as the standard pattern. Both layers must maintain their distinct naming conventions for consistency (`getProducts` in service, `findAll` in repo).
+- **Collection Retrieval:** Use `getAll` for methods that return a full list/collection in the **service layer** (e.g., `userService.getAll()`, `productService.getAll()`). Because service methods live inside a named service object (e.g. `userService`), the entity is already implied by the namespace — repeating it in the method name (`userService.getUsers()`) is redundant. Use a more specific name only when the query is filtered or scoped (e.g. `getByCategory`, `getOrdersInDateRange`). Do not use `list[Entity]` or `get[Entity]s`. In the **repository layer**, continue to use `findAll` or `findMany` as the standard pattern. The `find*` prefix is the convention for the data-access layer; `get*` is the convention for the service layer.
 - **Method Ordering:** In both services and repositories, methods must be ordered sequentially following the standard CRUD lifecycle from safest to most destructive:
-  1. **Read (Collections)**: `findAll`, `get[Entity]s`, `search...`
-  2. **Read (Single)**: `findById`, `get[Entity]`
+  1. **Read (Collections)**: `findAll`, `getAll`, `search...`
+  2. **Read (Single)**: `findById`, `getById`
   3. **Create**: `create`, `create[Entity]`
   4. **Update**: `update`, `update[Entity]`
   5. **Delete**: `delete`, `deactivate[Entity]`, `softDelete`
@@ -473,7 +473,7 @@ import { ProductNotFoundError } from './errors';
 import type { CreateProductInput } from './validators';
 
 export const productService = {
-  async getProducts() {
+  async getAll() {
     return productRepository.findAll();
   },
 
@@ -512,7 +512,7 @@ export async function GET() {
       );
     }
 
-    const products = await productService.getProducts();
+    const products = await productService.getAll();
 
     return NextResponse.json<Product[]>(products);
   } catch (error) {
@@ -715,3 +715,13 @@ The platform uses DeepL for automatic translation with a database-backed transla
 - **Types:** `src/features/translations/types.ts`
 
 Translations are cached in the database and fetched automatically based on user locale preferences.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+# This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->

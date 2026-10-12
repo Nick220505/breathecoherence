@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { orderService } from '@/features/orders/service';
+import { orderStatusEnum, type OrderStatus } from '@/features/orders/schema';
 import { productService } from '@/features/products/service';
 import { userService } from '@/features/users/service';
 import type {
@@ -50,15 +51,16 @@ export const dashboardService = {
   async getOrderStatusData(): Promise<OrderStatusData[]> {
     const orders = await orderService.getAll();
 
-    const statusCounts = orders.reduce(
-      (acc, order) => {
-        acc[order.status] = (acc[order.status] || 0) + 1;
-        return acc;
-      },
-      {} as Record<string, number>,
+    const statusCounts = new Map<OrderStatus, number>(
+      orderStatusEnum.enumValues.map((status) => [status, 0]),
     );
 
-    return Object.entries(statusCounts).map(([status, count]) => ({
+    for (const order of orders) {
+      const current = statusCounts.get(order.status) ?? 0;
+      statusCounts.set(order.status, current + 1);
+    }
+
+    return Array.from(statusCounts.entries()).map(([status, count]) => ({
       status,
       count,
     }));

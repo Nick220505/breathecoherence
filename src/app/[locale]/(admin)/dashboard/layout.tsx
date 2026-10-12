@@ -29,7 +29,7 @@ export default async function DashboardLayout({
     return redirect({ href: '/login', locale });
   }
 
-  if (session.user.role !== 'ADMIN') {
+  if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
     return redirect({ href: '/', locale });
   }
 

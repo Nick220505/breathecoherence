@@ -6,7 +6,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-export const roleEnum = pgEnum('role', ['USER', 'ADMIN']);
+export const roleEnum = pgEnum('role', ['USER', 'EMPLOYEE', 'ADMIN']);
+export type UserRole = (typeof roleEnum.enumValues)[number];
 
 export const users = pgTable('users', {
   id: varchar('id', { length: 255 })

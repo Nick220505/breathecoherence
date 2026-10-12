@@ -1,12 +1,18 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
+import {
+  calculateCheckoutTotals,
+  paymentIntentRequestSchema,
+} from '@/features/orders/validators';
 import { orderService } from '@/features/orders/service';
-import { paymentIntentRequestSchema } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
-import { ProductNotFoundError } from '@/features/products/errors';
+import {
+  InsufficientStockError,
+  ProductNotFoundError,
+} from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
@@ -23,7 +29,7 @@ interface PaymentIntentResponse {
  * @responseDescription Payment intent client secret
  * @openapi
  */
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const session = await auth();
 
@@ -45,35 +51,31 @@ export async function POST(req: Request) {
       );
     }
 
-    const { amount, items, shippingDetails } = data;
-
-    for (const item of items) {
-      const product = await productService.findByIdWithStock(item.id);
-
-      if (product.stock < item.quantity) {
-        return NextResponse.json<ErrorResponse>(
-          {
-            error: `Insufficient stock for ${item.name}. Available: ${product.stock}, Requested: ${item.quantity}`,
-          },
-          { status: 400 },
-        );
-      }
-    }
+    const { shippingDetails } = data;
+    const validatedItems = await productService.validateCartItems(data.items);
+    const subtotal = validatedItems.reduce(
+      (sum, item) => sum + item.price * item.quantity,
+      0,
+    );
+    const { total } = calculateCheckoutTotals(subtotal);
 
     const order = await orderService.createOrder(
       session.user.id,
-      amount,
-      items.map((item) => ({
-        productId: item.id,
+      total,
+      validatedItems.map((item) => ({
+        productId: item.productId,
+        productName: item.name,
+        productDescription: item.description,
+        productImageBase64: item.imageBase64,
+        customBlendEssenceIds: item.customBlendEssenceIds,
         quantity: item.quantity,
         price: item.price,
       })),
     );
 
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(amount * 100),
+      amount: Math.round(total * 100),
       currency: 'usd',
-      payment_method_types: ['card'],
       metadata: {
         orderId: order.id,
         userId: session.user.id,
@@ -101,6 +103,12 @@ export async function POST(req: Request) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.constructor.name },
         { status: 404 },
+      );
+    }
+    if (error instanceof InsufficientStockError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.constructor.name },
+        { status: 409 },
       );
     }
     console.error('Error creating payment intent:', error);

@@ -61,6 +61,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                       PENDING: 'secondary' as const,
                       PAID: 'default' as const,
                       SHIPPED: 'outline' as const,
+                      RETURNED: 'destructive' as const,
                     }[order.status] ?? ('secondary' as const)
                   }
                 >
@@ -72,6 +73,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'America/New_York',
                 }).format(new Date(order.createdAt))}
               </TableCell>
               <TableCell className="text-right">
@@ -80,6 +82,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                     <TooltipTrigger asChild>
                       <Button
                         size="icon"
+                        disabled={order.status === 'RETURNED'}
                         onClick={() => setUpdatingOrder(order)}
                       >
                         <Edit className="h-4 w-4" />

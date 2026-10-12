@@ -63,12 +63,14 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'America/New_York',
                 }).format(user.createdAt)}
               </TableCell>
               <TableCell>
                 {new Intl.DateTimeFormat(locale, {
                   dateStyle: 'medium',
                   timeStyle: 'short',
+                  timeZone: 'America/New_York',
                 }).format(user.updatedAt)}
               </TableCell>
               <TableCell className="text-right">

@@ -96,6 +96,24 @@
         },
         "required": ["response", "recommendedProducts"]
       },
+      "CheckoutConfirmation": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "paymentIntentId": {
+            "type": "string"
+          }
+        },
+        "required": ["orderId", "status", "amount"]
+      },
       "checkoutSchema": {
         "type": "object",
         "properties": {
@@ -257,6 +275,28 @@
           "categoryId"
         ]
       },
+      "CreateReturnRequest": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": ["reason"]
+      },
+      "createReturnRequestSchema": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 1000
+          }
+        },
+        "required": ["reason"]
+      },
       "CreateUser": {
         "type": "object",
         "properties": {
@@ -278,10 +318,10 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
-            "description": "User's role (USER or ADMIN)"
+            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
           },
           "verifyToken": {
             "type": "string",
@@ -318,10 +358,10 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
-            "description": "User's role (USER or ADMIN)"
+            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
           },
           "verifyToken": {
             "type": "string",
@@ -336,6 +376,48 @@
           }
         },
         "required": ["name", "email", "password"]
+      },
+      "customBlendBaseEnum": {
+        "type": "string",
+        "enum": ["brandy", "water"]
+      },
+      "customBlendSelectionSchema": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/customBlendBaseEnum"
+          },
+          "essenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 2,
+            "maxItems": 7
+          }
+        },
+        "required": ["base", "essenceIds"]
+      },
+      "DecideReturnRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["APPROVED", "REJECTED"]
+          }
+        },
+        "required": ["status"]
+      },
+      "decideReturnRequestSchema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["APPROVED", "REJECTED"]
+          }
+        },
+        "required": ["status"]
       },
       "id": {},
       "Login": {
@@ -366,8 +448,79 @@
         },
         "required": ["email", "password"]
       },
+      "Notification": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["RETURN_REQUEST"]
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "customerName": {
+                "type": "string",
+                "nullable": true
+              },
+              "customerEmail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "orderId",
+              "status",
+              "reason",
+              "createdAt",
+              "customerName",
+              "customerEmail"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["ORDER"]
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": ["id", "type", "orderId", "status", "createdAt"]
+          }
+        ]
+      },
       "Order": {
         "type": "object"
+      },
+      "orderEditableStatusEnum": {
+        "type": "string",
+        "enum": ["PENDING", "PAID", "SHIPPED"]
       },
       "OrderItem": {
         "type": "object"
@@ -382,9 +535,27 @@
         },
         "required": ["product"]
       },
-      "orderStatusEnum": {
-        "type": "string",
-        "enum": ["PENDING", "PAID", "SHIPPED"]
+      "OrderNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["ORDER"]
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "type", "orderId", "status", "createdAt"]
       },
       "OrderStatusUpdate": {
         "type": "object",
@@ -393,7 +564,7 @@
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/orderStatusEnum"
+            "$ref": "#/components/schemas/orderEditableStatusEnum"
           }
         },
         "required": ["id", "status"]
@@ -405,7 +576,7 @@
             "type": "string"
           },
           "status": {
-            "$ref": "#/components/schemas/orderStatusEnum"
+            "$ref": "#/components/schemas/orderEditableStatusEnum"
           }
         },
         "required": ["id", "status"]
@@ -475,6 +646,13 @@
                   "exclusiveMinimum": true,
                   "maximum": 9007199254740991,
                   "minimum": 0
+                },
+                "customBlend": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/customBlendSelectionSchema"
+                    }
+                  ]
                 }
               },
               "required": ["id", "name", "price", "quantity"]
@@ -537,6 +715,13 @@
                   "exclusiveMinimum": true,
                   "maximum": 9007199254740991,
                   "minimum": 0
+                },
+                "customBlend": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/customBlendSelectionSchema"
+                    }
+                  ]
                 }
               },
               "required": ["id", "name", "price", "quantity"]
@@ -572,6 +757,78 @@
         "required": ["amount", "items", "shippingDetails"]
       },
       "PaymentIntentResponse": {},
+      "PhysicalOrderRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                },
+                "customBlend": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/customBlendSelectionSchema"
+                    }
+                  ]
+                }
+              },
+              "required": ["id", "quantity"]
+            },
+            "minItems": 1
+          },
+          "shippingDetails": {
+            "$ref": "#/components/schemas/checkoutSchema"
+          }
+        },
+        "required": ["items", "shippingDetails"]
+      },
+      "physicalOrderRequestSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "maximum": 9007199254740991,
+                  "minimum": 0
+                },
+                "customBlend": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/customBlendSelectionSchema"
+                    }
+                  ]
+                }
+              },
+              "required": ["id", "quantity"]
+            },
+            "minItems": 1
+          },
+          "shippingDetails": {
+            "$ref": "#/components/schemas/checkoutSchema"
+          }
+        },
+        "required": ["items", "shippingDetails"]
+      },
       "productSummarySchema": {
         "type": "object",
         "properties": {
@@ -676,9 +933,55 @@
         },
         "required": ["name", "email", "password", "confirmPassword"]
       },
-      "roleEnum": {
-        "type": "string",
-        "enum": ["USER", "ADMIN"]
+      "ReturnRequest": {
+        "type": "object"
+      },
+      "ReturnRequestNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["RETURN_REQUEST"]
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "orderId",
+          "status",
+          "reason",
+          "createdAt",
+          "customerName",
+          "customerEmail"
+        ]
+      },
+      "ReturnRequestStatus": {
+        "type": "object"
+      },
+      "roleSchema": {
+        "type": "string"
       },
       "UpdateCategory": {
         "type": "object",
@@ -842,10 +1145,10 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
-            "description": "User's role (USER or ADMIN)"
+            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
           },
           "emailVerified": {
             "type": "boolean",
@@ -885,10 +1188,10 @@
           "role": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/roleEnum"
+                "$ref": "#/components/schemas/roleSchema"
               }
             ],
-            "description": "User's role (USER or ADMIN)"
+            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
           },
           "emailVerified": {
             "type": "boolean",
@@ -1224,6 +1527,30 @@
         }
       }
     },
+    "/notifications": {
+      "get": {
+        "operationId": "get-notifications",
+        "summary": "Get notifications",
+        "description": "Get recent order notifications or pending return requests for the current role",
+        "tags": ["Notifications"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Notification"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/orders/{id}": {
       "get": {
         "operationId": "get-orders-{id}",
@@ -1288,6 +1615,77 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OrderWithItemsAndProducts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/physical-payment": {
+      "post": {
+        "operationId": "post-orders-physical-payment",
+        "summary": "Create an order for payment at a physical location",
+        "description": "Create a pending order without using an online payment provider",
+        "tags": ["Orders"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhysicalOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Pending order confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutConfirmation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orders/{id}/return-requests": {
+      "post": {
+        "operationId": "post-orders-{id}-return-requests",
+        "summary": "Request an order return",
+        "description": "Create a return request for an owned paid or shipped order",
+        "tags": ["Orders"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "123",
+            "description": "Path parameter: id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnRequest"
                 }
               }
             }
@@ -1473,6 +1871,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/return-requests/{id}": {
+      "patch": {
+        "operationId": "patch-return-requests-{id}",
+        "summary": "Resolve a return request",
+        "description": "Approve or reject a return request (admin or employee only)",
+        "tags": ["Return-requests"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "123",
+            "description": "Path parameter: id"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideReturnRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnRequest"
                 }
               }
             }
@@ -1755,6 +2194,9 @@
       "name": "Chat"
     },
     {
+      "name": "Notifications"
+    },
+    {
       "name": "Orders"
     },
     {
@@ -1762,6 +2204,9 @@
     },
     {
       "name": "Products"
+    },
+    {
+      "name": "Return-requests"
     },
     {
       "name": "Stripe"

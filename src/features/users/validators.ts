@@ -1,12 +1,16 @@
 import { z } from 'zod';
 
-const roleEnum = z.enum(['USER', 'ADMIN']);
+import { roleEnum } from './schema';
+
+const roleSchema = z.enum(roleEnum.enumValues);
 
 export const createUserSchema = z.object({
   name: z.string().min(1).describe("User's full name"),
   email: z.email().describe("User's email address"),
   password: z.string().min(6).describe("User's password (min 6 characters)"),
-  role: roleEnum.optional().describe("User's role (USER or ADMIN)"),
+  role: roleSchema
+    .optional()
+    .describe("User's role (USER, EMPLOYEE, or ADMIN)"),
   verifyToken: z
     .string()
     .nullable()
@@ -25,7 +29,9 @@ export const updateUserSchema = z.object({
   id: z.string().describe('User ID'),
   name: z.string().min(1).optional().describe("User's full name"),
   email: z.email().optional().describe("User's email address"),
-  role: roleEnum.optional().describe("User's role (USER or ADMIN)"),
+  role: roleSchema
+    .optional()
+    .describe("User's role (USER, EMPLOYEE, or ADMIN)"),
   emailVerified: z
     .boolean()
     .optional()

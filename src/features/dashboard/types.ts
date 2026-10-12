@@ -1,3 +1,5 @@
+import type { OrderStatus } from '@/features/orders/schema';
+
 export interface SalesOverviewData {
   date: string;
   revenue: number;
@@ -5,7 +7,7 @@ export interface SalesOverviewData {
 }
 
 export interface OrderStatusData {
-  status: string;
+  status: OrderStatus;
   count: number;
 }
 

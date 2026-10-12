@@ -1,4 +1,10 @@
-import type { Order, OrderItem } from './schema';
+import type {
+  Order,
+  OrderItem,
+  OrderStatus,
+  ReturnRequest,
+  ReturnRequestStatus,
+} from './schema';
 import type { Product } from '@/features/products/schema';
 
 export type OrderWithUser = Pick<
@@ -24,6 +30,41 @@ export type OrderWithItemsAndProducts = Order & {
   items: OrderItemWithProduct[];
 };
 
+export interface CreateOrderItem {
+  productId: string | null;
+  productName: string;
+  productDescription: string | null;
+  productImageBase64: string | null;
+  customBlendEssenceIds: string[] | null;
+  quantity: number;
+  price: number;
+}
+
+export interface ReturnRequestNotification {
+  id: string;
+  type: 'RETURN_REQUEST';
+  orderId: string;
+  status: ReturnRequestStatus;
+  reason: string;
+  createdAt: string;
+  customerName: string | null;
+  customerEmail: string;
+}
+
+export interface OrderNotification {
+  id: string;
+  type: 'ORDER';
+  orderId: string;
+  status: Order['status'];
+  createdAt: string;
+}
+
+export type Notification = ReturnRequestNotification | OrderNotification;
+
+export type ReturnRequestWithCustomer = ReturnRequest & {
+  customerName: string | null;
+  customerEmail: string;
+};
 export type EmailOrderItem = {
   name: string;
   price: number;
@@ -48,7 +89,7 @@ export type OrderConfirmationEmailData = {
 
 export type OrderDetails = {
   orderId: string;
-  status: string;
+  status: OrderStatus;
   amount: number;
   paymentIntentId: string;
 };
@@ -58,4 +99,11 @@ export type PaymentDetails = {
   orderId: string;
   status: string;
   amount: number;
+};
+
+export type CheckoutConfirmation = {
+  orderId: string;
+  status: string;
+  amount: number;
+  paymentIntentId?: string;
 };

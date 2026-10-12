@@ -5,7 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { motion } from 'motion/react';
-import { CreditCard, Lock, ShoppingBag, Wallet2 } from 'lucide-react';
+import { Banknote, CreditCard, Lock, ShoppingBag, Wallet2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
@@ -16,8 +16,13 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Separator } from '@/components/ui/separator';
-import { checkoutSchema, type Checkout } from '@/features/orders/validators';
-import { Link } from '@/i18n/routing';
+import {
+  calculateCheckoutTotals,
+  checkoutSchema,
+  type Checkout,
+} from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/orders/types';
+import { Link, useRouter } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -31,6 +36,7 @@ const stripePromise = loadStripe(
 
 export default function CheckoutPage() {
   const t = useTranslations('CheckoutPage');
+  const router = useRouter();
   const cart = useCart();
   const { total, cart: cartItems = [] } = cart;
   const [paymentMethod, setPaymentMethod] = useState('card');
@@ -79,9 +85,18 @@ export default function CheckoutPage() {
   } = form;
 
   const subtotal = parseFloat(total || '0');
-  const finalTotal = subtotal;
+  const {
+    subtotal: subtotalBeforeTax,
+    tax,
+    total: finalTotal,
+  } = calculateCheckoutTotals(subtotal);
 
   const [clientSecret, setClientSecret] = useState<string>();
+  const [isSubmittingPhysicalOrder, setIsSubmittingPhysicalOrder] =
+    useState(false);
+  const [physicalOrderError, setPhysicalOrderError] = useState<string | null>(
+    null,
+  );
 
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
@@ -97,12 +112,13 @@ export default function CheckoutPage() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              amount: finalTotal,
+              amount: subtotalBeforeTax,
               items: cartItems.map((item) => ({
                 id: item.id,
                 name: item.name,
                 price: item.price || 0,
                 quantity: item.quantity || 1,
+                customBlend: item.customBlend,
               })),
               shippingDetails: {
                 name: formData.name || '',
@@ -137,13 +153,54 @@ export default function CheckoutPage() {
       }, 0);
       return () => clearTimeout(timer);
     }
-  }, [paymentMethod, finalTotal, cartItems, getValues, isValid, t]);
+  }, [
+    paymentMethod,
+    finalTotal,
+    subtotalBeforeTax,
+    cartItems,
+    getValues,
+    isValid,
+    t,
+  ]);
 
-  const onSubmit = (data: Checkout) => {
-    if (paymentMethod === 'card') {
-      console.log('Form data:', data);
-    } else if (paymentMethod === 'paypal') {
-      console.log('PayPal submission handled by button');
+  const handlePhysicalOrder = async (data: Checkout) => {
+    setIsSubmittingPhysicalOrder(true);
+    setPhysicalOrderError(null);
+
+    try {
+      const response = await fetch('/api/orders/physical-payment', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: cartItems.map((item) => ({
+            id: item.id,
+            quantity: item.quantity,
+            customBlend: item.customBlend,
+          })),
+          shippingDetails: data,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorResponse: ErrorResponse = await response.json();
+        setPhysicalOrderError(errorResponse.error || t('physicalOrderError'));
+        return;
+      }
+
+      const confirmation: CheckoutConfirmation = await response.json();
+      cartItems.forEach((item) => cart.removeFromCart(item.id));
+      router.push({
+        pathname: '/checkout/success',
+        query: {
+          order_id: confirmation.orderId,
+          payment_method: 'physical',
+        },
+      });
+    } catch (error) {
+      console.error('Error creating physical payment order:', error);
+      setPhysicalOrderError(t('physicalOrderError'));
+    } finally {
+      setIsSubmittingPhysicalOrder(false);
     }
   };
 
@@ -186,7 +243,7 @@ export default function CheckoutPage() {
           <div className="space-y-8 lg:col-span-2">
             <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
               <form
-                onSubmit={(e) => void handleSubmit(onSubmit)(e)}
+                onSubmit={(e) => void handleSubmit(handlePhysicalOrder)(e)}
                 className="space-y-6"
               >
                 <ShippingFormFields form={form} />
@@ -214,6 +271,13 @@ export default function CheckoutPage() {
                   <Label htmlFor="paypal" className="flex items-center gap-2">
                     <Wallet2 className="h-4 w-4" />
                     {t('paypal')}
+                  </Label>
+                </div>
+                <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
+                  <RadioGroupItem value="physical" id="physical" />
+                  <Label htmlFor="physical" className="flex items-center gap-2">
+                    <Banknote className="h-4 w-4" />
+                    {t('physicalPayment')}
                   </Label>
                 </div>
               </RadioGroup>
@@ -256,6 +320,27 @@ export default function CheckoutPage() {
                     watch={watch}
                     isFormValid={isValid}
                   />
+                </div>
+              )}
+
+              {paymentMethod === 'physical' && (
+                <div className="mt-6 space-y-4">
+                  <p className="text-muted-foreground text-sm">
+                    {t('physicalPaymentDescription')}
+                  </p>
+                  {physicalOrderError && (
+                    <p className="text-sm text-red-500">{physicalOrderError}</p>
+                  )}
+                  <Button
+                    type="button"
+                    className="w-full"
+                    disabled={!isValid || isSubmittingPhysicalOrder}
+                    onClick={() => void handleSubmit(handlePhysicalOrder)()}
+                  >
+                    {isSubmittingPhysicalOrder
+                      ? t('placingPhysicalOrder')
+                      : t('placePhysicalOrder')}
+                  </Button>
                 </div>
               )}
             </Card>
@@ -319,6 +404,14 @@ export default function CheckoutPage() {
                 <Separator />
 
                 <div className="space-y-2">
+                  <div className="flex justify-between text-sm">
+                    <span>{t('subtotal')}</span>
+                    <span>${subtotalBeforeTax.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm">
+                    <span>{t('tax')}</span>
+                    <span>${tax.toFixed(2)}</span>
+                  </div>
                   <div className="flex justify-between text-lg font-bold">
                     <span>{t('total')}</span>
                     <span>${finalTotal.toFixed(2)}</span>

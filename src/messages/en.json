@@ -293,6 +293,8 @@
     "title": "Secure Checkout",
     "orderSummary": "Order Summary",
     "paymentMethod": "Payment Method",
+    "subtotal": "Subtotal",
+    "tax": "Sales Tax (6%)",
     "total": "Total",
     "emptyCart": "Your Cart is Empty",
     "emptyCartMessage": "You have no items in your cart. Let's find something for you.",
@@ -300,6 +302,11 @@
     "completeForm": "Please complete the form to proceed with payment",
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
+    "physicalPayment": "Pay at physical location",
+    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
+    "placePhysicalOrder": "Place Order",
+    "placingPhysicalOrder": "Placing order...",
+    "physicalOrderError": "We could not create your order. Please try again.",
     "loadingPaymentForm": "Loading payment form...",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
@@ -412,6 +419,7 @@
     "deleteTooltip": "Delete user",
     "roles": {
       "user": "User",
+      "employee": "Employee",
       "admin": "Admin"
     }
   },
@@ -445,6 +453,7 @@
     "cancel": "Cancel",
     "roles": {
       "admin": "Admin",
+      "employee": "Employee",
       "user": "User"
     },
     "validation": {
@@ -473,6 +482,7 @@
     "cancel": "Cancel",
     "roles": {
       "admin": "Admin",
+      "employee": "Employee",
       "user": "User"
     },
     "validation": {
@@ -505,7 +515,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     }
   },
   "UpdateOrderStatusDialog": {
@@ -516,7 +527,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     },
     "cancel": "Cancel",
     "update": "Update Status",
@@ -552,6 +564,8 @@
   "CheckoutSuccessClient": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
+    "physicalTitle": "Order Confirmed!",
+    "physicalSubtitle": "Your order is reserved. Pay when you collect it at our physical location.",
     "backToStore": "Back to Store",
     "orderDetails": "Order Details",
     "orderId": "Order ID",
@@ -565,7 +579,8 @@
     "tryViewOrders": "Try viewing your orders in the account section.",
     "totalAmount": "Total Amount",
     "status": "Status",
-    "succeeded": "Succeeded"
+    "succeeded": "Succeeded",
+    "pending": "Pending"
   },
   "CTASection": {
     "title": "Ready to Begin Your Journey?",
@@ -643,12 +658,35 @@
     "title": "Order Details",
     "productCategory": "Product Category",
     "quantity": "Quantity",
+    "subtotal": "Subtotal",
+    "tax": "Sales Tax (6%)",
     "total": "Total",
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     }
+  },
+  "RequestReturnButton": {
+    "request": "Request a return",
+    "title": "Request a return",
+    "description": "Tell us why you want to return order #{orderId}.",
+    "reason": "Reason for return",
+    "reasonPlaceholder": "Describe the issue or reason for your request",
+    "cancel": "Cancel",
+    "submit": "Send request",
+    "submitting": "Sending...",
+    "statusLabel": "Return request",
+    "status": {
+      "requested": "Waiting for review",
+      "approved": "Approved",
+      "rejected": "Declined"
+    },
+    "requestedTitle": "Return request sent",
+    "error": "Could not send the return request. Please try again.",
+    "ReturnRequestNotAllowedError": "Only paid or shipped orders can be returned.",
+    "ReturnRequestAlreadyExistsError": "A return request already exists for this order."
   },
   "OrderDetailLoading": {
     "backToOrders": "Back to Orders",
@@ -678,7 +716,8 @@
     "viewDetails": "View Details",
     "pending": "Pending",
     "paid": "Paid",
-    "shipped": "Shipped"
+    "shipped": "Shipped",
+    "returned": "Returned"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
@@ -760,6 +799,33 @@
     "login": "Sign In",
     "register": "Create Account"
   },
+  "NotificationBell": {
+    "open": "Open notifications",
+    "title": "Notifications",
+    "description": "Recent orders and return requests",
+    "empty": "No notifications yet.",
+    "orderTitle": "Order #{id}",
+    "orderStatus": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "shipped": "Shipped",
+      "returned": "Returned"
+    },
+    "viewOrder": "View order",
+    "returnRequest": "{customer} requested a return for order #{id}.",
+    "returnStatus": "Return request for order #{id}: {status}",
+    "returnStatusLabel": {
+      "requested": "Waiting for review",
+      "approved": "Approved",
+      "rejected": "Declined"
+    },
+    "approve": "Approve",
+    "reject": "Decline",
+    "processing": "Processing...",
+    "approvedToast": "Return approved and stock restored.",
+    "rejectedToast": "Return request declined.",
+    "error": "Could not update notifications. Please try again."
+  },
   "AccountPage": {
     "title": "Account details",
     "description": "Update the information associated with your account.",
@@ -799,7 +865,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     }
   },
   "ProductStockChart": {
@@ -828,7 +895,8 @@
     "status": {
       "pending": "Pending",
       "paid": "Paid",
-      "shipped": "Shipped"
+      "shipped": "Shipped",
+      "returned": "Returned"
     },
     "timeAgo": {
       "justNow": "Just now",

@@ -1,4 +1,5 @@
-import type { OrderStatus } from '@/features/orders/validators';
+import { calculateCheckoutTotals } from '@/features/orders/validators';
+import type { OrderStatus } from '@/features/orders/schema';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -14,6 +15,7 @@ import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
 } from '@/features/orders/types';
+import { RequestReturnButton } from './components/request-return-button';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,6 +23,7 @@ const statusColorMap: Record<OrderStatus, string> = {
   PENDING: 'bg-yellow-100 text-yellow-800',
   PAID: 'bg-green-100 text-green-800',
   SHIPPED: 'bg-blue-100 text-blue-800',
+  RETURNED: 'bg-red-100 text-red-800',
 };
 
 export default async function OrderDetailPage({
@@ -67,6 +70,15 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
+  const returnRequest = await orderService.findReturnRequestByOrder(
+    orderId,
+    session.user.id,
+  );
+  const subtotal = order.items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0,
+  );
+  const { tax } = calculateCheckoutTotals(subtotal);
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
@@ -91,6 +103,13 @@ export default async function OrderDetailPage({
               #{order.id.slice(0, 8)}
             </p>
           </div>
+          <div className="mt-4">
+            <RequestReturnButton
+              orderId={order.id}
+              orderStatus={order.status}
+              requestStatus={returnRequest?.status ?? null}
+            />
+          </div>
         </div>
 
         <Card className="bg-card/50 overflow-hidden p-6 shadow-lg backdrop-blur-lg">
@@ -104,7 +123,11 @@ export default async function OrderDetailPage({
               {t(`status.${order.status.toLowerCase()}`)}
             </span>
             <p className="text-muted-foreground text-sm">
-              {new Date(order.createdAt).toLocaleString()}
+              {new Intl.DateTimeFormat(locale, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+                timeZone: 'America/New_York',
+              }).format(new Date(order.createdAt))}
             </p>
           </div>
 
@@ -122,18 +145,17 @@ export default async function OrderDetailPage({
                       item.product?.imageBase64 &&
                       item.product.imageBase64.trim() !== ''
                         ? item.product.imageBase64
-                        : '/products/flower-essence.svg'
+                        : (item.productImageBase64 ??
+                          '/products/flower-essence.svg')
                     }
-                    alt={item.product?.name || 'Product'}
+                    alt={item.productName}
                     fill
                     className="object-cover"
                   />
                 </div>
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="font-medium">
-                      {item.product?.name || 'Product'}
-                    </h3>
+                    <h3 className="font-medium">{item.productName}</h3>
                     <p className="text-muted-foreground text-sm">
                       {t('productCategory')}: Product
                     </p>
@@ -154,6 +176,14 @@ export default async function OrderDetailPage({
           <Separator className="my-6" />
 
           <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>{t('subtotal')}</span>
+              <span>${subtotal.toFixed(2)}</span>
+            </div>
+            <div className="flex justify-between text-sm">
+              <span>{t('tax')}</span>
+              <span>${tax.toFixed(2)}</span>
+            </div>
             <div className="flex justify-between text-lg font-bold">
               <span>{t('total')}</span>
               <span>${order.total.toFixed(2)}</span>

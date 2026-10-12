@@ -9,7 +9,10 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import type { OrderDetails } from '@/features/orders/types';
+import type {
+  CheckoutConfirmation,
+  OrderWithItemsAndProducts,
+} from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
@@ -18,29 +21,46 @@ export default function CheckoutSuccessClient() {
   const t = useTranslations('CheckoutSuccessClient');
   const searchParams = useSearchParams();
   const paymentIntentId = searchParams.get('payment_intent');
-  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+  const orderId = searchParams.get('order_id');
+  const isPhysicalPayment = searchParams.get('payment_method') === 'physical';
+  const [orderDetails, setOrderDetails] = useState<CheckoutConfirmation | null>(
+    null,
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { cart, removeFromCart } = useCart();
 
   useEffect(() => {
-    if (paymentIntentId && cart.length > 0) {
+    if ((paymentIntentId || orderId) && cart.length > 0) {
       cart.forEach((item) => removeFromCart(item.id));
     }
-  }, [paymentIntentId, cart, removeFromCart]);
+  }, [paymentIntentId, orderId, cart, removeFromCart]);
 
   useEffect(() => {
     async function fetchOrderFromPayment() {
-      if (!paymentIntentId) {
+      if (!paymentIntentId && !orderId) {
         setIsLoading(false);
         return;
       }
 
       try {
-        const response = await fetch(`/api/payments/${paymentIntentId}`);
+        const response = await fetch(
+          paymentIntentId
+            ? `/api/payments/${paymentIntentId}`
+            : `/api/orders/${orderId}`,
+        );
         if (response.ok) {
-          const data = (await response.json()) as OrderDetails;
-          setOrderDetails(data);
+          if (paymentIntentId) {
+            const paymentDetails: CheckoutConfirmation = await response.json();
+            setOrderDetails(paymentDetails);
+          } else {
+            const order: OrderWithItemsAndProducts = await response.json();
+            setOrderDetails({
+              orderId: order.id,
+              status: order.status,
+              amount: order.total,
+            });
+          }
         } else {
           const { errorCode }: ErrorResponse = await response.json();
           if (errorCode && t.has(errorCode)) {
@@ -58,7 +78,7 @@ export default function CheckoutSuccessClient() {
     }
 
     void fetchOrderFromPayment();
-  }, [paymentIntentId, t]);
+  }, [paymentIntentId, orderId, t]);
 
   const renderOrderDetails = () => {
     if (isLoading) {
@@ -101,9 +121,11 @@ export default function CheckoutSuccessClient() {
           <p>
             <span className="text-muted-foreground mr-2">{t('status')}:</span>
             <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900 dark:text-green-300">
-              {orderDetails.status === 'succeeded'
+              {orderDetails.status === 'PAID'
                 ? t('succeeded')
-                : orderDetails.status}
+                : orderDetails.status === 'PENDING'
+                  ? t('pending')
+                  : orderDetails.status}
             </span>
           </p>
           <p className="text-muted-foreground">{t('confirmationSent')}</p>
@@ -126,9 +148,11 @@ export default function CheckoutSuccessClient() {
             <Check className="h-12 w-12 text-white" />
           </div>
           <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-4xl font-bold text-transparent">
-            {t('title')}
+            {isPhysicalPayment ? t('physicalTitle') : t('title')}
           </h1>
-          <p className="text-muted-foreground mt-4 max-w-lg">{t('subtitle')}</p>
+          <p className="text-muted-foreground mt-4 max-w-lg">
+            {isPhysicalPayment ? t('physicalSubtitle') : t('subtitle')}
+          </p>
         </div>
 
         <Card className="bg-card/50 mb-8 overflow-hidden p-6 text-center shadow-lg backdrop-blur-lg">
