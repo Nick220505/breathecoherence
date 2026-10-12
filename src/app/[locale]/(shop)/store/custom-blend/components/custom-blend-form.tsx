@@ -148,8 +148,8 @@ export function CustomBlendForm({
                   <span className="ml-1 text-red-500">*</span>
                 </label>
                 <Select
-                  onValueChange={(value: 'brandy' | 'water') =>
-                    setSelectedBase(value)
+                  onValueChange={(value) =>
+                    setSelectedBase(value as 'brandy' | 'water')
                   }
                   value={selectedBase}
                 >
