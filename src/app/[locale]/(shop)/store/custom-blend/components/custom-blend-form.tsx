@@ -30,7 +30,9 @@ export function CustomBlendForm({
 }: Readonly<CustomBlendFormProps>) {
   const t = useTranslations('CustomBlendForm');
   const { addToCart } = useCart();
-  const [selectedBase, setSelectedBase] = useState<'brandy' | 'water' | ''>('');
+
+  type Base = 'brandy' | 'water' | '';
+  const [selectedBase, setSelectedBase] = useState<Base>('');
   const [selectedEssenceIds, setSelectedEssenceIds] = useState<string[]>(
     Array(7).fill(''),
   );
@@ -40,6 +42,12 @@ export function CustomBlendForm({
     const newEssenceIds = [...selectedEssenceIds];
     newEssenceIds[index] = value;
     setSelectedEssenceIds(newEssenceIds);
+  };
+
+  const handleBaseChange = (value: string) => {
+    if (value === 'brandy' || value === 'water') {
+      setSelectedBase(value);
+    }
   };
 
   const isValidSelection = () => {
@@ -147,12 +155,7 @@ export function CustomBlendForm({
                   {t('base.label')}
                   <span className="ml-1 text-red-500">*</span>
                 </label>
-                <Select
-                  onValueChange={(value) =>
-                    setSelectedBase(value as 'brandy' | 'water')
-                  }
-                  value={selectedBase}
-                >
+                <Select onValueChange={handleBaseChange} value={selectedBase}>
                   <SelectTrigger className="w-full">
                     <SelectValue placeholder={t('selectOption')} />
                   </SelectTrigger>
