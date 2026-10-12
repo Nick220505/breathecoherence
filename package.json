@@ -8,7 +8,7 @@
     "build": "openapi-gen generate && next build && prettier --write public/openapi.json",
     "type-check": "tsc --noEmit",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint --max-warnings=0 .",
     "lint:fix": "eslint --fix .",
     "format": "prettier --write .",
     "prepare": "husky",
@@ -19,7 +19,7 @@
   },
   "lint-staged": {
     "*.{js,jsx,ts,tsx}": [
-      "eslint --fix",
+      "eslint --fix --max-warnings=0",
       "prettier --write"
     ],
     "*.{css,scss,md,json}": [

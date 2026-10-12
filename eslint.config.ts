@@ -43,7 +43,6 @@ const eslintConfig = defineConfig([
   {
     linterOptions: {
       noInlineConfig: true,
-      reportUnusedInlineConfigs: 'error',
     },
     plugins: {
       local: {
