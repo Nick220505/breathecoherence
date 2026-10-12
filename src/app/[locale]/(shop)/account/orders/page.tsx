@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/orders/validators';
+import type { OrderStatus } from '@/features/orders/schema';
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 

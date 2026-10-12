@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-import { orderStatusEnum } from './schema';
-
 const customBlendSelectionSchema = z.object({
   base: z.enum(['brandy', 'water']),
   essenceIds: z
@@ -28,9 +26,6 @@ export function calculateCheckoutTotals(subtotal: number): {
     isTaxApplicable: true,
   };
 }
-
-export const orderStatusSchema = z.enum(orderStatusEnum.enumValues);
-export type OrderStatus = z.infer<typeof orderStatusSchema>;
 
 export const orderEditableStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
 export type OrderEditableStatus = z.infer<typeof orderEditableStatusEnum>;

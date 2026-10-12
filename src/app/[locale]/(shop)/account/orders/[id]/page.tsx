@@ -1,7 +1,5 @@
-import {
-  calculateCheckoutTotals,
-  type OrderStatus,
-} from '@/features/orders/validators';
+import { calculateCheckoutTotals } from '@/features/orders/validators';
+import type { OrderStatus } from '@/features/orders/schema';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';

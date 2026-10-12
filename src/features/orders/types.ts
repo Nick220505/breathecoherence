@@ -1,11 +1,11 @@
 import type {
   Order,
   OrderItem,
+  OrderStatus,
   ReturnRequest,
   ReturnRequestStatus,
 } from './schema';
 import type { Product } from '@/features/products/schema';
-import type { OrderStatus } from './validators';
 
 export type OrderWithUser = Pick<
   Order,

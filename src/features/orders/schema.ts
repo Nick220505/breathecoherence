@@ -18,6 +18,7 @@ export const orderStatusEnum = pgEnum('order_status', [
   'SHIPPED',
   'RETURNED',
 ]);
+export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 
 export const orders = pgTable('orders', {
   id: varchar('id', { length: 255 })
@@ -61,6 +62,8 @@ export const returnRequestStatusEnum = pgEnum('return_request_status', [
   'APPROVED',
   'REJECTED',
 ]);
+export type ReturnRequestStatus =
+  (typeof returnRequestStatusEnum.enumValues)[number];
 
 export const returnRequests = pgTable('return_requests', {
   id: varchar('id', { length: 255 })
@@ -85,4 +88,3 @@ export const returnRequests = pgTable('return_requests', {
 
 export type ReturnRequest = typeof returnRequests.$inferSelect;
 export type ReturnRequestInsert = typeof returnRequests.$inferInsert;
-export type ReturnRequestStatus = ReturnRequest['status'];
