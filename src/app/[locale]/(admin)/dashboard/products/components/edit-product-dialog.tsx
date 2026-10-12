@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useForm, useWatch, type Resolver } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -51,6 +51,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   updateProductSchema,
   type UpdateProduct,
+  type UpdateProductInput,
 } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import type { ProductWithCategory } from '@/features/products/types';
@@ -70,7 +71,7 @@ export function EditProductDialog({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const form = useForm<UpdateProduct>({
+  const form = useForm<UpdateProductInput, unknown, UpdateProduct>({
     resolver: zodResolver(updateProductSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
@@ -91,7 +92,7 @@ export function EditProductDialog({
           return t('validation.stockMin');
         }
       },
-    }) as unknown as Resolver<UpdateProduct>,
+    }),
     defaultValues: {
       name: product.name,
       description: product.description ?? '',
@@ -160,8 +161,10 @@ export function EditProductDialog({
     setUploadingImage(true);
     const reader = new FileReader();
     reader.onload = (e) => {
-      const result = e.target?.result as string;
-      form.setValue('imageBase64', result);
+      const imageDataUrl = e.target?.result;
+      if (typeof imageDataUrl === 'string') {
+        form.setValue('imageBase64', imageDataUrl);
+      }
       setUploadingImage(false);
     };
     reader.onerror = () => {

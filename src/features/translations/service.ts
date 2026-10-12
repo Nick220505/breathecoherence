@@ -43,14 +43,12 @@ export const translationService = {
 
     if (translations.length === 0) return entity;
 
-    const translatedEntity = { ...entity };
-
-    for (const translation of translations) {
-      if (config.translatableFields.includes(translation.field)) {
-        (translatedEntity as Record<string, unknown>)[translation.field] =
-          translation.value;
-      }
-    }
+    const translatedFields: TranslatableFields = Object.fromEntries(
+      translations
+        .filter(({ field }) => config.translatableFields.includes(field))
+        .map(({ field, value }) => [field, value]),
+    );
+    const translatedEntity = { ...entity, ...translatedFields };
 
     return translatedEntity;
   },

@@ -9,15 +9,7 @@ if (!process.env.EMAIL_FROM) {
   throw new Error('Missing EMAIL_FROM environment variable');
 }
 
-const globalForResend = global as unknown as {
-  resend: Resend | undefined;
-};
-
-if (!globalForResend.resend) {
-  globalForResend.resend = new Resend(process.env.RESEND_API_KEY);
-}
-
-const resend = globalForResend.resend;
+const resend = new Resend(process.env.RESEND_API_KEY);
 
 export const FROM_EMAIL = process.env.EMAIL_FROM;
 
