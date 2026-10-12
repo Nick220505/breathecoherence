@@ -2,10 +2,23 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 
+import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
+    linterOptions: {
+      noInlineConfig: true,
+    },
+    plugins: {
+      local: {
+        rules: {
+          'translation-namespace-matches-component':
+            translationNamespaceMatchesComponent,
+        },
+      },
+    },
     rules: {
       'no-duplicate-imports': ['error', { allowSeparateTypeImports: false }],
       'no-restricted-imports': [
@@ -19,24 +32,82 @@ const eslintConfig = defineConfig([
             },
             {
               name: 'next/navigation',
-              importNames: ['redirect', 'useRouter'],
+              importNames: ['redirect', 'useRouter', 'usePathname'],
               message:
-                "Use `redirect`/`useRouter` from '@/i18n/routing' instead - this app uses localized pathnames.",
+                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/routing' instead - this app uses localized pathnames.",
             },
           ],
         },
       ],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/repository', '**/repository.ts'],
+              message:
+                'Only services may import repositories. Add a service method and call that instead.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ExportDefaultDeclaration, ExportSpecifier[exported.name="default"]',
+          message:
+            'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
+        },
+      ],
+      '@typescript-eslint/consistent-type-assertions': [
+        'error',
+        { assertionStyle: 'never' },
+      ],
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          'ts-expect-error': true,
+          'ts-ignore': true,
+          'ts-nocheck': true,
+          'ts-check': false,
+        },
+      ],
+      'local/translation-namespace-matches-component': 'error',
     },
   },
-  // Override default ignores of eslint-config-next.
+  {
+    files: ['src/features/*/service.ts', 'src/features/*/service.test.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': 'off',
+    },
+  },
+  {
+    files: [
+      'src/app/**/{page,layout,template,default,loading,error,global-error,not-found}.tsx',
+      'src/app/**/{sitemap,robots,manifest}.ts',
+      'src/app/**/{opengraph-image,twitter-image,icon,apple-icon}.tsx',
+      'src/proxy.ts',
+      'src/i18n/request.ts',
+      '*.config.{ts,mjs,js}',
+    ],
+    rules: {
+      'no-restricted-syntax': 'off',
+    },
+  },
+  {
+    files: ['**/*.test.{ts,tsx}', 'src/components/ui/**'],
+    rules: {
+      '@typescript-eslint/consistent-type-assertions': 'off',
+    },
+  },
   globalIgnores([
-    // Default ignores of eslint-config-next:
     '.next/**',
     'out/**',
     'build/**',
     'next-env.d.ts',
-    // Generated coverage output:
     'coverage/**',
+    '.openapi-gen/**',
   ]),
 ]);
 
