@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useForm, useWatch, type Resolver } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -51,6 +51,7 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   updateProductSchema,
   type UpdateProduct,
+  type UpdateProductInput,
 } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
 import type { ProductWithCategory } from '@/features/products/types';
@@ -69,9 +70,8 @@ export function EditProductDialog({
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
-  const form = useForm<UpdateProduct>({
+  const form = useForm<UpdateProductInput, unknown, UpdateProduct>({
     resolver: zodResolver(updateProductSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
@@ -92,9 +92,8 @@ export function EditProductDialog({
           return t('validation.stockMin');
         }
       },
-    }) as unknown as Resolver<UpdateProduct>,
+    }),
     defaultValues: {
-      id: product.id,
       name: product.name,
       description: product.description ?? '',
       categoryId: product.categoryId,
@@ -111,8 +110,8 @@ export function EditProductDialog({
         if (!response.ok) {
           throw new Error(t('error'));
         }
-        const data: Category[] = await response.json();
-        setCategories(data);
+        const loadedCategories: Category[] = await response.json();
+        setCategories(loadedCategories);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t('error'));
       }
@@ -122,10 +121,10 @@ export function EditProductDialog({
   }, [t]);
 
   const handleSubmit = async (values: UpdateProduct) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/products/${values.id}`, {
+        const response = await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
@@ -143,7 +142,9 @@ export function EditProductDialog({
         });
         onOpenChange?.(false);
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -160,8 +161,10 @@ export function EditProductDialog({
     setUploadingImage(true);
     const reader = new FileReader();
     reader.onload = (e) => {
-      const result = e.target?.result as string;
-      form.setValue('imageBase64', result);
+      const imageDataUrl = e.target?.result;
+      if (typeof imageDataUrl === 'string') {
+        form.setValue('imageBase64', imageDataUrl);
+      }
       setUploadingImage(false);
     };
     reader.onerror = () => {
@@ -188,17 +191,6 @@ export function EditProductDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-6">
-              {/* Hidden id field */}
-              <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <FormControl>
-                    <Input type="hidden" {...field} />
-                  </FormControl>
-                )}
-              />
-
               <FormField
                 control={form.control}
                 name="name"
@@ -397,10 +389,12 @@ export function EditProductDialog({
                 )}
               />
 
-              {error && (
+              {form.formState.errors.root && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>
+                    {form.formState.errors.root.message}
+                  </AlertDescription>
                 </Alert>
               )}
             </div>

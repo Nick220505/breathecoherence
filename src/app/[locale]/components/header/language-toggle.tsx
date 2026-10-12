@@ -14,21 +14,29 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { routing, usePathname, useRouter } from '@/i18n/routing';
 
+type Pathname = keyof typeof routing.pathnames;
+
 export function LanguageToggle() {
   const t = useTranslations('LanguageToggle');
   const router = useRouter();
   const pathname = usePathname();
   const currentLocale = useLocale();
-  const params = useParams();
+  const { id } = useParams<{ id?: string }>();
+
+  const isDynamicPathname = (
+    currentPathname: Pathname,
+  ): currentPathname is Extract<Pathname, `${string}[id]${string}`> =>
+    currentPathname.includes('[id]');
 
   const handleLanguageChange = (newLanguage: string) => {
-    router.replace(
-      // @ts-expect-error -- TypeScript will validate that only known `params`
-      // are used in combination with a given `pathname`. Since the two will
-      // always match for the current route, we can skip runtime checks.
-      { pathname, params },
-      { locale: newLanguage },
-    );
+    if (isDynamicPathname(pathname)) {
+      if (id) {
+        router.replace({ pathname, params: { id } }, { locale: newLanguage });
+      }
+      return;
+    }
+
+    router.replace(pathname, { locale: newLanguage });
   };
 
   return (

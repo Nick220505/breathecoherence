@@ -12,6 +12,13 @@ export class InvalidCredentialsError extends Error {
   }
 }
 
+export class EmailNotVerifiedError extends Error {
+  constructor() {
+    super('Please verify your email address before logging in');
+    this.name = 'EmailNotVerifiedError';
+  }
+}
+
 export class InvalidVerificationError extends Error {
   constructor() {
     super('Invalid or expired verification code');

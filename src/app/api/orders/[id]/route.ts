@@ -32,7 +32,7 @@ export async function GET(
     }
 
     const { id } = await params;
-    const order = await orderService.findUniqueWithItems(
+    const order = await orderService.getById(
       id,
       session.user.role === 'ADMIN' ? undefined : session.user.id,
     );
@@ -41,7 +41,7 @@ export async function GET(
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
@@ -94,16 +94,14 @@ export async function PATCH(
       );
     }
 
-    await orderService.updateOrderStatus(id, data.status);
+    const order = await orderService.updateStatus(id, data);
     revalidateTag('orders', 'max');
 
-    const orderDetail = await orderService.findUniqueWithItems(id);
-
-    return NextResponse.json<OrderWithItemsAndProducts>(orderDetail);
+    return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }

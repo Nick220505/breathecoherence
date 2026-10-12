@@ -5,15 +5,11 @@ export type UserSummary = Pick<
   'id' | 'name' | 'email' | 'role' | 'createdAt' | 'updatedAt'
 >;
 
-export type UserWithPassword = Pick<
-  User,
-  | 'id'
-  | 'name'
-  | 'email'
-  | 'role'
-  | 'emailVerified'
-  | 'verifyToken'
-  | 'verifyTokenExpiry'
-  | 'createdAt'
-  | 'updatedAt'
-> & { password: string };
+export type UserWithPassword = UserSummary &
+  Pick<User, 'password' | 'emailVerified'>;
+
+export type UserVerification = Pick<User, 'id' | 'verifyTokenExpiry'>;
+
+export interface UserFilters {
+  limit?: number;
+}

@@ -33,7 +33,10 @@ export default async function OrderHistoryPage({
 }>) {
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
-  const guestOrderId = resolvedSearchParams.guestId as string | undefined;
+  const guestOrderId =
+    typeof resolvedSearchParams.guestId === 'string'
+      ? resolvedSearchParams.guestId
+      : undefined;
 
   const t = await getTranslations('OrderHistoryPage');
   const session = await auth();
@@ -42,7 +45,7 @@ export default async function OrderHistoryPage({
     return redirect({ href: '/login', locale });
   }
 
-  const orders = await orderService.getAll(undefined, session.user.id);
+  const orders = await orderService.getAll({ userId: session.user.id });
 
   const isGuestView = !!guestOrderId;
 
@@ -103,7 +106,7 @@ export default async function OrderHistoryPage({
                         statusColorMap[order.status],
                       )}
                     >
-                      {t(order.status.toLowerCase())}
+                      {t(`orderStatus.${order.status.toLowerCase()}`)}
                     </span>
                   </TableCell>
                   <TableCell className="text-right">

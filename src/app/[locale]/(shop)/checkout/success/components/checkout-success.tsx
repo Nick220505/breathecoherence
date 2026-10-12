@@ -9,16 +9,14 @@ import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import type {
-  CheckoutConfirmation,
-  OrderWithItemsAndProducts,
-} from '@/features/orders/types';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
 
-export default function CheckoutSuccessClient() {
-  const t = useTranslations('CheckoutSuccessClient');
+export function CheckoutSuccess() {
+  const t = useTranslations('CheckoutSuccess');
   const searchParams = useSearchParams();
   const paymentIntentId = searchParams.get('payment_intent');
   const orderId = searchParams.get('order_id');

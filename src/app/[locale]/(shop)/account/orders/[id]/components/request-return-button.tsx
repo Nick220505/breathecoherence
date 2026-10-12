@@ -48,7 +48,6 @@ export function RequestReturnButton({
   const t = useTranslations('RequestReturnButton');
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
   const [requestStatus, setRequestStatus] = useState(initialRequestStatus);
   const form = useForm<CreateReturnRequest>({
     resolver: zodResolver(createReturnRequestSchema),
@@ -59,7 +58,7 @@ export function RequestReturnButton({
     (orderStatus === 'PAID' || orderStatus === 'SHIPPED') && !requestStatus;
 
   const handleSubmit = (values: CreateReturnRequest) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch(`/api/orders/${orderId}/return-requests`, {
@@ -83,7 +82,9 @@ export function RequestReturnButton({
         form.reset();
         toast.success(t('requestedTitle'));
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -104,7 +105,7 @@ export function RequestReturnButton({
       onOpenChange={(open) => {
         setIsOpen(open);
         if (!open) {
-          setError(null);
+          form.clearErrors('root');
           form.reset();
         }
       }}
@@ -140,9 +141,11 @@ export function RequestReturnButton({
                 )}
               />
 
-              {error && (
+              {form.formState.errors.root && (
                 <Alert variant="destructive">
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>
+                    {form.formState.errors.root.message}
+                  </AlertDescription>
                 </Alert>
               )}
 

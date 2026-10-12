@@ -189,9 +189,8 @@ describe('User Validators', () => {
   });
 
   describe('updateUserSchema', () => {
-    test('accepts valid update data with id', () => {
+    test('accepts valid update data', () => {
       const validData: UpdateUser = {
-        id: '1',
         name: 'Updated Name',
         email: 'updated@example.com',
         role: 'ADMIN',
@@ -206,34 +205,31 @@ describe('User Validators', () => {
 
     test('accepts partial update data', () => {
       const validData: UpdateUser = {
-        id: '1',
         name: 'Updated Name',
       };
 
       const result = updateUserSchema.safeParse(validData);
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(result.data.id).toBe('1');
         expect(result.data.name).toBe('Updated Name');
         expect(result.data.email).toBeUndefined();
       }
     });
 
-    test('rejects missing id', () => {
-      const invalidData: Partial<UpdateUser> = {
+    test('strips an id from the body so it can never reach the update', () => {
+      const result = updateUserSchema.safeParse({
+        id: 'another-user',
         name: 'Updated Name',
-      };
+      });
 
-      const result = updateUserSchema.safeParse(invalidData);
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0].path).toContain('id');
+      expect(result.success).toBe(true);
+      if (result.success) {
+        expect(result.data).toEqual({ name: 'Updated Name' });
       }
     });
 
     test('rejects empty name when provided', () => {
       const invalidData: Partial<UpdateUser> = {
-        id: '1',
         name: '',
       };
 
@@ -246,7 +242,6 @@ describe('User Validators', () => {
 
     test('rejects invalid email when provided', () => {
       const invalidData: Partial<UpdateUser> = {
-        id: '1',
         email: 'invalid-email',
       };
 
@@ -259,7 +254,6 @@ describe('User Validators', () => {
 
     test('accepts emailVerified boolean', () => {
       const validData: UpdateUser = {
-        id: '1',
         emailVerified: true,
       };
 
@@ -272,7 +266,6 @@ describe('User Validators', () => {
 
     test('accepts nullable verifyToken', () => {
       const validData: UpdateUser = {
-        id: '1',
         verifyToken: null,
       };
 
@@ -285,7 +278,6 @@ describe('User Validators', () => {
 
     test('accepts nullable verifyTokenExpiry', () => {
       const validData: UpdateUser = {
-        id: '1',
         verifyTokenExpiry: null,
       };
 
@@ -388,7 +380,6 @@ describe('User Validators', () => {
 
     test('UpdateUser type matches schema inference', () => {
       const data: UpdateUser = {
-        id: '1',
         name: 'Updated Name',
       };
       expect(data).toBeDefined();

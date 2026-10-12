@@ -1,0 +1,181 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { OrderEmailSendFailedError } from '@/features/orders/errors';
+import { orderService } from '@/features/orders/service';
+import { productService } from '@/features/products/service';
+
+import { PaymentIntentCreationFailedError } from './errors';
+import { checkoutService } from './service';
+
+const mockCreatePaymentIntent = vi.hoisted(() => vi.fn());
+
+vi.mock('server-only', () => ({}));
+vi.mock('@/features/orders/service', () => ({
+  orderService: {
+    create: vi.fn(),
+    sendOrderConfirmationEmail: vi.fn(),
+  },
+}));
+vi.mock('@/features/products/service', () => ({
+  productService: { validateCartItems: vi.fn() },
+}));
+vi.mock('@/lib/stripe', () => ({
+  stripe: { paymentIntents: { create: mockCreatePaymentIntent } },
+}));
+
+const customBlendItem = {
+  id: 'custom-blend-uuid',
+  quantity: 1,
+  customBlend: {
+    base: 'water' as const,
+    essenceIds: ['essence-1', 'essence-2'],
+  },
+};
+
+describe('checkoutService', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(productService.validateCartItems).mockResolvedValue([
+      {
+        id: 'custom-blend-uuid',
+        productId: null,
+        quantity: 1,
+        name: 'Custom Blend (Olive Essence, Aspen Essence)',
+        description: 'Base: water; Essences: Olive Essence, Aspen Essence',
+        imageBase64: '/images/custom-blend.jpg',
+        price: 19.99,
+        customBlendEssenceIds: ['essence-1', 'essence-2'],
+      },
+    ]);
+    vi.mocked(orderService.create).mockResolvedValue({
+      id: 'order-1',
+      userId: 'user-1',
+      status: 'PENDING',
+      total: 21.19,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
+    });
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue();
+  });
+
+  describe('createPhysicalOrder', () => {
+    const physicalOrderRequest = {
+      items: [customBlendItem],
+      shippingDetails: {
+        name: 'Customer',
+        email: 'customer@example.com',
+        address: '1 Main Street',
+        city: 'Miami',
+        state: 'FL',
+        postalCode: '33101',
+      },
+    };
+
+    test('creates the order with the custom blend snapshot and server-side totals', async () => {
+      const confirmation = await checkoutService.createPhysicalOrder(
+        'user-1',
+        physicalOrderRequest,
+      );
+
+      expect(confirmation).toEqual({
+        orderId: 'order-1',
+        status: 'PENDING',
+        amount: 21.19,
+      });
+      expect(orderService.create).toHaveBeenCalledWith({
+        userId: 'user-1',
+        total: 21.19,
+        items: [
+          {
+            productId: null,
+            productName: 'Custom Blend (Olive Essence, Aspen Essence)',
+            productDescription:
+              'Base: water; Essences: Olive Essence, Aspen Essence',
+            productImageBase64: '/images/custom-blend.jpg',
+            customBlendEssenceIds: ['essence-1', 'essence-2'],
+            quantity: 1,
+            price: 19.99,
+          },
+        ],
+      });
+      expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          items: [
+            {
+              name: 'Custom Blend (Olive Essence, Aspen Essence)',
+              price: 19.99,
+              quantity: 1,
+            },
+          ],
+          shippingAddress: {
+            address: '1 Main Street',
+            city: 'Miami',
+            state: 'FL',
+            zipCode: '33101',
+          },
+        }),
+      );
+    });
+
+    test('still confirms the order when the confirmation email fails', async () => {
+      vi.mocked(orderService.sendOrderConfirmationEmail).mockRejectedValue(
+        new OrderEmailSendFailedError(),
+      );
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      const confirmation = await checkoutService.createPhysicalOrder(
+        'user-1',
+        physicalOrderRequest,
+      );
+
+      expect(confirmation.orderId).toBe('order-1');
+      consoleErrorSpy.mockRestore();
+    });
+  });
+
+  describe('createCardPayment', () => {
+    const paymentIntentRequest = {
+      amount: 0,
+      items: [{ ...customBlendItem, name: 'Custom Blend', price: 0 }],
+      shippingDetails: {
+        name: 'Customer',
+        email: 'customer@example.com',
+        address: '1 Main Street',
+        city: 'Miami',
+        state: 'FL',
+        zipCode: '33101',
+      },
+    };
+
+    test('charges the server-side total, not the client-supplied amount', async () => {
+      mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
+
+      const paymentIntent = await checkoutService.createCardPayment(
+        'user-1',
+        paymentIntentRequest,
+      );
+
+      expect(paymentIntent).toEqual({ clientSecret: 'secret_1' });
+      expect(mockCreatePaymentIntent).toHaveBeenCalledWith(
+        expect.objectContaining({
+          amount: 2119,
+          currency: 'usd',
+          metadata: expect.objectContaining({
+            orderId: 'order-1',
+            userId: 'user-1',
+          }),
+        }),
+      );
+    });
+
+    test('throws when Stripe returns no client secret', async () => {
+      mockCreatePaymentIntent.mockResolvedValue({ client_secret: null });
+
+      await expect(
+        checkoutService.createCardPayment('user-1', paymentIntentRequest),
+      ).rejects.toThrow(PaymentIntentCreationFailedError);
+    });
+  });
+});

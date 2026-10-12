@@ -1,4 +1,4 @@
-import { calculateCheckoutTotals } from '@/features/orders/validators';
+import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import type { OrderStatus } from '@/features/orders/schema';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
@@ -26,17 +26,22 @@ const statusColorMap: Record<OrderStatus, string> = {
   RETURNED: 'bg-red-100 text-red-800',
 };
 
+interface OrderDetailPageProps {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 export default async function OrderDetailPage({
   params,
   searchParams,
-}: Readonly<{
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}>) {
+}: Readonly<OrderDetailPageProps>) {
   const { id: orderId } = await params;
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
-  const guestOrderId = resolvedSearchParams.guestId as string | undefined;
+  const guestOrderId =
+    typeof resolvedSearchParams.guestId === 'string'
+      ? resolvedSearchParams.guestId
+      : undefined;
 
   const t = await getTranslations('OrderDetailPage');
   const session = await auth();
@@ -47,7 +52,7 @@ export default async function OrderDetailPage({
 
   let order: OrderWithItemsAndProducts;
   try {
-    order = await orderService.findUniqueWithItems(orderId, session.user.id);
+    order = await orderService.getById(orderId, session.user.id);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return (
@@ -70,7 +75,7 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
-  const returnRequest = await orderService.findReturnRequestByOrder(
+  const returnRequest = await orderService.getReturnRequestByOrder(
     orderId,
     session.user.id,
   );
@@ -156,9 +161,6 @@ export default async function OrderDetailPage({
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="font-medium">{item.productName}</h3>
-                    <p className="text-muted-foreground text-sm">
-                      {t('productCategory')}: Product
-                    </p>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-4 sm:mt-0 sm:flex-col sm:items-end">
                     <p className="text-muted-foreground text-sm">

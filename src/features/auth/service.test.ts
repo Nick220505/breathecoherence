@@ -5,6 +5,7 @@ import { sendEmail } from '@/lib/email';
 import { userService } from '@/features/users/service';
 
 import {
+  EmailNotVerifiedError,
   EmailSendFailedError,
   InvalidCredentialsError,
   InvalidVerificationError,
@@ -45,7 +46,7 @@ describe('AuthService', () => {
         updatedAt: new Date(),
       };
 
-      vi.mocked(userService.findByEmail).mockResolvedValue(null);
+      vi.mocked(userService.getByEmail).mockResolvedValue(undefined);
       vi.mocked(userService.create).mockResolvedValue(mockUser as never);
       vi.mocked(sendEmail).mockResolvedValue({ id: 'test-id' } as never);
 
@@ -57,13 +58,13 @@ describe('AuthService', () => {
       });
 
       expect(result).toEqual(mockUser);
-      expect(userService.findByEmail).toHaveBeenCalledWith('john@example.com');
+      expect(userService.getByEmail).toHaveBeenCalledWith('john@example.com');
       expect(userService.create).toHaveBeenCalledTimes(1);
       expect(sendEmail).toHaveBeenCalledTimes(1);
     });
 
     test('throws UserExistsError when user already exists', async () => {
-      vi.mocked(userService.findByEmail).mockResolvedValue({
+      vi.mocked(userService.getByEmail).mockResolvedValue({
         id: '1',
         email: 'john@example.com',
       } as never);
@@ -89,7 +90,7 @@ describe('AuthService', () => {
         role: 'USER',
         emailVerified: false,
         verifyToken: '123456',
-        verifyTokenExpiry: new Date(),
+        verifyTokenExpiry: new Date(Date.now() + 60_000),
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -100,7 +101,7 @@ describe('AuthService', () => {
         verifyTokenExpiry: null,
       };
 
-      vi.mocked(userService.findByEmailAndVerifyToken).mockResolvedValue(
+      vi.mocked(userService.getByEmailAndVerifyToken).mockResolvedValue(
         existingUser as never,
       );
       vi.mocked(userService.update).mockResolvedValue(updatedUser as never);
@@ -119,12 +120,29 @@ describe('AuthService', () => {
     });
 
     test('throws InvalidVerificationError when the code is invalid', async () => {
-      vi.mocked(userService.findByEmailAndVerifyToken).mockResolvedValue(null);
+      vi.mocked(userService.getByEmailAndVerifyToken).mockResolvedValue(
+        undefined,
+      );
 
       await expect(
         authService.verify({
           email: 'john@example.com',
           code: '000000',
+        }),
+      ).rejects.toThrow(InvalidVerificationError);
+      expect(userService.update).not.toHaveBeenCalled();
+    });
+
+    test('throws InvalidVerificationError when the code has expired', async () => {
+      vi.mocked(userService.getByEmailAndVerifyToken).mockResolvedValue({
+        id: '1',
+        verifyTokenExpiry: new Date(Date.now() - 60_000),
+      });
+
+      await expect(
+        authService.verify({
+          email: 'john@example.com',
+          code: '123456',
         }),
       ).rejects.toThrow(InvalidVerificationError);
       expect(userService.update).not.toHaveBeenCalled();
@@ -146,7 +164,7 @@ describe('AuthService', () => {
         updatedAt: new Date(),
       };
 
-      vi.mocked(userService.findByEmailWithPassword).mockResolvedValue(
+      vi.mocked(userService.getByEmailWithPassword).mockResolvedValue(
         userWithPassword as never,
       );
       vi.mocked(compare).mockResolvedValue(true as never);
@@ -165,7 +183,7 @@ describe('AuthService', () => {
     });
 
     test('throws InvalidCredentialsError when password does not match', async () => {
-      vi.mocked(userService.findByEmailWithPassword).mockResolvedValue({
+      vi.mocked(userService.getByEmailWithPassword).mockResolvedValue({
         id: '1',
         name: 'John Doe',
         email: 'john@example.com',
@@ -185,6 +203,27 @@ describe('AuthService', () => {
           password: 'wrong-password',
         }),
       ).rejects.toThrow(InvalidCredentialsError);
+    });
+
+    test('throws EmailNotVerifiedError when the email is not verified', async () => {
+      vi.mocked(userService.getByEmailWithPassword).mockResolvedValue({
+        id: '1',
+        name: 'John Doe',
+        email: 'john@example.com',
+        password: 'hashedPassword',
+        role: 'USER',
+        emailVerified: false,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      vi.mocked(compare).mockResolvedValue(true as never);
+
+      await expect(
+        authService.login({
+          email: 'john@example.com',
+          password: 'password123',
+        }),
+      ).rejects.toThrow(EmailNotVerifiedError);
     });
   });
 

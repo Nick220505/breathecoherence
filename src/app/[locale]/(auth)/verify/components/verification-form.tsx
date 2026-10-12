@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, Loader2 } from 'lucide-react';
@@ -39,7 +39,6 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   const t = useTranslations('VerificationForm');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<Verify>({
     resolver: zodResolver(verifySchema, {
@@ -63,7 +62,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   });
 
   const handleSubmit = async (values: Verify) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch('/api/auth/verify', {
@@ -83,7 +82,9 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
         form.clearErrors();
         router.push('/login');
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -158,10 +159,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                         </InputOTP>
                       </FormControl>
                       <FormMessage />
-                      {error && (
+                      {form.formState.errors.root && (
                         <p className="flex items-center gap-1 pt-2 text-sm text-red-500">
                           <AlertCircle className="h-4 w-4" />
-                          {error}
+                          {form.formState.errors.root.message}
                         </p>
                       )}
                     </FormItem>

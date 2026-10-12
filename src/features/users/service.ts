@@ -6,60 +6,78 @@ import { BCRYPT_SALT_ROUNDS } from '@/features/auth/constants';
 
 import { UserHasOrdersError, UserNotFoundError } from './errors';
 import { userRepository } from './repository';
+import type {
+  UserFilters,
+  UserSummary,
+  UserVerification,
+  UserWithPassword,
+} from './types';
 import type { CreateUser, UpdateUser } from './validators';
-import type { User } from './schema';
-import type { UserSummary, UserWithPassword } from './types';
 
 export const userService = {
-  getAll(): Promise<UserSummary[]> {
-    return userRepository.findMany();
+  async getAll(filters?: UserFilters): Promise<UserSummary[]> {
+    const users = await userRepository.findMany(filters);
+    return users;
   },
 
-  getCount(): Promise<number> {
-    return userRepository.count();
+  async getCount(): Promise<number> {
+    const userCount = await userRepository.count();
+    return userCount;
   },
 
   async getById(id: string): Promise<UserSummary> {
     const user = await userRepository.findById(id);
-    if (!user) {
-      throw new UserNotFoundError();
-    }
+    if (!user) throw new UserNotFoundError();
     return user;
   },
 
-  findByEmail(email: string): Promise<User | null> {
-    return userRepository.findByEmail(email);
+  async getByEmail(email: string): Promise<UserSummary | undefined> {
+    const user = await userRepository.findByEmail(email);
+    return user;
   },
 
-  findByEmailAndVerifyToken(
+  async getByEmailAndVerifyToken(
     email: string,
     verifyToken: string,
-  ): Promise<User | null> {
-    return userRepository.findByEmailAndVerifyToken(email, verifyToken);
+  ): Promise<UserVerification | undefined> {
+    const user = await userRepository.findByEmailAndVerifyToken({
+      email,
+      verifyToken,
+    });
+    return user;
   },
 
-  findByEmailWithPassword(email: string): Promise<UserWithPassword | null> {
-    return userRepository.findByEmailWithPassword(email);
+  async getByEmailWithPassword(
+    email: string,
+  ): Promise<UserWithPassword | undefined> {
+    const user = await userRepository.findByEmailWithPassword(email);
+    return user;
   },
 
   async create(data: CreateUser): Promise<UserSummary> {
-    return userRepository.create({
+    const requiresEmailVerification = Boolean(data.verifyToken);
+    const hashedPassword = await hash(data.password, BCRYPT_SALT_ROUNDS);
+
+    const user = await userRepository.create({
       ...data,
-      password: await hash(data.password, BCRYPT_SALT_ROUNDS),
+      password: hashedPassword,
+      emailVerified: !requiresEmailVerification,
     });
+    return user;
   },
 
-  update(id: string, data: Omit<UpdateUser, 'id'>): Promise<UserSummary> {
-    return userRepository.update(id, data);
+  async update(id: string, data: UpdateUser): Promise<UserSummary> {
+    const updatedUser = await userRepository.update(id, data);
+    if (!updatedUser) throw new UserNotFoundError();
+    return updatedUser;
   },
 
   async delete(id: string): Promise<UserSummary> {
     const hasOrders = await userRepository.hasOrders(id);
+    if (hasOrders) throw new UserHasOrdersError();
 
-    if (hasOrders) {
-      throw new UserHasOrdersError();
-    }
-
-    return userRepository.delete(id);
+    const deletedUser = await userRepository.delete(id);
+    if (!deletedUser) throw new UserNotFoundError();
+    return deletedUser;
   },
 };

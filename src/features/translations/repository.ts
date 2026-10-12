@@ -1,19 +1,22 @@
 import 'server-only';
 
-import { eq, and } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
+
 import { db } from '@/lib/drizzle';
+
 import {
   translations,
   type Translation,
   type TranslationInsert,
 } from './schema';
+import type { TranslationFieldKey, TranslationLocaleKey } from './types';
 
 export const translationRepository = {
-  findMany(
-    entityType: string,
-    entityId: string,
-    locale: string,
-  ): Promise<Translation[]> {
+  findMany({
+    entityType,
+    entityId,
+    locale,
+  }: TranslationLocaleKey): Promise<Translation[]> {
     return db
       .select()
       .from(translations)
@@ -26,68 +29,30 @@ export const translationRepository = {
       );
   },
 
-  async findByField(
-    entityType: string,
-    entityId: string,
-    locale: string,
-    field: string,
-  ): Promise<Translation | null> {
-    const [translation] = await db
-      .select()
-      .from(translations)
-      .where(
-        and(
-          eq(translations.entityType, entityType),
-          eq(translations.entityId, entityId),
-          eq(translations.locale, locale),
-          eq(translations.field, field),
-        ),
-      );
-    return translation;
+  async createMany(translationData: TranslationInsert[]): Promise<void> {
+    await db.insert(translations).values(translationData);
   },
 
-  createMany(translationData: Array<TranslationInsert>) {
-    return db.insert(translations).values(translationData);
-  },
-
-  async upsert(
-    entityType: string,
-    entityId: string,
-    locale: string,
-    field: string,
-    value: string,
-  ): Promise<Translation> {
-    const existing = await this.findByField(
-      entityType,
-      entityId,
-      locale,
-      field,
-    );
-
-    if (existing) {
-      const [updated] = await db
-        .update(translations)
-        .set({ value, updatedAt: new Date() })
-        .where(eq(translations.id, existing.id))
-        .returning();
-      return updated;
-    }
-
-    const [created] = await db
+  async upsert(data: TranslationFieldKey & { value: string }): Promise<void> {
+    await db
       .insert(translations)
-      .values({
-        entityType,
-        entityId,
-        locale,
-        field,
-        value,
-      })
-      .returning();
-    return created;
+      .values(data)
+      .onConflictDoUpdate({
+        target: [
+          translations.entityType,
+          translations.entityId,
+          translations.locale,
+          translations.field,
+        ],
+        set: { value: data.value, updatedAt: new Date() },
+      });
   },
 
-  deleteMany(entityType: string, entityId: string) {
-    return db
+  async deleteMany({
+    entityType,
+    entityId,
+  }: Pick<TranslationLocaleKey, 'entityType' | 'entityId'>): Promise<void> {
+    await db
       .delete(translations)
       .where(
         and(

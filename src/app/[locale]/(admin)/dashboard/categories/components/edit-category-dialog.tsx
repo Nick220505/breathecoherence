@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Info, Loader2, Tags } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -46,7 +46,6 @@ export function EditCategoryDialog({
 }: Readonly<EditCategoryDialogProps>) {
   const t = useTranslations('EditCategoryDialog');
   const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
 
   const form = useForm<UpdateCategory>({
     resolver: zodResolver(updateCategorySchema, {
@@ -62,17 +61,16 @@ export function EditCategoryDialog({
       },
     }),
     defaultValues: {
-      id: category.id,
       name: category.name,
       description: category.description ?? '',
     },
   });
 
   const handleSubmit = async (values: UpdateCategory) => {
-    setError(null);
+    form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/categories/${values.id}`, {
+        const response = await fetch(`/api/categories/${category.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
@@ -90,7 +88,9 @@ export function EditCategoryDialog({
         });
         onOpenChange?.(false);
       } catch (error) {
-        setError(error instanceof Error ? error.message : t('error'));
+        form.setError('root', {
+          message: error instanceof Error ? error.message : t('error'),
+        });
       }
     });
   };
@@ -108,16 +108,6 @@ export function EditCategoryDialog({
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              {/* Hidden id field */}
-              <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <FormControl>
-                    <Input type="hidden" {...field} />
-                  </FormControl>
-                )}
-              />
               <FormField
                 control={form.control}
                 name="name"
@@ -155,10 +145,12 @@ export function EditCategoryDialog({
                 )}
               />
 
-              {error && (
+              {form.formState.errors.root && (
                 <Alert variant="destructive">
                   <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{error}</AlertDescription>
+                  <AlertDescription>
+                    {form.formState.errors.root.message}
+                  </AlertDescription>
                 </Alert>
               )}
             </div>

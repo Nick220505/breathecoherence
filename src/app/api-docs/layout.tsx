@@ -1,8 +1,10 @@
+interface ApiDocsLayoutProps {
+  children: React.ReactNode;
+}
+
 export default function ApiDocsLayout({
   children,
-}: {
-  children: React.ReactNode;
-}) {
+}: Readonly<ApiDocsLayoutProps>) {
   return (
     <html>
       <body>{children}</body>

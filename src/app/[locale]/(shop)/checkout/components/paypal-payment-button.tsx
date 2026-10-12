@@ -17,7 +17,7 @@ export function PayPalPaymentButton({
   isFormValid,
 }: Readonly<PayPalPaymentButtonProps>) {
   const [{ isPending }] = usePayPalScriptReducer();
-  const t = useTranslations('PaypalPaymentButton');
+  const t = useTranslations('PayPalPaymentButton');
 
   if (!isFormValid) {
     return (

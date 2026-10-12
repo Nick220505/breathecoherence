@@ -16,10 +16,10 @@ export const dashboardService = {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const orders = await orderService.getOrdersInDateRange(
-      sevenDaysAgo,
-      new Date(),
-    );
+    const orders = await orderService.getOrdersInDateRange({
+      startDate: sevenDaysAgo,
+      endDate: new Date(),
+    });
 
     const salesByDay = new Map<string, { revenue: number; orders: number }>();
 
@@ -39,13 +39,14 @@ export const dashboardService = {
       }
     });
 
-    return Array.from(salesByDay.entries())
-      .map(([date, data]) => ({
+    const salesOverview = Array.from(salesByDay.entries())
+      .map(([date, dailySales]) => ({
         date,
-        revenue: data.revenue,
-        orders: data.orders,
+        revenue: dailySales.revenue,
+        orders: dailySales.orders,
       }))
       .sort((a, b) => a.date.localeCompare(b.date));
+    return salesOverview;
   },
 
   async getOrderStatusData(): Promise<OrderStatusData[]> {
@@ -60,28 +61,30 @@ export const dashboardService = {
       statusCounts.set(order.status, current + 1);
     }
 
-    return Array.from(statusCounts.entries()).map(([status, count]) => ({
-      status,
-      count,
-    }));
+    const orderStatusData = Array.from(statusCounts.entries()).map(
+      ([status, count]) => ({ status, count }),
+    );
+    return orderStatusData;
   },
 
   async getProductStockData(locale: string): Promise<ProductStockData[]> {
     const products = await productService.getAll(locale);
 
-    return products
+    const productStockData = products
       .map((product) => ({
         id: product.id,
         name: product.name,
         stock: product.stock,
       }))
       .sort((a, b) => a.stock - b.stock);
+    return productStockData;
   },
 
   async getRecentActivityData(): Promise<RecentActivityData[]> {
+    const recentActivityLimit = 10;
     const [recentOrders, recentUsers] = await Promise.all([
-      orderService.getAll(),
-      userService.getAll(),
+      orderService.getAll({ limit: recentActivityLimit }),
+      userService.getAll({ limit: recentActivityLimit }),
     ]);
 
     const activities: RecentActivityData[] = [];
@@ -90,7 +93,7 @@ export const dashboardService = {
       activities.push({
         id: order.id,
         type: 'order',
-        description: order.user ? `Order from ${order.user}` : 'Guest order',
+        actorEmail: order.user,
         createdAt: order.createdAt.toISOString(),
         status: order.status,
         amount: order.total,
@@ -101,16 +104,17 @@ export const dashboardService = {
       activities.push({
         id: user.id,
         type: 'user',
-        description: `New user: ${user.email}`,
+        actorEmail: user.email,
         createdAt: user.createdAt.toISOString(),
       });
     });
 
-    return activities
+    const recentActivity = activities
       .toSorted(
         (a, b) =>
           new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
       )
-      .slice(0, 10);
+      .slice(0, recentActivityLimit);
+    return recentActivity;
   },
 };

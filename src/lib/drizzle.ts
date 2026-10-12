@@ -2,7 +2,7 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
 import { categories } from '@/features/categories/schema';
-import { orderItems, orders } from '@/features/orders/schema';
+import { orderItems, orders, returnRequests } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
 import { translations } from '@/features/translations/schema';
 import { users } from '@/features/users/schema';
@@ -16,6 +16,7 @@ export const db = drizzle(client, {
     products,
     orders,
     orderItems,
+    returnRequests,
     translations,
   },
 });

@@ -28,11 +28,8 @@ interface AccountFormProps {
   email: string;
 }
 
-export default function AccountForm({
-  name,
-  email,
-}: Readonly<AccountFormProps>) {
-  const t = useTranslations('AccountPage');
+export function AccountForm({ name, email }: Readonly<AccountFormProps>) {
+  const t = useTranslations('AccountForm');
   const { update } = useSession();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<'success' | 'error' | null>(null);

@@ -26,7 +26,6 @@ export const createUserSchema = z.object({
 export type CreateUser = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = z.object({
-  id: z.string().describe('User ID'),
   name: z.string().min(1).optional().describe("User's full name"),
   email: z.email().optional().describe("User's email address"),
   role: roleSchema

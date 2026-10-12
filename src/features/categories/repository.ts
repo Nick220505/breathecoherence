@@ -1,16 +1,22 @@
 import 'server-only';
 
 import { desc, eq } from 'drizzle-orm';
-import { db } from '@/lib/drizzle';
-import { categories, type Category, type CategoryInsert } from './schema';
+
 import { products } from '@/features/products/schema';
+import { db } from '@/lib/drizzle';
+
+import { categories, type Category, type CategoryInsert } from './schema';
 
 export const categoryRepository = {
   findMany(): Promise<Category[]> {
     return db.select().from(categories).orderBy(desc(categories.createdAt));
   },
 
-  async findById(id: string): Promise<Category | null> {
+  count(): Promise<number> {
+    return db.$count(categories);
+  },
+
+  async findById(id: string): Promise<Category | undefined> {
     const [category] = await db
       .select()
       .from(categories)
@@ -18,16 +24,12 @@ export const categoryRepository = {
     return category;
   },
 
-  async count(): Promise<number> {
-    return db.$count(categories);
-  },
-
   async hasProducts(categoryId: string): Promise<boolean> {
-    const count = await db.$count(
+    const productCount = await db.$count(
       products,
       eq(products.categoryId, categoryId),
     );
-    return count > 0;
+    return productCount > 0;
   },
 
   async create(data: CategoryInsert): Promise<Category> {
@@ -35,7 +37,10 @@ export const categoryRepository = {
     return created;
   },
 
-  async update(id: string, data: Partial<CategoryInsert>): Promise<Category> {
+  async update(
+    id: string,
+    data: Partial<CategoryInsert>,
+  ): Promise<Category | undefined> {
     const [updated] = await db
       .update(categories)
       .set(data)
@@ -44,7 +49,7 @@ export const categoryRepository = {
     return updated;
   },
 
-  async delete(id: string): Promise<Category> {
+  async delete(id: string): Promise<Category | undefined> {
     const [deleted] = await db
       .delete(categories)
       .where(eq(categories.id, id))

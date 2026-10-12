@@ -15,11 +15,6 @@ import {
   ProductNotFoundError,
 } from './errors';
 import { productRepository } from './repository';
-import {
-  type CreateProduct,
-  type ProductSummary,
-  type UpdateProduct,
-} from './validators';
 import type { Product } from './schema';
 import type {
   CartItemInput,
@@ -27,6 +22,11 @@ import type {
   ProductWithCategory,
   ValidatedCartItem,
 } from './types';
+import type {
+  CreateProduct,
+  ProductSummary,
+  UpdateProduct,
+} from './validators';
 
 export const productService = {
   translationConfig: {
@@ -34,70 +34,10 @@ export const productService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
-  async getAll(locale: string): Promise<ProductWithCategory[]> {
-    const products = await productRepository.findMany();
-
-    return Promise.all(
-      products.map(async (product) => {
-        const translatedProduct = await translationService.getTranslatedEntity(
-          product,
-          locale,
-          this.translationConfig,
-        );
-
-        const translatedCategory = product.category
-          ? await translationService.getTranslatedEntity(
-              product.category,
-              locale,
-              categoryService.translationConfig,
-            )
-          : null;
-
-        return {
-          ...translatedProduct,
-          category: translatedCategory,
-        };
-      }),
-    );
-  },
-
-  async getByCategory(
-    categoryName: string,
+  async translateWithCategory(
+    product: ProductWithCategory,
     locale: string,
-  ): Promise<ProductWithCategory[]> {
-    const products = await productRepository.findByCategory(categoryName);
-
-    return Promise.all(
-      products.map(async (product) => {
-        const translatedProduct = await translationService.getTranslatedEntity(
-          product,
-          locale,
-          this.translationConfig,
-        );
-
-        const translatedCategory = product.category
-          ? await translationService.getTranslatedEntity(
-              product.category,
-              locale,
-              categoryService.translationConfig,
-            )
-          : null;
-
-        return {
-          ...translatedProduct,
-          category: translatedCategory,
-        };
-      }),
-    );
-  },
-
-  async getById(id: string, locale: string): Promise<ProductWithCategory> {
-    const product = await productRepository.findById(id);
-
-    if (!product) {
-      throw new ProductNotFoundError();
-    }
-
+  ): Promise<ProductWithCategory> {
     const translatedProduct = await translationService.getTranslatedEntity(
       product,
       locale,
@@ -115,14 +55,31 @@ export const productService = {
     return { ...translatedProduct, category: translatedCategory };
   },
 
-  getCount(): Promise<number> {
-    return productRepository.count();
+  async getAll(locale: string): Promise<ProductWithCategory[]> {
+    const products = await productRepository.findMany();
+
+    const translatedProducts = await Promise.all(
+      products.map((product) => this.translateWithCategory(product, locale)),
+    );
+    return translatedProducts;
+  },
+
+  async getByCategory(
+    categoryName: string,
+    locale: string,
+  ): Promise<ProductWithCategory[]> {
+    const products = await productRepository.findByCategory(categoryName);
+
+    const translatedProducts = await Promise.all(
+      products.map((product) => this.translateWithCategory(product, locale)),
+    );
+    return translatedProducts;
   },
 
   async getSummaries(locale: string): Promise<ProductSummary[]> {
     const products = await productRepository.findMany();
 
-    return Promise.all(
+    const productSummaries = await Promise.all(
       products.map(async (product) => {
         const translatedProduct = await translationService.getTranslatedEntity(
           product,
@@ -141,13 +98,25 @@ export const productService = {
         };
       }),
     );
+    return productSummaries;
   },
 
-  async findByIdWithStock(id: string): Promise<ProductStockInfo> {
+  async getCount(): Promise<number> {
+    const productCount = await productRepository.count();
+    return productCount;
+  },
+
+  async getById(id: string, locale: string): Promise<ProductWithCategory> {
+    const product = await productRepository.findById(id);
+    if (!product) throw new ProductNotFoundError();
+
+    const translatedProduct = await this.translateWithCategory(product, locale);
+    return translatedProduct;
+  },
+
+  async getByIdWithStock(id: string): Promise<ProductStockInfo> {
     const product = await productRepository.findByIdWithStock(id);
-    if (!product) {
-      throw new ProductNotFoundError();
-    }
+    if (!product) throw new ProductNotFoundError();
     return product;
   },
 
@@ -171,11 +140,10 @@ export const productService = {
 
     const validatedItems: ValidatedCartItem[] = [];
     for (const [id, quantity] of quantities) {
-      const product = await this.findByIdWithStock(id);
+      const product = await this.getByIdWithStock(id);
 
-      if (product.stock < quantity) {
+      if (product.stock < quantity)
         throw new InsufficientStockError(product.name, product.stock, quantity);
-      }
 
       validatedItems.push({
         id,
@@ -191,25 +159,23 @@ export const productService = {
 
     for (const item of customBlendItems) {
       const customBlend = item.customBlend;
-      if (
-        !customBlend ||
-        customBlend.essenceIds.length < 2 ||
-        customBlend.essenceIds.length > 7 ||
-        new Set(customBlend.essenceIds).size !== customBlend.essenceIds.length
-      ) {
-        throw new ProductNotFoundError();
-      }
+      const isValidCustomBlend =
+        customBlend &&
+        customBlend.essenceIds.length >= 2 &&
+        customBlend.essenceIds.length <= 7 &&
+        new Set(customBlend.essenceIds).size === customBlend.essenceIds.length;
+
+      if (!isValidCustomBlend) throw new ProductNotFoundError();
 
       const essences = await Promise.all(
         customBlend.essenceIds.map(async (essenceId) => {
-          const essence = await this.findByIdWithStock(essenceId);
-          if (essence.stock < item.quantity) {
+          const essence = await this.getByIdWithStock(essenceId);
+          if (essence.stock < item.quantity)
             throw new InsufficientStockError(
               essence.name,
               essence.stock,
               item.quantity,
             );
-          }
           return essence;
         }),
       );
@@ -255,16 +221,17 @@ export const productService = {
       this.translationConfig,
     );
 
-    return translationService.getTranslatedEntity(
+    const translatedProduct = await translationService.getTranslatedEntity(
       newProduct,
       locale,
       this.translationConfig,
     );
+    return translatedProduct;
   },
 
   async update(
     id: string,
-    data: Omit<UpdateProduct, 'id'>,
+    data: UpdateProduct,
     locale: string,
   ): Promise<Product> {
     const defaultLocaleData = await translationService.getDefaultLocaleData(
@@ -277,6 +244,7 @@ export const productService = {
       ...data,
       ...defaultLocaleData,
     });
+    if (!updatedProduct) throw new ProductNotFoundError();
 
     await translationService.updateTranslations(
       id,
@@ -285,24 +253,21 @@ export const productService = {
       this.translationConfig,
     );
 
-    return translationService.getTranslatedEntity(
+    const translatedProduct = await translationService.getTranslatedEntity(
       updatedProduct,
       locale,
       this.translationConfig,
     );
+    return translatedProduct;
   },
 
   async delete(id: string, locale: string): Promise<Product> {
     const translatedProduct = await this.getById(id, locale);
 
     const hasOrders = await productRepository.hasOrders(id);
-
-    if (hasOrders) {
-      throw new ProductHasOrdersError();
-    }
+    if (hasOrders) throw new ProductHasOrdersError();
 
     await translationService.deleteTranslations(id, this.translationConfig);
-
     await productRepository.delete(id);
 
     return translatedProduct;

@@ -11,29 +11,10 @@ const customBlendSelectionSchema = z.object({
     .refine((essenceIds) => new Set(essenceIds).size === essenceIds.length),
 });
 
-export const SALES_TAX_RATE = 0.06;
-
-export function calculateCheckoutTotals(subtotal: number): {
-  subtotal: number;
-  tax: number;
-  total: number;
-  isTaxApplicable: boolean;
-} {
-  const tax = Number((subtotal * SALES_TAX_RATE).toFixed(2));
-
-  return {
-    subtotal: Number(subtotal.toFixed(2)),
-    tax,
-    total: Number((subtotal + tax).toFixed(2)),
-    isTaxApplicable: true,
-  };
-}
-
 export const orderEditableStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
 export type OrderEditableStatus = z.infer<typeof orderEditableStatusEnum>;
 
 export const orderStatusUpdateSchema = z.object({
-  id: z.string(),
   status: orderEditableStatusEnum,
 });
 

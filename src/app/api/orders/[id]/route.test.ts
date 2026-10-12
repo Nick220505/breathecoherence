@@ -34,6 +34,8 @@ const buildOrder = (
       customBlendEssenceIds: null,
       quantity: 1,
       price: 21.25,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
         id: 'product-1',
         name: 'Tourmaline Pendant',
@@ -75,9 +77,7 @@ describe('Orders [id] API Route', () => {
 
   describe('GET', () => {
     test('returns the order for an admin', async () => {
-      vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(
-        buildOrder(),
-      );
+      vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
 
       await testApiHandler({
         appHandler: { GET },
@@ -87,7 +87,7 @@ describe('Orders [id] API Route', () => {
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.id).toBe('order-1');
-          expect(orderService.findUniqueWithItems).toHaveBeenCalledWith(
+          expect(orderService.getById).toHaveBeenCalledWith(
             'order-1',
             undefined,
           );
@@ -97,9 +97,7 @@ describe('Orders [id] API Route', () => {
 
     test('scopes the lookup to the authenticated user for non-admins', async () => {
       asUser();
-      vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(
-        buildOrder(),
-      );
+      vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
 
       await testApiHandler({
         appHandler: { GET },
@@ -107,7 +105,7 @@ describe('Orders [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch();
           expect(response.status).toBe(200);
-          expect(orderService.findUniqueWithItems).toHaveBeenCalledWith(
+          expect(orderService.getById).toHaveBeenCalledWith(
             'order-1',
             'user-1',
           );
@@ -117,7 +115,7 @@ describe('Orders [id] API Route', () => {
 
     test('returns 404 when the order is not accessible', async () => {
       asUser();
-      vi.mocked(orderService.findUniqueWithItems).mockRejectedValue(
+      vi.mocked(orderService.getById).mockRejectedValue(
         new OrderNotFoundError(),
       );
 
@@ -135,7 +133,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 500 on an unexpected error', async () => {
-      vi.mocked(orderService.findUniqueWithItems).mockRejectedValue(
+      vi.mocked(orderService.getById).mockRejectedValue(
         new Error('Database exploded'),
       );
       const consoleErrorSpy = vi
@@ -166,7 +164,7 @@ describe('Orders [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch();
           expect(response.status).toBe(401);
-          expect(orderService.findUniqueWithItems).not.toHaveBeenCalled();
+          expect(orderService.getById).not.toHaveBeenCalled();
         },
       });
     });
@@ -175,7 +173,7 @@ describe('Orders [id] API Route', () => {
   describe('PATCH', () => {
     test('updates the order status as an admin', async () => {
       const { revalidateTag } = await import('next/cache');
-      vi.mocked(orderService.findUniqueWithItems).mockResolvedValue(
+      vi.mocked(orderService.updateStatus).mockResolvedValue(
         buildOrder({ status: 'SHIPPED' }),
       );
 
@@ -186,15 +184,14 @@ describe('Orders [id] API Route', () => {
           const response = await fetch({
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: 'order-1', status: 'SHIPPED' }),
+            body: JSON.stringify({ status: 'SHIPPED' }),
           });
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.status).toBe('SHIPPED');
-          expect(orderService.updateOrderStatus).toHaveBeenCalledWith(
-            'order-1',
-            'SHIPPED',
-          );
+          expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
+            status: 'SHIPPED',
+          });
           expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
         },
       });
@@ -210,10 +207,10 @@ describe('Orders [id] API Route', () => {
           const response = await fetch({
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: 'order-1', status: 'SHIPPED' }),
+            body: JSON.stringify({ status: 'SHIPPED' }),
           });
           expect(response.status).toBe(403);
-          expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+          expect(orderService.updateStatus).not.toHaveBeenCalled();
         },
       });
     });
@@ -226,13 +223,13 @@ describe('Orders [id] API Route', () => {
           const response = await fetch({
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: 'order-1', status: 'NOT_A_STATUS' }),
+            body: JSON.stringify({ status: 'NOT_A_STATUS' }),
           });
           expect(response.status).toBe(400);
           const data = await response.json();
           expect(data.error).toBe('Validation failed');
           expect(data.details).toBeDefined();
-          expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+          expect(orderService.updateStatus).not.toHaveBeenCalled();
         },
       });
     });
@@ -245,11 +242,11 @@ describe('Orders [id] API Route', () => {
           const response = await fetch({
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: 'order-1', status: 'RETURNED' }),
+            body: JSON.stringify({ status: 'RETURNED' }),
           });
 
           expect(response.status).toBe(400);
-          expect(orderService.updateOrderStatus).not.toHaveBeenCalled();
+          expect(orderService.updateStatus).not.toHaveBeenCalled();
         },
       });
     });
@@ -264,7 +261,7 @@ describe('Orders [id] API Route', () => {
           const response = await fetch({
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: 'order-1', status: 'SHIPPED' }),
+            body: JSON.stringify({ status: 'SHIPPED' }),
           });
           expect(response.status).toBe(401);
         },
@@ -272,7 +269,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 500 on an unexpected error', async () => {
-      vi.mocked(orderService.updateOrderStatus).mockRejectedValue(
+      vi.mocked(orderService.updateStatus).mockRejectedValue(
         new Error('Database exploded'),
       );
       const consoleErrorSpy = vi
@@ -286,7 +283,7 @@ describe('Orders [id] API Route', () => {
           const response = await fetch({
             method: 'PATCH',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ id: 'order-1', status: 'SHIPPED' }),
+            body: JSON.stringify({ status: 'SHIPPED' }),
           });
           expect(response.status).toBe(500);
           expect(await response.json()).toEqual({

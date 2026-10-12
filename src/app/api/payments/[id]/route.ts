@@ -1,20 +1,15 @@
-import { NextResponse } from 'next/server';
-import Stripe from 'stripe';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { auth } from '@/auth';
-import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  PaymentAccessDeniedError,
+  PaymentOrderNotFoundError,
+} from '@/features/payments/errors';
+import { paymentService } from '@/features/payments/service';
+import type { PaymentDetails } from '@/features/payments/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
-import type { PaymentDetails } from '@/features/orders/types';
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-
-interface RouteParams {
-  params: Promise<{
-    id: string;
-  }>;
-}
 
 /**
  * Get payment details
@@ -24,66 +19,46 @@ interface RouteParams {
  * @responseDescription Payment intent details with order reference
  * @openapi
  */
-export async function GET(_request: Request, context: RouteParams) {
+export async function GET(
+  _request: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+) {
   try {
-    const { id } = await context.params;
-
-    const paymentIntent = await stripe.paymentIntents.retrieve(id);
-
     const session = await auth();
 
-    if (
-      session?.user &&
-      session.user.role !== 'ADMIN' &&
-      paymentIntent.metadata?.userId &&
-      paymentIntent.metadata.userId !== session.user.id
-    ) {
+    if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
-        { error: 'Unauthorized to access this payment' },
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    const { id } = await params;
+    const paymentDetails = await paymentService.getPaymentDetails(
+      id,
+      session.user,
+    );
+
+    return NextResponse.json<PaymentDetails>(paymentDetails);
+  } catch (error) {
+    if (error instanceof PaymentAccessDeniedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
         { status: 403 },
       );
     }
-
-    const orderId = paymentIntent.metadata?.orderId;
-
-    if (!orderId) {
+    if (
+      error instanceof PaymentOrderNotFoundError ||
+      error instanceof OrderNotFoundError
+    ) {
       return NextResponse.json<ErrorResponse>(
-        { error: 'Order not found for this payment' },
-        { status: 404 },
-      );
-    }
-
-    if (paymentIntent.status === 'succeeded') {
-      await orderService.processPayment(orderId);
-    }
-
-    if (session?.user) {
-      const order = await orderService.getDetail(orderId);
-
-      if (!order) {
-        return NextResponse.json<ErrorResponse>(
-          { error: 'Order not found or not accessible' },
-          { status: 404 },
-        );
-      }
-    }
-
-    return NextResponse.json<PaymentDetails>({
-      paymentIntentId: id,
-      orderId,
-      status: paymentIntent.status,
-      amount: paymentIntent.amount / 100,
-    });
-  } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
     if (error instanceof InsufficientStockError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }

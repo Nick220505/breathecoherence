@@ -31,8 +31,6 @@ const fadeIn = {
   transition: { duration: 0.5 },
 };
 
-const TRANSLATION_SELECT_OPTION = 'selectOption';
-
 interface ProductDetailsProps {
   product: ProductWithCategory;
 }
@@ -200,7 +198,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                   </label>
                   <Select onValueChange={setSelectedBase} value={selectedBase}>
                     <SelectTrigger className="w-full">
-                      <SelectValue placeholder={t(TRANSLATION_SELECT_OPTION)} />
+                      <SelectValue placeholder={t('selectOption')} />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="brandy">{t('base.brandy')}</SelectItem>

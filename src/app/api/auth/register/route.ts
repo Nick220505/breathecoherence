@@ -9,7 +9,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * User registration
- * @description Register a new user account
+ * @description Register a new user account. Public endpoint.
  * @body Register
  * @response 201:AuthUser
  * @responseDescription Created user information
@@ -33,13 +33,13 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof UserExistsError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }
     if (error instanceof EmailSendFailedError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 500 },
       );
     }

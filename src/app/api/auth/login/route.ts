@@ -2,14 +2,17 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { InvalidCredentialsError } from '@/features/auth/errors';
+import {
+  EmailNotVerifiedError,
+  InvalidCredentialsError,
+} from '@/features/auth/errors';
 import { loginSchema } from '@/features/auth/validators';
 import type { AuthUser } from '@/features/auth/types';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * User login
- * @description Authenticate a user with email and password
+ * @description Authenticate a user with email and password. Public endpoint.
  * @body Login
  * @response AuthUser
  * @responseDescription Authenticated user information
@@ -33,8 +36,14 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof InvalidCredentialsError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 401 },
+      );
+    }
+    if (error instanceof EmailNotVerifiedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 403 },
       );
     }
     console.error('Error logging in user:', error);

@@ -64,7 +64,9 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
               imageToDisplay = '/products/flower-essence.svg';
             }
 
-            let stockBadgeVariant = 'destructive';
+            let stockBadgeVariant: React.ComponentProps<
+              typeof Badge
+            >['variant'] = 'destructive';
             if (product.stock > 10) {
               stockBadgeVariant = 'default';
             } else if (product.stock > 0) {
@@ -109,14 +111,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Badge
-                    variant={
-                      stockBadgeVariant as
-                        'default' | 'secondary' | 'destructive'
-                    }
-                  >
-                    {stockDisplay}
-                  </Badge>
+                  <Badge variant={stockBadgeVariant}>{stockDisplay}</Badge>
                 </TableCell>
                 <TableCell>
                   {new Intl.DateTimeFormat(locale, {

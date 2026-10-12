@@ -68,7 +68,6 @@ export function CartButton() {
         </SheetHeader>
         <div className="flex flex-1 flex-col px-4 pb-4">
           <div className="flex-1 overflow-y-auto">
-            {/* LayoutGroup ensures proper coordination of layout + exit animations */}
             <LayoutGroup>
               <AnimatePresence mode="popLayout">
                 {cart.length === 0 ? (

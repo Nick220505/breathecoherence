@@ -49,7 +49,7 @@ describe('Return request decision API Route', () => {
         expect(orderService.resolveReturnRequest).toHaveBeenCalledWith(
           'return-1',
           'employee-1',
-          'APPROVED',
+          { status: 'APPROVED' },
         );
         expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
       },

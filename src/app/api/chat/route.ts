@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
@@ -13,13 +13,13 @@ export const maxDuration = 60;
 
 /**
  * AI chat endpoint
- * @description Process chat messages with AI for product recommendations and support
+ * @description Process chat messages with AI for product recommendations and support. Public endpoint.
  * @body ChatRequest
  * @response ChatResponse
  * @responseDescription AI response with message and updated chat history
  * @openapi
  */
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { data, error, success } = chatRequestSchema.safeParse(body);
@@ -32,14 +32,11 @@ export async function POST(request: Request) {
     }
 
     const locale = await getLocale();
-    const chatResponse = await chatService.processChat(
-      data.message,
-      data.chatHistory,
-      locale,
-    );
+    const chatResponse = await chatService.processChat(data, locale);
 
     return NextResponse.json<ChatResponse>(chatResponse);
-  } catch {
+  } catch (error) {
+    console.error('Error processing chat request:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to process chat request' },
       { status: 500 },
