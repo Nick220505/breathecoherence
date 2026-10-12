@@ -4,10 +4,10 @@ import { useEffect } from 'react';
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
-export default function GlobalError({ error, reset }: GlobalErrorProps) {
+export default function GlobalError({ error, retry }: GlobalErrorProps) {
   useEffect(() => {
     console.error('Global error:', error);
   }, [error]);
@@ -33,7 +33,7 @@ export default function GlobalError({ error, reset }: GlobalErrorProps) {
             An unexpected error occurred. Please try again.
           </p>
           <button
-            onClick={reset}
+            onClick={retry}
             style={{
               padding: '12px 24px',
               backgroundColor: '#000',
