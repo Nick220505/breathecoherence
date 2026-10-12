@@ -7,8 +7,6 @@ export const createCategorySchema = z.object({
 
 export type CreateCategory = z.infer<typeof createCategorySchema>;
 
-export const updateCategorySchema = createCategorySchema.extend({
-  id: z.string(),
-});
+export const updateCategorySchema = createCategorySchema;
 
 export type UpdateCategory = z.infer<typeof updateCategorySchema>;

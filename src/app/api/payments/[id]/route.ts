@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
 import { auth } from '@/auth';
@@ -24,7 +24,7 @@ interface RouteParams {
  * @responseDescription Payment intent details with order reference
  * @openapi
  */
-export async function GET(_request: Request, context: RouteParams) {
+export async function GET(_request: NextRequest, context: RouteParams) {
   try {
     const session = await auth();
 
@@ -70,13 +70,13 @@ export async function GET(_request: Request, context: RouteParams) {
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
     if (error instanceof InsufficientStockError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }

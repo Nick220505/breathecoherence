@@ -101,7 +101,6 @@ describe('EditUserDialog', () => {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          id: '1',
           name: 'John Updated',
           email: 'john.updated@example.com',
           role: 'USER',

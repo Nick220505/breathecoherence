@@ -75,7 +75,6 @@ export function EditUserDialog({
       },
     }),
     defaultValues: {
-      id: user.id,
       name: user.name,
       email: user.email,
       role: user.role,
@@ -86,7 +85,7 @@ export function EditUserDialog({
     setError(null);
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/users/${values.id}`, {
+        const response = await fetch(`/api/users/${user.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
@@ -122,17 +121,6 @@ export function EditUserDialog({
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              {/* Hidden id field */}
-              <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <FormControl>
-                    <Input type="hidden" {...field} />
-                  </FormControl>
-                )}
-              />
-
               <FormField
                 control={form.control}
                 name="name"

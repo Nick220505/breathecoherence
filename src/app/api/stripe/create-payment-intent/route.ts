@@ -101,13 +101,13 @@ export async function POST(req: NextRequest) {
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
     if (error instanceof InsufficientStockError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }

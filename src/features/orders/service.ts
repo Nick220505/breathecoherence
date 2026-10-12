@@ -12,7 +12,11 @@ import {
   ReturnRequestNotFoundError,
 } from './errors';
 import { orderRepository } from './repository';
-import type { OrderEditableStatus } from './validators';
+import type {
+  CreateReturnRequest,
+  DecideReturnRequest,
+  OrderEditableStatus,
+} from './validators';
 import type { Order } from './schema';
 import type { UserRole } from '@/features/users/schema';
 import type {
@@ -101,11 +105,7 @@ export const orderService = {
     orderId,
     requesterId,
     reason,
-  }: {
-    orderId: string;
-    requesterId: string;
-    reason: string;
-  }) {
+  }: CreateReturnRequest & { orderId: string; requesterId: string }) {
     const order = await orderRepository.findUniqueWithItems(
       orderId,
       requesterId,
@@ -128,7 +128,7 @@ export const orderService = {
   async resolveReturnRequest(
     requestId: string,
     reviewerId: string,
-    status: 'APPROVED' | 'REJECTED',
+    { status }: DecideReturnRequest,
   ) {
     const returnRequest = await orderRepository.resolveReturnRequest(
       requestId,

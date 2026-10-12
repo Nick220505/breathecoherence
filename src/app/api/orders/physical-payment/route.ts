@@ -20,7 +20,7 @@ import type { ErrorResponse } from '@/lib/types';
  * Create an order for payment at a physical location
  * @description Create a pending order without using an online payment provider
  * @body PhysicalOrderRequest
- * @response CheckoutConfirmation
+ * @response 201:CheckoutConfirmation
  * @responseDescription Pending order confirmation
  * @openapi
  */
@@ -104,13 +104,13 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
     if (error instanceof InsufficientStockError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 409 },
       );
     }

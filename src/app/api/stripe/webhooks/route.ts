@@ -1,5 +1,5 @@
 import { headers } from 'next/headers';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 
 import {
@@ -17,14 +17,14 @@ const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET!;
 
 /**
  * Stripe webhook handler
- * @description Process Stripe webhook events for payment intents
+ * @description Process Stripe webhook events for payment intents. Public endpoint, authenticated by the Stripe signature instead of a session.
  * @response WebhookResponse
  * @responseDescription Webhook processing confirmation
  * @openapi
  */
-export async function POST(req: Request) {
+export async function POST(request: NextRequest) {
   try {
-    const body = await req.text();
+    const body = await request.text();
     const headersList = await headers();
     const signature = headersList.get('stripe-signature');
 

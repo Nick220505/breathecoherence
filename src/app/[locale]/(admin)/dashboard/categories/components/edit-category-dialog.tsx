@@ -62,7 +62,6 @@ export function EditCategoryDialog({
       },
     }),
     defaultValues: {
-      id: category.id,
       name: category.name,
       description: category.description ?? '',
     },
@@ -72,7 +71,7 @@ export function EditCategoryDialog({
     setError(null);
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/categories/${values.id}`, {
+        const response = await fetch(`/api/categories/${category.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
@@ -108,16 +107,6 @@ export function EditCategoryDialog({
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              {/* Hidden id field */}
-              <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <FormControl>
-                    <Input type="hidden" {...field} />
-                  </FormControl>
-                )}
-              />
               <FormField
                 control={form.control}
                 name="name"

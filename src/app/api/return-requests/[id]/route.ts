@@ -55,7 +55,7 @@ export async function PATCH(
     const returnRequest = await orderService.resolveReturnRequest(
       id,
       session.user.id,
-      data.status,
+      data,
     );
     revalidateTag('orders', 'max');
 
@@ -66,7 +66,7 @@ export async function PATCH(
       error instanceof ReturnRequestAlreadyResolvedError
     ) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: error instanceof ReturnRequestNotFoundError ? 404 : 409 },
       );
     }

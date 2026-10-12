@@ -33,7 +33,6 @@ export const orderEditableStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
 export type OrderEditableStatus = z.infer<typeof orderEditableStatusEnum>;
 
 export const orderStatusUpdateSchema = z.object({
-  id: z.string(),
   status: orderEditableStatusEnum,
 });
 

@@ -12,7 +12,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * User login
- * @description Authenticate a user with email and password
+ * @description Authenticate a user with email and password. Public endpoint.
  * @body Login
  * @response AuthUser
  * @responseDescription Authenticated user information
@@ -36,13 +36,13 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof InvalidCredentialsError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 401 },
       );
     }
     if (error instanceof EmailNotVerifiedError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 403 },
       );
     }
