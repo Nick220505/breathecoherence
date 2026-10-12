@@ -14,6 +14,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { routing, usePathname, useRouter } from '@/i18n/routing';
 
+type Pathname = keyof typeof routing.pathnames;
+
 export function LanguageToggle() {
   const t = useTranslations('LanguageToggle');
   const router = useRouter();
@@ -21,11 +23,13 @@ export function LanguageToggle() {
   const currentLocale = useLocale();
   const { id } = useParams<{ id?: string }>();
 
+  const isDynamicPathname = (
+    currentPathname: Pathname,
+  ): currentPathname is Extract<Pathname, `${string}[id]${string}`> =>
+    currentPathname.includes('[id]');
+
   const handleLanguageChange = (newLanguage: string) => {
-    if (
-      pathname === '/store/product/[id]' ||
-      pathname === '/account/orders/[id]'
-    ) {
+    if (isDynamicPathname(pathname)) {
       if (id) {
         router.replace({ pathname, params: { id } }, { locale: newLanguage });
       }
