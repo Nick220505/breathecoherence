@@ -1,4 +1,4 @@
-import { calculateCheckoutTotals } from '@/features/orders/validators';
+import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import type { OrderStatus } from '@/features/orders/schema';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';

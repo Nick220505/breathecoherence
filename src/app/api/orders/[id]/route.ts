@@ -94,12 +94,10 @@ export async function PATCH(
       );
     }
 
-    await orderService.updateOrderStatus(id, data.status);
+    const order = await orderService.updateStatus(id, data);
     revalidateTag('orders', 'max');
 
-    const orderDetail = await orderService.findUniqueWithItems(id);
-
-    return NextResponse.json<OrderWithItemsAndProducts>(orderDetail);
+    return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(

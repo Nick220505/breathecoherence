@@ -1,7 +1,6 @@
 import type {
   Order,
   OrderItem,
-  OrderStatus,
   ReturnRequest,
   ReturnRequestStatus,
 } from './schema';
@@ -85,25 +84,4 @@ export type OrderConfirmationEmailData = {
   items: EmailOrderItem[];
   total: number;
   shippingAddress?: ShippingAddress;
-};
-
-export type OrderDetails = {
-  orderId: string;
-  status: OrderStatus;
-  amount: number;
-  paymentIntentId: string;
-};
-
-export type PaymentDetails = {
-  paymentIntentId: string;
-  orderId: string;
-  status: string;
-  amount: number;
-};
-
-export type CheckoutConfirmation = {
-  orderId: string;
-  status: string;
-  amount: number;
-  paymentIntentId?: string;
 };

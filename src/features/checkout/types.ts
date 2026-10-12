@@ -1,0 +1,26 @@
+import type { Order } from '@/features/orders/schema';
+import type { ValidatedCartItem } from '@/features/products/types';
+
+export interface CheckoutTotals {
+  subtotal: number;
+  tax: number;
+  total: number;
+  isTaxApplicable: boolean;
+}
+
+export interface PendingCheckoutOrder {
+  order: Order;
+  validatedItems: ValidatedCartItem[];
+  total: number;
+}
+
+export interface CheckoutConfirmation {
+  orderId: string;
+  status: string;
+  amount: number;
+  paymentIntentId?: string;
+}
+
+export interface PaymentIntentResponse {
+  clientSecret: string;
+}

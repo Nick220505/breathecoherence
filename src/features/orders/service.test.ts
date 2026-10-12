@@ -159,18 +159,33 @@ describe('OrderService', () => {
     });
   });
 
-  describe('updateOrderStatus', () => {
-    test('delegates to the repository for regular statuses', async () => {
-      const updated = buildOrder({ status: 'SHIPPED' });
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(updated);
+  describe('updateStatus', () => {
+    test('updates the status and returns the refreshed order', async () => {
+      const shippedOrder = buildOrder({ status: 'SHIPPED' });
+      const shippedOrderWithItems = { ...shippedOrder, items: [] };
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(shippedOrder);
+      vi.mocked(orderRepository.findUniqueWithItems).mockResolvedValue(
+        shippedOrderWithItems,
+      );
 
-      const result = await orderService.updateOrderStatus('order-1', 'SHIPPED');
+      const result = await orderService.updateStatus('order-1', {
+        status: 'SHIPPED',
+      });
 
-      expect(result).toEqual(updated);
+      expect(result).toEqual(shippedOrderWithItems);
       expect(orderRepository.updateStatus).toHaveBeenCalledWith(
         'order-1',
         'SHIPPED',
       );
+    });
+
+    test('throws OrderNotFoundError when the order does not exist', async () => {
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
+
+      await expect(
+        orderService.updateStatus('missing', { status: 'SHIPPED' }),
+      ).rejects.toThrow(OrderNotFoundError);
+      expect(orderRepository.findUniqueWithItems).not.toHaveBeenCalled();
     });
   });
 

@@ -15,7 +15,7 @@ import { orderRepository } from './repository';
 import type {
   CreateReturnRequest,
   DecideReturnRequest,
-  OrderEditableStatus,
+  OrderStatusUpdate,
 } from './validators';
 import type { Order } from './schema';
 import type { UserRole } from '@/features/users/schema';
@@ -170,11 +170,15 @@ export const orderService = {
     return orderRepository.createOrder(userId, total, items);
   },
 
-  async updateOrderStatus(
+  async updateStatus(
     orderId: string,
-    status: OrderEditableStatus,
-  ): Promise<Order> {
-    return orderRepository.updateStatus(orderId, status);
+    { status }: OrderStatusUpdate,
+  ): Promise<OrderWithItemsAndProducts> {
+    const updatedOrder = await orderRepository.updateStatus(orderId, status);
+    if (!updatedOrder) throw new OrderNotFoundError();
+
+    const order = await this.findUniqueWithItems(orderId);
+    return order;
   },
 
   async processPayment(orderId: string): Promise<OrderWithItemsAndProducts> {
