@@ -63,7 +63,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           throw new InvalidCredentialsError();
         }
 
-        const user = await userService.findByEmailWithPassword(email);
+        const user = await userService.getByEmailWithPassword(email);
 
         if (!user?.password) {
           throw new InvalidCredentialsError();

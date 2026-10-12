@@ -1,10 +1,17 @@
 import 'server-only';
 
-import { desc, eq, and } from 'drizzle-orm';
-import { db } from '@/lib/drizzle';
+import { and, desc, eq } from 'drizzle-orm';
+
 import { orders } from '@/features/orders/schema';
+import { db } from '@/lib/drizzle';
+
 import { users, type UserInsert } from './schema';
-import type { UserSummary, UserVerification, UserWithPassword } from './types';
+import type {
+  UserFilters,
+  UserSummary,
+  UserVerification,
+  UserWithPassword,
+} from './types';
 
 const userSummaryColumns = {
   id: users.id,
@@ -16,28 +23,18 @@ const userSummaryColumns = {
 };
 
 export const userRepository = {
-  findMany(): Promise<UserSummary[]> {
-    return db
+  findMany({ limit }: UserFilters = {}): Promise<UserSummary[]> {
+    const query = db
       .select(userSummaryColumns)
       .from(users)
-      .orderBy(desc(users.createdAt));
+      .orderBy(desc(users.createdAt))
+      .$dynamic();
+
+    return limit ? query.limit(limit) : query;
   },
 
-  async count(): Promise<number> {
+  count(): Promise<number> {
     return db.$count(users);
-  },
-
-  async hasOrders(userId: string): Promise<boolean> {
-    const count = await db.$count(orders, eq(orders.userId, userId));
-    return count > 0;
-  },
-
-  async findByEmail(email: string): Promise<UserSummary | undefined> {
-    const [user] = await db
-      .select(userSummaryColumns)
-      .from(users)
-      .where(eq(users.email, email));
-    return user;
   },
 
   async findById(id: string): Promise<UserSummary | undefined> {
@@ -48,15 +45,45 @@ export const userRepository = {
     return user;
   },
 
-  async findByEmailAndVerifyToken(
-    email: string,
-    verifyToken: string,
-  ): Promise<UserVerification | undefined> {
+  async findByEmail(email: string): Promise<UserSummary | undefined> {
+    const [user] = await db
+      .select(userSummaryColumns)
+      .from(users)
+      .where(eq(users.email, email));
+    return user;
+  },
+
+  async findByEmailAndVerifyToken({
+    email,
+    verifyToken,
+  }: {
+    email: string;
+    verifyToken: string;
+  }): Promise<UserVerification | undefined> {
     const [user] = await db
       .select({ id: users.id, verifyTokenExpiry: users.verifyTokenExpiry })
       .from(users)
       .where(and(eq(users.email, email), eq(users.verifyToken, verifyToken)));
     return user;
+  },
+
+  async findByEmailWithPassword(
+    email: string,
+  ): Promise<UserWithPassword | undefined> {
+    const [user] = await db
+      .select({
+        ...userSummaryColumns,
+        password: users.password,
+        emailVerified: users.emailVerified,
+      })
+      .from(users)
+      .where(eq(users.email, email));
+    return user;
+  },
+
+  async hasOrders(userId: string): Promise<boolean> {
+    const orderCount = await db.$count(orders, eq(orders.userId, userId));
+    return orderCount > 0;
   },
 
   async create(data: UserInsert): Promise<UserSummary> {
@@ -85,19 +112,5 @@ export const userRepository = {
       .where(eq(users.id, id))
       .returning(userSummaryColumns);
     return deleted;
-  },
-
-  async findByEmailWithPassword(
-    email: string,
-  ): Promise<UserWithPassword | undefined> {
-    const [user] = await db
-      .select({
-        ...userSummaryColumns,
-        password: users.password,
-        emailVerified: users.emailVerified,
-      })
-      .from(users)
-      .where(eq(users.email, email));
-    return user;
   },
 };

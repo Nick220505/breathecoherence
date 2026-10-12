@@ -115,7 +115,7 @@ describe('ProductService', () => {
     });
 
     test('throws ProductNotFoundError when missing', async () => {
-      vi.mocked(productRepository.findById).mockResolvedValue(null);
+      vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
       await expect(productService.getById('missing', 'en')).rejects.toThrow(
         ProductNotFoundError,
@@ -158,7 +158,7 @@ describe('ProductService', () => {
     });
   });
 
-  describe('findByIdWithStock', () => {
+  describe('getByIdWithStock', () => {
     test('returns stock info when found', async () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
         stock: 5,
@@ -167,7 +167,7 @@ describe('ProductService', () => {
         price: 21.25,
       });
 
-      const result = await productService.findByIdWithStock('product-1');
+      const result = await productService.getByIdWithStock('product-1');
 
       expect(result).toEqual({
         stock: 5,
@@ -178,9 +178,11 @@ describe('ProductService', () => {
     });
 
     test('throws ProductNotFoundError when missing', async () => {
-      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue(null);
+      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue(
+        undefined,
+      );
 
-      await expect(productService.findByIdWithStock('missing')).rejects.toThrow(
+      await expect(productService.getByIdWithStock('missing')).rejects.toThrow(
         ProductNotFoundError,
       );
     });
@@ -375,11 +377,37 @@ describe('ProductService', () => {
     });
 
     test('throws ProductNotFoundError when the product is missing', async () => {
-      vi.mocked(productRepository.findById).mockResolvedValue(null);
+      vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
       await expect(productService.delete('missing', 'en')).rejects.toThrow(
         ProductNotFoundError,
       );
+    });
+  });
+
+  describe('update', () => {
+    test('throws ProductNotFoundError and skips translations when the product is missing', async () => {
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Name',
+        description: 'Description',
+      });
+      vi.mocked(productRepository.update).mockResolvedValue(undefined);
+
+      await expect(
+        productService.update(
+          'missing',
+          {
+            name: 'Name',
+            description: 'Description',
+            price: 10,
+            stock: 1,
+            imageBase64: null,
+            categoryId: 'category-1',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(ProductNotFoundError);
+      expect(translationService.updateTranslations).not.toHaveBeenCalled();
     });
   });
 });
