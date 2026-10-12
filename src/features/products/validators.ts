@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-export const CUSTOM_BLEND_CART_ID = 'custom-blend';
-export const CUSTOM_BLEND_CART_ID_PREFIX = `${CUSTOM_BLEND_CART_ID}-`;
-export const CUSTOM_BLEND_PRICE = 19.99;
+export const customBlendBaseEnum = z.enum(['brandy', 'water']);
+
+export type CustomBlendBase = z.infer<typeof customBlendBaseEnum>;
 
 export const createProductSchema = z.object({
   name: z.string().min(3),
