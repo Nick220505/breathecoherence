@@ -7,7 +7,10 @@ export const categories = pgTable('categories', {
   name: varchar('name', { length: 255 }).notNull().unique(),
   description: text('description').notNull(),
   createdAt: timestamp('created_at').notNull().defaultNow(),
-  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at')
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
 });
 
 export type Category = typeof categories.$inferSelect;

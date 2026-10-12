@@ -34,6 +34,8 @@ const buildOrder = (
       customBlendEssenceIds: null,
       quantity: 1,
       price: 21.25,
+      createdAt: new Date('2026-01-01T00:00:00Z'),
+      updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
         id: 'product-1',
         name: 'Tourmaline Pendant',

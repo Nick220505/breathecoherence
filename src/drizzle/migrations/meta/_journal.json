@@ -43,6 +43,13 @@
       "when": 1790904279635,
       "tag": "0005_cold_solo",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1791837143095,
+      "tag": "0006_database_conventions",
+      "breakpoints": true
     }
   ]
 }
