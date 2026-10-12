@@ -11,7 +11,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get all categories
- * @description Retrieve a list of all categories
+ * @description Retrieve a list of all categories. Public endpoint.
  * @response Category[]
  * @responseDescription Array of categories
  * @openapi

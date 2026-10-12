@@ -2,46 +2,29 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
 import { POST } from './route';
+import { InvalidWebhookSignatureError } from '@/features/payments/errors';
+import { paymentService } from '@/features/payments/service';
 
-const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockHeaders = vi.hoisted(() => vi.fn());
-const mockHandleSucceeded = vi.hoisted(() => vi.fn());
-const mockHandleFailed = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
-
-vi.mock('stripe', () => ({
-  default: class StripeMock {
-    webhooks = { constructEvent: mockConstructEvent };
-  },
-}));
-
 vi.mock('next/headers', () => ({ headers: mockHeaders }));
-
-vi.mock('./stripe-handlers', () => ({
-  handlePaymentIntentSucceeded: mockHandleSucceeded,
-  handlePaymentIntentFailed: mockHandleFailed,
+vi.mock('@/features/payments/service', () => ({
+  paymentService: { processWebhook: vi.fn() },
 }));
 
 const signatureHeaders = {
   get: (key: string) => (key === 'stripe-signature' ? 'test-signature' : null),
 };
 
-const buildEvent = (type: string) => ({
-  id: 'evt_1',
-  type,
-  data: { object: { id: 'pi_123', metadata: { orderId: 'order-1' } } },
-});
-
 describe('Stripe webhook route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockHeaders.mockResolvedValue(signatureHeaders);
-    mockHandleSucceeded.mockResolvedValue(true);
-    mockHandleFailed.mockResolvedValue(true);
+    vi.mocked(paymentService.processWebhook).mockResolvedValue(undefined);
   });
 
-  test('returns 400 and never verifies when the signature header is missing', async () => {
+  test('returns 400 and never processes when the signature header is missing', async () => {
     mockHeaders.mockResolvedValue({ get: () => null });
 
     await testApiHandler({
@@ -52,19 +35,15 @@ describe('Stripe webhook route', () => {
         expect(await response.json()).toEqual({
           error: 'Missing stripe-signature header',
         });
-        expect(mockConstructEvent).not.toHaveBeenCalled();
-        expect(mockHandleSucceeded).not.toHaveBeenCalled();
+        expect(paymentService.processWebhook).not.toHaveBeenCalled();
       },
     });
   });
 
-  test('returns 400 and does not dispatch when the signature is invalid', async () => {
-    mockConstructEvent.mockImplementation(() => {
-      throw new Error('No signatures found matching the expected signature');
-    });
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
+  test('returns 400 when the signature is invalid', async () => {
+    vi.mocked(paymentService.processWebhook).mockRejectedValue(
+      new InvalidWebhookSignatureError(),
+    );
 
     await testApiHandler({
       appHandler: { POST },
@@ -74,64 +53,29 @@ describe('Stripe webhook route', () => {
         expect(await response.json()).toEqual({
           error: 'Webhook signature verification failed',
         });
-        expect(mockHandleSucceeded).not.toHaveBeenCalled();
-        expect(mockHandleFailed).not.toHaveBeenCalled();
       },
     });
-
-    consoleErrorSpy.mockRestore();
   });
 
-  test('dispatches payment_intent.succeeded once', async () => {
-    const event = buildEvent('payment_intent.succeeded');
-    mockConstructEvent.mockReturnValue(event);
-
+  test('passes the raw body and signature to the payment service', async () => {
     await testApiHandler({
       appHandler: { POST },
       test: async ({ fetch }) => {
-        const response = await fetch({ method: 'POST', body: '{}' });
+        const response = await fetch({ method: 'POST', body: '{"id":"evt"}' });
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual({ received: true });
-        expect(mockHandleSucceeded).toHaveBeenCalledTimes(1);
-        expect(mockHandleSucceeded).toHaveBeenCalledWith(event.data.object);
-        expect(mockHandleFailed).not.toHaveBeenCalled();
+        expect(paymentService.processWebhook).toHaveBeenCalledWith(
+          '{"id":"evt"}',
+          'test-signature',
+        );
       },
     });
   });
 
-  test('dispatches payment_intent.payment_failed once', async () => {
-    const event = buildEvent('payment_intent.payment_failed');
-    mockConstructEvent.mockReturnValue(event);
-
-    await testApiHandler({
-      appHandler: { POST },
-      test: async ({ fetch }) => {
-        const response = await fetch({ method: 'POST', body: '{}' });
-        expect(response.status).toBe(200);
-        expect(mockHandleFailed).toHaveBeenCalledTimes(1);
-        expect(mockHandleFailed).toHaveBeenCalledWith(event.data.object);
-        expect(mockHandleSucceeded).not.toHaveBeenCalled();
-      },
-    });
-  });
-
-  test('acknowledges unknown event types without dispatching', async () => {
-    mockConstructEvent.mockReturnValue(buildEvent('charge.refunded'));
-
-    await testApiHandler({
-      appHandler: { POST },
-      test: async ({ fetch }) => {
-        const response = await fetch({ method: 'POST', body: '{}' });
-        expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({ received: true });
-        expect(mockHandleSucceeded).not.toHaveBeenCalled();
-        expect(mockHandleFailed).not.toHaveBeenCalled();
-      },
-    });
-  });
-
-  test('returns 500 when the request cannot be read at all', async () => {
-    mockHeaders.mockRejectedValue(new Error('No request context'));
+  test('returns 500 so Stripe retries when processing fails unexpectedly', async () => {
+    vi.mocked(paymentService.processWebhook).mockRejectedValue(
+      new Error('Database exploded'),
+    );
     const consoleErrorSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});

@@ -9,7 +9,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Verify user email
- * @description Verify a user's email address with verification code
+ * @description Verify a user's email address with verification code. Public endpoint.
  * @body Verify
  * @response UserSummary
  * @responseDescription Verified user information
@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof InvalidVerificationError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 400 },
       );
     }

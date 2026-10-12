@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { calculateCheckoutTotals } from './validators';
+import { calculateCheckoutTotals } from './pricing';
 
 describe('calculateCheckoutTotals', () => {
   test('applies 6% tax to every order', () => {

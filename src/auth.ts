@@ -2,7 +2,10 @@ import { compare } from 'bcryptjs';
 import NextAuth from 'next-auth';
 import CredentialsProvider from 'next-auth/providers/credentials';
 
-import { InvalidCredentialsError } from '@/features/auth/errors';
+import {
+  EmailNotVerifiedError,
+  InvalidCredentialsError,
+} from '@/features/auth/errors';
 import { userService } from '@/features/users/service';
 import type { UserRole } from '@/features/users/schema';
 
@@ -71,6 +74,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (!isPasswordValid) {
           throw new InvalidCredentialsError();
         }
+
+        if (!user.emailVerified) throw new EmailNotVerifiedError();
 
         return {
           id: user.id,

@@ -72,7 +72,10 @@ export const orderRepository = {
       .orderBy(desc(orders.createdAt));
   },
 
-  async updateStatus(id: string, status: OrderEditableStatus): Promise<Order> {
+  async updateStatus(
+    id: string,
+    status: OrderEditableStatus,
+  ): Promise<Order | undefined> {
     const [updated] = await db
       .update(orders)
       .set({ status, updatedAt: new Date() })
@@ -308,9 +311,10 @@ export const orderRepository = {
   ): Promise<OrderWithItems | null> {
     return db.transaction(async (tx) => {
       const [order] = await tx
-        .select()
-        .from(orders)
-        .where(eq(orders.id, orderId));
+        .update(orders)
+        .set({ status: 'PAID', updatedAt: new Date() })
+        .where(and(eq(orders.id, orderId), eq(orders.status, 'PENDING')))
+        .returning();
 
       if (!order) return null;
 
@@ -318,11 +322,6 @@ export const orderRepository = {
         .select()
         .from(orderItems)
         .where(eq(orderItems.orderId, orderId));
-
-      await tx
-        .update(orders)
-        .set({ status: 'PAID', updatedAt: new Date() })
-        .where(eq(orders.id, orderId));
 
       for (const item of items) {
         const productIds = item.productId

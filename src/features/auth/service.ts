@@ -15,6 +15,7 @@ import {
   VERIFY_TOKEN_MIN,
 } from './constants';
 import {
+  EmailNotVerifiedError,
   EmailSendFailedError,
   InvalidCredentialsError,
   InvalidVerificationError,
@@ -50,10 +51,10 @@ export const authService = {
 
   async verify({ email, code }: Verify): Promise<UserSummary> {
     const user = await userService.findByEmailAndVerifyToken(email, code);
+    const isCodeExpired =
+      !user?.verifyTokenExpiry || user.verifyTokenExpiry < new Date();
 
-    if (!user) {
-      throw new InvalidVerificationError();
-    }
+    if (!user || isCodeExpired) throw new InvalidVerificationError();
 
     return userService.update(user.id, {
       emailVerified: true,
@@ -68,6 +69,8 @@ export const authService = {
     if (!user || !(await compare(password, user.password))) {
       throw new InvalidCredentialsError();
     }
+
+    if (!user.emailVerified) throw new EmailNotVerifiedError();
 
     return { id: user.id, name: user.name, email: user.email, role: user.role };
   },

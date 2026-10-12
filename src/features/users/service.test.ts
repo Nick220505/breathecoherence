@@ -3,7 +3,7 @@ import { userService } from './service';
 import { userRepository } from './repository';
 import { UserNotFoundError, UserHasOrdersError } from './errors';
 import type { CreateUser, UpdateUser } from './validators';
-import type { UserWithPassword } from './types';
+import type { UserVerification, UserWithPassword } from './types';
 import type { User } from './schema';
 
 vi.mock('bcryptjs', () => ({
@@ -97,7 +97,7 @@ describe('UserService', () => {
     });
 
     test('throws UserNotFoundError when user not found', async () => {
-      vi.mocked(userRepository.findById).mockResolvedValue(null);
+      vi.mocked(userRepository.findById).mockResolvedValue(undefined);
 
       await expect(userService.getById('999')).rejects.toThrow(
         UserNotFoundError,
@@ -133,11 +133,11 @@ describe('UserService', () => {
       );
     });
 
-    test('returns null when user not found', async () => {
-      vi.mocked(userRepository.findByEmail).mockResolvedValue(null);
+    test('returns undefined when user not found', async () => {
+      vi.mocked(userRepository.findByEmail).mockResolvedValue(undefined);
 
       const result = await userService.findByEmail('nonexistent@example.com');
-      expect(result).toBeNull();
+      expect(result).toBeUndefined();
       expect(userRepository.findByEmail).toHaveBeenCalledWith(
         'nonexistent@example.com',
       );
@@ -145,48 +145,36 @@ describe('UserService', () => {
   });
 
   describe('findByEmailAndVerifyToken', () => {
-    test('returns user when found with matching token', async () => {
-      const mockUser: User = {
+    test('returns the verification record when found with matching token', async () => {
+      const mockVerification: UserVerification = {
         id: '1',
-        name: 'John Doe',
-        email: 'john@example.com',
-        verifyToken: 'token123',
-        role: 'USER',
-        emailVerified: false,
-        verifyTokenExpiry: null,
-        password: 'hashed_password',
-        createdAt: new Date(),
-        updatedAt: new Date(),
+        verifyTokenExpiry: new Date('2030-01-01T00:00:00Z'),
       };
       vi.mocked(userRepository.findByEmailAndVerifyToken).mockResolvedValue(
-        mockUser,
+        mockVerification,
       );
 
       const result = await userService.findByEmailAndVerifyToken(
         'john@example.com',
         'token123',
       );
-      expect(result).not.toBeNull();
-      expect(result?.id).toBe(mockUser.id);
-      expect(result?.name).toBe(mockUser.name);
-      expect(result?.email).toBe(mockUser.email);
-      expect(result?.verifyToken).toBe(mockUser.verifyToken);
+      expect(result).toEqual(mockVerification);
       expect(userRepository.findByEmailAndVerifyToken).toHaveBeenCalledWith(
         'john@example.com',
         'token123',
       );
     });
 
-    test('returns null when user not found', async () => {
+    test('returns undefined when user not found', async () => {
       vi.mocked(userRepository.findByEmailAndVerifyToken).mockResolvedValue(
-        null,
+        undefined,
       );
 
       const result = await userService.findByEmailAndVerifyToken(
         'john@example.com',
         'wrong_token',
       );
-      expect(result).toBeNull();
+      expect(result).toBeUndefined();
       expect(userRepository.findByEmailAndVerifyToken).toHaveBeenCalledWith(
         'john@example.com',
         'wrong_token',
@@ -203,8 +191,6 @@ describe('UserService', () => {
         password: 'hashed_password',
         role: 'USER',
         emailVerified: false,
-        verifyToken: null,
-        verifyTokenExpiry: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       };
@@ -225,13 +211,15 @@ describe('UserService', () => {
       );
     });
 
-    test('returns null when user not found', async () => {
-      vi.mocked(userRepository.findByEmailWithPassword).mockResolvedValue(null);
+    test('returns undefined when user not found', async () => {
+      vi.mocked(userRepository.findByEmailWithPassword).mockResolvedValue(
+        undefined,
+      );
 
       const result = await userService.findByEmailWithPassword(
         'nonexistent@example.com',
       );
-      expect(result).toBeNull();
+      expect(result).toBeUndefined();
       expect(userRepository.findByEmailWithPassword).toHaveBeenCalledWith(
         'nonexistent@example.com',
       );
@@ -270,6 +258,7 @@ describe('UserService', () => {
       expect(userRepository.create).toHaveBeenCalledWith({
         ...userData,
         password: 'hashed_password123_12',
+        emailVerified: true,
       });
     });
 
@@ -303,13 +292,14 @@ describe('UserService', () => {
       expect(userRepository.create).toHaveBeenCalledWith({
         ...userData,
         password: 'hashed_password123_12',
+        emailVerified: true,
       });
     });
   });
 
   describe('update', () => {
     test('updates user successfully', async () => {
-      const updateData: Omit<UpdateUser, 'id'> = {
+      const updateData: UpdateUser = {
         name: 'Updated Name',
         email: 'updated@example.com',
       };
@@ -338,7 +328,7 @@ describe('UserService', () => {
     });
 
     test('updates user with partial data', async () => {
-      const updateData: Omit<UpdateUser, 'id'> = {
+      const updateData: UpdateUser = {
         name: 'Updated Name',
       };
 
@@ -399,6 +389,50 @@ describe('UserService', () => {
       await expect(userService.delete('1')).rejects.toThrow(UserHasOrdersError);
       expect(userRepository.hasOrders).toHaveBeenCalledWith('1');
       expect(userRepository.delete).not.toHaveBeenCalled();
+    });
+
+    test('throws UserNotFoundError when the user does not exist', async () => {
+      vi.mocked(userRepository.hasOrders).mockResolvedValue(false);
+      vi.mocked(userRepository.delete).mockResolvedValue(undefined);
+
+      await expect(userService.delete('missing')).rejects.toThrow(
+        UserNotFoundError,
+      );
+    });
+  });
+
+  describe('email verification on create', () => {
+    test('requires verification when a verification token is provided', async () => {
+      vi.mocked(userRepository.create).mockResolvedValue({
+        id: '1',
+        name: 'John Doe',
+        email: 'john@example.com',
+        role: 'USER',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      await userService.create({
+        name: 'John Doe',
+        email: 'john@example.com',
+        password: 'password123',
+        verifyToken: '123456',
+        verifyTokenExpiry: new Date(),
+      });
+
+      expect(userRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ emailVerified: false }),
+      );
+    });
+  });
+
+  describe('update not found', () => {
+    test('throws UserNotFoundError when the user does not exist', async () => {
+      vi.mocked(userRepository.update).mockResolvedValue(undefined);
+
+      await expect(
+        userService.update('missing', { name: 'Name' }),
+      ).rejects.toThrow(UserNotFoundError);
     });
   });
 });

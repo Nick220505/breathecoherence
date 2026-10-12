@@ -162,13 +162,13 @@ describe('Users [id] API Route', () => {
   });
 
   describe('PUT', () => {
-    test('updates user successfully', async () => {
-      const requestBody = {
-        id: '1',
+    test('updates user successfully and ignores an id in the body', async () => {
+      const userChanges = {
         name: 'John Updated',
         email: 'john.updated@example.com',
         role: 'ADMIN',
       };
+      const requestBody = { ...userChanges, id: 'another-user' };
 
       const mockUpdatedUser: UserSummary = {
         id: '1',
@@ -195,7 +195,7 @@ describe('Users [id] API Route', () => {
           expect(data.name).toBe('John Updated');
           expect(data.email).toBe('john.updated@example.com');
           expect(data.role).toBe('ADMIN');
-          expect(userService.update).toHaveBeenCalledWith('1', requestBody);
+          expect(userService.update).toHaveBeenCalledWith('1', userChanges);
         },
       });
     });

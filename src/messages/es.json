@@ -53,6 +53,7 @@
     },
     "error": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",
     "InvalidCredentialsError": "Correo electrónico o contraseña incorrectos",
+    "EmailNotVerifiedError": "Por favor, verifica tu correo electrónico antes de iniciar sesión",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
       "passwordRequired": "La contraseña es obligatoria"

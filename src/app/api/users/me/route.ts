@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
@@ -33,7 +33,7 @@ export async function GET() {
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }
@@ -54,7 +54,7 @@ export async function GET() {
  * @auth cookieAuth
  * @openapi
  */
-export async function PUT(request: Request) {
+export async function PUT(request: NextRequest) {
   const session = await auth();
 
   if (!session?.user) {
@@ -66,23 +66,23 @@ export async function PUT(request: Request) {
 
   try {
     const body = await request.json();
-    const result = profileUpdateSchema.safeParse(body);
+    const { success, data, error } = profileUpdateSchema.safeParse(body);
 
-    if (!result.success) {
+    if (!success) {
       return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(result.error) },
+        { error: 'Validation failed', details: z.flattenError(error) },
         { status: 400 },
       );
     }
 
-    const user = await userService.update(session.user.id, result.data);
+    const user = await userService.update(session.user.id, data);
     revalidateTag('users', 'max');
 
     return NextResponse.json<UserSummary>(user);
   } catch (error) {
     if (error instanceof UserNotFoundError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.constructor.name },
+        { error: error.message, errorCode: error.name },
         { status: 404 },
       );
     }

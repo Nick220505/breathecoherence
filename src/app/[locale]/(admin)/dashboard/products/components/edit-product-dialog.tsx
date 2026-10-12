@@ -94,7 +94,6 @@ export function EditProductDialog({
       },
     }) as unknown as Resolver<UpdateProduct>,
     defaultValues: {
-      id: product.id,
       name: product.name,
       description: product.description ?? '',
       categoryId: product.categoryId,
@@ -125,7 +124,7 @@ export function EditProductDialog({
     setError(null);
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/products/${values.id}`, {
+        const response = await fetch(`/api/products/${product.id}`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
@@ -188,17 +187,6 @@ export function EditProductDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-6">
-              {/* Hidden id field */}
-              <FormField
-                control={form.control}
-                name="id"
-                render={({ field }) => (
-                  <FormControl>
-                    <Input type="hidden" {...field} />
-                  </FormControl>
-                )}
-              />
-
               <FormField
                 control={form.control}
                 name="name"

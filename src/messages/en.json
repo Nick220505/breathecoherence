@@ -53,6 +53,7 @@
     },
     "error": "Sign in failed. Please try again.",
     "InvalidCredentialsError": "Invalid email or password",
+    "EmailNotVerifiedError": "Please verify your email address before signing in",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
       "passwordRequired": "Password is required"

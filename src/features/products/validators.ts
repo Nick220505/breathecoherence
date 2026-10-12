@@ -17,9 +17,7 @@ export const createProductSchema = z.object({
 
 export type CreateProduct = z.infer<typeof createProductSchema>;
 
-export const updateProductSchema = createProductSchema.extend({
-  id: z.string(),
-});
+export const updateProductSchema = createProductSchema;
 
 export type UpdateProduct = z.infer<typeof updateProductSchema>;
 

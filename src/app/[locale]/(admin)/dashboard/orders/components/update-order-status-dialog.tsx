@@ -61,7 +61,6 @@ export function UpdateOrderStatusDialog({
   const form = useForm<OrderStatusUpdate>({
     resolver: zodResolver(orderStatusUpdateSchema),
     defaultValues: {
-      id: order.id,
       status: order.status === 'RETURNED' ? 'SHIPPED' : order.status,
     },
   });
@@ -70,7 +69,7 @@ export function UpdateOrderStatusDialog({
     setError(null);
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/orders/${values.id}`, {
+        const response = await fetch(`/api/orders/${order.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
