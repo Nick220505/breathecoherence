@@ -59,6 +59,8 @@ export function CustomBlendForm({
   };
 
   const handleAddToCart = () => {
+    if (!selectedBase) return;
+
     setIsAdding(true);
     try {
       const essenceIds = selectedEssenceIds.filter(Boolean);
@@ -82,7 +84,7 @@ export function CustomBlendForm({
         createdAt: new Date(),
         updatedAt: new Date(),
         customBlend: {
-          base: selectedBase as 'brandy' | 'water',
+          base: selectedBase,
           essenceIds,
         },
       });

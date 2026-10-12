@@ -380,7 +380,7 @@ This app uses next-intl's internationalized routing with localized pathnames. Al
 
 These hooks automatically handle locale-specific pathnames (e.g., `/login` → `/iniciar-sesion` in Spanish).
 
-The `no-restricted-imports` ESLint rule in `eslint.config.ts` enforces this for `next/link` and for `redirect` and `useRouter` from `next/navigation`. ESLint does **not** currently flag `usePathname` from `next/navigation`, so that one is enforced only by this convention. Check it manually during review.
+The `no-restricted-imports` ESLint rule in `eslint.config.ts` enforces this for `next/link` and for `redirect`, `useRouter`, and `usePathname` from `next/navigation`.
 
 The following hooks from `next/navigation` are still used correctly as they have no i18n equivalent:
 
@@ -724,6 +724,7 @@ export async function DELETE(
 - **Type check:** `npm run type-check`
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, inline `eslint-disable` comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`)
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`
