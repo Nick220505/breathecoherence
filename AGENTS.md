@@ -14,7 +14,7 @@
 - **AI:** Google Gemini (via AI SDK)
 - **Translations:** DeepL + next-intl
 - **UI:** shadcn/ui (New York style) + Tailwind CSS v4 + Radix UI
-- **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
+- **Forms:** React Hook Form + Zod validation (see [UI Components](#ui-components))
 - **i18n:** next-intl (English + other languages)
 - **Deployment:** Vercel
 
@@ -35,7 +35,7 @@ src/
     errors.ts        ← Custom error classes for this module
 
   app/api/[module]/
-    route.ts         ← API Route Handler: auth(), parse body, call service, return NextResponse
+    route.ts         ← API Route Handler: auth() (unless intentionally public), parse body, call service, return NextResponse
     [id]/
       route.ts       ← Dynamic route (GET/PUT/DELETE by ID)
 
@@ -54,20 +54,28 @@ Each module separates its **base entity types**, its **validation contract**, an
 
   ```typescript
   // src/features/products/schema.ts
-  import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+  import {
+    integer,
+    pgTable,
+    text,
+    timestamp,
+    varchar,
+  } from 'drizzle-orm/pg-core';
 
-  export const products = pgTable('products', (t) => ({
-    id: t.serial().primaryKey(),
-    name: t.text().notNull(),
-    description: t.text(),
-    price: t.text('price').notNull(),
-    imageUrl: t.text('image_url'),
-    isActive: t.boolean('is_active').default(true).notNull(),
-    createdAt: t.timestamp('created_at').defaultNow().notNull(),
-    updatedAt: t.timestamp('updated_at').defaultNow().notNull(),
-  }));
+  export const products = pgTable('products', {
+    id: varchar('id', { length: 255 })
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    name: varchar('name', { length: 255 }).notNull(),
+    description: text('description').notNull(),
+    stock: integer('stock').notNull(),
+    imageUrl: text('image_url'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at').notNull().defaultNow(),
+  });
 
   export type Product = typeof products.$inferSelect;
+  export type ProductInsert = typeof products.$inferInsert;
   ```
 
 - **`validators.ts`** — the module's **contract file**. It holds all runtime Zod schema values (exported and private helper schemas, plus any validation-only support values a schema needs at runtime) AND the TypeScript types inferred directly from those schemas via `z.infer` / `z.input`. Each inferred type is declared **immediately after the schema it derives from**:
@@ -77,15 +85,15 @@ Each module separates its **base entity types**, its **validation contract**, an
   import { z } from 'zod';
 
   export const createProductSchema = z.object({
-    name: z.string().min(1),
-    description: z.string().optional(),
-    price: z.string().min(1),
-    imageUrl: z.string().url().optional(),
+    name: z.string().min(1).max(255),
+    description: z.string().min(1),
+    stock: z.coerce.number().int().min(0),
+    imageUrl: z.url().nullable(),
   });
-  export type CreateProductInput = z.infer<typeof createProductSchema>;
+  export type CreateProduct = z.infer<typeof createProductSchema>;
 
   export const updateProductSchema = createProductSchema.partial();
-  export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+  export type UpdateProduct = z.infer<typeof updateProductSchema>;
   ```
 
 - **`types.ts`** — enriched, composed & derived types only: DB-derived shapes (`Pick` / `Omit` / `Partial` over a base type), composed response shapes, plain interfaces, and string-union types. It contains **no Zod schemas, no `z.infer` / `z.input` aliases, and no base entity types** (`typeof table.$inferSelect` / `$inferInsert`). Base entity types live in `schema.ts`; `types.ts` imports them **type-only** from `./schema`:
@@ -94,10 +102,7 @@ Each module separates its **base entity types**, its **validation contract**, an
   // src/features/products/types.ts
   import type { Product } from './schema';
 
-  export type ProductSummary = Pick<
-    Product,
-    'id' | 'name' | 'price' | 'imageUrl'
-  >;
+  export type ProductSummary = Pick<Product, 'id' | 'name' | 'imageUrl'>;
   ```
 
 **Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
@@ -106,11 +111,19 @@ The layering chain is: `schema.ts → validators.ts → types.ts → repository.
 
 ### Request Flow (all modules follow this pattern)
 
+There are two entry points into the service layer. Server Components read data by calling services directly; Client Components read and mutate data by calling API routes. A Server Component MUST NOT `fetch` its own API routes.
+
 ```
-UI Component (page.tsx)
+Server Component (page.tsx / layout.tsx)
+  → auth() when the page is protected
+  → Call service methods directly
+    → Service Layer (see below)
+
+Client Component ('use client')
   → fetch /api/module
     → API Route Handler (app/api/module/route.ts)
-      → auth() from NextAuth (get session)
+      → auth() from NextAuth (get session), unless the endpoint is intentionally public
+      → Check the user's role when the operation is restricted
       → Validate request body with Zod safeParse
       → Call ONE service method with complete data
         → Service Layer (features/module/service.ts)
@@ -189,8 +202,16 @@ import { userService } from '@/features/users/service';
   } from '@/features/products/validators';
   ```
 
-- **Exports:** Use named exports, NOT default exports
-- **Imports:** Group by: React/Next → Third-party → Local (separated by blank lines)
+- **Exports:** Use named exports, NOT default exports. The only exceptions are files where Next.js or a tool requires a default export:
+  - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
+  - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
+  - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
+- **Imports:** Group imports in this order, with a blank line between groups:
+  1. Side-effect imports (`import 'server-only';`)
+  2. React / Next.js (`react`, `next`, `next/*`)
+  3. Third-party packages (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
+  4. Absolute local imports (`@/...`)
+  5. Relative imports (`./...`)
 - **Server Components:** Default for all pages unless client interactivity needed
 - **Client Components:** Mark with `'use client'` directive at top
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
@@ -244,7 +265,7 @@ import { userService } from '@/features/users/service';
 - **Never namespace-import React:** Never use `import * as React from 'react'`. Always destructure specific hooks and APIs directly.
 - **React utility types:** When extending or referencing React utility types, use the `React.` namespace type directly instead of importing the utility type from `react`.
 - **Redirects in Server Components:** Always use `return redirect(...)` (not `redirect(...)` followed by a separate `return`).
-- **No comments:** Write self-documenting code with descriptive variable and function names instead of comments.
+- **No comments:** Write self-documenting code with descriptive variable and function names instead of comments. The only exception is the mandatory OpenAPI JSDoc block above each API route handler (see [API Documentation](#api-documentation-mandatory)). Those blocks contain the annotation tags and nothing else.
 - **No empty catch blocks:** Never use empty catch blocks (`catch {}`). Either handle the error appropriately or remove the try/catch.
 - **Never suppress with ESLint ignore comments:** Never use `eslint-disable` or `eslint-disable-next-line` comments to silence errors or warnings. Always fix the root cause properly.
 - **Always use Next.js Image component:** Never use raw `<img>` elements. Always import and use `Image` from `next/image`.
@@ -270,7 +291,8 @@ import { userService } from '@/features/users/service';
 ### API Routes
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
-- **Authentication:** ALWAYS call `auth()` from NextAuth first
+- **Authentication:** Call `auth()` from NextAuth first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
+- **Authorization:** After authenticating, check `session.user.role` for restricted operations. Return 401 when there is no session and 403 when the role is insufficient.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
 - **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
 - **Validation errors:** Use `z.flattenError(error)` to format Zod validation errors (not the deprecated `.flatten()` method)
@@ -311,13 +333,14 @@ import { userService } from '@/features/users/service';
    */
   ```
 
-- **Schema references:** Use the exported Zod schema names from validators.ts for `@body` and `@response` tags
-- **Dynamic routes:** Use `@pathParams` tag for routes with `[id]` or other dynamic segments
-- **Status codes:** Include specific status codes (201 for creation, 204 for no content) where applicable
-- **No inline types:** Never use inline `z.infer<typeof schema>` in JSDoc annotations - use the exported type names
+- **Type references:** `@body` and `@response` take exported **type names**, not Zod schema variable names. For request bodies, use the type inferred next to the schema in `validators.ts` (e.g. `@body CreateProduct`, not `@body createProductSchema`). For responses, use the base type from `schema.ts` or the derived type from `types.ts` (e.g. `@response Product`, `@response ProductSummary[]`).
+- **No inline types:** Never use inline `z.infer<typeof schema>` in JSDoc annotations. Use the exported type names.
+- **Dynamic routes:** Use the `@pathParams` tag (not `@param`) for routes with `[id]` or other dynamic segments
+- **Status codes:** Prefix the response type with its status code when it is not 200 (`@response 201:Product` for creation, `@response 204` for no content)
+- **Public endpoints:** State that the endpoint is public in its `@description`
 - **Build integration:** OpenAPI spec is automatically generated during build (`npm run build`) to `public/openapi.json`
 - **Documentation UI:** Access the interactive API documentation at `/api-docs` (Scalar UI)
-- **Example:** Refer to `src/app/api/users/route.ts` for the correct documentation pattern
+- **Example:** See [Standard API Route Pattern](#standard-api-route-pattern) below. In the codebase, `src/app/api/categories/route.ts` and `src/app/api/categories/[id]/route.ts` follow the documentation pattern.
 
 ### Internationalization (i18n)
 
@@ -339,7 +362,7 @@ This app uses next-intl's internationalized routing with localized pathnames. Al
 
 These hooks automatically handle locale-specific pathnames (e.g., `/login` → `/iniciar-sesion` in Spanish).
 
-This convention is enforced by the `no-restricted-imports` ESLint rule.
+The `no-restricted-imports` ESLint rule in `eslint.config.ts` enforces this for `next/link` and for `redirect` and `useRouter` from `next/navigation`. ESLint does **not** currently flag `usePathname` from `next/navigation`, so that one is enforced only by this convention. Check it manually during review.
 
 The following hooks from `next/navigation` are still used correctly as they have no i18n equivalent:
 
@@ -364,22 +387,22 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **No inline type imports:** Never use `import('module').Type` as an inline type reference. Always import the type statically at the top of the file using `import type { ... } from 'module'`
 - **Export named types from `validators.ts`:** Never write `z.infer<typeof schema>` inline inside a component. Instead, rely on the named inferred type co-located with the schema in `features/[module]/validators.ts` and import it in the form component.
 
-```typescript
-// ❌ BAD: inline z.infer type in the component
-const form = useForm<z.infer<typeof createProductSchema>>({ ... });
+  ```typescript
+  // ❌ BAD: inline z.infer type in the component
+  const form = useForm<z.infer<typeof createProductSchema>>({ ... });
 
-// ✅ GOOD: declare the named type beside its schema in validators.ts and import it
-// features/products/validators.ts
-export const createProductSchema = z.object({ ... });
-export type CreateProduct = z.infer<typeof createProductSchema>;
+  // ✅ GOOD: declare the named type beside its schema in validators.ts and import it
+  // features/products/validators.ts
+  export const createProductSchema = z.object({ ... });
+  export type CreateProduct = z.infer<typeof createProductSchema>;
 
-// components/product-form-dialog.tsx
-import {
-  createProductSchema,
-  type CreateProduct,
-} from '@/features/products/validators';
-const form = useForm<CreateProduct>({ ... });
-```
+  // components/product-form-dialog.tsx
+  import {
+    createProductSchema,
+    type CreateProduct,
+  } from '@/features/products/validators';
+  const form = useForm<CreateProduct>({ ... });
+  ```
 
 ---
 
@@ -387,7 +410,14 @@ const form = useForm<CreateProduct>({ ... });
 
 ### Authentication & Authorization
 
-- **Every API route** must call `auth()` from NextAuth and validate the session
+- **Protected by default:** Every API route handler must call `auth()` from NextAuth and validate the session, unless it falls into one of the intentionally public categories below
+- **Intentionally public endpoints:** Only these may skip `auth()`, and each must say it is public in its OpenAPI `@description`:
+  - Read-only catalog endpoints (e.g. `GET /api/products`, `GET /api/categories`)
+  - Authentication flow endpoints that run before a session exists (`/api/auth/*`)
+  - The AI chat endpoint (`/api/chat`)
+  - Third-party webhooks (`/api/stripe/webhooks`). These MUST verify the provider's signature instead of a session.
+- **Public is not unvalidated:** Public endpoints still validate all input with Zod (webhooks: signature verification first, then payload validation)
+- **Role checks:** Mutations that are restricted to staff must check `session.user.role` (`ADMIN` / `EMPLOYEE`) after authentication
 - **User isolation:** Database queries should filter by user ID where applicable
 - **Authentication:** NextAuth.js handles authentication with session management
 
@@ -403,115 +433,117 @@ const form = useForm<CreateProduct>({ ... });
 
 ## Common Patterns
 
+Every example in this section follows the conventions above. If an example and a rule ever disagree, the rule wins. Fix the example.
+
 ### Creating a New Module
 
-1. **Schema** (`src/features/[module]/schema.ts`) — Drizzle tables + base entity types co-located after each table:
+Create the files in layering order: `schema.ts → validators.ts → types.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
+
+1. **Errors** (`src/features/[module]/errors.ts`): the complete message lives in the constructor, and `name` is set explicitly:
 
 ```typescript
-import { pgTable, serial, varchar, timestamp } from 'drizzle-orm/pg-core';
-
-export const products = pgTable('products', {
-  id: serial('id').primaryKey(),
-  name: varchar('name', { length: 255 }).notNull(),
-  description: varchar('description', { length: 1000 }),
-  price: varchar('price', { length: 50 }).notNull(),
-  createdAt: timestamp('created_at').defaultNow().notNull(),
-  updatedAt: timestamp('updated_at').defaultNow().notNull(),
-});
-
-export type Product = typeof products.$inferSelect;
+export class ProductNotFoundError extends Error {
+  constructor() {
+    super('Product not found');
+    this.name = 'ProductNotFoundError';
+  }
+}
 ```
 
-2. **Validators** (`src/features/[module]/validators.ts`) — Zod schemas + their inferred types:
-
-```typescript
-import { z } from 'zod';
-
-export const createProductSchema = z.object({
-  name: z.string().min(1).max(255),
-  description: z.string().max(1000).optional(),
-  price: z.string().min(1),
-});
-export type CreateProductInput = z.infer<typeof createProductSchema>;
-```
-
-3. **Types** (`src/features/[module]/types.ts`) — enriched & derived types only:
-
-```typescript
-import type { Product } from './schema';
-
-export type ProductSummary = Pick<Product, 'id' | 'name' | 'price'>;
-```
-
-4. **Repository** (`src/features/[module]/repository.ts`):
+2. **Repository** (`src/features/[module]/repository.ts`): Drizzle queries only. It never throws, returns `undefined` when nothing matches, and takes the base INSERT type from `schema.ts`:
 
 ```typescript
 import 'server-only';
+
+import { desc, eq } from 'drizzle-orm';
+
 import { db } from '@/lib/drizzle';
-import { products } from './schema';
-import { eq } from 'drizzle-orm';
-import type { CreateProductInput } from './validators';
+
+import { products, type Product, type ProductInsert } from './schema';
 
 export const productRepository = {
-  async findAll() {
-    return db.select().from(products);
+  findAll(): Promise<Product[]> {
+    return db.select().from(products).orderBy(desc(products.createdAt));
   },
 
-  async create(data: CreateProductInput) {
+  async findById(id: string): Promise<Product | undefined> {
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.id, id));
+    return product;
+  },
+
+  async create(data: ProductInsert): Promise<Product> {
     const [product] = await db.insert(products).values(data).returning();
     return product;
   },
+
+  async delete(id: string): Promise<void> {
+    await db.delete(products).where(eq(products.id, id));
+  },
 };
 ```
 
-5. **Service** (`src/features/[module]/service.ts`):
+3. **Service** (`src/features/[module]/service.ts`): business logic. It assigns awaited results before returning them, and throws custom errors in single-line form:
 
 ```typescript
 import 'server-only';
-import { productRepository } from './repository';
+
 import { ProductNotFoundError } from './errors';
-import type { CreateProductInput } from './validators';
+import { productRepository } from './repository';
+import type { Product } from './schema';
+import type { CreateProduct } from './validators';
 
 export const productService = {
-  async getAll() {
-    return productRepository.findAll();
+  async getAll(): Promise<Product[]> {
+    const products = await productRepository.findAll();
+    return products;
   },
 
-  async getById(id: number) {
+  async getById(id: string): Promise<Product> {
     const product = await productRepository.findById(id);
-    if (!product) {
-      throw new ProductNotFoundError(id);
-    }
+    if (!product) throw new ProductNotFoundError();
     return product;
   },
 
-  async create(data: CreateProductInput) {
-    return productRepository.create(data);
+  async create(data: CreateProduct): Promise<Product> {
+    const product = await productRepository.create(data);
+    return product;
+  },
+
+  async delete(id: string): Promise<void> {
+    await this.getById(id);
+    await productRepository.delete(id);
   },
 };
 ```
 
-6. **API Route** (`src/app/api/products/route.ts`):
+4. **API routes** (`src/app/api/[module]/route.ts` and `src/app/api/[module]/[id]/route.ts`): see [Standard API Route Pattern](#standard-api-route-pattern).
+
+### Standard API Route Pattern
+
+The collection route (`src/app/api/products/route.ts`) shows a public read and an admin-only creation:
 
 ```typescript
-import { auth } from '@/auth';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
+
+import { auth } from '@/auth';
+import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
-import type { Product } from '@/features/products/types';
 import type { ErrorResponse } from '@/lib/types';
 
+/**
+ * Get all products
+ * @description Retrieve all products. Public endpoint.
+ * @response Product[]
+ * @responseDescription Array of products
+ * @openapi
+ */
 export async function GET() {
   try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Unauthorized' },
-        { status: 401 },
-      );
-    }
-
     const products = await productService.getAll();
 
     return NextResponse.json<Product[]>(products);
@@ -524,13 +556,29 @@ export async function GET() {
   }
 }
 
+/**
+ * Create a product
+ * @description Create a new product (admin only)
+ * @body CreateProduct
+ * @response 201:Product
+ * @responseDescription Created product
+ * @openapi
+ */
 export async function POST(request: NextRequest) {
   try {
     const session = await auth();
+
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
-        { error: 'Unauthorized' },
+        { error: 'Authentication required' },
         { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
       );
     }
 
@@ -557,65 +605,32 @@ export async function POST(request: NextRequest) {
 }
 ```
 
-### Standard API Route Pattern
+The dynamic route (`src/app/api/products/[id]/route.ts`) shows `@pathParams`, mapping a custom error to 404, and a 204 response:
 
 ```typescript
-import { auth } from '@/auth';
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
-import { productService } from '@/features/products/service';
-import { createProductSchema } from '@/features/products/validators';
+
+import { auth } from '@/auth';
 import { ProductNotFoundError } from '@/features/products/errors';
-import type { Product } from '@/features/products/types';
+import type { Product } from '@/features/products/schema';
+import { productService } from '@/features/products/service';
 import type { ErrorResponse } from '@/lib/types';
 
-export async function POST(request: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Unauthorized' },
-        { status: 401 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = createProductSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    const product = await productService.create(data);
-
-    return NextResponse.json<Product>(product, { status: 201 });
-  } catch (error) {
-    console.error('Error creating product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to create product' },
-      { status: 500 },
-    );
-  }
-}
-
+/**
+ * Get product by ID
+ * @description Retrieve a single product. Public endpoint.
+ * @pathParams id
+ * @response Product
+ * @responseDescription Product details
+ * @openapi
+ */
 export async function GET(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Unauthorized' },
-        { status: 401 },
-      );
-    }
-
     const { id } = await params;
-    const product = await productService.getById(Number(id));
+    const product = await productService.getById(id);
 
     return NextResponse.json<Product>(product);
   } catch (error) {
@@ -633,21 +648,37 @@ export async function GET(
   }
 }
 
+/**
+ * Delete product
+ * @description Delete a product (admin only)
+ * @pathParams id
+ * @response 204
+ * @responseDescription Product deleted
+ * @openapi
+ */
 export async function DELETE(
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const session = await auth();
+
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
-        { error: 'Unauthorized' },
+        { error: 'Authentication required' },
         { status: 401 },
       );
     }
 
+    if (session.user.role !== 'ADMIN') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Insufficient permissions' },
+        { status: 403 },
+      );
+    }
+
     const { id } = await params;
-    await productService.delete(Number(id));
+    await productService.delete(id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
