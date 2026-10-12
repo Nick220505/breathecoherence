@@ -1,35 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import Stripe from 'stripe';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
-import {
-  calculateCheckoutTotals,
-  paymentIntentRequestSchema,
-} from '@/features/orders/validators';
-import { orderService } from '@/features/orders/service';
-import { productService } from '@/features/products/service';
+import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
+import { checkoutService } from '@/features/checkout/service';
+import type { PaymentIntentResponse } from '@/features/checkout/types';
+import { paymentIntentRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
   ProductNotFoundError,
 } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-
-interface PaymentIntentResponse {
-  clientSecret: string;
-}
-
 /**
  * Create payment intent
- * @description Create a Stripe payment intent for checkout
+ * @description Create a pending order and a Stripe payment intent for checkout
  * @body PaymentIntentRequest
  * @response PaymentIntentResponse
  * @responseDescription Payment intent client secret
  * @openapi
  */
-export async function POST(req: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
     const session = await auth();
 
@@ -40,9 +31,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { success, data, error } = paymentIntentRequestSchema.safeParse(
-      await req.json(),
-    );
+    const body = await request.json();
+    const { success, data, error } = paymentIntentRequestSchema.safeParse(body);
 
     if (!success) {
       return NextResponse.json<ErrorResponse>(
@@ -51,53 +41,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { shippingDetails } = data;
-    const validatedItems = await productService.validateCartItems(data.items);
-    const subtotal = validatedItems.reduce(
-      (sum, item) => sum + item.price * item.quantity,
-      0,
-    );
-    const { total } = calculateCheckoutTotals(subtotal);
-
-    const order = await orderService.createOrder(
+    const paymentIntent = await checkoutService.createCardPayment(
       session.user.id,
-      total,
-      validatedItems.map((item) => ({
-        productId: item.productId,
-        productName: item.name,
-        productDescription: item.description,
-        productImageBase64: item.imageBase64,
-        customBlendEssenceIds: item.customBlendEssenceIds,
-        quantity: item.quantity,
-        price: item.price,
-      })),
+      data,
     );
 
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(total * 100),
-      currency: 'usd',
-      metadata: {
-        orderId: order.id,
-        userId: session.user.id,
-        customerEmail: shippingDetails.email,
-        customerName: shippingDetails.name,
-        customerAddress: shippingDetails.address,
-        customerCity: shippingDetails.city,
-        customerState: shippingDetails.state,
-        customerZipCode: shippingDetails.zipCode,
-      },
-    });
-
-    if (!paymentIntent.client_secret) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Failed to create payment intent' },
-        { status: 500 },
-      );
-    }
-
-    return NextResponse.json<PaymentIntentResponse>({
-      clientSecret: paymentIntent.client_secret,
-    });
+    return NextResponse.json<PaymentIntentResponse>(paymentIntent);
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(
@@ -109,6 +58,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },
+      );
+    }
+    if (error instanceof PaymentIntentCreationFailedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 502 },
       );
     }
     console.error('Error creating payment intent:', error);
