@@ -377,12 +377,15 @@
         },
         "required": ["name", "email", "password"]
       },
+      "customBlendBaseEnum": {
+        "type": "string",
+        "enum": ["brandy", "water"]
+      },
       "customBlendSelectionSchema": {
         "type": "object",
         "properties": {
           "base": {
-            "type": "string",
-            "enum": ["brandy", "water"]
+            "$ref": "#/components/schemas/customBlendBaseEnum"
           },
           "essenceIds": {
             "type": "array",
