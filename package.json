@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
-    "build": "next build && prettier --write public/openapi.json",
+    "build": "openapi-gen generate && next build && prettier --write public/openapi.json",
     "type-check": "tsc --noEmit",
     "start": "next start",
     "lint": "eslint .",
