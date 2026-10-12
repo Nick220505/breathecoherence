@@ -60,15 +60,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const { email, password } = data;
         const user = await userService.getByEmailWithPassword(email);
 
-        if (!user?.password) {
-          throw new InvalidCredentialsError();
-        }
+        if (!user?.password) throw new InvalidCredentialsError();
 
         const isPasswordValid = await compare(password, user.password);
 
-        if (!isPasswordValid) {
-          throw new InvalidCredentialsError();
-        }
+        if (!isPasswordValid) throw new InvalidCredentialsError();
 
         if (!user.emailVerified) throw new EmailNotVerifiedError();
 
