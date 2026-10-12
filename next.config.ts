@@ -1,5 +1,4 @@
 import createNextIntlPlugin from 'next-intl/plugin';
-import { withNextOpenApi } from 'next-openapi-gen/next';
 
 import type { NextConfig } from 'next';
 
@@ -13,4 +12,4 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextOpenApi(withNextIntl(nextConfig));
+export default withNextIntl(nextConfig);
