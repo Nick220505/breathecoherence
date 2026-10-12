@@ -4,39 +4,6 @@ import nextTs from 'eslint-config-next/typescript';
 
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
-const localizedNavigationImports = [
-  {
-    name: 'next/link',
-    message:
-      "Use `Link` from '@/i18n/routing' instead - this app uses localized pathnames.",
-  },
-  {
-    name: 'next/navigation',
-    importNames: ['redirect', 'useRouter', 'usePathname'],
-    message:
-      "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/routing' instead - this app uses localized pathnames.",
-  },
-];
-
-const repositoryImports = {
-  group: ['**/repository', '**/repository.ts'],
-  message:
-    'Only services may import repositories. Add a service method and call that instead.',
-};
-
-const defaultExportSelectors = [
-  {
-    selector: 'ExportDefaultDeclaration',
-    message:
-      'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
-  },
-  {
-    selector: 'ExportSpecifier[exported.name="default"]',
-    message:
-      'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
-  },
-];
-
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -56,9 +23,43 @@ const eslintConfig = defineConfig([
       'no-duplicate-imports': ['error', { allowSeparateTypeImports: false }],
       'no-restricted-imports': [
         'error',
-        { paths: localizedNavigationImports, patterns: [repositoryImports] },
+        {
+          paths: [
+            {
+              name: 'next/link',
+              message:
+                "Use `Link` from '@/i18n/routing' instead - this app uses localized pathnames.",
+            },
+            {
+              name: 'next/navigation',
+              importNames: ['redirect', 'useRouter', 'usePathname'],
+              message:
+                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/routing' instead - this app uses localized pathnames.",
+            },
+          ],
+        },
       ],
-      'no-restricted-syntax': ['error', ...defaultExportSelectors],
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/repository', '**/repository.ts'],
+              message:
+                'Only services may import repositories. Add a service method and call that instead.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ExportDefaultDeclaration, ExportSpecifier[exported.name="default"]',
+          message:
+            'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
+        },
+      ],
       '@typescript-eslint/consistent-type-assertions': [
         'error',
         { assertionStyle: 'never' },
@@ -78,7 +79,7 @@ const eslintConfig = defineConfig([
   {
     files: ['src/features/*/service.ts', 'src/features/*/service.test.ts'],
     rules: {
-      'no-restricted-imports': ['error', { paths: localizedNavigationImports }],
+      '@typescript-eslint/no-restricted-imports': 'off',
     },
   },
   {
