@@ -42,19 +42,19 @@ export default defineConfig({
       },
       {
         test: {
-          name: 'static',
+          name: 'component',
           isolate: false,
-          environment: 'node',
-          include: ['src/messages/**/*.test.ts', 'eslint-rules/**/*.test.ts'],
+          environment: 'jsdom',
+          include: ['src/app/**/*.component.test.tsx'],
           exclude: ['node_modules'],
         },
       },
       {
         test: {
-          name: 'component',
+          name: 'static',
           isolate: false,
-          environment: 'jsdom',
-          include: ['src/app/**/*.component.test.tsx'],
+          environment: 'node',
+          include: ['src/messages/**/*.test.ts', 'eslint-rules/**/*.test.ts'],
           exclude: ['node_modules'],
         },
       },
