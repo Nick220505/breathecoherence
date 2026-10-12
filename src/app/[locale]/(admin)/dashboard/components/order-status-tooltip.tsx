@@ -19,7 +19,7 @@ export function OrderStatusTooltip({
   active,
   payload,
 }: Readonly<OrderStatusTooltipProps>) {
-  const t = useTranslations('OrderStatusChart');
+  const t = useTranslations('OrderStatusTooltip');
 
   if (!active || !payload?.length) return null;
 

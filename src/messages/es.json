@@ -587,7 +587,9 @@
     "totalAmount": "Monto Total",
     "status": "Estado",
     "succeeded": "Exitoso",
-    "pending": "Pendiente",
+    "pending": "Pendiente"
+  },
+  "CheckoutSuccessPage": {
     "loading": "Cargando..."
   },
   "CTASection": {
@@ -735,7 +737,7 @@
     "total": "Total",
     "actions": "Acciones"
   },
-  "PaypalPaymentButton": {
+  "PayPalPaymentButton": {
     "completeForm": "Por favor completa el formulario para proceder con el pago",
     "loading": "Cargando PayPal..."
   },
@@ -835,7 +837,9 @@
   },
   "AccountPage": {
     "title": "Datos de la cuenta",
-    "description": "Actualiza la información asociada a tu cuenta.",
+    "description": "Actualiza la información asociada a tu cuenta."
+  },
+  "AccountForm": {
     "name": "Nombre",
     "email": "Correo electrónico",
     "save": "Guardar cambios",
@@ -863,9 +867,11 @@
   "SalesOverviewChart": {
     "title": "Resumen de Ventas",
     "totalRevenue": "Ingresos Totales",
-    "last7Days": "Últimos 7 Días",
-    "orders": "pedidos",
-    "revenue": "Ingresos"
+    "last7Days": "Últimos 7 Días"
+  },
+  "SalesOverviewTooltip": {
+    "revenue": "Ingresos",
+    "orders": "pedidos"
   },
   "OrderStatusChart": {
     "title": "Estado de Pedidos",
@@ -874,7 +880,17 @@
       "paid": "Pagado",
       "shipped": "Enviado",
       "returned": "Devuelto"
-    },
+    }
+  },
+  "OrderStatusPieChart": {
+    "status": {
+      "pending": "Pendiente",
+      "paid": "Pagado",
+      "shipped": "Enviado",
+      "returned": "Devuelto"
+    }
+  },
+  "OrderStatusTooltip": {
     "orderCount": "{count} pedidos ({percentage}%)"
   },
   "ProductStockChart": {

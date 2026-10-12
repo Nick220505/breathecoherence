@@ -29,7 +29,7 @@ const statusColors: Record<OrderStatus, string> = {
 export function OrderStatusPieChart({
   data,
 }: Readonly<OrderStatusPieChartProps>) {
-  const t = useTranslations('OrderStatusChart');
+  const t = useTranslations('OrderStatusPieChart');
   const total = data.reduce((sum, item) => sum + item.count, 0);
 
   const chartData = data.map((item) => ({

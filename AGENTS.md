@@ -347,6 +347,7 @@ import { userService } from '@/features/users/service';
 - **All user-facing strings:** Must be in `src/messages/[locale].json` files
 - **Usage:** Import `useTranslations` from `next-intl` in components
 - **No prop drilling translations:** Each component must call `useTranslations` directly. Never pass translation objects or strings as props from parent to child.
+- **Namespace matches the component name:** The namespace passed to `useTranslations` / `getTranslations` MUST be the exact name of the component that calls it (`OrderStatusTooltip` uses `useTranslations('OrderStatusTooltip')`; a page component such as `AccountPage` uses `getTranslations('AccountPage')`). Never borrow a parent's or sibling's namespace. If two components need the same string, each gets its own key under its own namespace.
 - **Locale routing:** All pages under `/[locale]/` directory
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
 - **Match placeholder names to variable names:** ICU message placeholders in translation strings should match the variable name used in the component.

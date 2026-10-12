@@ -18,7 +18,7 @@ export function SalesOverviewTooltip({
   payload,
   label,
 }: Readonly<SalesOverviewTooltipProps>) {
-  const t = useTranslations('SalesOverviewChart');
+  const t = useTranslations('SalesOverviewTooltip');
 
   if (!active || !payload?.length) return null;
 
