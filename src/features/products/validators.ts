@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const customBlendBaseEnum = z.enum(['brandy', 'water']);
+
 export type CustomBlendBase = z.infer<typeof customBlendBaseEnum>;
 
 export const createProductSchema = z.object({
