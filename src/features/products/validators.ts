@@ -7,8 +7,8 @@ export type CustomBlendBase = z.infer<typeof customBlendBaseEnum>;
 export const createProductSchema = z.object({
   name: z.string().min(3),
   description: z.string().min(10),
-  price: z.coerce.number().min(0),
-  stock: z.coerce.number().int().min(0),
+  price: z.coerce.number<string | number>().min(0),
+  stock: z.coerce.number<string | number>().int().min(0),
   imageBase64: z
     .union([z.string().startsWith('data:image/'), z.string().max(0), z.null()])
     .nullable(),
@@ -16,10 +16,12 @@ export const createProductSchema = z.object({
 });
 
 export type CreateProduct = z.infer<typeof createProductSchema>;
+export type CreateProductInput = z.input<typeof createProductSchema>;
 
 export const updateProductSchema = createProductSchema;
 
 export type UpdateProduct = z.infer<typeof updateProductSchema>;
+export type UpdateProductInput = z.input<typeof updateProductSchema>;
 
 export const productSummarySchema = z.object({
   id: z.string(),

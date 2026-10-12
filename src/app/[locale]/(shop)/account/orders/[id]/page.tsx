@@ -38,7 +38,10 @@ export default async function OrderDetailPage({
   const { id: orderId } = await params;
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
-  const guestOrderId = resolvedSearchParams.guestId as string | undefined;
+  const guestOrderId =
+    typeof resolvedSearchParams.guestId === 'string'
+      ? resolvedSearchParams.guestId
+      : undefined;
 
   const t = await getTranslations('OrderDetailPage');
   const session = await auth();

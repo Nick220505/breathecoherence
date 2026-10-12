@@ -33,7 +33,10 @@ export default async function OrderHistoryPage({
 }>) {
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
-  const guestOrderId = resolvedSearchParams.guestId as string | undefined;
+  const guestOrderId =
+    typeof resolvedSearchParams.guestId === 'string'
+      ? resolvedSearchParams.guestId
+      : undefined;
 
   const t = await getTranslations('OrderHistoryPage');
   const session = await auth();
