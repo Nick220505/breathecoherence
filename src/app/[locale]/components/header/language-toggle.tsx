@@ -19,13 +19,20 @@ export function LanguageToggle() {
   const router = useRouter();
   const pathname = usePathname();
   const currentLocale = useLocale();
-  const params = useParams();
+  const { id } = useParams<{ id?: string }>();
 
   const handleLanguageChange = (newLanguage: string) => {
-    const currentRoute = { pathname, params } as Parameters<
-      typeof router.replace
-    >[0];
-    router.replace(currentRoute, { locale: newLanguage });
+    if (
+      pathname === '/store/product/[id]' ||
+      pathname === '/account/orders/[id]'
+    ) {
+      if (id) {
+        router.replace({ pathname, params: { id } }, { locale: newLanguage });
+      }
+      return;
+    }
+
+    router.replace(pathname, { locale: newLanguage });
   };
 
   return (
