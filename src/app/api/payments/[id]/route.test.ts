@@ -135,7 +135,9 @@ describe('Payments [id] API Route', () => {
   });
 
   test('returns 404 when the payment has no order reference', async () => {
-    mockRetrieve.mockResolvedValue(buildPaymentIntent({ metadata: {} }));
+    mockRetrieve.mockResolvedValue(
+      buildPaymentIntent({ metadata: { userId: 'user-1' } }),
+    );
 
     await testApiHandler({
       appHandler: { GET },
@@ -204,7 +206,7 @@ describe('Payments [id] API Route', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  test('still returns details for an anonymous visitor without loading the order', async () => {
+  test('returns 401 for an anonymous visitor without touching Stripe', async () => {
     mockAuth.mockResolvedValue(null);
 
     await testApiHandler({
@@ -212,8 +214,25 @@ describe('Payments [id] API Route', () => {
       params: { id: 'pi_123' },
       test: async ({ fetch }) => {
         const response = await fetch();
-        expect(response.status).toBe(200);
-        expect(orderService.getDetail).not.toHaveBeenCalled();
+        expect(response.status).toBe(401);
+        expect(mockRetrieve).not.toHaveBeenCalled();
+        expect(orderService.processPayment).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('returns 403 when a non-admin requests a payment without an owner', async () => {
+    mockRetrieve.mockResolvedValue(
+      buildPaymentIntent({ metadata: { orderId: 'order-1' } }),
+    );
+
+    await testApiHandler({
+      appHandler: { GET },
+      params: { id: 'pi_123' },
+      test: async ({ fetch }) => {
+        const response = await fetch();
+        expect(response.status).toBe(403);
+        expect(orderService.processPayment).not.toHaveBeenCalled();
       },
     });
   });

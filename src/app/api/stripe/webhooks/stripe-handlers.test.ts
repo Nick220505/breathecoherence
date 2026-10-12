@@ -202,21 +202,14 @@ describe('handlePaymentIntentSucceeded', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  test('returns false on an unexpected error', async () => {
+  test('rethrows unexpected errors so Stripe retries the event', async () => {
     vi.mocked(orderService.processPayment).mockRejectedValue(
       new Error('Database exploded'),
     );
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
 
-    expect(
-      await handlePaymentIntentSucceeded(
-        buildPaymentIntent({ orderId: 'order-1' }),
-      ),
-    ).toBe(false);
-
-    consoleErrorSpy.mockRestore();
+    await expect(
+      handlePaymentIntentSucceeded(buildPaymentIntent({ orderId: 'order-1' })),
+    ).rejects.toThrow('Database exploded');
   });
 });
 
@@ -255,21 +248,13 @@ describe('handlePaymentIntentFailed', () => {
     consoleErrorSpy.mockRestore();
   });
 
-  test('returns false when the status update fails', async () => {
+  test('rethrows when the status update fails so Stripe retries the event', async () => {
     vi.mocked(orderService.updateOrderStatus).mockRejectedValue(
       new Error('Database exploded'),
     );
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
-      .mockImplementation(() => {});
 
-    const result = await handlePaymentIntentFailed(
-      buildPaymentIntent({ orderId: 'order-1' }),
-    );
-
-    expect(result).toBe(false);
-    logSpy.mockRestore();
-    consoleErrorSpy.mockRestore();
+    await expect(
+      handlePaymentIntentFailed(buildPaymentIntent({ orderId: 'order-1' })),
+    ).rejects.toThrow('Database exploded');
   });
 });

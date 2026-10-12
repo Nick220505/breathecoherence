@@ -26,18 +26,22 @@ interface RouteParams {
  */
 export async function GET(_request: Request, context: RouteParams) {
   try {
+    const session = await auth();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
     const { id } = await context.params;
 
     const paymentIntent = await stripe.paymentIntents.retrieve(id);
 
-    const session = await auth();
+    const isPaymentOwner = paymentIntent.metadata?.userId === session.user.id;
 
-    if (
-      session?.user &&
-      session.user.role !== 'ADMIN' &&
-      paymentIntent.metadata?.userId &&
-      paymentIntent.metadata.userId !== session.user.id
-    ) {
+    if (session.user.role !== 'ADMIN' && !isPaymentOwner) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Unauthorized to access this payment' },
         { status: 403 },
@@ -55,17 +59,6 @@ export async function GET(_request: Request, context: RouteParams) {
 
     if (paymentIntent.status === 'succeeded') {
       await orderService.processPayment(orderId);
-    }
-
-    if (session?.user) {
-      const order = await orderService.getDetail(orderId);
-
-      if (!order) {
-        return NextResponse.json<ErrorResponse>(
-          { error: 'Order not found or not accessible' },
-          { status: 404 },
-        );
-      }
     }
 
     return NextResponse.json<PaymentDetails>({

@@ -60,7 +60,8 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json<WebhookResponse>({ received: true });
-  } catch {
+  } catch (error) {
+    console.error('Error processing webhook:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error processing webhook' },
       { status: 500 },

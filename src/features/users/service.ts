@@ -7,8 +7,7 @@ import { BCRYPT_SALT_ROUNDS } from '@/features/auth/constants';
 import { UserHasOrdersError, UserNotFoundError } from './errors';
 import { userRepository } from './repository';
 import type { CreateUser, UpdateUser } from './validators';
-import type { User } from './schema';
-import type { UserSummary, UserWithPassword } from './types';
+import type { UserSummary, UserVerification, UserWithPassword } from './types';
 
 export const userService = {
   getAll(): Promise<UserSummary[]> {
@@ -27,30 +26,37 @@ export const userService = {
     return user;
   },
 
-  findByEmail(email: string): Promise<User | null> {
+  findByEmail(email: string): Promise<UserSummary | undefined> {
     return userRepository.findByEmail(email);
   },
 
   findByEmailAndVerifyToken(
     email: string,
     verifyToken: string,
-  ): Promise<User | null> {
+  ): Promise<UserVerification | undefined> {
     return userRepository.findByEmailAndVerifyToken(email, verifyToken);
   },
 
-  findByEmailWithPassword(email: string): Promise<UserWithPassword | null> {
+  findByEmailWithPassword(
+    email: string,
+  ): Promise<UserWithPassword | undefined> {
     return userRepository.findByEmailWithPassword(email);
   },
 
   async create(data: CreateUser): Promise<UserSummary> {
+    const requiresEmailVerification = Boolean(data.verifyToken);
+
     return userRepository.create({
       ...data,
       password: await hash(data.password, BCRYPT_SALT_ROUNDS),
+      emailVerified: !requiresEmailVerification,
     });
   },
 
-  update(id: string, data: Omit<UpdateUser, 'id'>): Promise<UserSummary> {
-    return userRepository.update(id, data);
+  async update(id: string, data: Omit<UpdateUser, 'id'>): Promise<UserSummary> {
+    const updatedUser = await userRepository.update(id, data);
+    if (!updatedUser) throw new UserNotFoundError();
+    return updatedUser;
   },
 
   async delete(id: string): Promise<UserSummary> {
@@ -60,6 +66,8 @@ export const userService = {
       throw new UserHasOrdersError();
     }
 
-    return userRepository.delete(id);
+    const deletedUser = await userRepository.delete(id);
+    if (!deletedUser) throw new UserNotFoundError();
+    return deletedUser;
   },
 };

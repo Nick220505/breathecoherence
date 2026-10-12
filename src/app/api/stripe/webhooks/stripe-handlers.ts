@@ -66,30 +66,21 @@ export async function handlePaymentIntentSucceeded(
       );
       return false;
     }
-    console.error('Error handling payment_intent.succeeded:', error);
-    return false;
+    throw error;
   }
 }
 
 export async function handlePaymentIntentFailed(
   paymentIntent: Stripe.PaymentIntent,
 ) {
-  try {
-    console.log('Processing payment intent failed:', paymentIntent.id);
+  const { orderId } = paymentIntent.metadata || {};
 
-    const { orderId } = paymentIntent.metadata || {};
-
-    if (!orderId) {
-      console.error('No orderId found in payment intent metadata');
-      return false;
-    }
-
-    await orderService.updateOrderStatus(orderId, 'PENDING');
-    console.log(`Order ${orderId} marked as pending due to payment failure`);
-
-    return true;
-  } catch (error) {
-    console.error('Error handling payment_intent.payment_failed:', error);
+  if (!orderId) {
+    console.error('No orderId found in payment intent metadata');
     return false;
   }
+
+  await orderService.updateOrderStatus(orderId, 'PENDING');
+
+  return true;
 }
