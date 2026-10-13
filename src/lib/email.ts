@@ -1,5 +1,6 @@
-import { Resend } from 'resend';
 import type { ReactElement } from 'react';
+import { render } from '@react-email/components';
+import { Resend } from 'resend';
 
 if (!process.env.RESEND_API_KEY) {
   throw new Error('Missing RESEND_API_KEY environment variable');
@@ -20,11 +21,12 @@ interface SendEmailOptions {
 }
 
 export async function sendEmail({ to, subject, react }: SendEmailOptions) {
+  const html = await render(react);
   const { data, error } = await resend.emails.send({
     from: `Breathe Coherence <${FROM_EMAIL}>`,
     to: Array.isArray(to) ? to : [to],
     subject,
-    react,
+    html,
   });
 
   if (error) {
