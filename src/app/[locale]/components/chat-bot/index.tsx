@@ -4,8 +4,11 @@ import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 
-import type { ChatResponse } from '@/features/chat/validators';
 import type { Message } from '@/features/chat/types';
+import {
+  chatRequestSchema,
+  type ChatResponse,
+} from '@/features/chat/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 import { ChatButton } from './chat-button';
@@ -55,6 +58,34 @@ export function ChatBot() {
     if (!input.trim() || isTyping) return;
 
     const userMessage = input;
+    const chatHistory = messages.map(({ role, content }) => ({
+      role,
+      content,
+    }));
+
+    const validation = chatRequestSchema.safeParse({
+      message: userMessage,
+      chatHistory,
+    });
+
+    if (!validation.success) {
+      const errors = validation.error.flatten();
+      const errorMessage =
+        errors.fieldErrors.message?.[0] ||
+        errors.fieldErrors.chatHistory?.[0] ||
+        t('validationError');
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: generateId(),
+          role: 'assistant',
+          content: errorMessage,
+        },
+      ]);
+      return;
+    }
+
     setInput('');
     setMessages((prev) => [
       ...prev,
@@ -68,7 +99,7 @@ export function ChatBot() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           message: userMessage,
-          chatHistory: messages.map(({ role, content }) => ({ role, content })),
+          chatHistory,
         }),
       });
 
