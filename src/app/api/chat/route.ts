@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
+import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
 import {
   chatRequestSchema,
@@ -36,6 +37,18 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<ChatResponse>(chatResponse);
   } catch (error) {
+    if (error instanceof ProductFetchError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message },
+        { status: 503 },
+      );
+    }
+    if (error instanceof ChatProcessingError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message },
+        { status: 500 },
+      );
+    }
     console.error('Error processing chat request:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to process chat request' },
