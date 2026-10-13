@@ -4,7 +4,6 @@ import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'motion/react';
 import { AlertCircle, AtSign, Loader2, Lock } from 'lucide-react';
-import { signIn } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -19,8 +18,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { loginSchema, type Login } from '@/features/auth/validators';
-import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 export function LoginForm() {
   const t = useTranslations('LoginForm');
@@ -43,40 +42,31 @@ export function LoginForm() {
     defaultValues: { email: '', password: '' },
   });
 
-  const handleSubmit = async (values: Login) => {
+  const handleSubmit = (values: Login) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
-        });
+        const { error } = await authClient.signIn.email(values);
 
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+        if (error?.code === 'EMAIL_NOT_VERIFIED') {
+          router.push({ pathname: '/verify', query: { email: values.email } });
+          return;
         }
-
-        form.clearErrors();
-
-        const { error } = await signIn('credentials', {
-          ...values,
-          redirect: false,
-        });
 
         if (error) {
-          form.setError('root', { message: t('error') });
-        } else {
-          router.push('/');
+          form.setError('root', {
+            message:
+              error.code && t.has(`errors.${error.code}`)
+                ? t(`errors.${error.code}`)
+                : t('error'),
+          });
+          return;
         }
-      } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+
+        router.push('/');
+        router.refresh();
+      } catch {
+        form.setError('root', { message: t('error') });
       }
     });
   };
@@ -133,6 +123,14 @@ export function LoginForm() {
                   />
                 </FormControl>
                 <FormMessage />
+                <div className="text-right text-sm">
+                  <Link
+                    href="/forgot-password"
+                    className="font-medium text-purple-600 transition-colors hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
+                  >
+                    {t('forgotPassword')}
+                  </Link>
+                </div>
               </FormItem>
             )}
           />

@@ -2,7 +2,7 @@ import type { OrderStatus } from '@/features/orders/schema';
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -26,11 +26,13 @@ const statusColorMap: Record<OrderStatus, string> = {
   RETURNED: 'bg-red-100 text-red-800',
 };
 
+interface OrderHistoryPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 export default async function OrderHistoryPage({
   searchParams,
-}: Readonly<{
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}>) {
+}: Readonly<OrderHistoryPageProps>) {
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
   const guestOrderId =
@@ -39,7 +41,7 @@ export default async function OrderHistoryPage({
       : undefined;
 
   const t = await getTranslations('OrderHistoryPage');
-  const session = await auth();
+  const session = await authService.getSession();
 
   if (!session?.user) {
     return redirect({ href: '/login', locale });

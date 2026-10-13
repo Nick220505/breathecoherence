@@ -10,4 +10,3 @@ export const paymentIntentMetadataSchema = z.object({
   customerState: z.string().optional(),
   customerZipCode: z.string().optional(),
 });
-export type PaymentIntentMetadata = z.infer<typeof paymentIntentMetadataSchema>;

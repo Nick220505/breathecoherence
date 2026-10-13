@@ -22,8 +22,9 @@ export default defineConfig({
       cookieAuth: {
         type: 'apiKey',
         in: 'cookie',
-        name: 'next-auth.session-token',
-        description: 'NextAuth session cookie',
+        name: 'better-auth.session_token',
+        description:
+          'Better Auth session cookie (prefixed with __Secure- over HTTPS)',
       },
     },
   },

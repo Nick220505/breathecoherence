@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AtSign, Check, Loader2, User } from 'lucide-react';
+import { AlertCircle, Check, Loader2, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -16,61 +16,49 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { useSession } from 'next-auth/react';
 import {
-  profileUpdateSchema,
-  type ProfileUpdate,
+  updateProfileSchema,
+  type UpdateProfile,
 } from '@/features/users/validators';
-import type { ErrorResponse } from '@/lib/types';
+import { useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 interface AccountFormProps {
   name: string;
-  email: string;
 }
 
-export function AccountForm({ name, email }: Readonly<AccountFormProps>) {
+export function AccountForm({ name }: Readonly<AccountFormProps>) {
   const t = useTranslations('AccountForm');
-  const { update } = useSession();
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [feedback, setFeedback] = useState<'success' | 'error' | null>(null);
 
-  const form = useForm<ProfileUpdate>({
-    resolver: zodResolver(profileUpdateSchema, {
+  const form = useForm<UpdateProfile>({
+    resolver: zodResolver(updateProfileSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
 
         if (path === 'name' && issue.code === 'too_small') {
           return t('validation.nameRequired');
         }
-        if (path === 'email' && issue.code === 'invalid_format') {
-          return t('validation.emailInvalid');
-        }
       },
     }),
-    defaultValues: { name, email },
+    defaultValues: { name },
   });
 
-  const handleSubmit = async (values: ProfileUpdate) => {
+  const handleSubmit = (values: UpdateProfile) => {
     setFeedback(null);
     startTransition(async () => {
       try {
-        const response = await fetch('/api/users/me', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
-        });
+        const { error } = await authClient.updateUser(values);
 
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+        if (error) {
+          setFeedback('error');
+          return;
         }
 
-        form.clearErrors();
-        await update(values);
         setFeedback('success');
+        router.refresh();
       } catch {
         setFeedback('error');
       }
@@ -91,23 +79,6 @@ export function AccountForm({ name, email }: Readonly<AccountFormProps>) {
               </FormLabel>
               <FormControl>
                 <Input disabled={isPending} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="email"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <AtSign className="h-4 w-4" />
-                {t('email')}
-              </FormLabel>
-              <FormControl>
-                <Input type="email" disabled={isPending} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -50,6 +50,20 @@
       "when": 1791837143095,
       "tag": "0006_database_conventions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1791856650235,
+      "tag": "0007_better_auth_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1791856671809,
+      "tag": "0008_drop_legacy_auth_columns",
+      "breakpoints": true
     }
   ]
 }

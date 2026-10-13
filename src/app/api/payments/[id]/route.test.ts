@@ -15,9 +15,11 @@ vi.mock('@/features/payments/service', () => ({
   paymentService: { getPaymentDetails: vi.fn() },
 }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 const sessionUser = {
   id: 'user-1',
@@ -29,7 +31,7 @@ const sessionUser = {
 describe('Payments [id] API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({ user: sessionUser });
+    mockGetSession.mockResolvedValue({ user: sessionUser });
     vi.mocked(paymentService.getPaymentDetails).mockResolvedValue({
       paymentIntentId: 'pi_123',
       orderId: 'order-1',
@@ -60,7 +62,7 @@ describe('Payments [id] API Route', () => {
   });
 
   test('returns 401 for an anonymous visitor without calling the service', async () => {
-    mockAuth.mockResolvedValue(null);
+    mockGetSession.mockResolvedValue(null);
 
     await testApiHandler({
       appHandler: { GET },

@@ -34,6 +34,14 @@ export const routing = defineRouting({
       en: '/verify',
       es: '/verificar',
     },
+    '/forgot-password': {
+      en: '/forgot-password',
+      es: '/olvide-contrasena',
+    },
+    '/reset-password': {
+      en: '/reset-password',
+      es: '/restablecer-contrasena',
+    },
     '/checkout': {
       en: '/checkout',
       es: '/pagar',

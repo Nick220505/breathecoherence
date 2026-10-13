@@ -1,10 +1,10 @@
 'use client';
 
 import { Folder, Home, Package, ShoppingCart, Users } from 'lucide-react';
-import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 
 import { Link, usePathname } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -17,8 +17,8 @@ interface NavItem {
 export function SidebarNav() {
   const pathname = usePathname();
   const t = useTranslations('SidebarNav');
-  const { data: session } = useSession();
-  const isManager = session?.user?.role === 'ADMIN';
+  const { data: session } = authClient.useSession();
+  const isManager = session?.user.role === 'ADMIN';
 
   const navItems: NavItem[] = [
     { href: '/dashboard', label: t('dashboard'), icon: Home, exact: true },

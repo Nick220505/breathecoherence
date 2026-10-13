@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { productService } from '@/features/products/service';
 import { updateProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
@@ -57,7 +57,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -116,7 +116,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(

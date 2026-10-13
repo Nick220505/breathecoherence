@@ -1,16 +1,16 @@
 'use client';
 
 import { LayoutDashboard } from 'lucide-react';
-import { useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 export function AdminDashboardLink() {
   const t = useTranslations('AdminDashboardLink');
-  const { data: session } = useSession();
-  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+  const { data: session } = authClient.useSession();
+  if (session?.user.role !== 'ADMIN' && session?.user.role !== 'EMPLOYEE') {
     return null;
   }
 

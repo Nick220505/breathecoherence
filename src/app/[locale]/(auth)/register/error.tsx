@@ -8,13 +8,15 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
 
+interface RegisterErrorProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
 export default function RegisterError({
   error,
   reset,
-}: Readonly<{
-  error: Error & { digest?: string };
-  reset: () => void;
-}>) {
+}: Readonly<RegisterErrorProps>) {
   const t = useTranslations('RegisterError');
 
   return (

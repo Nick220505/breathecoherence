@@ -8,14 +8,16 @@ vi.mock('@/features/orders/service', () => ({
   orderService: { createReturnRequest: vi.fn() },
 }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 describe('Order return request API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({
+    mockGetSession.mockResolvedValue({
       user: { id: 'user-1', role: 'USER' },
     });
     vi.mocked(orderService.createReturnRequest).mockResolvedValue({
@@ -53,7 +55,7 @@ describe('Order return request API Route', () => {
   });
 
   test('requires an authenticated customer', async () => {
-    mockAuth.mockResolvedValue(null);
+    mockGetSession.mockResolvedValue(null);
 
     await testApiHandler({
       appHandler: { POST },

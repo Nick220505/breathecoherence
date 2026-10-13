@@ -1,17 +1,33 @@
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
+import {
+  accounts,
+  accountsRelations,
+  rateLimits,
+  sessions,
+  sessionsRelations,
+  users,
+  usersRelations,
+  verifications,
+} from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
 import { orderItems, orders, returnRequests } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
 import { translations } from '@/features/translations/schema';
-import { users } from '@/features/users/schema';
 
 const client = postgres(process.env.DATABASE_URL!);
 
 export const db = drizzle(client, {
   schema: {
     users,
+    usersRelations,
+    sessions,
+    sessionsRelations,
+    accounts,
+    accountsRelations,
+    verifications,
+    rateLimits,
     categories,
     products,
     orders,

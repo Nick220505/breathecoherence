@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import type { Notification } from '@/features/orders/types';
 import type { ErrorResponse } from '@/lib/types';
@@ -13,7 +13,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function GET() {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(

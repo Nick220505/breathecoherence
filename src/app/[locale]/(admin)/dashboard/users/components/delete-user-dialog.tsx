@@ -16,8 +16,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { UserSummary } from '@/features/users/types';
-import type { User } from '@/features/users/schema';
-import type { ErrorResponse } from '@/lib/types';
+import { useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;
@@ -29,28 +29,32 @@ export function DeleteUserDialog({
   ...props
 }: Readonly<DeleteUserDialogProps>) {
   const t = useTranslations('DeleteUserDialog');
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const handleDelete = async () => {
+  const handleDelete = () => {
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/users/${user.id}`, {
-          method: 'DELETE',
+        const { error } = await authClient.admin.removeUser({
+          userId: user.id,
         });
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+
+        if (error) {
+          toast.error(
+            error.code && t.has(`errors.${error.code}`)
+              ? t(`errors.${error.code}`)
+              : t('error'),
+          );
+          return;
         }
-        const deletedUser: User = await response.json();
+
         toast.success(t('deletedTitle'), {
-          description: t('deletedDescription', { name: deletedUser.name }),
+          description: t('deletedDescription', { name: user.name }),
         });
         onOpenChange?.(false);
-      } catch (error) {
-        toast.error(error instanceof Error ? error.message : t('error'));
+        router.refresh();
+      } catch {
+        toast.error(t('error'));
       }
     });
   };

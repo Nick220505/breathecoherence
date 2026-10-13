@@ -2,7 +2,6 @@
 
 import { AnimatePresence, motion } from 'motion/react';
 import { LogOut, Package, User } from 'lucide-react';
-import { signOut, useSession } from 'next-auth/react';
 import { useTranslations } from 'next-intl';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,11 +12,19 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Link } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 export function UserMenu() {
   const t = useTranslations('UserMenu');
-  const { data: session } = useSession();
+  const router = useRouter();
+  const { data: session } = authClient.useSession();
+
+  const handleSignOut = async () => {
+    await authClient.signOut();
+    router.push('/');
+    router.refresh();
+  };
 
   return (
     <DropdownMenu>
@@ -29,11 +36,11 @@ export function UserMenu() {
           >
             <Avatar className="h-8 w-8">
               <AvatarImage
-                alt={session?.user?.name ?? 'User'}
+                alt={session?.user.name ?? 'User'}
                 className="object-cover"
               />
               <AvatarFallback className="bg-linear-to-br from-purple-600 to-blue-600 text-white">
-                {session?.user?.name?.[0] ?? 'U'}
+                {session?.user.name?.[0] ?? 'U'}
               </AvatarFallback>
             </Avatar>
           </Button>
@@ -67,7 +74,7 @@ export function UserMenu() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => void signOut({ redirectTo: '/' })}
+                onClick={() => void handleSignOut()}
                 className="flex items-center gap-2 text-red-500 hover:text-red-600 focus:text-red-600"
               >
                 <LogOut className="h-4 w-4" />
