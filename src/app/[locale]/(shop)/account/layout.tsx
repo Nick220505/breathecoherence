@@ -3,11 +3,13 @@ import { getLocale } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/routing';
 
+interface AccountLayoutProps {
+  children: React.ReactNode;
+}
+
 export default async function AccountLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<AccountLayoutProps>) {
   const session = await authService.getSession();
   const locale = await getLocale();
 

@@ -5,11 +5,13 @@ import { ProductDetails } from './components/product-details';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 
+interface ProductPageProps {
+  params: Promise<{ id: string }>;
+}
+
 export default async function ProductPage({
   params,
-}: Readonly<{
-  params: Promise<{ id: string }>;
-}>) {
+}: Readonly<ProductPageProps>) {
   const { id } = await params;
   const locale = await getLocale();
 
