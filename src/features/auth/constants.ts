@@ -7,7 +7,6 @@ export const MIN_PASSWORD_LENGTH = 8;
 export const PRODUCTION_URL = 'https://www.breathecoherence.com';
 export const AUTH_ALLOWED_HOSTS = [
   'www.breathecoherence.com',
-  'breathecoherence.com',
-  'breathecoherence-*-nicolas-projects-1bc68bb6.vercel.app',
+  'breathecoherence-stg.vercel.app',
   'localhost:*',
 ];
