@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, development]
+  pull_request:
+    branches: [main, development]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check
+        run: npm run type-check
+
+      - name: Run tests
+        run: npm test -- run
+        env:
+          DATABASE_URL: postgresql://test:test@localhost:5432/test
+          POSTGRES_URL: postgresql://test:test@localhost:5432/test
+          AUTH_SECRET: test-secret-for-ci
+          NEXTAUTH_SECRET: test-secret-for-ci
+          NEXTAUTH_URL: http://localhost:3000
+          RESEND_API_KEY: test-resend-key
+          STRIPE_SECRET_KEY: sk_test_fake_key_for_ci
+          STRIPE_WEBHOOK_SECRET: whsec_fake_secret_for_ci
+          GOOGLE_GEMINI_API_KEY: test-gemini-key
+          DEEPL_API_KEY: test-deepl-key
