@@ -143,9 +143,8 @@ export const orderService = {
     requesterId: string;
   }): Promise<ReturnRequest> {
     const order = await this.getById(orderId, requesterId);
-    if (order.status !== 'PAID' && order.status !== 'SHIPPED') {
+    if (order.status !== 'PAID' && order.status !== 'SHIPPED')
       throw new ReturnRequestNotAllowedError();
-    }
 
     const returnRequest = await orderRepository.createReturnRequest({
       orderId,
@@ -173,9 +172,8 @@ export const orderService = {
 
     const paymentResult =
       await orderRepository.executePaymentTransaction(orderId);
-    if (paymentResult === 'insufficient-stock') {
+    if (paymentResult === 'insufficient-stock')
       throw new InsufficientStockError();
-    }
 
     const paidOrder = await this.getById(orderId);
     return paidOrder;
