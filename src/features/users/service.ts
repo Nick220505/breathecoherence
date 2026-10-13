@@ -2,7 +2,7 @@ import 'server-only';
 
 import { hash } from 'bcryptjs';
 
-import { BCRYPT_SALT_ROUNDS } from '@/features/auth/constants';
+import { BCRYPT_SALT_ROUNDS } from './constants';
 
 import { UserHasOrdersError, UserNotFoundError } from './errors';
 import { userRepository } from './repository';
