@@ -1,6 +1,6 @@
 import type { CheckoutTotals } from './types';
 
-export const SALES_TAX_RATE = 0.06;
+const SALES_TAX_RATE = 0.06;
 
 export function calculateCheckoutTotals(subtotal: number): CheckoutTotals {
   const tax = Number((subtotal * SALES_TAX_RATE).toFixed(2));

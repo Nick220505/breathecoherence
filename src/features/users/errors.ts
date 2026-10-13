@@ -4,10 +4,3 @@ export class UserHasOrdersError extends Error {
     this.name = 'UserHasOrdersError';
   }
 }
-
-export class UserNotFoundError extends Error {
-  constructor() {
-    super('User not found');
-    this.name = 'UserNotFoundError';
-  }
-}

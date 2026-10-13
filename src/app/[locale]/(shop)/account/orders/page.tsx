@@ -2,7 +2,7 @@ import type { OrderStatus } from '@/features/orders/schema';
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -41,7 +41,7 @@ export default async function OrderHistoryPage({
       : undefined;
 
   const t = await getTranslations('OrderHistoryPage');
-  const session = await auth();
+  const session = await authService.getSession();
 
   if (!session?.user) {
     return redirect({ href: '/login', locale });

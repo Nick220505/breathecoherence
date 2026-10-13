@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import {
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotFoundError,
@@ -24,7 +24,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(

@@ -1,5 +1,6 @@
-import { auth } from '@/auth';
 import { getLocale } from 'next-intl/server';
+
+import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/routing';
 
 interface AccountLayoutProps {
@@ -9,7 +10,7 @@ interface AccountLayoutProps {
 export default async function AccountLayout({
   children,
 }: Readonly<AccountLayoutProps>) {
-  const session = await auth();
+  const session = await authService.getSession();
   const locale = await getLocale();
 
   if (!session?.user) {

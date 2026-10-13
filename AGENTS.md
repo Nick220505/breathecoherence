@@ -8,7 +8,7 @@
 
 - **Framework:** Next.js 16 (App Router), React 19, TypeScript 6.x (strict mode)
 - **Database:** PostgreSQL with Drizzle ORM 0.45+
-- **Auth:** NextAuth.js (Authentication & Authorization)
+- **Auth:** Better Auth (email/password, email OTP, admin plugin, database sessions)
 - **Payments:** Stripe
 - **Email:** Resend
 - **AI:** Google Gemini (via AI SDK)
@@ -35,7 +35,7 @@ src/
     errors.ts        ← Custom error classes for this module
 
   app/api/[module]/
-    route.ts         ← API Route Handler: auth() (unless intentionally public), parse body, call service, return NextResponse
+    route.ts         ← API Route Handler: authService.getSession() (unless intentionally public), parse body, call service, return NextResponse
     [id]/
       route.ts       ← Dynamic route (GET/PUT/DELETE by ID)
 
@@ -111,18 +111,18 @@ The layering chain is: `schema.ts → validators.ts → types.ts → repository.
 
 ### Request Flow (all modules follow this pattern)
 
-There are two entry points into the service layer. Server Components read data by calling services directly; Client Components read and mutate data by calling API routes. A Server Component MUST NOT `fetch` its own API routes.
+There are two entry points into the service layer. Server Components read data by calling services directly; Client Components read and mutate data by calling API routes. A Server Component MUST NOT `fetch` its own API routes. Authentication flows are the one exception: Client Components call Better Auth through `authClient` (see [Authentication with Better Auth](#authentication-with-better-auth)).
 
 ```
 Server Component (page.tsx / layout.tsx)
-  → auth() when the page is protected
+  → authService.getSession() when the page is protected
   → Call service methods directly
     → Service Layer (see below)
 
 Client Component ('use client')
   → fetch /api/module
     → API Route Handler (app/api/module/route.ts)
-      → auth() from NextAuth (get session), unless the endpoint is intentionally public
+      → authService.getSession() (Better Auth session), unless the endpoint is intentionally public
       → Check the user's role when the operation is restricted
       → Validate request body with Zod safeParse
       → Call ONE service method with complete data
@@ -172,7 +172,7 @@ import { userService } from '@/features/users/service';
 - **All files:** kebab-case (`user-profile.tsx`, `product-card.tsx`, `format-date.ts`, `parse-stripe.ts`)
 - **Pages:** kebab-case (`products/page.tsx`)
 - **API routes:** kebab-case (`/api/products/route.ts`)
-- **Dynamic route segments:** Always use `[id]` for dynamic parameters (e.g., `/api/products/[id]/route.ts`, not `[productId]`)
+- **Dynamic route segments:** Always use `[id]` for dynamic parameters (e.g., `/api/products/[id]/route.ts`, not `[productId]`). The only catch-all route is Better Auth's `/api/auth/[...all]/route.ts`
 - **Types:** PascalCase for interfaces/types only (`Product`, `Order`)
 - **No `Client` suffixes in component/file names:** Do not append `Client` to React component names or filenames just because they are client components. Mark the file with `'use client'` and use the domain name instead (e.g., `chat-bot.tsx` with `ChatBot`, not `chat-bot-client.tsx` with `ChatBotClient`)
 
@@ -298,7 +298,7 @@ import { userService } from '@/features/users/service';
 
 ### Database
 
-- **Timestamps:** Every table MUST have `created_at` and `updated_at`
+- **Timestamps:** Every table MUST have `created_at` and `updated_at`. The only exception is Better Auth's `rate_limits` table, whose shape Better Auth owns
 - **Migrations:** Run `npm run db:generate` after schema changes to create migration files. **NEVER run `npm run db:migrate` without user confirmation.**
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
@@ -308,7 +308,7 @@ import { userService } from '@/features/users/service';
 ### API Routes
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
-- **Authentication:** Call `auth()` from NextAuth first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
+- **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
 - **Authorization:** After authenticating, check `session.user.role` for restricted operations. Return 401 when there is no session and 403 when the role is insufficient.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
 - **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
@@ -368,7 +368,7 @@ import { userService } from '@/features/users/service';
 - **Locale routing:** All pages under `/[locale]/` directory
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
 - **Match placeholder names to variable names:** ICU message placeholders in translation strings should match the variable name used in the component.
-- **Statically readable keys:** Pass translation keys as string literals (`t('title')`) or template literals with a fixed prefix (``t(`status.${order.status.toLowerCase()}`)``). The only other allowed form is an API error code checked with `t.has(errorCode)` before `t(errorCode)`, and its key MUST be the name of an error class in `src/features/*/errors.ts`. Never pass a key through a variable or constant.
+- **Statically readable keys:** Pass translation keys as string literals (`t('title')`) or template literals with a fixed prefix (``t(`status.${order.status.toLowerCase()}`)``). The only other allowed form is an API error code checked with `t.has(errorCode)` before `t(errorCode)`, and its key MUST be the name of an error class in `src/features/*/errors.ts`. Better Auth error codes (`error.code` from `authClient`) are translated under an `errors.` prefix: check ``t.has(`errors.${error.code}`)`` before ``t(`errors.${error.code}`)``. Never pass a key through a variable or constant.
 - **Messages test:** `src/messages/messages.test.ts` (run by `npm test`) fails when `en.json` and `es.json` don't have the same keys, a translation is empty, a key uses different placeholders across locales, code uses a key that doesn't exist, or a key in `en.json` isn't used anywhere. Delete unused keys from both locales instead of leaving them behind.
 
 ### Navigation & Routing
@@ -430,16 +430,16 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 ### Authentication & Authorization
 
-- **Protected by default:** Every API route handler must call `auth()` from NextAuth and validate the session, unless it falls into one of the intentionally public categories below
-- **Intentionally public endpoints:** Only these may skip `auth()`, and each must say it is public in its OpenAPI `@description`:
+- **Protected by default:** Every API route handler must call `authService.getSession()` and validate the session, unless it falls into one of the intentionally public categories below
+- **Intentionally public endpoints:** Only these may skip `authService.getSession()`, and each must say it is public in its OpenAPI `@description`:
   - Read-only catalog endpoints (e.g. `GET /api/products`, `GET /api/categories`)
-  - Authentication flow endpoints that run before a session exists (`/api/auth/*`)
+  - Better Auth's handler (`/api/auth/[...all]`), which authenticates and authorizes each of its own endpoints
   - The AI chat endpoint (`/api/chat`)
   - Third-party webhooks (`/api/stripe/webhooks`). These MUST verify the provider's signature instead of a session.
 - **Public is not unvalidated:** Public endpoints still validate all input with Zod (webhooks: signature verification first, then payload validation)
 - **Role checks:** Mutations that are restricted to staff must check `session.user.role` (`ADMIN` / `EMPLOYEE`) after authentication
 - **User isolation:** Database queries should filter by user ID where applicable
-- **Authentication:** NextAuth.js handles authentication with session management
+- **Authentication:** Better Auth handles authentication, database sessions, email verification, password resets and admin user management
 
 ### Data Handling
 
@@ -549,7 +549,7 @@ The collection route (`src/app/api/products/route.ts`) shows a public read and a
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
@@ -586,7 +586,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -630,7 +630,7 @@ The dynamic route (`src/app/api/products/[id]/route.ts`) shows `@pathParams`, ma
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
@@ -681,7 +681,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -731,6 +731,19 @@ export async function DELETE(
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`
 - **Database studio:** `npm run db:studio`
+
+---
+
+## Authentication with Better Auth
+
+- **Server config:** `src/auth.ts` (the only place that calls `betterAuth`). The base URL is resolved per request from `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (no `BETTER_AUTH_URL` env var); add a host there when the app is served from a new domain. It uses the Drizzle adapter (`usePlural: true`), email/password with required email verification, the `emailOTP` plugin (6-digit codes for email verification, password reset and email change), the `admin` plugin with `USER` / `EMPLOYEE` / `ADMIN` roles, database-backed rate limiting, and `nextCookies()` as the last plugin.
+- **Client:** `src/lib/auth-client.ts` exports `authClient`. Client Components call it directly for sign-in, sign-up, sign-out, OTP flows, profile updates and admin user management (`authClient.admin.*`), and read the session with `authClient.useSession()`. There is no session provider.
+- **Server session:** Server Components and API routes call `authService.getSession()` from `src/features/auth/service.ts`. It is cached per request with React `cache()`. Never call `auth.api.getSession` anywhere else.
+- **Roles and permissions:** `src/features/auth/permissions.ts` defines the access control roles. The `role` column is a typed `additionalFields` entry, so `session.user.role` is a `UserRole`.
+- **Tables:** `users`, `sessions`, `accounts` (passwords live in the `credential` account), `verifications` and `rate_limits` live in `src/features/auth/schema.ts`. That file is generated by the Better Auth CLI; after changing plugins or auth fields, regenerate it from a temporary config that mirrors `src/auth.ts` without `server-only` imports (`npx auth@latest generate --config <temporary-config> --output src/features/auth/schema.ts`), re-add the co-located base types, then run `npm run db:generate`.
+- **Legacy passwords:** Accounts migrated from NextAuth keep their bcrypt hashes. `password.verify` in `src/auth.ts` checks bcrypt hashes and Better Auth's scrypt hashes. New and changed passwords are always hashed with scrypt.
+- **Hooks:** Business rules that guard Better Auth endpoints go in `hooks.before` in `src/auth.ts` and throw `APIError` with the error class name as `code` (e.g. `UserHasOrdersError` on `/admin/remove-user`).
+- **API docs:** Better Auth endpoints are documented by its OpenAPI plugin at `/api/auth/reference`.
 
 ---
 
