@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
@@ -57,7 +56,6 @@ export async function PATCH(
       session.user.id,
       data,
     );
-    revalidateTag('orders', 'max');
 
     return NextResponse.json<ReturnRequest>(returnRequest);
   } catch (error) {

@@ -7,7 +7,6 @@ import { orderService } from '@/features/orders/service';
 vi.mock('@/features/orders/service', () => ({
   orderService: { resolveReturnRequest: vi.fn() },
 }));
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
 const mockAuth = vi.hoisted(() => vi.fn());
 
@@ -33,8 +32,6 @@ describe('Return request decision API Route', () => {
   });
 
   test('allows an employee to approve a return request', async () => {
-    const { revalidateTag } = await import('next/cache');
-
     await testApiHandler({
       appHandler: { PATCH },
       params: { id: 'return-1' },
@@ -51,7 +48,6 @@ describe('Return request decision API Route', () => {
           'employee-1',
           { status: 'APPROVED' },
         );
-        expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
       },
     });
   });

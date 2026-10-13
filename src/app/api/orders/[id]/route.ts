@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
@@ -96,7 +95,6 @@ export async function PATCH(
     }
 
     const order = await orderService.updateStatus(id, data);
-    revalidateTag('orders', 'max');
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {

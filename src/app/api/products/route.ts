@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
@@ -69,7 +68,6 @@ export async function POST(request: NextRequest) {
 
     const locale = await getLocale();
     const product = await productService.create(data, locale);
-    revalidateTag('products', 'max');
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
