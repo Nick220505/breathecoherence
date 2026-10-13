@@ -6,7 +6,7 @@ import { routing } from '@/i18n/routing';
 const deeplApiKey = process.env.DEEPL_API_KEY;
 
 if (!deeplApiKey) {
-  throw new Error('DEEPL_AUTH_KEY is not set in the environment variables');
+  throw new Error('DEEPL_API_KEY is not set in the environment variables');
 }
 
 const translator = new deepl.Translator(deeplApiKey);
