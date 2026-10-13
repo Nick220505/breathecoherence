@@ -42,14 +42,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createUserSchema, type CreateUser } from '@/features/users/validators';
-import type { UserSummary } from '@/features/users/types';
-import type { ErrorResponse } from '@/lib/types';
+import { useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 export function CreateUserDialog({
   onOpenChange,
   ...props
 }: Readonly<React.ComponentProps<typeof Dialog>>) {
   const t = useTranslations('CreateUserDialog');
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<CreateUser>({
@@ -74,36 +75,36 @@ export function CreateUserDialog({
     defaultValues: { name: '', email: '', password: '', role: 'USER' },
   });
 
-  const handleSubmit = async (data: CreateUser) => {
+  const handleSubmit = ({ name, email, password, role }: CreateUser) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch('/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(data),
+        const { error } = await authClient.admin.createUser({
+          name,
+          email,
+          password,
+          role,
+          data: { emailVerified: true },
         });
 
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+        if (error) {
+          form.setError('root', {
+            message:
+              error.code && t.has(`errors.${error.code}`)
+                ? t(`errors.${error.code}`)
+                : t('error'),
+          });
+          return;
         }
 
-        const user: UserSummary = await response.json();
-
         form.reset();
-        form.clearErrors();
         toast.success(t('createdTitle'), {
-          description: t('createdDescription', { name: user.name }),
+          description: t('createdDescription', { name }),
         });
         onOpenChange?.(false);
-      } catch (err) {
-        form.setError('root', {
-          message: err instanceof Error ? err.message : t('error'),
-        });
+        router.refresh();
+      } catch {
+        form.setError('root', { message: t('error') });
       }
     });
   };
@@ -189,10 +190,7 @@ export function CreateUserDialog({
                       <Shield className="h-4 w-4" />
                       {t('role')}
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('placeholder.role')} />

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { checkoutService } from '@/features/checkout/service';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { physicalOrderRequestSchema } from '@/features/orders/validators';
@@ -21,7 +21,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(

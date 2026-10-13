@@ -7,16 +7,17 @@ import { orderService } from '@/features/orders/service';
 vi.mock('@/features/orders/service', () => ({
   orderService: { resolveReturnRequest: vi.fn() },
 }));
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 describe('Return request decision API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({
+    mockGetSession.mockResolvedValue({
       user: { id: 'employee-1', role: 'EMPLOYEE' },
     });
     vi.mocked(orderService.resolveReturnRequest).mockResolvedValue({
@@ -33,8 +34,6 @@ describe('Return request decision API Route', () => {
   });
 
   test('allows an employee to approve a return request', async () => {
-    const { revalidateTag } = await import('next/cache');
-
     await testApiHandler({
       appHandler: { PATCH },
       params: { id: 'return-1' },
@@ -51,13 +50,12 @@ describe('Return request decision API Route', () => {
           'employee-1',
           { status: 'APPROVED' },
         );
-        expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
       },
     });
   });
 
   test('does not allow a customer to decide a return request', async () => {
-    mockAuth.mockResolvedValue({ user: { id: 'user-1', role: 'USER' } });
+    mockGetSession.mockResolvedValue({ user: { id: 'user-1', role: 'USER' } });
 
     await testApiHandler({
       appHandler: { PATCH },

@@ -6,8 +6,14 @@ import type { UserSummary } from '@/features/users/types';
 
 import { EditUserDialog } from './edit-user-dialog';
 
+const { mockUpdateUser, mockRefresh } = vi.hoisted(() => ({
+  mockUpdateUser: vi.fn(),
+  mockRefresh: vi.fn(),
+}));
+
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () =>
+    Object.assign((key: string) => key, { has: () => true }),
 }));
 
 vi.mock('sonner', () => ({
@@ -15,6 +21,14 @@ vi.mock('sonner', () => ({
     success: vi.fn(),
     error: vi.fn(),
   },
+}));
+
+vi.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}));
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { admin: { updateUser: mockUpdateUser } },
 }));
 
 describe('EditUserDialog', () => {
@@ -28,11 +42,10 @@ describe('EditUserDialog', () => {
   };
 
   const mockOnOpenChange = vi.fn();
-  const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
   beforeEach(() => {
     mockOnOpenChange.mockClear();
-    fetchSpy.mockClear();
+    mockUpdateUser.mockResolvedValue({ data: {}, error: null });
   });
 
   afterEach(() => {
@@ -56,31 +69,17 @@ describe('EditUserDialog', () => {
       <EditUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
 
-    const nameInput = screen.getByLabelText(/name/i);
-    await user.clear(nameInput);
-
-    const submitButton = screen.getByRole('button', { name: 'edit' });
-    await user.click(submitButton);
+    await user.clear(screen.getByLabelText(/name/i));
+    await user.click(screen.getByRole('button', { name: 'edit' }));
 
     await waitFor(() => {
       expect(screen.getByText(/validation.nameMin/i)).toBeInTheDocument();
     });
+    expect(mockUpdateUser).not.toHaveBeenCalled();
   });
 
-  test('submits form successfully and closes dialog', async () => {
+  test('updates the user, refreshes the page and closes the dialog', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          id: '1',
-          name: 'John Updated',
-          email: 'john.updated@example.com',
-          role: 'ADMIN',
-        }),
-        { status: 200 },
-      ),
-    );
-
     render(
       <EditUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
@@ -93,53 +92,41 @@ describe('EditUserDialog', () => {
     await user.clear(emailInput);
     await user.type(emailInput, 'john.updated@example.com');
 
-    const submitButton = screen.getByRole('button', { name: 'edit' });
-    await user.click(submitButton);
+    await user.click(screen.getByRole('button', { name: 'edit' }));
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith('/api/users/1', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      expect(mockUpdateUser).toHaveBeenCalledWith({
+        userId: '1',
+        data: {
           name: 'John Updated',
           email: 'john.updated@example.com',
           role: 'USER',
-        }),
+        },
       });
       expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      expect(mockRefresh).toHaveBeenCalled();
     });
   });
 
-  test('shows error message on failed submission', async () => {
+  test('shows the translated Better Auth error on failed submission', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          error: 'Email already exists',
-          errorCode: 'EmailAlreadyExistsError',
-        }),
-        { status: 400 },
-      ),
-    );
+    mockUpdateUser.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
+    });
 
     render(
       <EditUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
 
-    const nameInput = screen.getByLabelText(/name/i);
-    await user.clear(nameInput);
-    await user.type(nameInput, 'John Updated');
-
-    const emailInput = screen.getByLabelText(/email/i);
-    await user.clear(emailInput);
-    await user.type(emailInput, 'john.updated@example.com');
-
-    const submitButton = screen.getByRole('button', { name: 'edit' });
-    await user.click(submitButton);
+    await user.click(screen.getByRole('button', { name: 'edit' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+      );
     });
+    expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 
   test('closes dialog when cancel button is clicked', async () => {
@@ -148,20 +135,19 @@ describe('EditUserDialog', () => {
       <EditUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
 
-    const cancelButton = screen.getByRole('button', { name: 'cancel' });
-    await user.click(cancelButton);
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
 
     expect(mockOnOpenChange).toHaveBeenCalledWith(false);
   });
 
   test('disables submit button while update is in progress', async () => {
     const user = userEvent.setup();
-    let resolveFetch: (value: Response) => void = () => {};
-    const fetchPromise = new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-    });
-
-    vi.mocked(fetchSpy).mockReturnValueOnce(fetchPromise);
+    let resolveUpdate: (value: unknown) => void = () => {};
+    mockUpdateUser.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveUpdate = resolve;
+      }),
+    );
 
     render(
       <EditUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
@@ -174,17 +160,7 @@ describe('EditUserDialog', () => {
       expect(submitButton).toBeDisabled();
     });
 
-    resolveFetch(
-      new Response(
-        JSON.stringify({
-          id: '1',
-          name: 'John Updated',
-          email: 'john.updated@example.com',
-          role: 'ADMIN',
-        }),
-        { status: 200 },
-      ),
-    );
+    resolveUpdate({ data: {}, error: null });
 
     await waitFor(() => {
       expect(submitButton).toBeEnabled();

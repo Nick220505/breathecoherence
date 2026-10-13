@@ -1,5 +1,5 @@
 import { redirect } from '@/i18n/routing';
 
 export default function RootPage() {
-  redirect({ href: '/', locale: 'en' });
+  return redirect({ href: '/', locale: 'en' });
 }

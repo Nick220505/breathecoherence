@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+import { MIN_PASSWORD_LENGTH, VERIFICATION_CODE_LENGTH } from './constants';
+
+const passwordSchema = z.string().min(MIN_PASSWORD_LENGTH);
+const verificationCodeSchema = z.string().length(VERIFICATION_CODE_LENGTH);
+
 export const loginSchema = z.object({
   email: z.email(),
   password: z.string().min(1),
@@ -9,10 +14,10 @@ export type Login = z.infer<typeof loginSchema>;
 
 export const registerSchema = z
   .object({
-    name: z.string().min(1),
+    name: z.string().trim().min(1),
     email: z.email(),
-    password: z.string().min(6),
-    confirmPassword: z.string().min(6),
+    password: passwordSchema,
+    confirmPassword: passwordSchema,
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],
@@ -22,7 +27,51 @@ export type Register = z.infer<typeof registerSchema>;
 
 export const verifySchema = z.object({
   email: z.email(),
-  code: z.string().length(6),
+  code: verificationCodeSchema,
 });
 
 export type Verify = z.infer<typeof verifySchema>;
+
+export const forgotPasswordSchema = z.object({
+  email: z.email(),
+});
+
+export type ForgotPassword = z.infer<typeof forgotPasswordSchema>;
+
+export const resetPasswordSchema = z
+  .object({
+    email: z.email(),
+    code: verificationCodeSchema,
+    password: passwordSchema,
+    confirmPassword: passwordSchema,
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ['confirmPassword'],
+  });
+
+export type ResetPassword = z.infer<typeof resetPasswordSchema>;
+
+export const changeEmailSchema = z.object({
+  newEmail: z.email(),
+});
+
+export type ChangeEmail = z.infer<typeof changeEmailSchema>;
+
+export const confirmEmailChangeSchema = z.object({
+  newEmail: z.email(),
+  code: verificationCodeSchema,
+});
+
+export type ConfirmEmailChange = z.infer<typeof confirmEmailChangeSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: passwordSchema,
+    confirmPassword: passwordSchema,
+  })
+  .refine((data) => data.newPassword === data.confirmPassword, {
+    path: ['confirmPassword'],
+  });
+
+export type ChangePassword = z.infer<typeof changePasswordSchema>;

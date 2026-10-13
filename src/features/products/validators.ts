@@ -10,7 +10,14 @@ export const createProductSchema = z.object({
   price: z.coerce.number<string | number>().min(0),
   stock: z.coerce.number<string | number>().int().min(0),
   imageBase64: z
-    .union([z.string().startsWith('data:image/'), z.string().max(0), z.null()])
+    .union([
+      z
+        .string()
+        .regex(/^data:image\/(png|jpeg|webp);base64,/)
+        .max(1_400_000),
+      z.string().max(0),
+      z.null(),
+    ])
     .nullable(),
   categoryId: z.string().min(1),
 });

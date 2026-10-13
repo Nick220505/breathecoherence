@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { categoryService } from '@/features/categories/service';
 import { updateCategorySchema } from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
@@ -58,7 +57,7 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -87,8 +86,6 @@ export async function PUT(
 
     const locale = await getLocale();
     const category = await categoryService.update(id, data, locale);
-    revalidateTag('categories', 'max');
-    revalidateTag('category', 'max');
 
     return NextResponse.json<Category>(category);
   } catch (error) {
@@ -119,7 +116,7 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -139,7 +136,6 @@ export async function DELETE(
     const { id } = await params;
 
     const category = await categoryService.delete(id, locale);
-    revalidateTag('categories', 'max');
 
     return NextResponse.json<Category>(category);
   } catch (error) {

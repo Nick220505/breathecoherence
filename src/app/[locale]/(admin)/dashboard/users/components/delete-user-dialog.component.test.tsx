@@ -2,12 +2,19 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import type { UserSummary } from '@/features/users/types';
 
 import { DeleteUserDialog } from './delete-user-dialog';
 
+const { mockRemoveUser, mockRefresh } = vi.hoisted(() => ({
+  mockRemoveUser: vi.fn(),
+  mockRefresh: vi.fn(),
+}));
+
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () =>
+    Object.assign((key: string) => key, { has: () => true }),
 }));
 
 vi.mock('sonner', () => ({
@@ -15,6 +22,14 @@ vi.mock('sonner', () => ({
     success: vi.fn(),
     error: vi.fn(),
   },
+}));
+
+vi.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}));
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { admin: { removeUser: mockRemoveUser } },
 }));
 
 describe('DeleteUserDialog', () => {
@@ -28,11 +43,10 @@ describe('DeleteUserDialog', () => {
   };
 
   const mockOnOpenChange = vi.fn();
-  const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
   beforeEach(() => {
     mockOnOpenChange.mockClear();
-    fetchSpy.mockClear();
+    mockRemoveUser.mockResolvedValue({ data: { success: true }, error: null });
   });
 
   afterEach(() => {
@@ -49,57 +63,38 @@ describe('DeleteUserDialog', () => {
     expect(screen.getByText('deleteConfirmDescription')).toBeInTheDocument();
   });
 
-  test('deletes user successfully and closes dialog', async () => {
+  test('removes the user, refreshes the page and closes the dialog', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          id: '1',
-          name: 'John Doe',
-          email: 'john@example.com',
-          role: 'USER',
-        }),
-        { status: 200 },
-      ),
-    );
-
     render(
       <DeleteUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
 
-    const deleteButton = screen.getByRole('button', { name: 'confirmDelete' });
-    await user.click(deleteButton);
+    await user.click(screen.getByRole('button', { name: 'confirmDelete' }));
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith('/api/users/1', {
-        method: 'DELETE',
-      });
+      expect(mockRemoveUser).toHaveBeenCalledWith({ userId: '1' });
       expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      expect(mockRefresh).toHaveBeenCalled();
     });
   });
 
-  test('shows error toast on failed deletion', async () => {
+  test('shows the translated error when the user has orders', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          error: 'User not found',
-          errorCode: 'UserNotFoundError',
-        }),
-        { status: 404 },
-      ),
-    );
+    mockRemoveUser.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'UserHasOrdersError' },
+    });
 
     render(
       <DeleteUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
 
-    const deleteButton = screen.getByRole('button', { name: 'confirmDelete' });
-    await user.click(deleteButton);
+    await user.click(screen.getByRole('button', { name: 'confirmDelete' }));
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith('errors.UserHasOrdersError');
     });
+    expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 
   test('closes dialog when cancel button is clicked', async () => {
@@ -108,20 +103,19 @@ describe('DeleteUserDialog', () => {
       <DeleteUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
     );
 
-    const cancelButton = screen.getByRole('button', { name: 'cancel' });
-    await user.click(cancelButton);
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
 
     expect(mockOnOpenChange).toHaveBeenCalledWith(false);
   });
 
   test('disables buttons while deletion is in progress', async () => {
     const user = userEvent.setup();
-    let resolveFetch: (value: Response) => void = () => {};
-    const fetchPromise = new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-    });
-
-    vi.mocked(fetchSpy).mockReturnValueOnce(fetchPromise);
+    let resolveRemove: (value: unknown) => void = () => {};
+    mockRemoveUser.mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolveRemove = resolve;
+      }),
+    );
 
     render(
       <DeleteUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
@@ -134,17 +128,7 @@ describe('DeleteUserDialog', () => {
       expect(deleteButton).toBeDisabled();
     });
 
-    resolveFetch(
-      new Response(
-        JSON.stringify({
-          id: '1',
-          name: 'John Doe',
-          email: 'john@example.com',
-          role: 'USER',
-        }),
-        { status: 200 },
-      ),
-    );
+    resolveRemove({ data: { success: true }, error: null });
 
     await waitFor(() => {
       expect(deleteButton).toBeEnabled();

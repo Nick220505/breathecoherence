@@ -1,8 +1,8 @@
 import 'server-only';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
+import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
-import type { UserRole } from '@/features/users/schema';
 import { sendEmail } from '@/lib/email';
 
 import {

@@ -10,9 +10,11 @@ vi.mock('@/features/checkout/service', () => ({
   checkoutService: { createPhysicalOrder: vi.fn() },
 }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 const requestBody = {
   items: [
@@ -35,7 +37,7 @@ const requestBody = {
 describe('Physical payment API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({
+    mockGetSession.mockResolvedValue({
       user: {
         id: 'user-1',
         name: 'Customer',
@@ -75,7 +77,7 @@ describe('Physical payment API Route', () => {
   });
 
   test('returns 401 without a session', async () => {
-    mockAuth.mockResolvedValue(null);
+    mockGetSession.mockResolvedValue(null);
 
     await testApiHandler({
       appHandler: { POST },

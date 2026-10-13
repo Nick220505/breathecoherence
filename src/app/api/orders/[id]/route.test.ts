@@ -8,11 +8,12 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 const buildOrder = (
   overrides: Partial<OrderWithItemsAndProducts> = {},
@@ -50,7 +51,7 @@ const buildOrder = (
 });
 
 const asAdmin = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'admin-1',
       name: 'Admin',
@@ -60,12 +61,22 @@ const asAdmin = () =>
   });
 
 const asUser = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'user-1',
       name: 'John',
       email: 'john@example.com',
       role: 'USER',
+    },
+  });
+
+const asEmployee = () =>
+  mockGetSession.mockResolvedValue({
+    user: {
+      id: 'employee-1',
+      name: 'Employee',
+      email: 'employee@example.com',
+      role: 'EMPLOYEE',
     },
   });
 
@@ -77,6 +88,26 @@ describe('Orders [id] API Route', () => {
 
   describe('GET', () => {
     test('returns the order for an admin', async () => {
+      vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
+
+      await testApiHandler({
+        appHandler: { GET },
+        params: { id: 'order-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+          expect(response.status).toBe(200);
+          const data = await response.json();
+          expect(data.id).toBe('order-1');
+          expect(orderService.getById).toHaveBeenCalledWith(
+            'order-1',
+            undefined,
+          );
+        },
+      });
+    });
+
+    test('returns the order for an employee', async () => {
+      asEmployee();
       vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
 
       await testApiHandler({
@@ -156,7 +187,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 401 without a session', async () => {
-      mockAuth.mockResolvedValue(null);
+      mockGetSession.mockResolvedValue(null);
 
       await testApiHandler({
         appHandler: { GET },
@@ -172,7 +203,6 @@ describe('Orders [id] API Route', () => {
 
   describe('PATCH', () => {
     test('updates the order status as an admin', async () => {
-      const { revalidateTag } = await import('next/cache');
       vi.mocked(orderService.updateStatus).mockResolvedValue(
         buildOrder({ status: 'SHIPPED' }),
       );
@@ -192,7 +222,6 @@ describe('Orders [id] API Route', () => {
           expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
             status: 'SHIPPED',
           });
-          expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
         },
       });
     });
@@ -252,7 +281,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 401 without a session', async () => {
-      mockAuth.mockResolvedValue(null);
+      mockGetSession.mockResolvedValue(null);
 
       await testApiHandler({
         appHandler: { PATCH },

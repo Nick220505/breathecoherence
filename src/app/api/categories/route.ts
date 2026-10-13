@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { categoryService } from '@/features/categories/service';
 import { createCategorySchema } from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
@@ -41,7 +40,7 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -69,7 +68,6 @@ export async function POST(request: NextRequest) {
 
     const locale = await getLocale();
     const category = await categoryService.create(data, locale);
-    revalidateTag('categories', 'max');
 
     return NextResponse.json<Category>(category, { status: 201 });
   } catch (error) {

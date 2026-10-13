@@ -1,8 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
@@ -22,7 +21,7 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -32,10 +31,11 @@ export async function GET(
     }
 
     const { id } = await params;
-    const order = await orderService.getById(
-      id,
-      session.user.role === 'ADMIN' ? undefined : session.user.id,
-    );
+    const userId =
+      session.user.role === 'ADMIN' || session.user.role === 'EMPLOYEE'
+        ? undefined
+        : session.user.id;
+    const order = await orderService.getById(id, userId);
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
@@ -67,7 +67,7 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(
@@ -95,7 +95,6 @@ export async function PATCH(
     }
 
     const order = await orderService.updateStatus(id, data);
-    revalidateTag('orders', 'max');
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
