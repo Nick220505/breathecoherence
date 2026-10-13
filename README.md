@@ -78,7 +78,6 @@ Create a `.env.local` file with the variables used by the current codebase:
 DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
 
 BETTER_AUTH_SECRET="generate_with_openssl_rand_base64_32"
-BETTER_AUTH_URL="http://localhost:3000"
 
 EMAIL_FROM="noreply@example.com"
 RESEND_API_KEY="your_resend_api_key"
@@ -97,7 +96,7 @@ Notes:
 
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint.
 - `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.
-- `BETTER_AUTH_URL` is the app's base URL. Set it in every environment.
+- The auth base URL is not an environment variable. Better Auth derives it from the request host, which must match `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (production, staging and localhost).
 - `GEMINI_API_KEY` is a server-only secret (no `NEXT_PUBLIC_` prefix). It must never be exposed to the client bundle; `src/lib/gemini.ts` is guarded with `import 'server-only'`.
 
 ### Database Workflow

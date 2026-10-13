@@ -11,8 +11,10 @@ import { admin, emailOTP, openAPI } from 'better-auth/plugins';
 
 import { VerificationEmail } from '@/components/email-templates/verification-email';
 import {
+  AUTH_ALLOWED_HOSTS,
   COMPANY_NAME,
   MIN_PASSWORD_LENGTH,
+  PRODUCTION_URL,
   SESSION_COOKIE_CACHE_SECONDS,
   VERIFICATION_CODE_ALLOWED_ATTEMPTS,
   VERIFICATION_CODE_EXPIRY_SECONDS,
@@ -36,6 +38,10 @@ const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 
 export const auth = betterAuth({
   appName: COMPANY_NAME,
+  baseURL: {
+    allowedHosts: AUTH_ALLOWED_HOSTS,
+    fallback: PRODUCTION_URL,
+  },
   database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
   user: {
     additionalFields: {
