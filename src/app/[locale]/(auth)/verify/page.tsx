@@ -18,7 +18,7 @@ export default async function VerifyPage(
   const email = rawEmail ? decodeURIComponent(rawEmail) : '';
 
   if (!email) {
-    redirect({ href: '/register', locale });
+    return redirect({ href: '/register', locale });
   }
 
   return (
