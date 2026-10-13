@@ -394,7 +394,9 @@
   "ChatBot": {
     "welcome": "¡Bienvenido a nuestro Asistente de Compras! 👋\n\nPuedo ayudarte con:\n\n**Productos de Geometría Sagrada**\n- Información sobre nuestros Sólidos Platónicos\n- Sus asociaciones elementales\n- Propiedades metafísicas\n- Precios y disponibilidad\n\n**Remedios Florales de Bach**\n- Información sobre cada esencia\n- Beneficios emocionales\n- Recomendaciones personalizadas\n\n¿En qué puedo ayudarte hoy?",
     "error": "Lo siento, tengo problemas para conectarme ahora. Por favor intenta más tarde.",
-    "validationError": "Tu mensaje es muy largo o el historial está lleno. Por favor acorta tu mensaje o inicia una nueva conversación."
+    "validationError": "Tu mensaje es muy largo o el historial está lleno. Por favor acorta tu mensaje o inicia una nueva conversación.",
+    "ChatProcessingError": "Error al procesar el mensaje del chat",
+    "ProductFetchError": "Error al obtener información de productos para el contexto del chat"
   },
   "ChatHeader": {
     "title": "Asistente de Breathe Coherence",
