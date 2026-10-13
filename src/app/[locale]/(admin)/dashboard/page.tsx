@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 import { Suspense } from 'react';
+
+import { authService } from '@/features/auth/service';
+import { redirect } from '@/i18n/routing';
 
 import { CategoriesCard } from './components/categories-card';
 import { ChartSkeleton } from './components/chart-skeleton';
@@ -23,6 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function DashboardPage() {
+  const locale = await getLocale();
+  const session = await authService.getSession();
+
+  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+    return redirect({ href: '/', locale });
+  }
+
   const t = await getTranslations('DashboardPage');
 
   return (

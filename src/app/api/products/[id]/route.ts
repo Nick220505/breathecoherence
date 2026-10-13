@@ -6,7 +6,10 @@ import { authService } from '@/features/auth/service';
 import { productService } from '@/features/products/service';
 import { updateProductSchema } from '@/features/products/validators';
 import type { Product } from '@/features/products/schema';
-import { ProductNotFoundError } from '@/features/products/errors';
+import {
+  ProductHasOrdersError,
+  ProductNotFoundError,
+} from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -143,6 +146,12 @@ export async function DELETE(
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 404 },
+      );
+    }
+    if (error instanceof ProductHasOrdersError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
       );
     }
     console.error('Error deleting product:', error);
