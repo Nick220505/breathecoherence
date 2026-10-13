@@ -108,9 +108,8 @@ export const checkoutService = {
       },
     });
 
-    if (!paymentIntent.client_secret) {
+    if (!paymentIntent.client_secret)
       throw new PaymentIntentCreationFailedError();
-    }
 
     const paymentIntentResponse: PaymentIntentResponse = {
       clientSecret: paymentIntent.client_secret,

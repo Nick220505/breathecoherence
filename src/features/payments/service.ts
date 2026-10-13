@@ -24,9 +24,8 @@ export const paymentService = {
     const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
 
     const isPaymentOwner = paymentIntent.metadata?.userId === requesterId;
-    if (role !== 'ADMIN' && !isPaymentOwner) {
+    if (role !== 'ADMIN' && !isPaymentOwner)
       throw new PaymentAccessDeniedError();
-    }
 
     const orderId = paymentIntent.metadata?.orderId;
     if (!orderId) throw new PaymentOrderNotFoundError();
