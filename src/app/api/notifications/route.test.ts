@@ -8,14 +8,16 @@ vi.mock('@/features/orders/service', () => ({
   orderService: { getNotifications: vi.fn() },
 }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 describe('Notifications API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockAuth.mockResolvedValue({
+    mockGetSession.mockResolvedValue({
       user: { id: 'employee-1', role: 'EMPLOYEE' },
     });
     vi.mocked(orderService.getNotifications).mockResolvedValue([
@@ -49,7 +51,7 @@ describe('Notifications API Route', () => {
   });
 
   test('requires authentication', async () => {
-    mockAuth.mockResolvedValue(null);
+    mockGetSession.mockResolvedValue(null);
 
     await testApiHandler({
       appHandler: { GET },

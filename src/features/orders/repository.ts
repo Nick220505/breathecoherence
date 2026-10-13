@@ -10,8 +10,8 @@ import {
   TransactionRollbackError,
 } from 'drizzle-orm';
 
+import { users } from '@/features/auth/schema';
 import { products } from '@/features/products/schema';
-import { users } from '@/features/users/schema';
 import { db } from '@/lib/drizzle';
 
 import {

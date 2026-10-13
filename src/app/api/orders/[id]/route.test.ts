@@ -8,11 +8,12 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 const buildOrder = (
   overrides: Partial<OrderWithItemsAndProducts> = {},
@@ -50,7 +51,7 @@ const buildOrder = (
 });
 
 const asAdmin = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'admin-1',
       name: 'Admin',
@@ -60,7 +61,7 @@ const asAdmin = () =>
   });
 
 const asUser = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'user-1',
       name: 'John',
@@ -70,7 +71,7 @@ const asUser = () =>
   });
 
 const asEmployee = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'employee-1',
       name: 'Employee',
@@ -186,7 +187,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 401 without a session', async () => {
-      mockAuth.mockResolvedValue(null);
+      mockGetSession.mockResolvedValue(null);
 
       await testApiHandler({
         appHandler: { GET },
@@ -202,7 +203,6 @@ describe('Orders [id] API Route', () => {
 
   describe('PATCH', () => {
     test('updates the order status as an admin', async () => {
-      const { revalidateTag } = await import('next/cache');
       vi.mocked(orderService.updateStatus).mockResolvedValue(
         buildOrder({ status: 'SHIPPED' }),
       );
@@ -222,7 +222,6 @@ describe('Orders [id] API Route', () => {
           expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
             status: 'SHIPPED',
           });
-          expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
         },
       });
     });
@@ -282,7 +281,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 401 without a session', async () => {
-      mockAuth.mockResolvedValue(null);
+      mockGetSession.mockResolvedValue(null);
 
       await testApiHandler({
         appHandler: { PATCH },

@@ -42,7 +42,8 @@ import {
 } from '@/components/ui/select';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import type { UserSummary } from '@/features/users/types';
-import type { ErrorResponse } from '@/lib/types';
+import { useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;
@@ -54,6 +55,7 @@ export function EditUserDialog({
   ...props
 }: Readonly<EditUserDialogProps>) {
   const t = useTranslations('EditUserDialog');
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<UpdateUser>({
@@ -79,31 +81,32 @@ export function EditUserDialog({
     },
   });
 
-  const handleSubmit = async (values: UpdateUser) => {
+  const handleSubmit = (values: UpdateUser) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/users/${user.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
+        const { error } = await authClient.admin.updateUser({
+          userId: user.id,
+          data: values,
         });
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+
+        if (error) {
+          form.setError('root', {
+            message:
+              error.code && t.has(`errors.${error.code}`)
+                ? t(`errors.${error.code}`)
+                : t('error'),
+          });
+          return;
         }
-        const updatedUser: UserSummary = await response.json();
+
         toast.success(t('updatedTitle'), {
-          description: t('updatedDescription', { name: updatedUser.name }),
+          description: t('updatedDescription', { name: values.name }),
         });
         onOpenChange?.(false);
-      } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        router.refresh();
+      } catch {
+        form.setError('root', { message: t('error') });
       }
     });
   };
@@ -168,10 +171,7 @@ export function EditUserDialog({
                       <Shield className="h-4 w-4" />
                       {t('role')}
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
+                    <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('placeholder.role')} />

@@ -18,8 +18,8 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { registerSchema, type Register } from '@/features/auth/validators';
-import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 export function RegisterForm() {
   const t = useTranslations('RegisterForm');
@@ -51,30 +51,29 @@ export function RegisterForm() {
     defaultValues: { name: '', email: '', password: '', confirmPassword: '' },
   });
 
-  const handleSubmit = async (values: Register) => {
+  const handleSubmit = ({ name, email, password }: Register) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
+        const { error } = await authClient.signUp.email({
+          name,
+          email,
+          password,
         });
 
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+        if (error) {
+          form.setError('root', {
+            message:
+              error.code && t.has(`errors.${error.code}`)
+                ? t(`errors.${error.code}`)
+                : t('error'),
+          });
+          return;
         }
 
-        form.clearErrors();
-        router.push({ pathname: '/verify', query: { email: values.email } });
-      } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        router.push({ pathname: '/verify', query: { email } });
+      } catch {
+        form.setError('root', { message: t('error') });
       }
     });
   };

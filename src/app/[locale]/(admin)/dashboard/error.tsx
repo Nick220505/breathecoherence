@@ -11,13 +11,15 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 
+interface DashboardErrorProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
 export default function DashboardError({
   error,
   reset,
-}: Readonly<{
-  error: Error & { digest?: string };
-  reset: () => void;
-}>) {
+}: Readonly<DashboardErrorProps>) {
   const t = useTranslations('DashboardError');
 
   return (

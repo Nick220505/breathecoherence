@@ -1,7 +1,7 @@
 import { Menu } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import {
@@ -22,7 +22,7 @@ interface DashboardLayoutProps {
 export default async function DashboardLayout({
   children,
 }: Readonly<DashboardLayoutProps>) {
-  const session = await auth();
+  const session = await authService.getSession();
   const locale = await getLocale();
 
   if (!session?.user) {
