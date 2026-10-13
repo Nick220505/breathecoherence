@@ -82,6 +82,24 @@ export const orderRepository = {
       .orderBy(desc(orders.createdAt));
   },
 
+  findPaidOrdersInDateRange({
+    startDate,
+    endDate,
+  }: OrderDateRange): Promise<OrderWithUser[]> {
+    return db
+      .select(orderWithUserColumns)
+      .from(orders)
+      .leftJoin(users, eq(orders.userId, users.id))
+      .where(
+        and(
+          gte(orders.createdAt, startDate),
+          lte(orders.createdAt, endDate),
+          sql`${orders.status} IN ('PAID', 'SHIPPED')`,
+        ),
+      )
+      .orderBy(desc(orders.createdAt));
+  },
+
   findReturnRequestsForUser(
     requesterId: string,
   ): Promise<ReturnRequestWithCustomer[]> {
