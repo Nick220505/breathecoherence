@@ -26,11 +26,13 @@ const statusColorMap: Record<OrderStatus, string> = {
   RETURNED: 'bg-red-100 text-red-800',
 };
 
+interface OrderHistoryPageProps {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 export default async function OrderHistoryPage({
   searchParams,
-}: Readonly<{
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}>) {
+}: Readonly<OrderHistoryPageProps>) {
   const locale = await getLocale();
   const resolvedSearchParams = await searchParams;
   const guestOrderId =

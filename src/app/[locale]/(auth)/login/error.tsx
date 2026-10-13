@@ -8,13 +8,15 @@ import { useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/routing';
 
+interface LoginErrorProps {
+  error: Error & { digest?: string };
+  reset: () => void;
+}
+
 export default function LoginError({
   error,
   reset,
-}: Readonly<{
-  error: Error & { digest?: string };
-  reset: () => void;
-}>) {
+}: Readonly<LoginErrorProps>) {
   const t = useTranslations('LoginError');
 
   return (
