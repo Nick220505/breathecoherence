@@ -10,8 +10,8 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
+import { users } from '@/features/auth/schema';
 import { products } from '@/features/products/schema';
-import { users } from '@/features/users/schema';
 
 export const orderStatusEnum = pgEnum('order_status', [
   'PENDING',

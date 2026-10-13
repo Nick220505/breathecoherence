@@ -7,6 +7,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -28,8 +29,8 @@ import {
   InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { verifySchema, type Verify } from '@/features/auth/validators';
-import type { ErrorResponse } from '@/lib/types';
 import { Link, useRouter } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 
 interface VerificationFormProps {
   email: string;
@@ -61,30 +62,51 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
     defaultValues: { email, code: '' },
   });
 
-  const handleSubmit = async (values: Verify) => {
+  const handleSubmit = ({ email: verifiedEmail, code }: Verify) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch('/api/auth/verify', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
+        const { error } = await authClient.emailOtp.verifyEmail({
+          email: verifiedEmail,
+          otp: code,
         });
 
-        if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+        if (error) {
+          form.setError('root', {
+            message:
+              error.code && t.has(`errors.${error.code}`)
+                ? t(`errors.${error.code}`)
+                : t('error'),
+          });
+          return;
         }
 
-        form.clearErrors();
-        router.push('/login');
-      } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
+        router.push('/');
+        router.refresh();
+      } catch {
+        form.setError('root', { message: t('error') });
+      }
+    });
+  };
+
+  const handleResend = () => {
+    form.clearErrors('root');
+    startTransition(async () => {
+      try {
+        const { error } = await authClient.emailOtp.sendVerificationOtp({
+          email,
+          type: 'email-verification',
         });
+
+        if (error) {
+          toast.error(t('resendError'));
+          return;
+        }
+
+        form.resetField('code');
+        toast.success(t('resendSuccess'));
+      } catch {
+        toast.error(t('resendError'));
       }
     });
   };
@@ -182,6 +204,18 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     t('submit')
                   )}
                 </Button>
+                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                  {t('noCode')}{' '}
+                  <Button
+                    type="button"
+                    variant="link"
+                    disabled={isPending}
+                    onClick={handleResend}
+                    className="h-auto p-0 font-medium text-purple-600 hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
+                  >
+                    {t('resend')}
+                  </Button>
+                </p>
               </form>
             </Form>
           </CardContent>

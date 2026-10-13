@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PaymentIntentResponse } from '@/features/checkout/types';
@@ -22,7 +22,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await auth();
+    const session = await authService.getSession();
 
     if (!session?.user) {
       return NextResponse.json<ErrorResponse>(

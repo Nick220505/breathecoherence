@@ -1,4 +1,6 @@
-export const VERIFY_TOKEN_EXPIRY_MS = 30 * 60 * 1000;
-export const VERIFY_TOKEN_MIN = 100_000;
-export const VERIFY_TOKEN_MAX = 999_999;
 export const COMPANY_NAME = 'Breathe Coherence';
+export const VERIFICATION_CODE_LENGTH = 6;
+export const VERIFICATION_CODE_EXPIRY_SECONDS = 30 * 60;
+export const VERIFICATION_CODE_ALLOWED_ATTEMPTS = 3;
+export const SESSION_COOKIE_CACHE_SECONDS = 5 * 60;
+export const MIN_PASSWORD_LENGTH = 8;

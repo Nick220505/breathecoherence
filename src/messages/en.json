@@ -30,14 +30,18 @@
       "confirmPassword": "Confirm your password"
     },
     "error": "Registration failed. Please try again.",
-    "UserExistsError": "User already exists",
-    "EmailSendFailedError": "Failed to send verification email",
     "validation": {
       "nameRequired": "Name is required",
       "emailInvalid": "Please enter a valid email address",
-      "passwordMinLength": "Password must be at least 6 characters",
-      "confirmPasswordMinLength": "Please confirm your password (minimum 6 characters)",
+      "passwordMinLength": "Password must be at least 8 characters",
+      "confirmPasswordMinLength": "Please confirm your password (minimum 8 characters)",
       "passwordsDontMatch": "Passwords do not match"
+    },
+    "errors": {
+      "INVALID_EMAIL": "Please enter a valid email address",
+      "PASSWORD_TOO_SHORT": "Password must be at least 8 characters",
+      "PASSWORD_TOO_LONG": "Password is too long",
+      "FAILED_TO_CREATE_USER": "We could not create your account. Please try again."
     }
   },
   "LoginForm": {
@@ -52,23 +56,84 @@
       "password": "Enter your password"
     },
     "error": "Sign in failed. Please try again.",
-    "InvalidCredentialsError": "Invalid email or password",
-    "EmailNotVerifiedError": "Please verify your email address before signing in",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
       "passwordRequired": "Password is required"
+    },
+    "forgotPassword": "Forgot your password?",
+    "errors": {
+      "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password",
+      "BANNED_USER": "Your account has been suspended. Please contact support."
     }
   },
   "VerificationForm": {
     "title": "Verify your email",
     "description": "Enter the code sent to",
     "error": "Verification failed. Please try again.",
-    "InvalidVerificationError": "Invalid or expired verification code",
     "submit": "Verify Email",
     "loading": "Verifying...",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
       "codeLength": "Verification code must be 6 digits"
+    },
+    "noCode": "Didn't receive a code?",
+    "resend": "Send a new code",
+    "resendSuccess": "We sent a new code to your email.",
+    "resendError": "We could not send a new code. Please try again shortly.",
+    "errors": {
+      "INVALID_OTP": "Invalid verification code",
+      "OTP_EXPIRED": "The verification code has expired. Request a new one.",
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
+    }
+  },
+  "ForgotPasswordPage": {
+    "title": "Forgot Password",
+    "description": "Enter your email and we'll send you a code to reset your password"
+  },
+  "ForgotPasswordForm": {
+    "email": "Email",
+    "placeholder": {
+      "email": "Enter your email"
+    },
+    "submit": "Send Reset Code",
+    "loading": "Sending...",
+    "error": "We could not send the reset code. Please try again.",
+    "rememberPassword": "Remember your password?",
+    "login": "Sign in",
+    "validation": {
+      "emailInvalid": "Please enter a valid email address"
+    }
+  },
+  "ResetPasswordPage": {
+    "title": "Reset Password",
+    "description": "Choose a new password for your account"
+  },
+  "ResetPasswordForm": {
+    "codeSentTo": "If an account exists, we sent a code to",
+    "code": "Reset code",
+    "password": "New Password",
+    "confirmPassword": "Confirm New Password",
+    "placeholder": {
+      "password": "Enter your new password",
+      "confirmPassword": "Confirm your new password"
+    },
+    "submit": "Reset Password",
+    "loading": "Resetting...",
+    "success": "Your password was reset. You can now sign in.",
+    "error": "We could not reset your password. Please try again.",
+    "requestNewCode": "Request a new code",
+    "validation": {
+      "codeLength": "The code must be 6 digits",
+      "passwordMinLength": "Password must be at least 8 characters",
+      "confirmPasswordMinLength": "Please confirm your password (minimum 8 characters)",
+      "passwordsDontMatch": "Passwords do not match"
+    },
+    "errors": {
+      "INVALID_OTP": "Invalid verification code",
+      "OTP_EXPIRED": "The verification code has expired. Request a new one.",
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "PASSWORD_TOO_SHORT": "Password must be at least 8 characters",
+      "PASSWORD_TOO_LONG": "Password is too long"
     }
   },
   "ThemeToggle": {
@@ -468,10 +533,15 @@
     "validation": {
       "nameMin": "Name must be at least 1 character",
       "emailInvalid": "Please enter a valid email",
-      "passwordMin": "Password must be at least 6 characters",
+      "passwordMin": "Password must be at least 8 characters",
       "roleInvalid": "Please select a valid role"
     },
-    "error": "Failed to create user. Please try again."
+    "error": "Failed to create user. Please try again.",
+    "errors": {
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
+      "INVALID_EMAIL": "Please enter a valid email",
+      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to create users."
+    }
   },
   "EditUserDialog": {
     "editUser": "Edit User",
@@ -500,7 +570,12 @@
       "roleInvalid": "Please select a valid role"
     },
     "error": "Failed to update user. Please try again.",
-    "UserNotFoundError": "User not found. It may have been deleted."
+    "errors": {
+      "USER_NOT_FOUND": "User not found. It may have been deleted.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
+      "INVALID_EMAIL": "Please enter a valid email",
+      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "You are not allowed to update users."
+    }
   },
   "DeleteUserDialog": {
     "deleteConfirmTitle": "Delete User",
@@ -511,7 +586,11 @@
     "deletedTitle": "User Deleted",
     "deletedDescription": "The user \"{name}\" has been deleted successfully.",
     "error": "Failed to delete user. Please try again.",
-    "UserNotFoundError": "User not found. It may have been deleted."
+    "errors": {
+      "USER_NOT_FOUND": "User not found. It may have been deleted.",
+      "YOU_CANNOT_REMOVE_YOURSELF": "You cannot delete your own account.",
+      "UserHasOrdersError": "This user has orders and cannot be deleted."
+    }
   },
   "OrderTable": {
     "customerEmail": "Customer Email",
@@ -839,18 +918,74 @@
   },
   "AccountPage": {
     "title": "Account details",
-    "description": "Update the information associated with your account."
+    "description": "Update the name associated with your account.",
+    "emailTitle": "Email address",
+    "emailDescription": "Change the email address you use to sign in.",
+    "passwordTitle": "Password",
+    "passwordDescription": "Update your password. Other devices will be signed out."
   },
   "AccountForm": {
     "name": "Name",
-    "email": "Email",
     "save": "Save changes",
     "saving": "Saving...",
     "success": "Your account was updated successfully.",
     "error": "We could not update your account. Please try again.",
     "validation": {
-      "nameRequired": "Name is required.",
-      "emailInvalid": "Enter a valid email address."
+      "nameRequired": "Name is required."
+    }
+  },
+  "ChangeEmailForm": {
+    "email": "New email",
+    "description": "We'll send a confirmation code to the new address.",
+    "submit": "Send code",
+    "sending": "Sending...",
+    "error": "We could not start the email change. Please try again.",
+    "validation": {
+      "emailInvalid": "Enter a valid email address.",
+      "sameEmail": "This is already your email address."
+    },
+    "errors": {
+      "INVALID_EMAIL": "Enter a valid email address.",
+      "SESSION_NOT_FRESH": "For your security, sign in again before changing your email."
+    }
+  },
+  "ConfirmEmailChangeForm": {
+    "code": "Confirmation code",
+    "description": "Enter the code we sent to {newEmail}.",
+    "submit": "Confirm email",
+    "confirming": "Confirming...",
+    "cancel": "Cancel",
+    "success": "Your email address was updated.",
+    "error": "We could not update your email. Please try again.",
+    "validation": {
+      "codeLength": "The code must be 6 digits."
+    },
+    "errors": {
+      "INVALID_OTP": "Invalid confirmation code.",
+      "OTP_EXPIRED": "The confirmation code has expired. Request a new one.",
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "SESSION_NOT_FRESH": "For your security, sign in again before changing your email."
+    }
+  },
+  "ChangePasswordForm": {
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm new password",
+    "submit": "Update password",
+    "saving": "Updating...",
+    "success": "Your password was updated.",
+    "error": "We could not update your password. Please try again.",
+    "validation": {
+      "currentPasswordRequired": "Current password is required.",
+      "passwordMinLength": "Password must be at least 8 characters.",
+      "confirmPasswordMinLength": "Please confirm your password (minimum 8 characters).",
+      "passwordsDontMatch": "Passwords do not match."
+    },
+    "errors": {
+      "INVALID_PASSWORD": "Your current password is incorrect.",
+      "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
+      "PASSWORD_TOO_LONG": "Password is too long.",
+      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Your account does not have a password yet."
     }
   },
   "UsersError": {

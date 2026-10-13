@@ -10,6 +10,14 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
+vi.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { admin: {} },
+}));
+
 afterEach(() => {
   cleanup();
 });

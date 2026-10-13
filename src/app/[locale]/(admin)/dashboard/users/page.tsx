@@ -1,6 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from '@/i18n/routing';
 
@@ -10,7 +10,7 @@ import { userService } from '@/features/users/service';
 
 export default async function UsersPage() {
   const t = await getTranslations('UsersPage');
-  const session = await auth();
+  const session = await authService.getSession();
   const locale = await getLocale();
 
   if (session?.user?.role !== 'ADMIN') {

@@ -30,14 +30,18 @@
       "confirmPassword": "Confirma tu contraseña"
     },
     "error": "El registro falló. Por favor, inténtalo de nuevo.",
-    "UserExistsError": "El usuario ya existe",
-    "EmailSendFailedError": "Error al enviar el correo de verificación",
     "validation": {
       "nameRequired": "El nombre es obligatorio",
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
-      "passwordMinLength": "La contraseña debe tener al menos 6 caracteres",
-      "confirmPasswordMinLength": "Por favor, confirma tu contraseña (mínimo 6 caracteres)",
+      "passwordMinLength": "La contraseña debe tener al menos 8 caracteres",
+      "confirmPasswordMinLength": "Por favor, confirma tu contraseña (mínimo 8 caracteres)",
       "passwordsDontMatch": "Las contraseñas no coinciden"
+    },
+    "errors": {
+      "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
+      "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres",
+      "PASSWORD_TOO_LONG": "La contraseña es demasiado larga",
+      "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo."
     }
   },
   "LoginForm": {
@@ -52,23 +56,84 @@
       "password": "Ingresa tu contraseña"
     },
     "error": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",
-    "InvalidCredentialsError": "Correo electrónico o contraseña incorrectos",
-    "EmailNotVerifiedError": "Por favor, verifica tu correo electrónico antes de iniciar sesión",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
       "passwordRequired": "La contraseña es obligatoria"
+    },
+    "forgotPassword": "¿Olvidaste tu contraseña?",
+    "errors": {
+      "INVALID_EMAIL_OR_PASSWORD": "Correo electrónico o contraseña incorrectos",
+      "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte."
     }
   },
   "VerificationForm": {
     "title": "Verifica tu correo electrónico",
     "description": "Ingresa el código enviado a",
     "error": "La verificación falló. Por favor, inténtalo de nuevo.",
-    "InvalidVerificationError": "Código de verificación inválido o expirado",
     "submit": "Verificar Correo",
     "loading": "Verificando...",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
       "codeLength": "El código de verificación debe tener 6 dígitos"
+    },
+    "noCode": "¿No recibiste un código?",
+    "resend": "Enviar un código nuevo",
+    "resendSuccess": "Te enviamos un código nuevo a tu correo.",
+    "resendError": "No pudimos enviar un código nuevo. Inténtalo de nuevo en unos momentos.",
+    "errors": {
+      "INVALID_OTP": "Código de verificación inválido",
+      "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
+    }
+  },
+  "ForgotPasswordPage": {
+    "title": "Olvidé mi Contraseña",
+    "description": "Ingresa tu correo y te enviaremos un código para restablecer tu contraseña"
+  },
+  "ForgotPasswordForm": {
+    "email": "Correo Electrónico",
+    "placeholder": {
+      "email": "Ingresa tu correo electrónico"
+    },
+    "submit": "Enviar Código",
+    "loading": "Enviando...",
+    "error": "No pudimos enviar el código. Por favor, inténtalo de nuevo.",
+    "rememberPassword": "¿Recuerdas tu contraseña?",
+    "login": "Iniciar sesión",
+    "validation": {
+      "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida"
+    }
+  },
+  "ResetPasswordPage": {
+    "title": "Restablecer Contraseña",
+    "description": "Elige una nueva contraseña para tu cuenta"
+  },
+  "ResetPasswordForm": {
+    "codeSentTo": "Si existe una cuenta, enviamos un código a",
+    "code": "Código de restablecimiento",
+    "password": "Nueva Contraseña",
+    "confirmPassword": "Confirmar Nueva Contraseña",
+    "placeholder": {
+      "password": "Ingresa tu nueva contraseña",
+      "confirmPassword": "Confirma tu nueva contraseña"
+    },
+    "submit": "Restablecer Contraseña",
+    "loading": "Restableciendo...",
+    "success": "Tu contraseña fue restablecida. Ya puedes iniciar sesión.",
+    "error": "No pudimos restablecer tu contraseña. Por favor, inténtalo de nuevo.",
+    "requestNewCode": "Solicitar un código nuevo",
+    "validation": {
+      "codeLength": "El código debe tener 6 dígitos",
+      "passwordMinLength": "La contraseña debe tener al menos 8 caracteres",
+      "confirmPasswordMinLength": "Por favor, confirma tu contraseña (mínimo 8 caracteres)",
+      "passwordsDontMatch": "Las contraseñas no coinciden"
+    },
+    "errors": {
+      "INVALID_OTP": "Código de verificación inválido",
+      "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo.",
+      "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres",
+      "PASSWORD_TOO_LONG": "La contraseña es demasiado larga"
     }
   },
   "ThemeToggle": {
@@ -468,10 +533,15 @@
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
-      "passwordMin": "La contraseña debe tener al menos 6 caracteres",
+      "passwordMin": "La contraseña debe tener al menos 8 caracteres",
       "roleInvalid": "Por favor, selecciona un rol válido"
     },
-    "error": "Error al crear el usuario. Por favor, inténtalo de nuevo."
+    "error": "Error al crear el usuario. Por favor, inténtalo de nuevo.",
+    "errors": {
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ya existe un usuario con este correo electrónico.",
+      "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
+      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "No tienes permiso para crear usuarios."
+    }
   },
   "EditUserDialog": {
     "editUser": "Editar Usuario",
@@ -500,7 +570,12 @@
       "roleInvalid": "Por favor, selecciona un rol válido"
     },
     "error": "Error al actualizar el usuario. Por favor, inténtalo de nuevo.",
-    "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
+    "errors": {
+      "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
+      "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ya existe un usuario con este correo electrónico.",
+      "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
+      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "No tienes permiso para actualizar usuarios."
+    }
   },
   "DeleteUserDialog": {
     "deleteConfirmTitle": "Eliminar Usuario",
@@ -511,7 +586,11 @@
     "deletedTitle": "Usuario Eliminado",
     "deletedDescription": "El usuario \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el usuario. Por favor, inténtalo de nuevo.",
-    "UserNotFoundError": "Usuario no encontrado. Puede haber sido eliminado."
+    "errors": {
+      "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
+      "YOU_CANNOT_REMOVE_YOURSELF": "No puedes eliminar tu propia cuenta.",
+      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar."
+    }
   },
   "OrderTable": {
     "customerEmail": "Correo del Cliente",
@@ -839,18 +918,74 @@
   },
   "AccountPage": {
     "title": "Datos de la cuenta",
-    "description": "Actualiza la información asociada a tu cuenta."
+    "description": "Actualiza el nombre asociado a tu cuenta.",
+    "emailTitle": "Correo electrónico",
+    "emailDescription": "Cambia el correo electrónico que usas para iniciar sesión.",
+    "passwordTitle": "Contraseña",
+    "passwordDescription": "Actualiza tu contraseña. Se cerrará la sesión en tus otros dispositivos."
   },
   "AccountForm": {
     "name": "Nombre",
-    "email": "Correo electrónico",
     "save": "Guardar cambios",
     "saving": "Guardando...",
     "success": "Tu cuenta se actualizó correctamente.",
     "error": "No pudimos actualizar tu cuenta. Inténtalo de nuevo.",
     "validation": {
-      "nameRequired": "El nombre es obligatorio.",
-      "emailInvalid": "Ingresa un correo electrónico válido."
+      "nameRequired": "El nombre es obligatorio."
+    }
+  },
+  "ChangeEmailForm": {
+    "email": "Nuevo correo electrónico",
+    "description": "Enviaremos un código de confirmación a la nueva dirección.",
+    "submit": "Enviar código",
+    "sending": "Enviando...",
+    "error": "No pudimos iniciar el cambio de correo. Inténtalo de nuevo.",
+    "validation": {
+      "emailInvalid": "Ingresa un correo electrónico válido.",
+      "sameEmail": "Este ya es tu correo electrónico."
+    },
+    "errors": {
+      "INVALID_EMAIL": "Ingresa un correo electrónico válido.",
+      "SESSION_NOT_FRESH": "Por tu seguridad, vuelve a iniciar sesión antes de cambiar tu correo."
+    }
+  },
+  "ConfirmEmailChangeForm": {
+    "code": "Código de confirmación",
+    "description": "Ingresa el código que enviamos a {newEmail}.",
+    "submit": "Confirmar correo",
+    "confirming": "Confirmando...",
+    "cancel": "Cancelar",
+    "success": "Tu correo electrónico fue actualizado.",
+    "error": "No pudimos actualizar tu correo. Inténtalo de nuevo.",
+    "validation": {
+      "codeLength": "El código debe tener 6 dígitos."
+    },
+    "errors": {
+      "INVALID_OTP": "Código de confirmación inválido.",
+      "OTP_EXPIRED": "El código de confirmación ha expirado. Solicita uno nuevo.",
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo.",
+      "SESSION_NOT_FRESH": "Por tu seguridad, vuelve a iniciar sesión antes de cambiar tu correo."
+    }
+  },
+  "ChangePasswordForm": {
+    "currentPassword": "Contraseña actual",
+    "newPassword": "Nueva contraseña",
+    "confirmPassword": "Confirmar nueva contraseña",
+    "submit": "Actualizar contraseña",
+    "saving": "Actualizando...",
+    "success": "Tu contraseña fue actualizada.",
+    "error": "No pudimos actualizar tu contraseña. Inténtalo de nuevo.",
+    "validation": {
+      "currentPasswordRequired": "La contraseña actual es obligatoria.",
+      "passwordMinLength": "La contraseña debe tener al menos 8 caracteres.",
+      "confirmPasswordMinLength": "Por favor, confirma tu contraseña (mínimo 8 caracteres).",
+      "passwordsDontMatch": "Las contraseñas no coinciden."
+    },
+    "errors": {
+      "INVALID_PASSWORD": "Tu contraseña actual es incorrecta.",
+      "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres.",
+      "PASSWORD_TOO_LONG": "La contraseña es demasiado larga.",
+      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Tu cuenta aún no tiene una contraseña."
     }
   },
   "UsersError": {
