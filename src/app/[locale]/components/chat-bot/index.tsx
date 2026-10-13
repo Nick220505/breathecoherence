@@ -3,6 +3,7 @@
 import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { z } from 'zod';
 
 import type { Message } from '@/features/chat/types';
 import {
@@ -69,7 +70,7 @@ export function ChatBot() {
     });
 
     if (!validation.success) {
-      const errors = validation.error.flatten();
+      const errors = z.flattenError(validation.error);
       const errorMessage =
         errors.fieldErrors.message?.[0] ||
         errors.fieldErrors.chatHistory?.[0] ||
