@@ -101,9 +101,9 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
             animate="animate"
           >
             <div className="group relative aspect-square overflow-hidden rounded-2xl border-2 border-dashed">
-              {hasImage ? (
+              {hasImage && product.imageBase64 ? (
                 <Image
-                  src={product.imageBase64!}
+                  src={product.imageBase64}
                   alt={product.name}
                   fill
                   className="transform object-cover transition-transform duration-500 group-hover:scale-105"
