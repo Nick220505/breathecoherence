@@ -1,11 +1,20 @@
-import { getTranslations } from 'next-intl/server';
+import { getTranslations, getLocale } from 'next-intl/server';
 
+import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { redirect } from '@/i18n/routing';
 
 import { OrderTable } from './components/order-table';
 import { orderService } from '@/features/orders/service';
 
 export default async function OrdersPage() {
+  const locale = await getLocale();
+  const session = await authService.getSession();
+
+  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+    return redirect({ href: '/', locale });
+  }
+
   const t = await getTranslations('OrdersPage');
   const orders = await orderService.getAll();
 
