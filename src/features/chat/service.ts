@@ -5,6 +5,7 @@ import { generateText, Output } from 'ai';
 import { model } from '@/lib/gemini';
 import { productService } from '@/features/products/service';
 
+import { ChatProcessingError, ProductFetchError } from './errors';
 import { createSystemPrompt } from './prompts';
 import {
   chatResponseSchema,
@@ -17,9 +18,15 @@ export const chatService = {
     { message, chatHistory }: ChatRequest,
     locale: string,
   ): Promise<ChatResponse> {
+    let products;
     try {
-      const products = await productService.getSummaries(locale);
+      products = await productService.getSummaries(locale);
+    } catch (error) {
+      console.error('Error fetching products for chat:', error);
+      throw new ProductFetchError();
+    }
 
+    try {
       const { output } = await generateText({
         model,
         system: createSystemPrompt(products),
@@ -30,11 +37,7 @@ export const chatService = {
       return output;
     } catch (error) {
       console.error('Error processing chat:', error);
-      return {
-        response:
-          "I apologize, but I'm having trouble processing your request at the moment. Please try again later.",
-        recommendedProducts: [],
-      };
+      throw new ChatProcessingError();
     }
   },
 };
