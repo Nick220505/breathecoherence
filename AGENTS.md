@@ -736,7 +736,7 @@ export async function DELETE(
 
 ## Authentication with Better Auth
 
-- **Server config:** `src/auth.ts` (the only place that calls `betterAuth`). It uses the Drizzle adapter (`usePlural: true`), email/password with required email verification, the `emailOTP` plugin (6-digit codes for email verification, password reset and email change), the `admin` plugin with `USER` / `EMPLOYEE` / `ADMIN` roles, database-backed rate limiting, and `nextCookies()` as the last plugin.
+- **Server config:** `src/auth.ts` (the only place that calls `betterAuth`). The base URL is resolved per request from `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (no `BETTER_AUTH_URL` env var); add a host there when the app is served from a new domain. It uses the Drizzle adapter (`usePlural: true`), email/password with required email verification, the `emailOTP` plugin (6-digit codes for email verification, password reset and email change), the `admin` plugin with `USER` / `EMPLOYEE` / `ADMIN` roles, database-backed rate limiting, and `nextCookies()` as the last plugin.
 - **Client:** `src/lib/auth-client.ts` exports `authClient`. Client Components call it directly for sign-in, sign-up, sign-out, OTP flows, profile updates and admin user management (`authClient.admin.*`), and read the session with `authClient.useSession()`. There is no session provider.
 - **Server session:** Server Components and API routes call `authService.getSession()` from `src/features/auth/service.ts`. It is cached per request with React `cache()`. Never call `auth.api.getSession` anywhere else.
 - **Roles and permissions:** `src/features/auth/permissions.ts` defines the access control roles. The `role` column is a typed `additionalFields` entry, so `session.user.role` is a `UserRole`.
