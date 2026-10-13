@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
 
@@ -87,8 +86,6 @@ export async function PUT(
 
     const locale = await getLocale();
     const category = await categoryService.update(id, data, locale);
-    revalidateTag('categories', 'max');
-    revalidateTag('category', 'max');
 
     return NextResponse.json<Category>(category);
   } catch (error) {
@@ -139,7 +136,6 @@ export async function DELETE(
     const { id } = await params;
 
     const category = await categoryService.delete(id, locale);
-    revalidateTag('categories', 'max');
 
     return NextResponse.json<Category>(category);
   } catch (error) {

@@ -8,7 +8,6 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
 const mockAuth = vi.hoisted(() => vi.fn());
 
@@ -172,7 +171,6 @@ describe('Orders [id] API Route', () => {
 
   describe('PATCH', () => {
     test('updates the order status as an admin', async () => {
-      const { revalidateTag } = await import('next/cache');
       vi.mocked(orderService.updateStatus).mockResolvedValue(
         buildOrder({ status: 'SHIPPED' }),
       );
@@ -192,7 +190,6 @@ describe('Orders [id] API Route', () => {
           expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
             status: 'SHIPPED',
           });
-          expect(revalidateTag).toHaveBeenCalledWith('orders', 'max');
         },
       });
     });

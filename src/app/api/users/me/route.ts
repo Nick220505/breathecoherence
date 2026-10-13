@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { revalidateTag } from 'next/cache';
 import { z } from 'zod';
 
 import { auth } from '@/auth';
@@ -76,7 +75,6 @@ export async function PUT(request: NextRequest) {
     }
 
     const user = await userService.update(session.user.id, data);
-    revalidateTag('users', 'max');
 
     return NextResponse.json<UserSummary>(user);
   } catch (error) {

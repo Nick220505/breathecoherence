@@ -7,7 +7,6 @@ import type { UserSummary } from '@/features/users/types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/users/service');
-vi.mock('next/cache', () => ({ revalidateTag: vi.fn() }));
 
 const mockAuth = vi.hoisted(() => vi.fn());
 
