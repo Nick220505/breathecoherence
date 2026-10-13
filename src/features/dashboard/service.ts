@@ -16,7 +16,7 @@ export const dashboardService = {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const orders = await orderService.getOrdersInDateRange({
+    const orders = await orderService.getPaidOrdersInDateRange({
       startDate: sevenDaysAgo,
       endDate: new Date(),
     });

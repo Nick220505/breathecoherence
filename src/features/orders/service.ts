@@ -43,6 +43,13 @@ export const orderService = {
     return orders;
   },
 
+  async getPaidOrdersInDateRange(
+    dateRange: OrderDateRange,
+  ): Promise<OrderWithUser[]> {
+    const orders = await orderRepository.findPaidOrdersInDateRange(dateRange);
+    return orders;
+  },
+
   async getCount(): Promise<number> {
     const orderCount = await orderRepository.count();
     return orderCount;
