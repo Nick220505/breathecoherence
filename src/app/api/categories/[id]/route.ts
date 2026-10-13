@@ -6,7 +6,10 @@ import { authService } from '@/features/auth/service';
 import { categoryService } from '@/features/categories/service';
 import { updateCategorySchema } from '@/features/categories/validators';
 import type { Category } from '@/features/categories/schema';
-import { CategoryNotFoundError } from '@/features/categories/errors';
+import {
+  CategoryHasProductsError,
+  CategoryNotFoundError,
+} from '@/features/categories/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -143,6 +146,12 @@ export async function DELETE(
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 404 },
+      );
+    }
+    if (error instanceof CategoryHasProductsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
       );
     }
     console.error('Error deleting category:', error);
