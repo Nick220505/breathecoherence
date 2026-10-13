@@ -32,10 +32,11 @@ export async function GET(
     }
 
     const { id } = await params;
-    const order = await orderService.getById(
-      id,
-      session.user.role === 'ADMIN' ? undefined : session.user.id,
-    );
+    const userId =
+      session.user.role === 'ADMIN' || session.user.role === 'EMPLOYEE'
+        ? undefined
+        : session.user.id;
+    const order = await orderService.getById(id, userId);
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {

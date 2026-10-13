@@ -69,6 +69,16 @@ const asUser = () =>
     },
   });
 
+const asEmployee = () =>
+  mockAuth.mockResolvedValue({
+    user: {
+      id: 'employee-1',
+      name: 'Employee',
+      email: 'employee@example.com',
+      role: 'EMPLOYEE',
+    },
+  });
+
 describe('Orders [id] API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -77,6 +87,26 @@ describe('Orders [id] API Route', () => {
 
   describe('GET', () => {
     test('returns the order for an admin', async () => {
+      vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
+
+      await testApiHandler({
+        appHandler: { GET },
+        params: { id: 'order-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+          expect(response.status).toBe(200);
+          const data = await response.json();
+          expect(data.id).toBe('order-1');
+          expect(orderService.getById).toHaveBeenCalledWith(
+            'order-1',
+            undefined,
+          );
+        },
+      });
+    });
+
+    test('returns the order for an employee', async () => {
+      asEmployee();
       vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
 
       await testApiHandler({
