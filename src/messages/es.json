@@ -217,7 +217,8 @@
     "deletedTitle": "Producto Eliminado",
     "deletedDescription": "El producto \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
-    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado."
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
+    "ProductHasOrdersError": "Este producto tiene pedidos y no se puede eliminar."
   },
   "CategoriesError": {
     "title": "Algo salió mal",
@@ -233,7 +234,8 @@
     "deletedTitle": "Categoría Eliminada",
     "deletedDescription": "La categoría \"{name}\" ha sido eliminada exitosamente.",
     "error": "Error al eliminar la categoría. Por favor, inténtalo de nuevo.",
-    "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada."
+    "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
+    "CategoryHasProductsError": "Esta categoría tiene productos y no se puede eliminar."
   },
   "CreateProductDialog": {
     "addProduct": "Agregar Producto",

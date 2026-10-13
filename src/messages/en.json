@@ -217,7 +217,8 @@
     "deletedTitle": "Product Deleted",
     "deletedDescription": "The product \"{name}\" has been deleted successfully.",
     "error": "Failed to delete product. Please try again.",
-    "ProductNotFoundError": "Product not found. It may have been already deleted."
+    "ProductNotFoundError": "Product not found. It may have been already deleted.",
+    "ProductHasOrdersError": "This product has orders and cannot be deleted."
   },
   "CategoriesError": {
     "title": "Something went wrong",
@@ -233,7 +234,8 @@
     "deletedTitle": "Category Deleted",
     "deletedDescription": "The category \"{name}\" has been deleted successfully.",
     "error": "Failed to delete category. Please try again.",
-    "CategoryNotFoundError": "Category not found. It may have been already deleted."
+    "CategoryNotFoundError": "Category not found. It may have been already deleted.",
+    "CategoryHasProductsError": "This category has products and cannot be deleted."
   },
   "CreateProductDialog": {
     "addProduct": "Add Product",
