@@ -9,9 +9,11 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
 
-const mockAuth = vi.hoisted(() => vi.fn());
+const mockGetSession = vi.hoisted(() => vi.fn());
 
-vi.mock('@/auth', () => ({ auth: mockAuth }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
 
 const buildOrder = (
   overrides: Partial<OrderWithItemsAndProducts> = {},
@@ -49,7 +51,7 @@ const buildOrder = (
 });
 
 const asAdmin = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'admin-1',
       name: 'Admin',
@@ -59,7 +61,7 @@ const asAdmin = () =>
   });
 
 const asUser = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'user-1',
       name: 'John',
@@ -69,7 +71,7 @@ const asUser = () =>
   });
 
 const asEmployee = () =>
-  mockAuth.mockResolvedValue({
+  mockGetSession.mockResolvedValue({
     user: {
       id: 'employee-1',
       name: 'Employee',
@@ -185,7 +187,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 401 without a session', async () => {
-      mockAuth.mockResolvedValue(null);
+      mockGetSession.mockResolvedValue(null);
 
       await testApiHandler({
         appHandler: { GET },
@@ -279,7 +281,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 401 without a session', async () => {
-      mockAuth.mockResolvedValue(null);
+      mockGetSession.mockResolvedValue(null);
 
       await testApiHandler({
         appHandler: { PATCH },

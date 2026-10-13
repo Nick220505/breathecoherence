@@ -10,16 +10,39 @@
       "cookieAuth": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "next-auth.session-token",
-        "description": "NextAuth session cookie"
+        "name": "better-auth.session_token",
+        "description": "Better Auth session cookie (prefixed with __Secure- over HTTPS)"
       }
     },
     "schemas": {
-      "AuthUser": {
-        "type": "object"
-      },
       "Category": {
         "type": "object"
+      },
+      "changeEmailSchema": {
+        "type": "object",
+        "properties": {
+          "newEmail": {
+            "type": "string",
+            "format": "email"
+          }
+        },
+        "required": ["newEmail"]
+      },
+      "changePasswordSchema": {
+        "type": "object",
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "minLength": 1
+          },
+          "newPassword": {
+            "$ref": "#/components/schemas/passwordSchema"
+          },
+          "confirmPassword": {
+            "$ref": "#/components/schemas/passwordSchema"
+          }
+        },
+        "required": ["currentPassword", "newPassword", "confirmPassword"]
       },
       "chatHistoryMessageSchema": {
         "type": "object",
@@ -29,7 +52,8 @@
             "enum": ["user", "assistant"]
           },
           "content": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 2000
           }
         },
         "required": ["role", "content"]
@@ -39,13 +63,15 @@
         "properties": {
           "message": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           },
           "chatHistory": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/chatHistoryMessageSchema"
-            }
+            },
+            "maxItems": 20
           }
         },
         "required": ["message", "chatHistory"]
@@ -55,13 +81,15 @@
         "properties": {
           "message": {
             "type": "string",
-            "minLength": 1
+            "minLength": 1,
+            "maxLength": 1000
           },
           "chatHistory": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/chatHistoryMessageSchema"
-            }
+            },
+            "maxItems": 20
           }
         },
         "required": ["message", "chatHistory"]
@@ -147,6 +175,19 @@
         },
         "required": ["name", "email", "address", "city", "state", "postalCode"]
       },
+      "confirmEmailChangeSchema": {
+        "type": "object",
+        "properties": {
+          "newEmail": {
+            "type": "string",
+            "format": "email"
+          },
+          "code": {
+            "$ref": "#/components/schemas/verificationCodeSchema"
+          }
+        },
+        "required": ["newEmail", "code"]
+      },
       "CreateCategory": {
         "type": "object",
         "properties": {
@@ -199,7 +240,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^data:image/"
+                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
+                "maxLength": 1400000
               },
               {
                 "type": "string",
@@ -249,7 +291,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "pattern": "^data:image/"
+                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
+                "maxLength": 1400000
               },
               {
                 "type": "string",
@@ -297,85 +340,26 @@
         },
         "required": ["reason"]
       },
-      "CreateUser": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "description": "User's full name"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "User's email address"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 6,
-            "description": "User's password (min 6 characters)"
-          },
-          "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/roleSchema"
-              }
-            ],
-            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
-          },
-          "verifyToken": {
-            "type": "string",
-            "nullable": true,
-            "description": "Email verification token"
-          },
-          "verifyTokenExpiry": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "Email verification token expiry date"
-          }
-        },
-        "required": ["name", "email", "password"]
-      },
       "createUserSchema": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 1,
-            "description": "User's full name"
+            "minLength": 1
           },
           "email": {
             "type": "string",
-            "format": "email",
-            "description": "User's email address"
+            "format": "email"
           },
           "password": {
             "type": "string",
-            "minLength": 6,
-            "description": "User's password (min 6 characters)"
+            "minLength": 8
           },
           "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/roleSchema"
-              }
-            ],
-            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
-          },
-          "verifyToken": {
-            "type": "string",
-            "nullable": true,
-            "description": "Email verification token"
-          },
-          "verifyTokenExpiry": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "Email verification token expiry date"
+            "$ref": "#/components/schemas/roleSchema"
           }
         },
-        "required": ["name", "email", "password"]
+        "required": ["name", "email", "password", "role"]
       },
       "customBlendBaseEnum": {
         "type": "string",
@@ -419,21 +403,17 @@
         },
         "required": ["status"]
       },
-      "id": {},
-      "Login": {
+      "forgotPasswordSchema": {
         "type": "object",
         "properties": {
           "email": {
             "type": "string",
             "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 1
           }
         },
-        "required": ["email", "password"]
+        "required": ["email"]
       },
+      "id": {},
       "loginSchema": {
         "type": "object",
         "properties": {
@@ -560,26 +540,20 @@
       "OrderStatusUpdate": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
           "status": {
             "$ref": "#/components/schemas/orderEditableStatusEnum"
           }
         },
-        "required": ["id", "status"]
+        "required": ["status"]
       },
       "orderStatusUpdateSchema": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string"
-          },
           "status": {
             "$ref": "#/components/schemas/orderEditableStatusEnum"
           }
         },
-        "required": ["id", "status"]
+        "required": ["status"]
       },
       "OrderWithItemsAndProducts": {
         "type": "object",
@@ -600,6 +574,10 @@
         },
         "required": ["items"]
       },
+      "passwordSchema": {
+        "type": "string",
+        "minLength": 8
+      },
       "PaymentDetails": {
         "type": "object",
         "properties": {
@@ -617,6 +595,37 @@
           }
         },
         "required": ["paymentIntentId", "orderId", "status", "amount"]
+      },
+      "paymentIntentMetadataSchema": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "userId": {
+            "type": "string"
+          },
+          "customerEmail": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "customerAddress": {
+            "type": "string"
+          },
+          "customerCity": {
+            "type": "string"
+          },
+          "customerState": {
+            "type": "string"
+          },
+          "customerZipCode": {
+            "type": "string"
+          }
+        },
+        "required": ["orderId"]
       },
       "PaymentIntentRequest": {
         "type": "object",
@@ -756,7 +765,15 @@
         },
         "required": ["amount", "items", "shippingDetails"]
       },
-      "PaymentIntentResponse": {},
+      "PaymentIntentResponse": {
+        "type": "object",
+        "properties": {
+          "clientSecret": {
+            "type": "string"
+          }
+        },
+        "required": ["clientSecret"]
+      },
       "PhysicalOrderRequest": {
         "type": "object",
         "properties": {
@@ -857,60 +874,6 @@
         },
         "required": ["id", "name", "price", "imageBase64"]
       },
-      "ProfileUpdate": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "description": "User's full name"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "User's email address"
-          }
-        },
-        "required": ["name", "email"]
-      },
-      "profileUpdateSchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "description": "User's full name"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "User's email address"
-          }
-        },
-        "required": ["name", "email"]
-      },
-      "Register": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 1
-          },
-          "email": {
-            "type": "string",
-            "format": "email"
-          },
-          "password": {
-            "type": "string",
-            "minLength": 6
-          },
-          "confirmPassword": {
-            "type": "string",
-            "minLength": 6
-          }
-        },
-        "required": ["name", "email", "password", "confirmPassword"]
-      },
       "registerSchema": {
         "type": "object",
         "properties": {
@@ -923,15 +886,42 @@
             "format": "email"
           },
           "password": {
-            "type": "string",
-            "minLength": 6
+            "$ref": "#/components/schemas/passwordSchema"
           },
           "confirmPassword": {
-            "type": "string",
-            "minLength": 6
+            "$ref": "#/components/schemas/passwordSchema"
           }
         },
         "required": ["name", "email", "password", "confirmPassword"]
+      },
+      "removeUserSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["userId"]
+      },
+      "resetPasswordSchema": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "code": {
+            "$ref": "#/components/schemas/verificationCodeSchema"
+          },
+          "password": {
+            "$ref": "#/components/schemas/passwordSchema"
+          },
+          "confirmPassword": {
+            "$ref": "#/components/schemas/passwordSchema"
+          }
+        },
+        "required": ["email", "code", "password", "confirmPassword"]
       },
       "ReturnRequest": {
         "type": "object"
@@ -981,253 +971,52 @@
         "type": "object"
       },
       "roleSchema": {
-        "type": "string"
+        "type": "string",
+        "enum": ["USER", "EMPLOYEE", "ADMIN"]
       },
       "UpdateCategory": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 3
-          },
-          "description": {
-            "type": "string",
-            "minLength": 10
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["name", "description", "id"]
+        "$ref": "#/components/schemas/createCategorySchema"
       },
       "updateCategorySchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 3
-          },
-          "description": {
-            "type": "string",
-            "minLength": 10
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": ["name", "description", "id"]
+        "$ref": "#/components/schemas/createCategorySchema"
       },
       "UpdateProduct": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 3
-          },
-          "description": {
-            "type": "string",
-            "minLength": 10
-          },
-          "price": {
-            "type": "number",
-            "minimum": 0
-          },
-          "stock": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image/"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "nullable": true
-          },
-          "categoryId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "id": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "name",
-          "description",
-          "price",
-          "stock",
-          "imageBase64",
-          "categoryId",
-          "id"
-        ]
+        "$ref": "#/components/schemas/createProductSchema"
       },
       "updateProductSchema": {
+        "$ref": "#/components/schemas/createProductSchema"
+      },
+      "updateProfileSchema": {
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 3
-          },
-          "description": {
-            "type": "string",
-            "minLength": 10
-          },
-          "price": {
-            "type": "number",
-            "minimum": 0
-          },
-          "stock": {
-            "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
-          },
-          "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image/"
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "nullable": true
-          },
-          "categoryId": {
             "type": "string",
             "minLength": 1
-          },
-          "id": {
-            "type": "string"
           }
         },
-        "required": [
-          "name",
-          "description",
-          "price",
-          "stock",
-          "imageBase64",
-          "categoryId",
-          "id"
-        ]
-      },
-      "UpdateUser": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "User ID"
-          },
-          "name": {
-            "type": "string",
-            "minLength": 1,
-            "description": "User's full name"
-          },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "User's email address"
-          },
-          "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/roleSchema"
-              }
-            ],
-            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
-          },
-          "emailVerified": {
-            "type": "boolean",
-            "description": "Whether the email has been verified"
-          },
-          "verifyToken": {
-            "type": "string",
-            "nullable": true,
-            "description": "Email verification token"
-          },
-          "verifyTokenExpiry": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "Email verification token expiry date"
-          }
-        },
-        "required": ["id"]
+        "required": ["name"]
       },
       "updateUserSchema": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "description": "User ID"
-          },
           "name": {
             "type": "string",
-            "minLength": 1,
-            "description": "User's full name"
+            "minLength": 1
           },
-          "email": {
-            "type": "string",
-            "format": "email",
-            "description": "User's email address"
-          },
-          "role": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/roleSchema"
-              }
-            ],
-            "description": "User's role (USER, EMPLOYEE, or ADMIN)"
-          },
-          "emailVerified": {
-            "type": "boolean",
-            "description": "Whether the email has been verified"
-          },
-          "verifyToken": {
-            "type": "string",
-            "nullable": true,
-            "description": "Email verification token"
-          },
-          "verifyTokenExpiry": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true,
-            "description": "Email verification token expiry date"
-          }
-        },
-        "required": ["id"]
-      },
-      "UserSummary": {
-        "type": "object"
-      },
-      "Verify": {
-        "type": "object",
-        "properties": {
           "email": {
             "type": "string",
             "format": "email"
           },
-          "code": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 6
+          "role": {
+            "$ref": "#/components/schemas/roleSchema"
           }
         },
-        "required": ["email", "code"]
+        "required": ["name", "email", "role"]
+      },
+      "verificationCodeSchema": {
+        "type": "string",
+        "minLength": 6,
+        "maxLength": 6
       },
       "verifySchema": {
         "type": "object",
@@ -1237,14 +1026,20 @@
             "format": "email"
           },
           "code": {
-            "type": "string",
-            "minLength": 6,
-            "maxLength": 6
+            "$ref": "#/components/schemas/verificationCodeSchema"
           }
         },
         "required": ["email", "code"]
       },
-      "WebhookResponse": {}
+      "WebhookResponse": {
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "boolean"
+          }
+        },
+        "required": ["received"]
+      }
     },
     "responses": {}
   },
@@ -1254,101 +1049,11 @@
     }
   ],
   "paths": {
-    "/auth/login": {
-      "post": {
-        "operationId": "post-auth-login",
-        "summary": "User login",
-        "description": "Authenticate a user with email and password",
-        "tags": ["Auth"],
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Login"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Authenticated user information",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthUser"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/register": {
-      "post": {
-        "operationId": "post-auth-register",
-        "summary": "User registration",
-        "description": "Register a new user account",
-        "tags": ["Auth"],
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Register"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created user information",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AuthUser"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/auth/verify": {
-      "post": {
-        "operationId": "post-auth-verify",
-        "summary": "Verify user email",
-        "description": "Verify a user's email address with verification code",
-        "tags": ["Auth"],
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Verify"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Verified user information",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/categories": {
       "get": {
         "operationId": "get-categories",
         "summary": "Get all categories",
-        "description": "Retrieve a list of all categories",
+        "description": "Retrieve a list of all categories. Public endpoint.",
         "tags": ["Categories"],
         "parameters": [],
         "responses": {
@@ -1400,7 +1105,7 @@
       "get": {
         "operationId": "get-categories-{id}",
         "summary": "Get category by ID",
-        "description": "Retrieve a single category by its ID",
+        "description": "Retrieve a single category by its ID. Public endpoint.",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -1501,7 +1206,7 @@
       "post": {
         "operationId": "post-chat",
         "summary": "AI chat endpoint",
-        "description": "Process chat messages with AI for product recommendations and support",
+        "description": "Process chat messages with AI for product recommendations and support. Public endpoint.",
         "tags": ["Chat"],
         "parameters": [],
         "requestBody": {
@@ -1639,7 +1344,7 @@
           }
         },
         "responses": {
-          "200": {
+          "201": {
             "description": "Pending order confirmation",
             "content": {
               "application/json": {
@@ -1729,7 +1434,7 @@
       "get": {
         "operationId": "get-products",
         "summary": "Get all products",
-        "description": "Retrieve a list of all products",
+        "description": "Retrieve a list of all products. Public endpoint.",
         "tags": ["Products"],
         "parameters": [],
         "responses": {
@@ -1781,7 +1486,7 @@
       "get": {
         "operationId": "get-products-{id}",
         "summary": "Get product by ID",
-        "description": "Retrieve a single product by its ID",
+        "description": "Retrieve a single product by its ID. Public endpoint.",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1923,7 +1628,7 @@
       "post": {
         "operationId": "post-stripe-create-payment-intent",
         "summary": "Create payment intent",
-        "description": "Create a Stripe payment intent for checkout",
+        "description": "Create a pending order and a Stripe payment intent for checkout",
         "tags": ["Stripe"],
         "parameters": [],
         "requestBody": {
@@ -1953,7 +1658,7 @@
       "post": {
         "operationId": "post-stripe-webhooks",
         "summary": "Stripe webhook handler",
-        "description": "Process Stripe webhook events for payment intents",
+        "description": "Process Stripe webhook events for payment intents. Public endpoint, authenticated by the Stripe signature instead of a session.",
         "tags": ["Stripe"],
         "parameters": [],
         "responses": {
@@ -1969,224 +1674,9 @@
           }
         }
       }
-    },
-    "/users": {
-      "get": {
-        "operationId": "get-users",
-        "summary": "Get all users",
-        "description": "Retrieve a list of all users",
-        "tags": ["Users"],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Array of user summaries",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/UserSummary"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
-      "post": {
-        "operationId": "post-users",
-        "summary": "Create a new user",
-        "description": "Create a new user account",
-        "tags": ["Users"],
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateUser"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Created user record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/users/{id}": {
-      "get": {
-        "operationId": "get-users-{id}",
-        "summary": "Get user by ID",
-        "description": "Retrieve a specific user by their ID",
-        "tags": ["Users"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "123",
-            "description": "Path parameter: id"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "User details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "put-users-{id}",
-        "summary": "Update user by ID",
-        "description": "Update a specific user's information",
-        "tags": ["Users"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "123",
-            "description": "Path parameter: id"
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateUser"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated user details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "operationId": "delete-users-{id}",
-        "summary": "Delete user by ID",
-        "description": "Delete a specific user",
-        "tags": ["Users"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "example": "123",
-            "description": "Path parameter: id"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Deleted user details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/users/me": {
-      "get": {
-        "operationId": "get-users-me",
-        "summary": "Get current user",
-        "description": "Retrieve the currently authenticated user's profile",
-        "tags": ["Users"],
-        "parameters": [],
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Current user details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "operationId": "put-users-me",
-        "summary": "Update current user profile",
-        "description": "Update the currently authenticated user's profile information",
-        "tags": ["Users"],
-        "parameters": [],
-        "security": [
-          {
-            "cookieAuth": []
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProfileUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated user details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserSummary"
-                }
-              }
-            }
-          }
-        }
-      }
     }
   },
   "tags": [
-    {
-      "name": "Auth"
-    },
     {
       "name": "Categories"
     },
@@ -2210,9 +1700,6 @@
     },
     {
       "name": "Stripe"
-    },
-    {
-      "name": "Users"
     }
   ],
   "servers": [

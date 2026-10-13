@@ -33,7 +33,7 @@ Breathe Coherence is an internationalized e-commerce application built with the 
 - Localized storefront with English and Spanish routes powered by `next-intl`
 - Product catalog, category filtering, product detail pages, and custom blend flow
 - Cart and checkout flow with Stripe and PayPal
-- Credentials authentication with email verification and role-aware sessions
+- Email and password authentication with Better Auth: email verification codes, password reset, email change, database sessions and role-based admin user management
 - Customer order history pages and checkout success flow
 - Admin dashboard for products, categories, orders, users, and analytics
 - AI chat endpoint backed by Gemini
@@ -46,7 +46,7 @@ Breathe Coherence is an internationalized e-commerce application built with the 
 - UI: React 19, Tailwind CSS 4, Radix UI, custom UI components, Sonner
 - Language: TypeScript
 - Database: PostgreSQL with Drizzle ORM and Drizzle Kit migrations
-- Authentication: NextAuth.js v5 credentials flow
+- Authentication: Better Auth (Drizzle adapter, email OTP and admin plugins)
 - Internationalization: `next-intl`
 - AI: Google Gemini via `@ai-sdk/google`
 - Payments: Stripe and PayPal
@@ -77,8 +77,8 @@ Create a `.env.local` file with the variables used by the current codebase:
 ```bash
 DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
 
-NEXTAUTH_SECRET="your_nextauth_secret"
-NEXTAUTH_URL="http://localhost:3000"
+BETTER_AUTH_SECRET="generate_with_openssl_rand_base64_32"
+BETTER_AUTH_URL="http://localhost:3000"
 
 EMAIL_FROM="noreply@example.com"
 RESEND_API_KEY="your_resend_api_key"
@@ -96,7 +96,8 @@ NEXT_PUBLIC_PAYPAL_CLIENT_ID="your_paypal_client_id"
 Notes:
 
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint.
-- `NEXTAUTH_URL` is recommended for local and production environments.
+- `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.
+- `BETTER_AUTH_URL` is the app's base URL. Set it in every environment.
 - `GEMINI_API_KEY` is a server-only secret (no `NEXT_PUBLIC_` prefix). It must never be exposed to the client bundle; `src/lib/gemini.ts` is guarded with `import 'server-only'`.
 
 ### Database Workflow
@@ -146,7 +147,7 @@ breathecoherence/
 ├── public/                      # Static assets
 ├── src/
 │   ├── app/                     # App Router pages, route groups, and API routes
-│   ├── auth.ts                  # NextAuth configuration
+│   ├── auth.ts                  # Better Auth server configuration
 │   ├── components/              # Shared UI and email components
 │   ├── drizzle/
 │   │   └── migrations/          # Generated Drizzle migrations
@@ -154,7 +155,7 @@ breathecoherence/
 │   ├── i18n/                    # Locale routing and request config
 │   ├── lib/                     # Core integrations (Drizzle, email, Gemini, translations)
 │   ├── messages/                # Translation files
-│   ├── providers/               # Theme, cart, session, and PayPal providers
+│   ├── providers/               # Theme, cart, and PayPal providers
 │   └── proxy.ts                 # Locale-aware request handling
 ├── drizzle.config.ts            # Drizzle Kit configuration
 ├── package.json
@@ -195,7 +196,7 @@ npm run start
 
 - Locale routing is defined in `src/i18n/routing.ts` and currently supports `en` and `es`.
 - Stripe webhook handling lives under `src/app/api/stripe/webhooks`.
-- Authentication is configured in `src/auth.ts` and uses JWT sessions with credentials login.
+- Authentication is configured in `src/auth.ts` with Better Auth and database sessions. The browser client lives in `src/lib/auth-client.ts`, and Better Auth endpoints are documented at `/api/auth/reference`.
 - Admin pages live under `src/app/[locale]/(admin)/dashboard`.
 - Storefront pages live under `src/app/[locale]/(shop)`.
 

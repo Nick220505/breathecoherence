@@ -1,6 +1,5 @@
 'use client';
 
-import { useSession } from 'next-auth/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Check, Bell, X } from 'lucide-react';
 import { useEffect, useState, useTransition } from 'react';
@@ -17,21 +16,23 @@ import {
 } from '@/components/ui/sheet';
 import type { Notification } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
+import { authClient } from '@/lib/auth-client';
 import type { ErrorResponse } from '@/lib/types';
 
 export function NotificationBell() {
   const t = useTranslations('NotificationBell');
   const locale = useLocale();
-  const { data: session } = useSession();
+  const { data: session } = authClient.useSession();
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const userId = session?.user.id;
   const isStaff =
-    session?.user?.role === 'EMPLOYEE' || session?.user?.role === 'ADMIN';
+    session?.user.role === 'EMPLOYEE' || session?.user.role === 'ADMIN';
 
   useEffect(() => {
-    if (!session?.user) return;
+    if (!userId) return;
 
     let isActive = true;
     const loadNotifications = async () => {
@@ -56,7 +57,7 @@ export function NotificationBell() {
       isActive = false;
       window.clearInterval(intervalId);
     };
-  }, [session?.user]);
+  }, [userId]);
 
   const refreshNotifications = async () => {
     const response = await fetch('/api/notifications');

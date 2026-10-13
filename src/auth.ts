@@ -1,104 +1,138 @@
+import 'server-only';
+
+import { after } from 'next/server';
 import { compare } from 'bcryptjs';
-import NextAuth from 'next-auth';
-import CredentialsProvider from 'next-auth/providers/credentials';
+import { betterAuth } from 'better-auth';
+import { drizzleAdapter } from 'better-auth/adapters/drizzle';
+import { APIError, createAuthMiddleware } from 'better-auth/api';
+import { verifyPassword } from 'better-auth/crypto';
+import { nextCookies } from 'better-auth/next-js';
+import { admin, emailOTP, openAPI } from 'better-auth/plugins';
 
+import { VerificationEmail } from '@/components/email-templates/verification-email';
 import {
-  EmailNotVerifiedError,
-  InvalidCredentialsError,
-} from '@/features/auth/errors';
-import { loginSchema } from '@/features/auth/validators';
+  COMPANY_NAME,
+  MIN_PASSWORD_LENGTH,
+  SESSION_COOKIE_CACHE_SECONDS,
+  VERIFICATION_CODE_ALLOWED_ATTEMPTS,
+  VERIFICATION_CODE_EXPIRY_SECONDS,
+  VERIFICATION_CODE_LENGTH,
+} from '@/features/auth/constants';
+import { accessControl, roles, userRoles } from '@/features/auth/permissions';
+import { UserHasOrdersError } from '@/features/users/errors';
 import { userService } from '@/features/users/service';
-import type { UserRole } from '@/features/users/schema';
+import { removeUserSchema } from '@/features/users/validators';
+import { db } from '@/lib/drizzle';
+import { sendEmail } from '@/lib/email';
 
-declare module 'next-auth' {
-  interface Session {
-    user: {
-      id: string;
-      email: string;
-      name: string;
-      role: UserRole;
-    };
-  }
+const verificationEmailSubjects = {
+  'sign-in': 'Your sign-in code',
+  'email-verification': 'Verify your email address',
+  'forget-password': 'Reset your password',
+  'change-email': 'Confirm your new email address',
+};
 
-  interface User {
-    id: string;
-    email: string;
-    name: string;
-    role: UserRole;
-  }
-}
+const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 
-declare module '@auth/core/jwt' {
-  interface JWT {
-    id: string;
-    role: UserRole;
-  }
-}
-
-export const { handlers, auth, signIn, signOut } = NextAuth({
-  secret: process.env.NEXTAUTH_SECRET,
-  session: {
-    strategy: 'jwt',
-    maxAge: 172800,
-  },
-  pages: {
-    signIn: '/login',
-    signOut: '/login',
-  },
-  providers: [
-    CredentialsProvider({
-      name: 'Credentials',
-      credentials: {
-        email: { label: 'Email', type: 'email' },
-        password: { label: 'Password', type: 'password' },
+export const auth = betterAuth({
+  appName: COMPANY_NAME,
+  database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
+  user: {
+    additionalFields: {
+      role: {
+        type: [...userRoles],
+        required: true,
+        defaultValue: 'USER',
+        input: false,
       },
-      async authorize(credentials) {
-        const { success, data } = loginSchema.safeParse(credentials);
+    },
+  },
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: SESSION_COOKIE_CACHE_SECONDS,
+      strategy: 'compact',
+    },
+  },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: MIN_PASSWORD_LENGTH,
+    revokeSessionsOnPasswordReset: true,
+    customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
+      ...coreFields,
+      role: 'USER',
+      banned: false,
+      banReason: null,
+      banExpires: null,
+      ...additionalFields,
+      id,
+    }),
+    password: {
+      verify: async ({ hash, password }) => {
+        if (isLegacyBcryptHash(hash)) {
+          const isLegacyPasswordValid = await compare(password, hash);
+          return isLegacyPasswordValid;
+        }
+        const isPasswordValid = await verifyPassword({ hash, password });
+        return isPasswordValid;
+      },
+    },
+  },
+  emailVerification: {
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+  },
+  rateLimit: {
+    storage: 'database',
+  },
+  advanced: {
+    backgroundTasks: {
+      handler: (promise) => after(promise),
+    },
+  },
+  hooks: {
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== '/admin/remove-user') return;
 
-        if (!success) throw new InvalidCredentialsError();
+      const { success, data } = removeUserSchema.safeParse(ctx.body);
+      if (!success) return;
 
-        const { email, password } = data;
-        const user = await userService.getByEmailWithPassword(email);
+      const hasOrders = await userService.hasOrders(data.userId);
+      if (!hasOrders) return;
 
-        if (!user?.password) throw new InvalidCredentialsError();
-
-        const isPasswordValid = await compare(password, user.password);
-
-        if (!isPasswordValid) throw new InvalidCredentialsError();
-
-        if (!user.emailVerified) throw new EmailNotVerifiedError();
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-        };
+      const { name, message } = new UserHasOrdersError();
+      throw APIError.from('CONFLICT', { code: name, message });
+    }),
+  },
+  plugins: [
+    emailOTP({
+      otpLength: VERIFICATION_CODE_LENGTH,
+      expiresIn: VERIFICATION_CODE_EXPIRY_SECONDS,
+      allowedAttempts: VERIFICATION_CODE_ALLOWED_ATTEMPTS,
+      storeOTP: 'hashed',
+      disableSignUp: true,
+      overrideDefaultEmailVerification: true,
+      changeEmail: { enabled: true },
+      async sendVerificationOTP({ email, otp, type }) {
+        await sendEmail({
+          to: email,
+          subject: verificationEmailSubjects[type],
+          react: VerificationEmail({
+            verificationCode: otp,
+            companyName: COMPANY_NAME,
+            purpose: type,
+          }),
+        });
       },
     }),
+    admin({
+      ac: accessControl,
+      roles,
+      defaultRole: 'USER',
+      adminRoles: ['ADMIN'],
+    }),
+    openAPI(),
+    nextCookies(),
   ],
-  callbacks: {
-    jwt({ token, user, trigger, session }) {
-      if (user) {
-        token.id = user.id;
-        token.email = user.email;
-        token.name = user.name;
-        token.role = user.role;
-      }
-      if (trigger === 'update' && session) {
-        token.name = session.name ?? token.name;
-        token.email = session.email ?? token.email;
-      }
-      return token;
-    },
-    session({ session, token }) {
-      if (session.user) {
-        session.user.id = token.id;
-        session.user.email = token.email ?? '';
-        session.user.name = token.name ?? '';
-        session.user.role = token.role;
-      }
-      return session;
-    },
-  },
 });

@@ -4,7 +4,7 @@ import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { auth } from '@/auth';
+import { authService } from '@/features/auth/service';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Link, redirect } from '@/i18n/routing';
@@ -44,7 +44,7 @@ export default async function OrderDetailPage({
       : undefined;
 
   const t = await getTranslations('OrderDetailPage');
-  const session = await auth();
+  const session = await authService.getSession();
 
   if (!session?.user) {
     return redirect({ href: '/login', locale });

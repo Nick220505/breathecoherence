@@ -5,8 +5,14 @@ import userEvent from '@testing-library/user-event';
 
 import { CreateUserDialog } from './create-user-dialog';
 
+const { mockCreateUser, mockRefresh } = vi.hoisted(() => ({
+  mockCreateUser: vi.fn(),
+  mockRefresh: vi.fn(),
+}));
+
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () =>
+    Object.assign((key: string) => key, { has: () => true }),
 }));
 
 vi.mock('sonner', () => ({
@@ -16,19 +22,32 @@ vi.mock('sonner', () => ({
   },
 }));
 
+vi.mock('@/i18n/routing', () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}));
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { admin: { createUser: mockCreateUser } },
+}));
+
 describe('CreateUserDialog', () => {
   const mockOnOpenChange = vi.fn();
-  const fetchSpy = vi.spyOn(globalThis, 'fetch');
 
   beforeEach(() => {
     mockOnOpenChange.mockClear();
-    fetchSpy.mockClear();
+    mockCreateUser.mockResolvedValue({ data: { user: {} }, error: null });
   });
 
   afterEach(() => {
     cleanup();
     vi.clearAllMocks();
   });
+
+  const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.type(screen.getByLabelText(/name/i), 'John Doe');
+    await user.type(screen.getByLabelText(/email/i), 'john@example.com');
+    await user.type(screen.getByLabelText(/password/i), 'password123');
+  };
 
   test('renders dialog with form fields', () => {
     render(<CreateUserDialog open onOpenChange={mockOnOpenChange} />);
@@ -44,100 +63,60 @@ describe('CreateUserDialog', () => {
     const user = userEvent.setup();
     render(<CreateUserDialog open onOpenChange={mockOnOpenChange} />);
 
-    const submitButton = screen.getByRole('button', { name: 'add' });
-    await user.click(submitButton);
+    await user.click(screen.getByRole('button', { name: 'add' }));
 
     await waitFor(() => {
       expect(screen.getByText(/validation.nameMin/i)).toBeInTheDocument();
     });
+    expect(mockCreateUser).not.toHaveBeenCalled();
   });
 
-  test('submits form successfully and closes dialog', async () => {
+  test('creates a verified user, refreshes the page and closes the dialog', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          id: '1',
-          name: 'John Doe',
-          email: 'john@example.com',
-          role: 'USER',
-        }),
-        { status: 200 },
-      ),
-    );
-
     render(<CreateUserDialog open onOpenChange={mockOnOpenChange} />);
 
-    await user.type(screen.getByLabelText(/name/i), 'John Doe');
-    await user.type(screen.getByLabelText(/email/i), 'john@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
-
-    const submitButton = screen.getByRole('button', { name: 'add' });
-    await user.click(submitButton);
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: 'add' }));
 
     await waitFor(() => {
-      expect(fetchSpy).toHaveBeenCalledWith('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: 'John Doe',
-          email: 'john@example.com',
-          password: 'password123',
-          role: 'USER',
-        }),
+      expect(mockCreateUser).toHaveBeenCalledWith({
+        name: 'John Doe',
+        email: 'john@example.com',
+        password: 'password123',
+        role: 'USER',
+        data: { emailVerified: true },
       });
       expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      expect(mockRefresh).toHaveBeenCalled();
     });
   });
 
-  test('shows error message on failed submission', async () => {
+  test('shows the translated Better Auth error on failed submission', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          error: 'Email already exists',
-          errorCode: 'EmailAlreadyExistsError',
-        }),
-        { status: 400 },
-      ),
-    );
+    mockCreateUser.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
+    });
 
     render(<CreateUserDialog open onOpenChange={mockOnOpenChange} />);
 
-    await user.type(screen.getByLabelText(/name/i), 'John Doe');
-    await user.type(screen.getByLabelText(/email/i), 'john@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
-
-    const submitButton = screen.getByRole('button', { name: 'add' });
-    await user.click(submitButton);
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: 'add' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toBeInTheDocument();
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+      );
     });
+    expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 
   test('resets form after successful submission', async () => {
     const user = userEvent.setup();
-    vi.mocked(fetchSpy).mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          id: '1',
-          name: 'John Doe',
-          email: 'john@example.com',
-          role: 'USER',
-        }),
-        { status: 200 },
-      ),
-    );
-
     render(<CreateUserDialog open onOpenChange={mockOnOpenChange} />);
 
-    await user.type(screen.getByLabelText(/name/i), 'John Doe');
-    await user.type(screen.getByLabelText(/email/i), 'john@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
-
-    const submitButton = screen.getByRole('button', { name: 'add' });
-    await user.click(submitButton);
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: 'add' }));
 
     await waitFor(() => {
       expect(mockOnOpenChange).toHaveBeenCalledWith(false);
