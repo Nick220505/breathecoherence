@@ -1,0 +1,193 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { testApiHandler } from 'next-test-api-route-handler';
+
+import { POST } from './route';
+import { chatService } from '@/features/chat/service';
+import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
+
+vi.mock('server-only', () => ({}));
+vi.mock('next-intl/server', () => ({
+  getLocale: vi.fn(() => Promise.resolve('en')),
+}));
+
+vi.mock('@/features/chat/service', () => ({
+  chatService: { processChat: vi.fn() },
+}));
+
+describe('Chat API Route', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(chatService.processChat).mockResolvedValue({
+      response: 'Here are some product recommendations',
+      recommendedProducts: [
+        {
+          id: 'prod-1',
+          name: 'Product 1',
+          price: 100,
+          imageBase64: null,
+          category: { name: 'Electronics' },
+        },
+      ],
+    });
+  });
+
+  test('processes chat request (public endpoint)', async () => {
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'Show me some products',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(200);
+        const json = await response.json();
+        expect(json).toHaveProperty('response');
+        expect(json).toHaveProperty('recommendedProducts');
+        expect(chatService.processChat).toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('validates request body - empty message', async () => {
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: '',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(400);
+        const json = await response.json();
+        expect(json).toHaveProperty('error');
+        expect(json).toHaveProperty('details');
+        expect(chatService.processChat).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('validates request body - message too long', async () => {
+    const longMessage = 'a'.repeat(1001);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: longMessage,
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(400);
+        const json = await response.json();
+        expect(json).toHaveProperty('error');
+        expect(json).toHaveProperty('details');
+        expect(chatService.processChat).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('validates request body - chat history too long', async () => {
+    const longHistory = Array(21).fill({
+      role: 'user',
+      content: 'message',
+    });
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'Hello',
+            chatHistory: longHistory,
+          }),
+        });
+
+        expect(response.status).toBe(400);
+        const json = await response.json();
+        expect(json).toHaveProperty('error');
+        expect(json).toHaveProperty('details');
+        expect(chatService.processChat).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('handles ProductFetchError', async () => {
+    vi.mocked(chatService.processChat).mockRejectedValue(
+      new ProductFetchError(),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'Show me some products',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(503);
+        const json = await response.json();
+        expect(json).toHaveProperty('error');
+      },
+    });
+  });
+
+  test('handles ChatProcessingError', async () => {
+    vi.mocked(chatService.processChat).mockRejectedValue(
+      new ChatProcessingError(),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'Show me some products',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(500);
+        const json = await response.json();
+        expect(json).toHaveProperty('error');
+      },
+    });
+  });
+
+  test('handles generic service errors', async () => {
+    vi.mocked(chatService.processChat).mockRejectedValue(
+      new Error('Unexpected error'),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'Show me some products',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(500);
+        const json = await response.json();
+        expect(json).toHaveProperty('error');
+      },
+    });
+  });
+});
