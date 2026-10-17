@@ -2,7 +2,10 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
-import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  InvalidOrderTransitionError,
+  OrderNotFoundError,
+} from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import type { ShippingAddress } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
@@ -141,7 +144,17 @@ export const paymentService = {
       return false;
     }
 
-    await orderService.updateStatus(metadata.orderId, { status: 'PENDING' });
+    try {
+      await orderService.updateStatus(metadata.orderId, { status: 'PENDING' });
+    } catch (error) {
+      if (error instanceof InvalidOrderTransitionError) {
+        console.error(
+          `Ignored late payment failure for order ${metadata.orderId}: it already left the PENDING status`,
+        );
+        return false;
+      }
+      throw error;
+    }
 
     return true;
   },

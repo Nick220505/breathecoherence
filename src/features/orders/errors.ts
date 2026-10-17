@@ -12,6 +12,13 @@ export class OrderNotFoundError extends Error {
   }
 }
 
+export class InvalidOrderTransitionError extends Error {
+  constructor() {
+    super('The order status cannot be changed to the requested status');
+    this.name = 'InvalidOrderTransitionError';
+  }
+}
+
 export class ReturnRequestNotAllowedError extends Error {
   constructor() {
     super('A return can only be requested for a paid or shipped order');

@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import {
+  InvalidOrderTransitionError,
+  OrderNotFoundError,
+} from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
-import { OrderNotFoundError } from '@/features/orders/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -98,6 +101,12 @@ export async function PATCH(
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
+    if (error instanceof InvalidOrderTransitionError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

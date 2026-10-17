@@ -628,7 +628,8 @@
     "updatedTitle": "Order Status Updated",
     "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
-    "OrderNotFoundError": "Order not found. It may have been deleted."
+    "OrderNotFoundError": "Order not found. It may have been deleted.",
+    "InvalidOrderTransitionError": "This status change is not allowed for the order's current status."
   },
   "OrdersPage": {
     "title": "Order Management"

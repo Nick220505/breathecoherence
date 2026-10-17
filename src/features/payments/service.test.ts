@@ -7,7 +7,10 @@ import {
 } from './errors';
 import { paymentService } from './service';
 import { orderService } from '@/features/orders/service';
-import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  InvalidOrderTransitionError,
+  OrderNotFoundError,
+} from '@/features/orders/errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import type Stripe from 'stripe';
@@ -292,6 +295,25 @@ describe('paymentService.handlePaymentIntentFailed', () => {
       status: 'PENDING',
     });
     logSpy.mockRestore();
+  });
+
+  test('returns false when the order already left the PENDING status', async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.mocked(orderService.updateStatus).mockRejectedValue(
+      new InvalidOrderTransitionError(),
+    );
+
+    const result = await paymentService.handlePaymentIntentFailed(
+      buildPaymentIntent({ orderId: 'order-1' }),
+    );
+
+    expect(result).toBe(false);
+    expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
+      status: 'PENDING',
+    });
+    consoleErrorSpy.mockRestore();
   });
 
   test('does nothing when no orderId is present', async () => {

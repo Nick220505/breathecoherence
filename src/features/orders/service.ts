@@ -5,7 +5,9 @@ import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
 
+import { ORDER_STATUS_TRANSITIONS } from './constants';
 import {
+  InvalidOrderTransitionError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
   ReturnRequestAlreadyExistsError,
@@ -159,11 +161,16 @@ export const orderService = {
     id: string,
     { status }: OrderStatusUpdate,
   ): Promise<OrderWithItemsAndProducts> {
+    const order = await this.getById(id);
+    if (order.status === status) return order;
+    if (!ORDER_STATUS_TRANSITIONS[order.status].includes(status))
+      throw new InvalidOrderTransitionError();
+
     const updatedOrder = await orderRepository.updateStatus({ id, status });
     if (!updatedOrder) throw new OrderNotFoundError();
 
-    const order = await this.getById(id);
-    return order;
+    const refreshedOrder = await this.getById(id);
+    return refreshedOrder;
   },
 
   async processPayment(orderId: string): Promise<OrderWithItemsAndProducts> {

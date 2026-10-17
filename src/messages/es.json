@@ -628,7 +628,8 @@
     "updatedTitle": "Estado del Pedido Actualizado",
     "updatedDescription": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
-    "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado."
+    "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado.",
+    "InvalidOrderTransitionError": "Este cambio de estado no está permitido para el estado actual del pedido."
   },
   "OrdersPage": {
     "title": "Gestión de Pedidos"

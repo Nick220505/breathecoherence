@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { orderService } from './service';
 import { orderRepository } from './repository';
 import {
+  InvalidOrderTransitionError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
   ReturnRequestAlreadyExistsError,
@@ -11,7 +12,8 @@ import {
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
 import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
-import type { Order } from './schema';
+import type { Order, OrderStatus } from './schema';
+import type { OrderEditableStatus } from './validators';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');
@@ -271,31 +273,66 @@ describe('OrderService', () => {
 
   describe('updateStatus', () => {
     test('updates the status and returns the refreshed order', async () => {
-      const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'SHIPPED' }));
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(
         buildOrder({ status: 'SHIPPED' }),
       );
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(shippedOrder);
 
       const result = await orderService.updateStatus('order-1', {
         status: 'SHIPPED',
       });
 
-      expect(result).toEqual(shippedOrder);
+      expect(result.status).toBe('SHIPPED');
       expect(orderRepository.updateStatus).toHaveBeenCalledWith({
         id: 'order-1',
         status: 'SHIPPED',
       });
+      expect(orderRepository.updateStatus).toHaveBeenCalledTimes(1);
+      expect(orderRepository.findWithItems).toHaveBeenCalledTimes(2);
+    });
+
+    test('returns the order unchanged for the same status', async () => {
+      const pendingOrder = buildOrderWithItems({ status: 'PENDING' });
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(pendingOrder);
+
+      const result = await orderService.updateStatus('order-1', {
+        status: 'PENDING',
+      });
+
+      expect(result).toBe(pendingOrder);
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+      expect(orderRepository.findWithItems).toHaveBeenCalledTimes(1);
     });
 
     test('throws OrderNotFoundError when the order does not exist', async () => {
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
 
       await expect(
         orderService.updateStatus('missing', { status: 'SHIPPED' }),
       ).rejects.toThrow(OrderNotFoundError);
-      expect(orderRepository.findWithItems).not.toHaveBeenCalled();
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });
+
+    test.each<[OrderStatus, OrderEditableStatus]>([
+      ['PENDING', 'SHIPPED'],
+      ['PAID', 'PENDING'],
+      ['SHIPPED', 'PAID'],
+      ['RETURNED', 'SHIPPED'],
+    ])(
+      'rejects changing the status from %s to %s',
+      async (currentStatus, requestedStatus) => {
+        vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+          buildOrderWithItems({ status: currentStatus }),
+        );
+
+        await expect(
+          orderService.updateStatus('order-1', { status: requestedStatus }),
+        ).rejects.toThrow(InvalidOrderTransitionError);
+        expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+      },
+    );
   });
 
   describe('processPayment', () => {

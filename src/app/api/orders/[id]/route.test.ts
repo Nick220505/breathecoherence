@@ -3,7 +3,10 @@ import { testApiHandler } from 'next-test-api-route-handler';
 
 import { GET, PATCH } from './route';
 import { orderService } from '@/features/orders/service';
-import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  InvalidOrderTransitionError,
+  OrderNotFoundError,
+} from '@/features/orders/errors';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 
 vi.mock('server-only', () => ({}));
@@ -222,6 +225,31 @@ describe('Orders [id] API Route', () => {
           expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
             status: 'SHIPPED',
           });
+        },
+      });
+    });
+
+    test('returns 409 when the status transition is not allowed', async () => {
+      vi.mocked(orderService.updateStatus).mockRejectedValue(
+        new InvalidOrderTransitionError(),
+      );
+
+      await testApiHandler({
+        appHandler: { PATCH },
+        params: { id: 'order-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ status: 'SHIPPED' }),
+          });
+
+          expect(response.status).toBe(409);
+          const data = await response.json();
+          expect(data.error).toBe(
+            'The order status cannot be changed to the requested status',
+          );
+          expect(data.errorCode).toBe('InvalidOrderTransitionError');
         },
       });
     });
