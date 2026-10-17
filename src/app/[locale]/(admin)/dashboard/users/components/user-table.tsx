@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/tooltip';
 import type { UserSummary } from '@/features/users/types';
 
+import { formatDate } from '@/lib/format-date';
+
 import { DeleteUserDialog } from './delete-user-dialog';
 import { EditUserDialog } from './edit-user-dialog';
 
@@ -59,20 +61,8 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                   {t(`roles.${user.role.toLowerCase()}`)}
                 </Badge>
               </TableCell>
-              <TableCell>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'America/New_York',
-                }).format(user.createdAt)}
-              </TableCell>
-              <TableCell>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'America/New_York',
-                }).format(user.updatedAt)}
-              </TableCell>
+              <TableCell>{formatDate(user.createdAt, locale)}</TableCell>
+              <TableCell>{formatDate(user.updatedAt, locale)}</TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
                   <Tooltip>

@@ -22,6 +22,8 @@ import {
 } from '@/components/ui/tooltip';
 import type { ProductWithCategory } from '@/features/products/types';
 
+import { formatDate } from '@/lib/format-date';
+
 import { DeleteProductDialog } from './delete-product-dialog';
 import { EditProductDialog } from './edit-product-dialog';
 
@@ -113,20 +115,8 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                 <TableCell>
                   <Badge variant={stockBadgeVariant}>{stockDisplay}</Badge>
                 </TableCell>
-                <TableCell>
-                  {new Intl.DateTimeFormat(locale, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                    timeZone: 'America/New_York',
-                  }).format(product.createdAt)}
-                </TableCell>
-                <TableCell>
-                  {new Intl.DateTimeFormat(locale, {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                    timeZone: 'America/New_York',
-                  }).format(product.updatedAt)}
-                </TableCell>
+                <TableCell>{formatDate(product.createdAt, locale)}</TableCell>
+                <TableCell>{formatDate(product.updatedAt, locale)}</TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Tooltip>
