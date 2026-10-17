@@ -45,7 +45,7 @@ export default defineConfig({
           name: 'component',
           isolate: false,
           environment: 'jsdom',
-          include: ['src/app/**/*.test.tsx'],
+          include: ['src/app/**/*.test.tsx', 'src/components/**/*.test.tsx'],
           exclude: ['node_modules'],
         },
       },

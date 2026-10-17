@@ -4,7 +4,7 @@ import { Edit } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
 
-import { Badge } from '@/components/ui/badge';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -57,18 +57,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
               </TableCell>
               <TableCell>${order.total.toFixed(2)}</TableCell>
               <TableCell>
-                <Badge
-                  variant={
-                    {
-                      PENDING: 'secondary' as const,
-                      PAID: 'default' as const,
-                      SHIPPED: 'outline' as const,
-                      RETURNED: 'destructive' as const,
-                    }[order.status] ?? ('secondary' as const)
-                  }
-                >
-                  {t(`status.${order.status.toLowerCase()}`)}
-                </Badge>
+                <OrderStatusBadge status={order.status} />
               </TableCell>
               <TableCell>{order.itemCount}</TableCell>
               <TableCell>{formatDate(order.createdAt, locale)}</TableCell>

@@ -35,7 +35,7 @@ describe('OrderStatusTooltip', () => {
           status: 'PAID',
           count: 10,
           percentage: '50.0',
-          fill: '#22c55e',
+          fill: 'var(--status-paid-accent)',
           translatedStatus: 'Paid',
         },
       },

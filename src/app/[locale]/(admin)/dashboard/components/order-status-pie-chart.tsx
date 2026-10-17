@@ -11,20 +11,13 @@ import {
 import { useTranslations } from 'next-intl';
 
 import type { OrderStatusData } from '@/features/dashboard/types';
-import type { OrderStatus } from '@/features/orders/schema';
+import { ORDER_STATUS_COLORS } from '@/features/orders/constants';
 
 import { OrderStatusTooltip } from './order-status-tooltip';
 
 interface OrderStatusPieChartProps {
   data: OrderStatusData[];
 }
-
-const statusColors: Record<OrderStatus, string> = {
-  PENDING: '#eab308',
-  PAID: '#22c55e',
-  SHIPPED: '#3b82f6',
-  RETURNED: '#ef4444',
-};
 
 export function OrderStatusPieChart({
   data,
@@ -35,7 +28,7 @@ export function OrderStatusPieChart({
   const chartData = data.map((item) => ({
     ...item,
     percentage: total > 0 ? ((item.count / total) * 100).toFixed(1) : '0',
-    fill: statusColors[item.status],
+    fill: ORDER_STATUS_COLORS[item.status],
     translatedStatus: t(`status.${item.status.toLowerCase()}`),
   }));
 
