@@ -1,7 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 
 import { ChatInput } from './chat-input';
 
@@ -21,7 +20,7 @@ afterEach(() => {
 
 describe('ChatInput', () => {
   test('renders input field and submit button', () => {
-    const inputRef = { current: null as HTMLInputElement | null };
+    const inputRef = { current: null };
     const onSubmit = vi.fn();
 
     render(
@@ -39,7 +38,7 @@ describe('ChatInput', () => {
   });
 
   test('shows character count when text is entered', () => {
-    const inputRef = { current: null as HTMLInputElement | null };
+    const inputRef = { current: null };
 
     render(
       <ChatInput
@@ -55,7 +54,7 @@ describe('ChatInput', () => {
   });
 
   test('disables input when disabled prop is true', () => {
-    const inputRef = { current: null as HTMLInputElement | null };
+    const inputRef = { current: null };
 
     render(
       <ChatInput

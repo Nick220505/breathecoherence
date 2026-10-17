@@ -7,7 +7,6 @@ import { ChangeEmailSection } from './change-email-section';
 
 vi.mock('./change-email-form', () => ({
   ChangeEmailForm: ({
-    email,
     onCodeSent,
   }: {
     email: string;

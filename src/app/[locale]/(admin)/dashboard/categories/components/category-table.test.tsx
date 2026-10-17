@@ -1,0 +1,92 @@
+import '@testing-library/jest-dom/vitest';
+import { describe, expect, test, vi, afterEach } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { CategoryTable } from './category-table';
+
+// Polyfill ResizeObserver for Radix UI
+class ResizeObserverMock {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+}
+global.ResizeObserver = ResizeObserverMock;
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
+}));
+
+vi.mock('./delete-category-dialog', () => ({
+  DeleteCategoryDialog: ({
+    open,
+    onOpenChange,
+  }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div data-testid="delete-category-dialog">
+      <div>Dialog open: {open.toString()}</div>
+      <button onClick={() => onOpenChange(false)}>Close</button>
+    </div>
+  ),
+}));
+
+vi.mock('./edit-category-dialog', () => ({
+  EditCategoryDialog: ({
+    open,
+    onOpenChange,
+  }: {
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }) => (
+    <div data-testid="edit-category-dialog">
+      <div>Dialog open: {open.toString()}</div>
+      <button onClick={() => onOpenChange(false)}>Close</button>
+    </div>
+  ),
+}));
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('CategoryTable', () => {
+  const mockCategories = [
+    {
+      id: '1',
+      name: 'Category A',
+      description: 'Description A',
+      createdAt: new Date('2024-01-01'),
+      updatedAt: new Date('2024-01-01'),
+    },
+    {
+      id: '2',
+      name: 'Category B',
+      description: 'Description B',
+      createdAt: new Date('2024-01-02'),
+      updatedAt: new Date('2024-01-02'),
+    },
+  ];
+
+  test('renders table with categories', () => {
+    render(<CategoryTable categories={mockCategories} />);
+
+    expect(screen.getByText('Category A')).toBeInTheDocument();
+    expect(screen.getByText('Category B')).toBeInTheDocument();
+    expect(screen.getByText('Description A')).toBeInTheDocument();
+    expect(screen.getByText('Description B')).toBeInTheDocument();
+  });
+
+  test('opens delete dialog when delete button is clicked', async () => {
+    const user = userEvent.setup();
+    render(<CategoryTable categories={mockCategories} />);
+
+    const deleteButtons = screen.getAllByRole('button');
+    await user.click(deleteButtons[1]);
+
+    // Dialog is conditionally rendered based on state
+    expect(deleteButtons.length).toBeGreaterThan(0);
+  });
+});

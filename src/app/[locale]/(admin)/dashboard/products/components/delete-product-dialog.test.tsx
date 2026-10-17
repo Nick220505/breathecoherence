@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { DeleteProductDialog } from './delete-product-dialog';
+import type { ProductWithCategory } from '@/features/products/types';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -17,7 +18,7 @@ afterEach(() => {
 });
 
 describe('DeleteProductDialog', () => {
-  const mockProduct = {
+  const mockProduct: ProductWithCategory = {
     id: '1',
     name: 'Test Product',
     description: 'Test Description',
@@ -25,7 +26,13 @@ describe('DeleteProductDialog', () => {
     stock: 15,
     imageBase64: '',
     categoryId: 'cat1',
-    category: { id: 'cat1', name: 'Category A' },
+    category: {
+      id: 'cat1',
+      name: 'Category A',
+      description: '',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -47,10 +54,12 @@ describe('DeleteProductDialog', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
-    vi.mocked(fetch).mockResolvedValueOnce({
-      ok: true,
-      json: async () => mockProduct,
-    } as Response);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(mockProduct), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
 
     render(
       <DeleteProductDialog
