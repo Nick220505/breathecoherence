@@ -12,6 +12,10 @@ vi.mock('./theme-toggle', () => ({
   ThemeToggle: () => <div data-testid="theme-toggle">Theme</div>,
 }));
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 describe('MobileMenu', () => {
   afterEach(() => {
     cleanup();

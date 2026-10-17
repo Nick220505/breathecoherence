@@ -2,6 +2,7 @@
 
 import { motion } from 'motion/react';
 import { Menu } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -22,6 +23,7 @@ interface MobileMenuProps {
 }
 
 export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
+  const t = useTranslations('MobileMenu');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
@@ -47,10 +49,10 @@ export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
       >
         <SheetHeader>
           <SheetTitle className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent">
-            Menu
+            {t('title')}
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Navigation links
+            {t('description')}
           </SheetDescription>
         </SheetHeader>
         <div className="mt-8 flex flex-col space-y-4">

@@ -183,7 +183,8 @@
     "subtitle": "Esencia Floral Personalizada",
     "description": "Diseña tu propia mezcla única de esencias florales adaptada a tus necesidades específicas. Selecciona de nuestra colección curada para crear un remedio personalizado que resuene con tu camino.",
     "price": "$19.99",
-    "cta": "Crear Tu Mezcla"
+    "cta": "Crear Tu Mezcla",
+    "imageAlt": "Botella de mezcla personalizada con flores"
   },
   "ProductCard": {
     "viewDetails": "Ver Detalles",
@@ -604,6 +605,7 @@
     "createdAt": "Creado en",
     "actions": "Acciones",
     "editTooltip": "Actualizar estado del pedido",
+    "guest": "Invitado",
     "status": {
       "pending": "Pendiente",
       "paid": "Pagado",
@@ -740,6 +742,10 @@
   },
   "LoginLoading": {
     "loading": "Cargando"
+  },
+  "MobileMenu": {
+    "title": "Menú",
+    "description": "Enlaces de navegación"
   },
   "NavigationItems": {
     "error": {
@@ -1029,7 +1035,8 @@
       "paid": "Pagado",
       "shipped": "Enviado",
       "returned": "Devuelto"
-    }
+    },
+    "orderCount": "{count} pedidos ({percentage}%)"
   },
   "OrderStatusTooltip": {
     "orderCount": "{count} pedidos ({percentage}%)"
