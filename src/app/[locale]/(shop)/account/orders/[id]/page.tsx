@@ -8,6 +8,7 @@ import { authService } from '@/features/auth/service';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Link, redirect } from '@/i18n/routing';
+import { formatDate } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
@@ -128,11 +129,7 @@ export default async function OrderDetailPage({
               {t(`status.${order.status.toLowerCase()}`)}
             </span>
             <p className="text-muted-foreground text-sm">
-              {new Intl.DateTimeFormat(locale, {
-                dateStyle: 'medium',
-                timeStyle: 'short',
-                timeZone: 'America/New_York',
-              }).format(new Date(order.createdAt))}
+              {formatDate(order.createdAt, locale)}
             </p>
           </div>
 

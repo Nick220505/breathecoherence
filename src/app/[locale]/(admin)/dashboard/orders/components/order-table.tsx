@@ -21,6 +21,8 @@ import {
 } from '@/components/ui/tooltip';
 import type { OrderWithUser } from '@/features/orders/types';
 
+import { formatDate } from '@/lib/format-date';
+
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 
 interface OrderTableProps {
@@ -69,13 +71,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                 </Badge>
               </TableCell>
               <TableCell>{order.itemCount}</TableCell>
-              <TableCell>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'America/New_York',
-                }).format(new Date(order.createdAt))}
-              </TableCell>
+              <TableCell>{formatDate(order.createdAt, locale)}</TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
                   <Tooltip>

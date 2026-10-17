@@ -20,6 +20,8 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 
+import { formatDate } from '@/lib/format-date';
+
 import { DeleteCategoryDialog } from './delete-category-dialog';
 import { EditCategoryDialog } from './edit-category-dialog';
 
@@ -52,20 +54,8 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
             <TableRow key={category.id}>
               <TableCell className="font-medium">{category.name}</TableCell>
               <TableCell>{category.description ?? ''}</TableCell>
-              <TableCell>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'America/New_York',
-                }).format(category.createdAt)}
-              </TableCell>
-              <TableCell>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                  timeZone: 'America/New_York',
-                }).format(category.updatedAt)}
-              </TableCell>
+              <TableCell>{formatDate(category.createdAt, locale)}</TableCell>
+              <TableCell>{formatDate(category.updatedAt, locale)}</TableCell>
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
                   <Tooltip>
