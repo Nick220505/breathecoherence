@@ -61,11 +61,54 @@ const buildOrder = (
 
 const buildPaymentIntent = (
   metadata: Record<string, string> = {},
-): Stripe.PaymentIntent =>
-  ({
-    id: 'pi_123',
-    metadata,
-  }) as Stripe.PaymentIntent;
+): Stripe.PaymentIntent => ({
+  id: 'pi_123',
+  object: 'payment_intent',
+  amount: 1000,
+  amount_capturable: 0,
+  amount_received: 1000,
+  application: null,
+  application_fee_amount: null,
+  automatic_payment_methods: {
+    enabled: true,
+    allow_redirects: 'never',
+  },
+  canceled_at: null,
+  cancellation_reason: null,
+  capture_method: 'automatic',
+  client_secret: 'secret',
+  confirmation_method: 'automatic',
+  created: Math.floor(Date.now() / 1000),
+  currency: 'usd',
+  customer: null,
+  description: null,
+  last_payment_error: null,
+  latest_charge: null,
+  livemode: false,
+  metadata,
+  next_action: null,
+  on_behalf_of: null,
+  payment_method: null,
+  payment_method_configuration_details: null,
+  payment_method_options: {},
+  payment_method_types: [],
+  payment_record: null,
+  processing: null,
+  receipt_email: null,
+  review: null,
+  setup_future_usage: null,
+  shipping: null,
+  source: null,
+  statement_descriptor: null,
+  statement_descriptor_suffix: null,
+  status: 'succeeded',
+  transfer_data: null,
+  transfer_group: null,
+  allowed_payment_method_types: null,
+  customer_account: null,
+  excluded_payment_method_types: null,
+  managed_payments: null,
+});
 
 describe('paymentService.handlePaymentIntentSucceeded', () => {
   beforeEach(() => {
@@ -278,7 +321,10 @@ describe('paymentService.handlePaymentIntentFailed', () => {
 });
 
 describe('paymentService.getPaymentDetails', () => {
-  const owner = { id: 'user-1', role: 'USER' as const };
+  const owner: { id: string; role: 'USER' | 'EMPLOYEE' | 'ADMIN' } = {
+    id: 'user-1',
+    role: 'USER',
+  };
 
   beforeEach(() => {
     vi.clearAllMocks();
