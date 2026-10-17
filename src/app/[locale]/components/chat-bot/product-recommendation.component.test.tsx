@@ -1,0 +1,84 @@
+import '@testing-library/jest-dom/vitest';
+import { describe, expect, test, afterEach, vi } from 'vitest';
+import { render, screen, cleanup } from '@testing-library/react';
+
+import { ProductRecommendation } from './product-recommendation';
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
+vi.mock('@/i18n/routing', () => ({
+  Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => (
+    <a href={String(href)}>{children}</a>
+  ),
+}));
+
+vi.mock('next/image', () => ({
+  default: ({ src, alt }: { src: string; alt: string }) => (
+    <img src={src} alt={alt} />
+  ),
+}));
+
+afterEach(() => {
+  cleanup();
+});
+
+describe('ProductRecommendation', () => {
+  test('renders product name', () => {
+    const mockProduct = {
+      id: '1',
+      name: 'Test Product',
+      price: 100,
+      imageBase64: null,
+      category: undefined,
+    };
+
+    render(<ProductRecommendation product={mockProduct} />);
+
+    expect(screen.getByText('Test Product')).toBeInTheDocument();
+  });
+
+  test('renders product price', () => {
+    const mockProduct = {
+      id: '1',
+      name: 'Test Product',
+      price: 100,
+      imageBase64: null,
+      category: undefined,
+    };
+
+    render(<ProductRecommendation product={mockProduct} />);
+
+    expect(screen.getByText('$100.00')).toBeInTheDocument();
+  });
+
+  test('renders view details button', () => {
+    const mockProduct = {
+      id: '1',
+      name: 'Test Product',
+      price: 100,
+      imageBase64: null,
+      category: undefined,
+    };
+
+    render(<ProductRecommendation product={mockProduct} />);
+
+    expect(screen.getByText('viewDetails')).toBeInTheDocument();
+  });
+
+  test('renders product image', () => {
+    const mockProduct = {
+      id: '1',
+      name: 'Test Product',
+      price: 100,
+      imageBase64: null,
+      category: undefined,
+    };
+
+    render(<ProductRecommendation product={mockProduct} />);
+
+    const image = screen.getByAltText('Test Product');
+    expect(image).toBeInTheDocument();
+  });
+});
