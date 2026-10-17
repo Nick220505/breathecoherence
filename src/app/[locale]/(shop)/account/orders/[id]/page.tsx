@@ -1,5 +1,4 @@
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
-import type { OrderStatus } from '@/features/orders/schema';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -7,9 +6,9 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
-import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import type {
@@ -19,13 +18,6 @@ import type {
 import { RequestReturnButton } from './components/request-return-button';
 
 export const dynamic = 'force-dynamic';
-
-const statusColorMap: Record<OrderStatus, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  PAID: 'bg-green-100 text-green-800',
-  SHIPPED: 'bg-blue-100 text-blue-800',
-  RETURNED: 'bg-red-100 text-red-800',
-};
 
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>;
@@ -120,14 +112,7 @@ export default async function OrderDetailPage({
 
         <Card className="bg-card/50 overflow-hidden p-6 shadow-lg backdrop-blur-lg">
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <span
-              className={cn(
-                'self-start rounded-full px-3 py-1 text-sm font-medium',
-                statusColorMap[order.status],
-              )}
-            >
-              {t(`status.${order.status.toLowerCase()}`)}
-            </span>
+            <OrderStatusBadge status={order.status} />
             <p className="text-muted-foreground text-sm">
               {formatDate(order.createdAt, locale)}
             </p>

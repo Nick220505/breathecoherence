@@ -1,10 +1,11 @@
 import { PieChart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 
 import { dashboardService } from '@/features/dashboard/service';
+import { ORDER_STATUS_COLORS } from '@/features/orders/constants';
 import { OrderStatusPieChart } from './order-status-pie-chart';
 
 export async function OrderStatusChart() {
@@ -36,27 +37,10 @@ export async function OrderStatusChart() {
                     <div
                       className="h-3 w-3 rounded-full"
                       style={{
-                        backgroundColor:
-                          {
-                            PENDING: '#eab308',
-                            PAID: '#22c55e',
-                            SHIPPED: '#3b82f6',
-                            RETURNED: '#ef4444',
-                          }[status.status] ?? '#6b7280',
+                        backgroundColor: ORDER_STATUS_COLORS[status.status],
                       }}
                     />
-                    <Badge
-                      variant={
-                        {
-                          PENDING: 'secondary' as const,
-                          PAID: 'default' as const,
-                          SHIPPED: 'outline' as const,
-                          RETURNED: 'destructive' as const,
-                        }[status.status] ?? ('secondary' as const)
-                      }
-                    >
-                      {t(`status.${status.status.toLowerCase()}`)}
-                    </Badge>
+                    <OrderStatusBadge status={status.status} />
                   </div>
                   <div className="flex items-center space-x-2">
                     <span className="text-sm font-medium">{status.count}</span>

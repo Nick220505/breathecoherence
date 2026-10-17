@@ -1,8 +1,8 @@
 import { Activity, ShoppingCart, User } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { cn } from '@/lib/utils';
 
 import { dashboardService } from '@/features/dashboard/service';
@@ -86,30 +86,7 @@ export async function RecentActivityChart() {
 
                     <div className="flex items-center justify-between">
                       {activity.status && (
-                        <div>
-                          {{
-                            PENDING: (
-                              <Badge variant="secondary">
-                                {t('status.pending')}
-                              </Badge>
-                            ),
-                            PAID: (
-                              <Badge variant="default">
-                                {t('status.paid')}
-                              </Badge>
-                            ),
-                            SHIPPED: (
-                              <Badge variant="outline">
-                                {t('status.shipped')}
-                              </Badge>
-                            ),
-                            RETURNED: (
-                              <Badge variant="destructive">
-                                {t('status.returned')}
-                              </Badge>
-                            ),
-                          }[activity.status] ?? null}
-                        </div>
+                        <OrderStatusBadge status={activity.status} />
                       )}
                       {activity.amount && (
                         <p className="text-sm font-medium">

@@ -1,4 +1,3 @@
-import type { OrderStatus } from '@/features/orders/schema';
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -15,17 +14,10 @@ import {
 } from '@/components/ui/table';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
-import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 
 export const dynamic = 'force-dynamic';
-
-const statusColorMap: Record<OrderStatus, string> = {
-  PENDING: 'bg-yellow-100 text-yellow-800',
-  PAID: 'bg-green-100 text-green-800',
-  SHIPPED: 'bg-blue-100 text-blue-800',
-  RETURNED: 'bg-red-100 text-red-800',
-};
 
 interface OrderHistoryPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
@@ -100,14 +92,7 @@ export default async function OrderHistoryPage({
                     {formatDate(order.createdAt, locale, { withTime: false })}
                   </TableCell>
                   <TableCell>
-                    <span
-                      className={cn(
-                        'inline-block rounded-full px-2 py-1 text-xs font-medium',
-                        statusColorMap[order.status],
-                      )}
-                    >
-                      {t(`orderStatus.${order.status.toLowerCase()}`)}
-                    </span>
+                    <OrderStatusBadge status={order.status} />
                   </TableCell>
                   <TableCell className="text-right">
                     ${order.total.toFixed(2)}

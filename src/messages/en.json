@@ -605,13 +605,7 @@
     "createdAt": "Created At",
     "actions": "Actions",
     "editTooltip": "Update order status",
-    "guest": "Guest",
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "shipped": "Shipped",
-      "returned": "Returned"
-    }
+    "guest": "Guest"
   },
   "UpdateOrderStatusDialog": {
     "title": "Update Order Status",
@@ -760,13 +754,7 @@
     "quantity": "Quantity",
     "subtotal": "Subtotal",
     "tax": "Sales Tax (6%)",
-    "total": "Total",
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "shipped": "Shipped",
-      "returned": "Returned"
-    }
+    "total": "Total"
   },
   "RequestReturnButton": {
     "request": "Request a return",
@@ -812,13 +800,7 @@
     "status": "Status",
     "total": "Total",
     "actions": "Actions",
-    "viewDetails": "View Details",
-    "orderStatus": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "shipped": "Shipped",
-      "returned": "Returned"
-    }
+    "viewDetails": "View Details"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
@@ -1020,14 +1002,16 @@
     "revenue": "Revenue",
     "orders": "orders"
   },
-  "OrderStatusChart": {
-    "title": "Order Status",
+  "OrderStatusBadge": {
     "status": {
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
       "returned": "Returned"
     }
+  },
+  "OrderStatusChart": {
+    "title": "Order Status"
   },
   "OrderStatusPieChart": {
     "status": {
@@ -1064,12 +1048,6 @@
     "newOrder": "New Order",
     "newUser": "New User",
     "noActivity": "No recent activity",
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "shipped": "Shipped",
-      "returned": "Returned"
-    },
     "timeAgo": {
       "justNow": "Just now",
       "hoursAgo": "{hours}h ago",

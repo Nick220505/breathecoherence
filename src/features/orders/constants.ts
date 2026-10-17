@@ -1,0 +1,8 @@
+import type { OrderStatus } from './schema';
+
+export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
+  PENDING: 'var(--status-pending-accent)',
+  PAID: 'var(--status-paid-accent)',
+  SHIPPED: 'var(--status-shipped-accent)',
+  RETURNED: 'var(--status-returned-accent)',
+};

@@ -51,14 +51,14 @@ describe('OrderStatusPieChart', () => {
       status: 'PENDING',
       count: 5,
       percentage: '50.0',
-      fill: '#22c55e',
+      fill: 'var(--status-pending-accent)',
       translatedStatus: 'Pending',
     },
     {
       status: 'PAID',
       count: 5,
       percentage: '50.0',
-      fill: '#3b82f6',
+      fill: 'var(--status-paid-accent)',
       translatedStatus: 'Paid',
     },
   ];
