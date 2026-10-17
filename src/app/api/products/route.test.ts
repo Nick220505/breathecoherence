@@ -1,0 +1,224 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { testApiHandler } from 'next-test-api-route-handler';
+
+import { GET, POST } from './route';
+import { productService } from '@/features/products/service';
+
+vi.mock('server-only', () => ({}));
+vi.mock('next-intl/server', () => ({
+  getLocale: vi.fn(() => Promise.resolve('en')),
+}));
+
+vi.mock('@/features/products/service', () => ({
+  productService: {
+    getAll: vi.fn(),
+    create: vi.fn(),
+  },
+}));
+
+const mockGetSession = vi.hoisted(() => vi.fn());
+
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
+
+describe('Products API Route', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(productService.getAll).mockResolvedValue([
+      {
+        id: 'prod-1',
+        name: 'Product 1',
+        description: 'Product description',
+        price: 100,
+        stock: 10,
+        categoryId: 'cat-1',
+        imageBase64: null,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+        category: {
+          id: 'cat-1',
+          name: 'Electronics',
+          description: 'Electronic devices',
+          createdAt: new Date('2026-01-01T00:00:00.000Z'),
+          updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+        },
+      },
+    ]);
+  });
+
+  describe('GET', () => {
+    test('returns all products (public endpoint)', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
+          expect(await response.json()).toHaveLength(1);
+          expect(productService.getAll).toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('handles service errors', async () => {
+      vi.mocked(productService.getAll).mockRejectedValue(
+        new Error('Database error'),
+      );
+
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(500);
+          const json = await response.json();
+          expect(json).toHaveProperty('error');
+        },
+      });
+    });
+  });
+
+  describe('POST', () => {
+    beforeEach(() => {
+      mockGetSession.mockResolvedValue({
+        user: { id: 'admin-1', role: 'ADMIN' },
+      });
+      vi.mocked(productService.create).mockResolvedValue({
+        id: 'prod-2',
+        name: 'Product 2',
+        description: 'Product 2 description',
+        price: 200,
+        stock: 20,
+        categoryId: 'cat-1',
+        imageBase64: null,
+        createdAt: new Date('2026-01-02T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+      });
+    });
+
+    test('creates a product with admin role', async () => {
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Product 2',
+              description: 'Product 2 description',
+              price: 200,
+              stock: 20,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(201);
+          const json = await response.json();
+          expect(json.name).toBe('Product 2');
+          expect(productService.create).toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('requires authentication', async () => {
+      mockGetSession.mockResolvedValue(null);
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Product 2',
+              description: 'Product 2 description',
+              price: 200,
+              stock: 20,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(401);
+          expect(productService.create).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('requires admin role', async () => {
+      mockGetSession.mockResolvedValue({
+        user: { id: 'user-1', role: 'CUSTOMER' },
+      });
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Product 2',
+              description: 'Product 2 description',
+              price: 200,
+              stock: 20,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(403);
+          expect(productService.create).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('validates request body', async () => {
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'AB',
+              description: 'Short',
+              price: -10,
+              stock: -5,
+            }),
+          });
+
+          expect(response.status).toBe(400);
+          const json = await response.json();
+          expect(json).toHaveProperty('error');
+          expect(json).toHaveProperty('details');
+          expect(productService.create).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('handles service errors', async () => {
+      vi.mocked(productService.create).mockRejectedValue(
+        new Error('Database error'),
+      );
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Product 2',
+              description: 'Product 2 description',
+              price: 200,
+              stock: 20,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(500);
+          const json = await response.json();
+          expect(json).toHaveProperty('error');
+        },
+      });
+    });
+  });
+});
