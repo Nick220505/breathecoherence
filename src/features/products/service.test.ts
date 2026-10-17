@@ -59,7 +59,7 @@ describe('ProductService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(translationService.getTranslatedEntity).mockImplementation(
-      async (entity: unknown) => entity as never,
+      async (entity) => entity,
     );
   });
 
@@ -222,7 +222,10 @@ describe('ProductService', () => {
     test('validates custom blends against their selected essence stock', async () => {
       vi.mocked(productRepository.findByIdWithStock).mockImplementation(
         async (id) => {
-          const productsById = {
+          const productsById: Record<
+            string,
+            { stock: number; name: string; description: string; price: number }
+          > = {
             'essence-1': {
               stock: 5,
               name: 'Olive Essence',
@@ -237,7 +240,7 @@ describe('ProductService', () => {
             },
           };
 
-          return productsById[id as keyof typeof productsById] ?? null;
+          return productsById[id] ?? null;
         },
       );
 
@@ -296,7 +299,7 @@ describe('ProductService', () => {
       vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-      } as never);
+      });
 
       await productService.create(
         {
@@ -328,7 +331,7 @@ describe('ProductService', () => {
       vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-      } as never);
+      });
 
       await productService.update(
         'product-1',
