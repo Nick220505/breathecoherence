@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, afterEach, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
 import { Sidebar } from './sidebar';
 
@@ -12,12 +12,8 @@ vi.mock('./sidebar-nav', () => ({
   SidebarNav: () => <div data-testid="sidebar-nav">Nav</div>,
 }));
 
-afterEach(() => {
-  cleanup();
-});
-
 describe('Sidebar', () => {
-  test('renders sidebar header and nav', () => {
+  test('renders sidebar with header and nav', () => {
     render(<Sidebar />);
 
     expect(screen.getByTestId('sidebar-header')).toBeInTheDocument();
