@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 
+import type { OrderWithUser } from '@/features/orders/types';
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 
 vi.mock('next-intl', () => ({
@@ -14,22 +15,15 @@ vi.mock('sonner', () => ({
   },
 }));
 
-global.fetch = vi.fn(() =>
-  Promise.resolve({
-    ok: true,
-    json: () => Promise.resolve({ id: 'order-1' }),
-  }),
-) as never;
-
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
 describe('UpdateOrderStatusDialog', () => {
-  const mockOrder = {
+  const mockOrder: OrderWithUser = {
     id: 'order-1',
-    status: 'PENDING' as const,
+    status: 'PENDING',
     total: 100,
     createdAt: new Date(),
     user: 'user-1',

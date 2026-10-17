@@ -60,12 +60,22 @@ const buildOrderWithItems = (
   ...overrides,
 });
 
-const returnRequest = {
+const returnRequest: {
+  id: string;
+  orderId: string;
+  requesterId: string;
+  reason: string;
+  status: 'REQUESTED';
+  reviewedById: string | null;
+  reviewedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+} = {
   id: 'return-1',
   orderId: 'order-1',
   requesterId: 'user-1',
   reason: 'The item arrived damaged',
-  status: 'REQUESTED' as const,
+  status: 'REQUESTED',
   reviewedById: null,
   reviewedAt: null,
   createdAt: new Date('2026-01-02T00:00:00Z'),
@@ -367,7 +377,7 @@ describe('OrderService', () => {
     };
 
     test('sends the confirmation email with the expected payload', async () => {
-      vi.mocked(sendEmail).mockResolvedValue({ id: 'email-1' } as never);
+      vi.mocked(sendEmail).mockResolvedValue({ id: 'email-1' });
 
       await orderService.sendOrderConfirmationEmail(emailData);
 

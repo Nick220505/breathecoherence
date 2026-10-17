@@ -20,7 +20,7 @@ vi.mock('@/lib/utils', () => ({
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => (
-    <img src={src} alt={alt} />
+    <div data-testid="mock-image" data-src={src} data-alt={alt} />
   ),
 }));
 

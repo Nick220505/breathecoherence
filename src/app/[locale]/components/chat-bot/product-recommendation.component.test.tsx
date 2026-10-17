@@ -16,7 +16,7 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => (
-    <img src={src} alt={alt} />
+    <div data-testid="mock-image" data-src={src} data-alt={alt} />
   ),
 }));
 
@@ -67,7 +67,7 @@ describe('ProductRecommendation', () => {
     expect(screen.getByText('viewDetails')).toBeInTheDocument();
   });
 
-  test('renders product image', () => {
+  test('renders product image placeholder', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
@@ -78,7 +78,8 @@ describe('ProductRecommendation', () => {
 
     render(<ProductRecommendation product={mockProduct} />);
 
-    const image = screen.getByAltText('Test Product');
+    const image = screen.getByTestId('mock-image');
     expect(image).toBeInTheDocument();
+    expect(image).toHaveAttribute('data-alt', 'Test Product');
   });
 });
