@@ -4,6 +4,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 
 import { OrderTable } from './order-table';
 import type { OrderStatus } from '@/features/orders/schema';
+import type { OrderWithUser } from '@/features/orders/types';
 
 // Polyfill ResizeObserver for Radix UI
 class ResizeObserverMock {
@@ -71,6 +72,21 @@ describe('OrderTable', () => {
     expect(screen.getByText('guest')).toBeInTheDocument();
     expect(screen.getByText('$100.00')).toBeInTheDocument();
     expect(screen.getByText('$50.00')).toBeInTheDocument();
+  });
+
+  test('renders guest label for orders without a user', () => {
+    const guestOrder: OrderWithUser = {
+      id: '3',
+      user: null,
+      total: 75,
+      status: 'PENDING',
+      itemCount: 1,
+      createdAt: new Date('2024-01-03'),
+    };
+
+    render(<OrderTable orders={[guestOrder]} />);
+
+    expect(screen.getByText('guest')).toBeInTheDocument();
   });
 
   test('disables edit button for returned orders', () => {
