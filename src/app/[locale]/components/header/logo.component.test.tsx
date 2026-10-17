@@ -12,7 +12,7 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('next/image', () => ({
   default: ({ src, alt }: { src: string; alt: string }) => (
-    <img src={src} alt={alt} />
+    <div data-testid="mock-image" data-src={src} data-alt={alt} />
   ),
 }));
 
@@ -32,7 +32,8 @@ describe('Logo', () => {
   test('renders logo image', () => {
     render(<Logo />);
 
-    const image = screen.getByAltText('Breathe Coherence');
+    const image = screen.getByTestId('mock-image');
     expect(image).toBeInTheDocument();
+    expect(image).toHaveAttribute('data-alt', 'Breathe Coherence');
   });
 });

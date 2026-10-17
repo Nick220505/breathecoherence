@@ -23,11 +23,15 @@ vi.mock('@/lib/stripe', () => ({
   stripe: { paymentIntents: { create: mockCreatePaymentIntent } },
 }));
 
-const customBlendItem = {
+const customBlendItem: {
+  id: string;
+  quantity: number;
+  customBlend: { base: 'water'; essenceIds: string[] };
+} = {
   id: 'custom-blend-uuid',
   quantity: 1,
   customBlend: {
-    base: 'water' as const,
+    base: 'water',
     essenceIds: ['essence-1', 'essence-2'],
   },
 };

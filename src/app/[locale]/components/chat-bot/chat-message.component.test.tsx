@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 
+import type { Message } from '@/features/chat/types';
 import { ChatMessage } from './chat-message';
 
 vi.mock('next-intl', () => ({
@@ -32,11 +33,10 @@ afterEach(() => {
 
 describe('ChatMessage', () => {
   test('renders user message', () => {
-    const mockMessage = {
+    const mockMessage: Message = {
       id: '1',
-      role: 'user' as const,
+      role: 'user',
       content: 'Hello',
-      createdAt: new Date(),
     };
 
     render(<ChatMessage message={mockMessage} />);
@@ -45,11 +45,10 @@ describe('ChatMessage', () => {
   });
 
   test('renders assistant message', () => {
-    const mockMessage = {
+    const mockMessage: Message = {
       id: '1',
-      role: 'assistant' as const,
+      role: 'assistant',
       content: 'Hi there!',
-      createdAt: new Date(),
     };
 
     render(<ChatMessage message={mockMessage} />);
@@ -58,9 +57,9 @@ describe('ChatMessage', () => {
   });
 
   test('renders product recommendations when present', () => {
-    const mockMessage = {
+    const mockMessage: Message = {
       id: '1',
-      role: 'assistant' as const,
+      role: 'assistant',
       content: 'Check these products',
       products: [
         {
@@ -71,7 +70,6 @@ describe('ChatMessage', () => {
           category: undefined,
         },
       ],
-      createdAt: new Date(),
     };
 
     render(<ChatMessage message={mockMessage} />);
@@ -81,11 +79,10 @@ describe('ChatMessage', () => {
   });
 
   test('does not render product recommendations when not present', () => {
-    const mockMessage = {
+    const mockMessage: Message = {
       id: '1',
-      role: 'assistant' as const,
+      role: 'assistant',
       content: 'No products',
-      createdAt: new Date(),
     };
 
     render(<ChatMessage message={mockMessage} />);
