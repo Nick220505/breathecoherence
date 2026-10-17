@@ -85,4 +85,10 @@ describe('UserTable', () => {
     const table = screen.getByRole('table');
     expect(table).toBeInTheDocument();
   });
+
+  test('renders a single header section', () => {
+    const { container } = render(<UserTable users={mockUsers} />);
+
+    expect(container.querySelectorAll('thead')).toHaveLength(1);
+  });
 });
