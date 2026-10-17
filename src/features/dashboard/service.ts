@@ -68,7 +68,7 @@ export const dashboardService = {
   },
 
   async getProductStockData(locale: string): Promise<ProductStockData[]> {
-    const products = await productService.getAll(locale);
+    const products = await productService.getAllWithoutImages(locale);
 
     const productStockData = products
       .map((product) => ({

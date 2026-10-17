@@ -8,7 +8,7 @@ import {
   ProductNotFoundError,
 } from './errors';
 import { translationService } from '@/features/translations/service';
-import type { ProductWithCategory } from './types';
+import type { ProductWithCategory, ProductWithoutImage } from './types';
 import type { Product } from './schema';
 
 vi.mock('server-only', () => ({}));
@@ -48,6 +48,21 @@ const buildProduct = (
   price: 21.25,
   stock: 5,
   imageBase64: 'data:image/png;base64,AAAA',
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+  categoryId: 'category-1',
+  category,
+  ...overrides,
+});
+
+const buildProductWithoutImage = (
+  overrides: Partial<ProductWithoutImage> = {},
+): ProductWithoutImage => ({
+  id: 'product-1',
+  name: 'Tourmaline Pendant',
+  description: 'A protective pendant',
+  price: 21.25,
+  stock: 5,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   categoryId: 'category-1',
@@ -131,9 +146,34 @@ describe('ProductService', () => {
     });
   });
 
+  describe('getAllWithoutImages', () => {
+    test('translates product names and returns no image data', async () => {
+      const untranslated = buildProductWithoutImage();
+      vi.mocked(productRepository.findManyWithoutImages).mockResolvedValue([
+        untranslated,
+      ]);
+      vi.mocked(translationService.getTranslatedEntity).mockResolvedValue({
+        ...untranslated,
+        name: 'Colgante de Turmalina',
+      });
+
+      const [product] = await productService.getAllWithoutImages('es');
+
+      expect(product.name).toBe('Colgante de Turmalina');
+      expect('imageBase64' in product).toBe(false);
+      expect(translationService.getTranslatedEntity).toHaveBeenCalledWith(
+        untranslated,
+        'es',
+        productService.translationConfig,
+      );
+    });
+  });
+
   describe('getSummaries', () => {
     test('never includes base64 image data in the summary', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+      vi.mocked(productRepository.findManyWithoutImages).mockResolvedValue([
+        buildProductWithoutImage(),
+      ]);
 
       const [summary] = await productService.getSummaries('en');
 
@@ -145,11 +185,13 @@ describe('ProductService', () => {
         imageBase64: null,
         category: { name: 'Sacred Geometry' },
       });
+      expect(productRepository.findMany).not.toHaveBeenCalled();
+      expect(productRepository.findManyWithoutImages).toHaveBeenCalledTimes(1);
     });
 
     test('omits the category key when the product has no category', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([
-        buildProduct({ category: null }),
+      vi.mocked(productRepository.findManyWithoutImages).mockResolvedValue([
+        buildProductWithoutImage({ category: null }),
       ]);
 
       const [summary] = await productService.getSummaries('en');

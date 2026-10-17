@@ -20,6 +20,7 @@ import type {
   CartItemInput,
   ProductStockInfo,
   ProductWithCategory,
+  ProductWithoutImage,
   ValidatedCartItem,
 } from './types';
 import type {
@@ -64,6 +65,21 @@ export const productService = {
     return translatedProducts;
   },
 
+  async getAllWithoutImages(locale: string): Promise<ProductWithoutImage[]> {
+    const products = await productRepository.findManyWithoutImages();
+
+    const translatedProducts = await Promise.all(
+      products.map((product) =>
+        translationService.getTranslatedEntity(
+          product,
+          locale,
+          this.translationConfig,
+        ),
+      ),
+    );
+    return translatedProducts;
+  },
+
   async getByCategory(
     categoryName: string,
     locale: string,
@@ -77,27 +93,15 @@ export const productService = {
   },
 
   async getSummaries(locale: string): Promise<ProductSummary[]> {
-    const products = await productRepository.findMany();
+    const products = await this.getAllWithoutImages(locale);
 
-    const productSummaries = await Promise.all(
-      products.map(async (product) => {
-        const translatedProduct = await translationService.getTranslatedEntity(
-          product,
-          locale,
-          this.translationConfig,
-        );
-
-        return {
-          id: translatedProduct.id,
-          name: translatedProduct.name,
-          price: translatedProduct.price,
-          imageBase64: null,
-          category: product.category
-            ? { name: product.category.name }
-            : undefined,
-        };
-      }),
-    );
+    const productSummaries = products.map((product) => ({
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      imageBase64: null,
+      category: product.category ? { name: product.category.name } : undefined,
+    }));
     return productSummaries;
   },
 

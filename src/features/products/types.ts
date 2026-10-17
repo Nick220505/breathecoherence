@@ -4,6 +4,8 @@ import type { Category } from '@/features/categories/schema';
 
 export type ProductWithCategory = Product & { category: Category | null };
 
+export type ProductWithoutImage = Omit<ProductWithCategory, 'imageBase64'>;
+
 export interface CustomBlendSelection {
   base: CustomBlendBase;
   essenceIds: string[];

@@ -7,15 +7,18 @@ import { orderItems } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
 import { products, type Product, type ProductInsert } from './schema';
-import type { ProductStockInfo, ProductWithCategory } from './types';
+import type {
+  ProductStockInfo,
+  ProductWithCategory,
+  ProductWithoutImage,
+} from './types';
 
-const productWithCategoryColumns = {
+const productWithoutImageColumns = {
   id: products.id,
   name: products.name,
   description: products.description,
   price: products.price,
   stock: products.stock,
-  imageBase64: products.imageBase64,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
   categoryId: products.categoryId,
@@ -28,10 +31,23 @@ const productWithCategoryColumns = {
   },
 };
 
+const productWithCategoryColumns = {
+  ...productWithoutImageColumns,
+  imageBase64: products.imageBase64,
+};
+
 export const productRepository = {
   findMany(): Promise<ProductWithCategory[]> {
     return db
       .select(productWithCategoryColumns)
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .orderBy(desc(products.createdAt));
+  },
+
+  findManyWithoutImages(): Promise<ProductWithoutImage[]> {
+    return db
+      .select(productWithoutImageColumns)
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .orderBy(desc(products.createdAt));
