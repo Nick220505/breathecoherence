@@ -1,0 +1,191 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { testApiHandler } from 'next-test-api-route-handler';
+
+import { GET, POST } from './route';
+import { categoryService } from '@/features/categories/service';
+
+vi.mock('server-only', () => ({}));
+vi.mock('next-intl/server', () => ({
+  getLocale: vi.fn(() => Promise.resolve('en')),
+}));
+
+vi.mock('@/features/categories/service', () => ({
+  categoryService: {
+    getAll: vi.fn(),
+    create: vi.fn(),
+  },
+}));
+
+const mockGetSession = vi.hoisted(() => vi.fn());
+
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
+
+describe('Categories API Route', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(categoryService.getAll).mockResolvedValue([
+      {
+        id: 'cat-1',
+        name: 'Electronics',
+        description: 'Electronic devices and accessories',
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+      },
+    ]);
+  });
+
+  describe('GET', () => {
+    test('returns all categories (public endpoint)', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
+          expect(await response.json()).toHaveLength(1);
+          expect(categoryService.getAll).toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('handles service errors', async () => {
+      vi.mocked(categoryService.getAll).mockRejectedValue(
+        new Error('Database error'),
+      );
+
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(500);
+          const json = await response.json();
+          expect(json).toHaveProperty('error');
+        },
+      });
+    });
+  });
+
+  describe('POST', () => {
+    beforeEach(() => {
+      mockGetSession.mockResolvedValue({
+        user: { id: 'admin-1', role: 'ADMIN' },
+      });
+      vi.mocked(categoryService.create).mockResolvedValue({
+        id: 'cat-2',
+        name: 'Books',
+        description: 'Books and literature',
+        createdAt: new Date('2026-01-02T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+      });
+    });
+
+    test('creates a category with admin role', async () => {
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Books',
+              description: 'Books and literature',
+            }),
+          });
+
+          expect(response.status).toBe(201);
+          const json = await response.json();
+          expect(json.name).toBe('Books');
+          expect(categoryService.create).toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('requires authentication', async () => {
+      mockGetSession.mockResolvedValue(null);
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Books',
+              description: 'Books and literature',
+            }),
+          });
+
+          expect(response.status).toBe(401);
+          expect(categoryService.create).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('requires admin role', async () => {
+      mockGetSession.mockResolvedValue({
+        user: { id: 'user-1', role: 'CUSTOMER' },
+      });
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Books',
+              description: 'Books and literature',
+            }),
+          });
+
+          expect(response.status).toBe(403);
+          expect(categoryService.create).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('validates request body', async () => {
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'AB',
+              description: 'Short',
+            }),
+          });
+
+          expect(response.status).toBe(400);
+          const json = await response.json();
+          expect(json).toHaveProperty('error');
+          expect(json).toHaveProperty('details');
+          expect(categoryService.create).not.toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('handles service errors', async () => {
+      vi.mocked(categoryService.create).mockRejectedValue(
+        new Error('Database error'),
+      );
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Books',
+              description: 'Books and literature',
+            }),
+          });
+
+          expect(response.status).toBe(500);
+          const json = await response.json();
+          expect(json).toHaveProperty('error');
+        },
+      });
+    });
+  });
+});
