@@ -169,8 +169,7 @@ export const orderService = {
     const updatedOrder = await orderRepository.updateStatus({ id, status });
     if (!updatedOrder) throw new OrderNotFoundError();
 
-    const refreshedOrder = await this.getById(id);
-    return refreshedOrder;
+    return updatedOrder;
   },
 
   async processPayment(orderId: string): Promise<OrderWithItemsAndProducts> {

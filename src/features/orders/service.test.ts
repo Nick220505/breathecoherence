@@ -272,25 +272,24 @@ describe('OrderService', () => {
   });
 
   describe('updateStatus', () => {
-    test('updates the status and returns the refreshed order', async () => {
-      vi.mocked(orderRepository.findWithItems)
-        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
-        .mockResolvedValueOnce(buildOrderWithItems({ status: 'SHIPPED' }));
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(
-        buildOrder({ status: 'SHIPPED' }),
+    test('updates the status and returns the updated order with items', async () => {
+      const updatedOrder = buildOrderWithItems({ status: 'SHIPPED' });
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(updatedOrder);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PAID' }),
       );
 
       const result = await orderService.updateStatus('order-1', {
         status: 'SHIPPED',
       });
 
-      expect(result.status).toBe('SHIPPED');
+      expect(result).toBe(updatedOrder);
       expect(orderRepository.updateStatus).toHaveBeenCalledWith({
         id: 'order-1',
         status: 'SHIPPED',
       });
       expect(orderRepository.updateStatus).toHaveBeenCalledTimes(1);
-      expect(orderRepository.findWithItems).toHaveBeenCalledTimes(2);
+      expect(orderRepository.findWithItems).toHaveBeenCalledTimes(1);
     });
 
     test('returns the order unchanged for the same status', async () => {

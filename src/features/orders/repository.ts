@@ -25,6 +25,7 @@ import type {
   CreateOrderInput,
   OrderDateRange,
   OrderFilters,
+  OrderItemWithProduct,
   OrderWithItemsAndProducts,
   OrderWithUser,
   PaymentTransactionResult,
@@ -234,13 +235,60 @@ export const orderRepository = {
   }: {
     id: string;
     status: OrderEditableStatus;
-  }): Promise<Order | undefined> {
-    const [updated] = await db
-      .update(orders)
-      .set({ status })
-      .where(eq(orders.id, id))
-      .returning();
-    return updated;
+  }): Promise<OrderWithItemsAndProducts | undefined> {
+    const updatedOrder = db
+      .$with('updated_order')
+      .as(
+        db.update(orders).set({ status }).where(eq(orders.id, id)).returning(),
+      );
+
+    const orderItemRows = await db
+      .with(updatedOrder)
+      .select({
+        id: updatedOrder.id,
+        userId: updatedOrder.userId,
+        status: updatedOrder.status,
+        total: updatedOrder.total,
+        createdAt: updatedOrder.createdAt,
+        updatedAt: updatedOrder.updatedAt,
+        item: {
+          id: orderItems.id,
+          orderId: orderItems.orderId,
+          productId: orderItems.productId,
+          productName: orderItems.productName,
+          productDescription: orderItems.productDescription,
+          productImageBase64: orderItems.productImageBase64,
+          customBlendEssenceIds: orderItems.customBlendEssenceIds,
+          quantity: orderItems.quantity,
+          price: orderItems.price,
+          createdAt: orderItems.createdAt,
+          updatedAt: orderItems.updatedAt,
+        },
+        product: {
+          id: products.id,
+          name: products.name,
+          description: products.description,
+          price: products.price,
+          imageBase64: products.imageBase64,
+          categoryId: products.categoryId,
+        },
+      })
+      .from(updatedOrder)
+      .leftJoin(orderItems, eq(orderItems.orderId, updatedOrder.id))
+      .leftJoin(products, eq(orderItems.productId, products.id));
+
+    if (orderItemRows.length === 0) return undefined;
+
+    const [orderRow] = orderItemRows;
+
+    const items: OrderItemWithProduct[] = [];
+    for (const row of orderItemRows) {
+      if (row.item !== null) {
+        items.push({ ...row.item, product: row.product });
+      }
+    }
+
+    return { ...orderRow, items };
   },
 
   resolveReturnRequest({
