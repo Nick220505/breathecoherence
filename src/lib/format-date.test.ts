@@ -1,0 +1,39 @@
+import { describe, expect, test } from 'vitest';
+
+import { formatDate } from './format-date';
+
+const normalize = (text: string) => text.replace(/\s/g, ' ');
+
+describe('formatDate', () => {
+  test('formats date and time by default', () => {
+    expect(normalize(formatDate('2024-01-15T15:30:00Z', 'en'))).toBe(
+      'Jan 15, 2024, 10:30 AM',
+    );
+  });
+
+  test('renders the timestamp in the display time zone', () => {
+    expect(normalize(formatDate('2024-01-15T03:00:00Z', 'en'))).toBe(
+      'Jan 14, 2024, 10:00 PM',
+    );
+  });
+
+  test('formats date only when time is disabled', () => {
+    expect(
+      normalize(formatDate('2024-01-15T15:30:00Z', 'en', { withTime: false })),
+    ).toBe('Jan 15, 2024');
+  });
+
+  test('accepts a Date, an ISO string and a timestamp with identical output', () => {
+    const isoValue = '2024-01-15T15:30:00Z';
+    const expected = normalize(formatDate(isoValue, 'en'));
+
+    expect(normalize(formatDate(new Date(isoValue), 'en'))).toBe(expected);
+    expect(normalize(formatDate(new Date(isoValue).getTime(), 'en'))).toBe(
+      expected,
+    );
+  });
+
+  test('uses the short Spanish month name for es', () => {
+    expect(formatDate('2024-01-15T15:30:00Z', 'es')).toContain('ene');
+  });
+});

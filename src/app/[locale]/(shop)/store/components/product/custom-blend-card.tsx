@@ -35,7 +35,7 @@ export function CustomBlendCard() {
           <div className="relative overflow-hidden rounded-lg transition-shadow duration-300 group-hover:shadow-2xl">
             <Image
               src="/images/custom-blend.jpg"
-              alt="Custom Blend"
+              alt={t('imageAlt')}
               width={400}
               height={400}
               className="aspect-square w-full transform rounded-lg object-cover transition-transform duration-300 group-hover:scale-105"

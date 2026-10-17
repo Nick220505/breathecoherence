@@ -183,7 +183,8 @@
     "subtitle": "Personalized Flower Essence",
     "description": "Design your own unique blend of flower essences tailored to your specific needs. Select from our curated collection to create a personalized remedy that resonates with your journey.",
     "price": "$19.99",
-    "cta": "Create Your Blend"
+    "cta": "Create Your Blend",
+    "imageAlt": "Custom blend bottle with flowers"
   },
   "ProductCard": {
     "viewDetails": "View Details",
@@ -604,6 +605,7 @@
     "createdAt": "Created At",
     "actions": "Actions",
     "editTooltip": "Update order status",
+    "guest": "Guest",
     "status": {
       "pending": "Pending",
       "paid": "Paid",
@@ -740,6 +742,10 @@
   },
   "LoginLoading": {
     "loading": "Loading"
+  },
+  "MobileMenu": {
+    "title": "Menu",
+    "description": "Navigation links"
   },
   "NavigationItems": {
     "error": {
@@ -1029,7 +1035,8 @@
       "paid": "Paid",
       "shipped": "Shipped",
       "returned": "Returned"
-    }
+    },
+    "orderCount": "{count} orders ({percentage}%)"
   },
   "OrderStatusTooltip": {
     "orderCount": "{count} orders ({percentage}%)"

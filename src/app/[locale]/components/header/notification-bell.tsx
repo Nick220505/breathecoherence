@@ -17,6 +17,7 @@ import {
 import type { Notification } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
 import { authClient } from '@/lib/auth-client';
+import { formatDate } from '@/lib/format-date';
 import type { ErrorResponse } from '@/lib/types';
 
 export function NotificationBell() {
@@ -106,13 +107,6 @@ export function NotificationBell() {
         : notification.status !== 'REQUESTED'),
   ).length;
 
-  const formatCreatedAt = (createdAt: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: 'medium',
-      timeStyle: 'short',
-      timeZone: 'America/New_York',
-    }).format(new Date(createdAt));
-
   return (
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
@@ -158,7 +152,7 @@ export function NotificationBell() {
                       <p className="text-muted-foreground mt-1 text-xs">
                         {t(`orderStatus.${notification.status.toLowerCase()}`)}
                         {' · '}
-                        {formatCreatedAt(notification.createdAt)}
+                        {formatDate(notification.createdAt, locale)}
                       </p>
                     </div>
                     <Button variant="outline" size="sm" asChild>
@@ -192,7 +186,7 @@ export function NotificationBell() {
                             })}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {formatCreatedAt(notification.createdAt)}
+                        {formatDate(notification.createdAt, locale)}
                       </p>
                       {isStaff && (
                         <p className="mt-2 text-sm">{notification.reason}</p>

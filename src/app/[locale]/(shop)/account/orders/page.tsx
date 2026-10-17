@@ -14,6 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Link, redirect } from '@/i18n/routing';
+import { formatDate } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 import { orderService } from '@/features/orders/service';
 
@@ -96,10 +97,7 @@ export default async function OrderHistoryPage({
                     #{order.id.slice(0, 8)}
                   </TableCell>
                   <TableCell>
-                    {new Intl.DateTimeFormat(locale, {
-                      dateStyle: 'medium',
-                      timeZone: 'America/New_York',
-                    }).format(order.createdAt)}
+                    {formatDate(order.createdAt, locale, { withTime: false })}
                   </TableCell>
                   <TableCell>
                     <span

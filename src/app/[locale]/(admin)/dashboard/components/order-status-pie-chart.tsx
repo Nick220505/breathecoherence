@@ -84,8 +84,10 @@ export function OrderStatusPieChart({
                         y={(viewBox.cy || 0) + 15}
                         className="fill-muted-foreground text-sm"
                       >
-                        {dominantStatus.count} orders (
-                        {dominantStatus.percentage}%)
+                        {t('orderCount', {
+                          count: dominantStatus.count,
+                          percentage: dominantStatus.percentage,
+                        })}
                       </tspan>
                     </text>
                   );
