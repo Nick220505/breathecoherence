@@ -26,7 +26,7 @@ vi.mock('@/lib/stripe', () => ({
 const customBlendItem: {
   id: string;
   quantity: number;
-  customBlend: { base: 'water'; essenceIds: string[] };
+  customBlend: { base: 'water' | 'brandy'; essenceIds: string[] };
 } = {
   id: 'custom-blend-uuid',
   quantity: 1,

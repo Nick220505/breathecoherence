@@ -65,7 +65,7 @@ const returnRequest: {
   orderId: string;
   requesterId: string;
   reason: string;
-  status: 'REQUESTED';
+  status: 'REQUESTED' | 'APPROVED' | 'REJECTED';
   reviewedById: string | null;
   reviewedAt: Date | null;
   createdAt: Date;

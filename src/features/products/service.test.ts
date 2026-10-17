@@ -224,13 +224,7 @@ describe('ProductService', () => {
         async (id) => {
           const productsById: Record<
             string,
-            | {
-                stock: number;
-                name: string;
-                description: string;
-                price: number;
-              }
-            | undefined
+            { stock: number; name: string; description: string; price: number }
           > = {
             'essence-1': {
               stock: 5,
@@ -246,7 +240,7 @@ describe('ProductService', () => {
             },
           };
 
-          return productsById[id];
+          return productsById[id] ?? null;
         },
       );
 
