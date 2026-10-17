@@ -22,6 +22,6 @@ export interface RecentActivityData {
   type: 'order' | 'user';
   actorEmail: string | null;
   createdAt: string;
-  status?: string;
+  status?: OrderStatus;
   amount?: number;
 }

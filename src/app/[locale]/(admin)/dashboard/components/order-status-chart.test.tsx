@@ -8,6 +8,10 @@ vi.mock('next-intl/server', () => ({
   getTranslations: () => (key: string) => key,
 }));
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 vi.mock('@/features/dashboard/service', () => ({
   dashboardService: {
     getOrderStatusData: () => [

@@ -52,6 +52,24 @@
   --radius-sm: calc(var(--radius) - 4px);
 }
 
+@theme inline {
+  --color-status-pending: var(--status-pending);
+  --color-status-pending-foreground: var(--status-pending-foreground);
+  --color-status-pending-accent: var(--status-pending-accent);
+
+  --color-status-paid: var(--status-paid);
+  --color-status-paid-foreground: var(--status-paid-foreground);
+  --color-status-paid-accent: var(--status-paid-accent);
+
+  --color-status-shipped: var(--status-shipped);
+  --color-status-shipped-foreground: var(--status-shipped-foreground);
+  --color-status-shipped-accent: var(--status-shipped-accent);
+
+  --color-status-returned: var(--status-returned);
+  --color-status-returned-foreground: var(--status-returned-foreground);
+  --color-status-returned-accent: var(--status-returned-accent);
+}
+
 /*
   The default border color has changed to `currentColor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still
@@ -115,6 +133,22 @@
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.75rem;
+
+    --status-pending: oklch(97.3% 0.071 103.193);
+    --status-pending-foreground: oklch(47.6% 0.114 61.907);
+    --status-pending-accent: oklch(79.5% 0.184 86.047);
+
+    --status-paid: oklch(96.2% 0.044 156.743);
+    --status-paid-foreground: oklch(44.8% 0.119 151.328);
+    --status-paid-accent: oklch(72.3% 0.219 149.579);
+
+    --status-shipped: oklch(93.2% 0.032 255.585);
+    --status-shipped-foreground: oklch(42.4% 0.199 265.638);
+    --status-shipped-accent: oklch(62.3% 0.214 259.815);
+
+    --status-returned: oklch(93.6% 0.032 17.717);
+    --status-returned-foreground: oklch(44.4% 0.177 26.899);
+    --status-returned-accent: oklch(63.7% 0.237 25.331);
   }
   .dark {
     --background: 240 10% 3.9%;
@@ -141,6 +175,18 @@
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+
+    --status-pending: oklch(42.1% 0.095 57.708 / 0.3);
+    --status-pending-foreground: oklch(90.5% 0.182 98.111);
+
+    --status-paid: oklch(39.3% 0.095 152.535 / 0.3);
+    --status-paid-foreground: oklch(87.1% 0.15 154.449);
+
+    --status-shipped: oklch(37.9% 0.146 265.522 / 0.3);
+    --status-shipped-foreground: oklch(80.9% 0.105 251.813);
+
+    --status-returned: oklch(39.6% 0.141 25.723 / 0.3);
+    --status-returned-foreground: oklch(80.8% 0.114 19.571);
   }
 }
 
