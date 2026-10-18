@@ -3,8 +3,9 @@ import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { DeleteCategoryDialog } from './delete-category-dialog';
 import type { Category } from '@/features/categories/schema';
+
+import { DeleteCategoryDialog } from './delete-category-dialog';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,

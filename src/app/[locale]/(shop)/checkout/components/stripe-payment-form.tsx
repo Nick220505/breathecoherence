@@ -1,12 +1,12 @@
 'use client';
 
+import { useState } from 'react';
 import {
   PaymentElement,
   useElements,
   useStripe,
 } from '@stripe/react-stripe-js';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { getPathname } from '@/i18n/routing';

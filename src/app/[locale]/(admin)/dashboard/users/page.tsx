@@ -3,10 +3,10 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from '@/i18n/routing';
+import { userService } from '@/features/users/service';
 
 import { CreateUserButton } from './components/create-user-button';
 import { UserTable } from './components/user-table';
-import { userService } from '@/features/users/service';
 
 export default async function UsersPage() {
   const t = await getTranslations('UsersPage');

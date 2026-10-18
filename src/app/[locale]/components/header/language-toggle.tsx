@@ -1,8 +1,8 @@
 'use client';
 
+import { useParams } from 'next/navigation';
 import { motion } from 'motion/react';
 import { Check, Globe } from 'lucide-react';
-import { useParams } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';

@@ -1,9 +1,9 @@
 'use client';
 
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { Menu } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import {

@@ -1,8 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { UserSummary } from '@/features/users/types';
-
 import { formatDate } from '@/lib/format-date';
 
 import { DeleteUserDialog } from './delete-user-dialog';

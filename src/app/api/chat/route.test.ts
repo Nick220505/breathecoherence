@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { POST } from './route';
 import { chatService } from '@/features/chat/service';
 import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
+
+import { POST } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next-intl/server', () => ({

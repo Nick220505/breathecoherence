@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/categories/schema';
+import Image from 'next/image';
 import {
   AlertCircle,
   Box,
@@ -13,11 +12,12 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import Image from 'next/image';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import type { Category } from '@/features/categories/schema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {

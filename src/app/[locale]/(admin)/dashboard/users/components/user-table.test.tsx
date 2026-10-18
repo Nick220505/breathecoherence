@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, within, cleanup } from '@testing-library/react';
+
 import type { UserSummary } from '@/features/users/types';
 
 import { UserTable } from './user-table';

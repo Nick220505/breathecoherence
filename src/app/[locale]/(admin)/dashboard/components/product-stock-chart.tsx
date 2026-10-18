@@ -2,8 +2,8 @@ import { Package } from 'lucide-react';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-
 import { dashboardService } from '@/features/dashboard/service';
+
 import { ProductStockBarChart } from './product-stock-bar-chart';
 
 export async function ProductStockChart() {

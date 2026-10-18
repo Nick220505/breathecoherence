@@ -3,11 +3,11 @@ import { getLocale } from 'next-intl/server';
 
 import { categoryService } from '@/features/categories/service';
 import { productService } from '@/features/products/service';
+import type { Category } from '@/features/categories/schema';
+import type { ProductWithCategory } from '@/features/products/types';
 
 import { StoreContent } from './components/store-content';
 import { StoreHeader } from './components/store-header';
-import type { Category } from '@/features/categories/schema';
-import type { ProductWithCategory } from '@/features/products/types';
 
 interface PageProps {
   searchParams?: Promise<{

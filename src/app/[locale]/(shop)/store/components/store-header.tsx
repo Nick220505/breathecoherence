@@ -1,9 +1,9 @@
 'use client';
 
-import type { Category } from '@/features/categories/schema';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
+import type { Category } from '@/features/categories/schema';
 import { cn } from '@/lib/utils';
 
 interface StoreHeaderProps {
