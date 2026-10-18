@@ -18,3 +18,10 @@ export class InvalidWebhookSignatureError extends Error {
     this.name = 'InvalidWebhookSignatureError';
   }
 }
+
+export class PayPalCaptureFailedError extends Error {
+  constructor() {
+    super('Failed to capture the PayPal payment');
+    this.name = 'PayPalCaptureFailedError';
+  }
+}
