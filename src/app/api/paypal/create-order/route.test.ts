@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { checkoutService } from '@/features/checkout/service';
 import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
+import { checkoutService } from '@/features/checkout/service';
 import {
   ProductNotFoundError,
   InsufficientStockError,

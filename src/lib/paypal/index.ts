@@ -9,13 +9,13 @@ import {
   PAYPAL_CURRENCY,
 } from './constants';
 import { PayPalApiError } from './errors';
+import type { PayPalOrder, PayPalOrderInput } from './types';
 import {
   accessTokenSchema,
   apiErrorResponseSchema,
   createdOrderSchema,
   orderSchema,
 } from './validators';
-import type { PayPalOrder, PayPalOrderInput } from './types';
 
 if (!process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID) {
   throw new Error('Missing NEXT_PUBLIC_PAYPAL_CLIENT_ID environment variable');

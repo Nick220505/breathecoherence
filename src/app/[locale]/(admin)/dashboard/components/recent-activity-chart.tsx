@@ -1,11 +1,11 @@
 import { Activity, ShoppingCart, User } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { dashboardService } from '@/features/dashboard/service';
 import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
-import { dashboardService } from '@/features/dashboard/service';
 
 export async function RecentActivityChart() {
   const t = await getTranslations('RecentActivityChart');

@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { ProductStockTooltip } from './product-stock-tooltip';
 

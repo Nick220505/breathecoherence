@@ -3,16 +3,16 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
 
-import { orderService } from './service';
-import { orderRepository } from './repository';
 import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
 } from './errors';
-import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
+import { orderRepository } from './repository';
 import type { Order } from './schema';
+import { orderService } from './service';
+import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');

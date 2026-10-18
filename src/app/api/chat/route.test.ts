@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { chatService } from '@/features/chat/service';
 import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
+import { chatService } from '@/features/chat/service';
 
 import { POST } from './route';
 

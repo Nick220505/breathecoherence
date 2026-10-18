@@ -2,15 +2,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { translationService } from '@/features/translations/service';
 
-import { productService } from './service';
-import { productRepository } from './repository';
 import {
   InsufficientStockError,
   ProductHasOrdersError,
   ProductNotFoundError,
 } from './errors';
-import type { ProductWithCategory } from './types';
+import { productRepository } from './repository';
 import type { Product } from './schema';
+import { productService } from './service';
+import type { ProductWithCategory } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');

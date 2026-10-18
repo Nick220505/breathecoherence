@@ -1,6 +1,6 @@
 import { motion } from 'motion/react';
-import ReactMarkdown from 'react-markdown';
 import { useTranslations } from 'next-intl';
+import ReactMarkdown from 'react-markdown';
 
 import type { Message } from '@/features/chat/types';
 import { cn } from '@/lib/utils';

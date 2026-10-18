@@ -1,8 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
-import { motion } from 'motion/react';
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';

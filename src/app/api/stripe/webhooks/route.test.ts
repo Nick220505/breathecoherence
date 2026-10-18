@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { InvalidWebhookSignatureError } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';

@@ -2,20 +2,20 @@ import Image from 'next/image';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { calculateCheckoutTotals } from '@/features/checkout/pricing';
-import { authService } from '@/features/auth/service';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { OrderStatusBadge } from '@/components/order-status-badge';
-import { Link, redirect } from '@/i18n/routing';
-import { formatDate } from '@/lib/format-date';
-import { formatPrice } from '@/lib/money';
-import { orderService } from '@/features/orders/service';
+import { authService } from '@/features/auth/service';
+import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { orderService } from '@/features/orders/service';
 import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
 } from '@/features/orders/types';
+import { Link, redirect } from '@/i18n/routing';
+import { formatDate } from '@/lib/format-date';
+import { formatPrice } from '@/lib/money';
 
 import { RequestReturnButton } from './components/request-return-button';
 

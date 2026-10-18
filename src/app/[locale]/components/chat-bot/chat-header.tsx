@@ -1,5 +1,5 @@
-import { motion } from 'motion/react';
 import { Bot, X } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';

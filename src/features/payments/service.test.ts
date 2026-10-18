@@ -1,15 +1,14 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type Stripe from 'stripe';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { orderService } from '@/features/orders/service';
 import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
 } from '@/features/orders/errors';
-import { InsufficientStockError } from '@/features/products/errors';
+import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
+import { InsufficientStockError } from '@/features/products/errors';
 
-import { paymentService } from './service';
 import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
@@ -17,6 +16,7 @@ import {
   PayPalCaptureFailedError,
   StripeWebhookSecretMissingError,
 } from './errors';
+import { paymentService } from './service';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');

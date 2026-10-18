@@ -1,11 +1,11 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { productService } from '@/features/products/service';
 import {
   ProductHasOrdersError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { productService } from '@/features/products/service';
 
 import { GET, PUT, DELETE } from './route';
 

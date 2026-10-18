@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 
 import { GET, PATCH } from './route';

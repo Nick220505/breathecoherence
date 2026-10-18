@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 
-import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
+import { productService } from '@/features/products/service';
 
 import { ProductDetails } from './components/product-details';
 

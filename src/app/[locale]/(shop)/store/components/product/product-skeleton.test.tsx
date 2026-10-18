@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
+import { describe, expect, test, afterEach } from 'vitest';
 
 import { ProductSkeleton } from './product-skeleton';
 

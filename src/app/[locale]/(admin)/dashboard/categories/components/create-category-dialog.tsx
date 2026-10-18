@@ -7,12 +7,6 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import {
-  createCategorySchema,
-  type CreateCategory,
-} from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
-import type { ErrorResponse } from '@/lib/types';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,6 +28,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import type { Category } from '@/features/categories/schema';
+import {
+  createCategorySchema,
+  type CreateCategory,
+} from '@/features/categories/validators';
+import type { ErrorResponse } from '@/lib/types';
 
 interface CreateCategoryDialogProps extends React.ComponentProps<
   typeof Dialog

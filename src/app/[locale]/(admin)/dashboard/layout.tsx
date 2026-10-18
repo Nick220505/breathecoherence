@@ -1,8 +1,6 @@
 import { Menu } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/routing';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -11,6 +9,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { authService } from '@/features/auth/service';
+import { redirect } from '@/i18n/routing';
 
 import { MobileSidebar } from './components/mobile-sidebar';
 import { Sidebar } from './components/sidebar';

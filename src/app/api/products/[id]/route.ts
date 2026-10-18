@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
+import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { productService } from '@/features/products/service';
-import { updateProductSchema } from '@/features/products/validators';
-import type { Product } from '@/features/products/schema';
 import {
   ProductHasOrdersError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import type { Product } from '@/features/products/schema';
+import { productService } from '@/features/products/service';
+import { updateProductSchema } from '@/features/products/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 /**

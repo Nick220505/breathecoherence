@@ -33,14 +33,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import {
-  orderStatusUpdateSchema,
-  type OrderStatusUpdate,
-} from '@/features/orders/validators';
 import type {
   OrderWithItemsAndProducts,
   OrderWithUser,
 } from '@/features/orders/types';
+import {
+  orderStatusUpdateSchema,
+  type OrderStatusUpdate,
+} from '@/features/orders/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 interface UpdateOrderStatusDialogProps extends React.ComponentProps<

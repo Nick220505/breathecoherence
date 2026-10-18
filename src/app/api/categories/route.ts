@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 import { getLocale } from 'next-intl/server';
+import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { createCategorySchema } from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 /**

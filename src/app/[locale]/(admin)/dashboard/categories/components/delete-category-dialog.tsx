@@ -5,8 +5,6 @@ import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import type { Category } from '@/features/categories/schema';
-import type { ErrorResponse } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -17,6 +15,8 @@ import {
   DialogTitle,
   DialogClose,
 } from '@/components/ui/dialog';
+import type { Category } from '@/features/categories/schema';
+import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteCategoryDialogProps extends React.ComponentProps<
   typeof Dialog

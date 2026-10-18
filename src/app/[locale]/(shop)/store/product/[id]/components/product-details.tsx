@@ -2,10 +2,11 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { AddToCartButton } from '@/components/ui/add-to-cart-button';
 import {
   Select,
@@ -17,7 +18,6 @@ import {
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { ProductWithCategory } from '@/features/products/types';
 import { Link } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
 import { formatPrice } from '@/lib/money';
 
 const fadeInUp = {

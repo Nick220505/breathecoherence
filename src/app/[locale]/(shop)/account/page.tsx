@@ -1,6 +1,5 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { authService } from '@/features/auth/service';
 import {
   Card,
   CardContent,
@@ -8,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/routing';
 
 import { AccountForm } from './components/account-form';
