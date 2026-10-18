@@ -109,6 +109,25 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ['src/features/*/repository.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'ExportDefaultDeclaration, ExportSpecifier[exported.name="default"]',
+          message:
+            'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
+        },
+        {
+          selector: 'ThrowStatement > NewExpression',
+          message:
+            'Repositories must not throw errors they construct. Let driver errors propagate untouched and throw custom errors from the service layer instead.',
+        },
+      ],
+    },
+  },
+  {
     files: [
       'src/app/**/{page,layout,template,default,loading,error,global-error,not-found}.tsx',
       'src/app/**/{sitemap,robots,manifest}.ts',

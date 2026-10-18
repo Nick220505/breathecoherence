@@ -281,7 +281,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Custom Error Messages:** Define the complete error message inside the custom error class constructor. In route handlers, return `{ error: error.message }` instead of hardcoding error strings in the catch block.
 - **Single-line Exception Throws:** Use single-line statements without curly braces when throwing exceptions after simple condition checks (e.g., `if (!resource) throw new ResourceNotFoundError();`)
 - **No underscore prefix on used variables:** Never prefix a variable or parameter with an underscore (`_`) if it is actually referenced in the code. Only use `_` prefix for truly unused destructured bindings or parameters.
-- **Never throw in repository:** Repository methods must NEVER throw errors. If a query might return nothing, return `undefined` or `null`. All error throwing (custom error classes) happens in the service layer only.
+- **Never throw in repository:** Repository methods must NEVER create or throw errors of their own. If a query might return nothing, return `undefined` or `null`. Errors from the database driver propagate untouched to the caller - never catch, wrap or swallow them. The only sanctioned try/catch is the one inside `orderRepository.executePaymentTransaction`, which converts the driver's `TransactionRollbackError` into the `'insufficient-stock'` return value (the method resolves to `'paid' | 'already-processed' | 'insufficient-stock'`) and rethrows every other error with a bare `throw error`. Custom error classes are thrown by the service layer only.
 - **Always top-level imports:** Never use dynamic `await import()` inside methods, hooks, or components. All imports must be at the top of the file as static ES module imports.
 - **Never namespace-import React:** Never use `import * as React from 'react'`. Always destructure specific hooks and APIs directly.
 - **React utility types:** When extending or referencing React utility types, use the `React.` namespace type directly instead of importing the utility type from `react`.
@@ -747,7 +747,7 @@ export async function DELETE(
 - **Type check:** `npm run type-check`
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`
