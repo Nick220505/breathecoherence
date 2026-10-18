@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 
-import type { Product } from '@/features/products/schema';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,6 +13,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
+import type { Product } from '@/features/products/schema';
 import { Link } from '@/i18n/routing';
 import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';

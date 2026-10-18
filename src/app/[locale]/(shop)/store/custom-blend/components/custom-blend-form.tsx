@@ -1,11 +1,12 @@
 'use client';
 
 import Image from 'next/image';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -24,7 +25,6 @@ import {
   type CustomBlendFormValues,
 } from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
 
 interface CustomBlendFormProps {
   flowerEssences: ProductWithCategory[];

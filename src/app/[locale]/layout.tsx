@@ -3,9 +3,9 @@ import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
 
+import { Providers } from '@/components/providers';
 import { Toaster } from '@/components/ui/sonner';
 import { routing } from '@/i18n/routing';
-import { Providers } from '@/components/providers';
 
 import { ChatBot } from './components/chat-bot';
 import { Footer } from './components/footer';

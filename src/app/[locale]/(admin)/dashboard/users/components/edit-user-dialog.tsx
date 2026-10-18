@@ -40,8 +40,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import type { UserSummary } from '@/features/users/types';
+import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/routing';
 import { authClient } from '@/lib/auth-client';
 

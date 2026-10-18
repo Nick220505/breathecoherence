@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 import { getLocale } from 'next-intl/server';
 
+import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { productService } from '@/features/products/service';
-import type { Category } from '@/features/categories/schema';
 import type { ProductWithCategory } from '@/features/products/types';
 
 import { StoreContent } from './components/store-content';

@@ -1,7 +1,7 @@
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { authService } from '@/features/auth/service';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -12,11 +12,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { authService } from '@/features/auth/service';
+import { orderService } from '@/features/orders/service';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
 import { formatPrice } from '@/lib/money';
-import { orderService } from '@/features/orders/service';
-import { OrderStatusBadge } from '@/components/order-status-badge';
 
 export const dynamic = 'force-dynamic';
 

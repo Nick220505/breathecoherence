@@ -3,10 +3,10 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutTotals } from '@/features/checkout/types';
-import { useCart } from '@/components/providers/cart-provider';
 import { formatPrice } from '@/lib/money';
 
 interface CheckoutOrderSummaryProps {

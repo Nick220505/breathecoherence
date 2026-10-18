@@ -1,10 +1,11 @@
 'use client';
 
 import Image from 'next/image';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { ShoppingCart, Trash2 } from 'lucide-react';
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -16,7 +17,6 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { useRouter } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
 import { formatPrice } from '@/lib/money';
 
 export function CartButton() {

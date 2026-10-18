@@ -28,11 +28,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import type { Category } from '@/features/categories/schema';
 import {
   updateCategorySchema,
   type UpdateCategory,
 } from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditCategoryDialogProps extends React.ComponentProps<typeof Dialog> {

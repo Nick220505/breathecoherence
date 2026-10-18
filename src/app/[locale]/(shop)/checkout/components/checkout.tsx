@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { Lock } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Lock } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import type {
@@ -15,7 +16,6 @@ import type {
 } from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { useRouter } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';

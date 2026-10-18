@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { ProductWithCategory } from '@/features/products/types';
 

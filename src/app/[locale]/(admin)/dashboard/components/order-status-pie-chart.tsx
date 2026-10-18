@@ -1,5 +1,6 @@
 'use client';
 
+import { useTranslations } from 'next-intl';
 import {
   Cell,
   Label,
@@ -8,7 +9,6 @@ import {
   ResponsiveContainer,
   Tooltip,
 } from 'recharts';
-import { useTranslations } from 'next-intl';
 
 import type { OrderStatusData } from '@/features/dashboard/types';
 import { ORDER_STATUS_COLORS } from '@/features/orders/constants';

@@ -2,10 +2,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { translationService } from '@/features/translations/service';
 
-import { categoryService } from './service';
-import { categoryRepository } from './repository';
 import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
+import { categoryRepository } from './repository';
 import type { Category } from './schema';
+import { categoryService } from './service';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');

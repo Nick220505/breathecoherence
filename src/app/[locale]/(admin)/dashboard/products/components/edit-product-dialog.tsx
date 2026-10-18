@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
+import { useEffect, useState, useTransition } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
   Box,
@@ -12,12 +13,10 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import type { Category } from '@/features/categories/schema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,13 +47,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
+import type { Category } from '@/features/categories/schema';
+import type { Product } from '@/features/products/schema';
+import type { ProductWithCategory } from '@/features/products/types';
 import {
   updateProductSchema,
   type UpdateProduct,
   type UpdateProductInput,
 } from '@/features/products/validators';
-import type { Product } from '@/features/products/schema';
-import type { ProductWithCategory } from '@/features/products/types';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {

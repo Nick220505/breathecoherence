@@ -2,6 +2,7 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
+import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
@@ -12,7 +13,6 @@ import type {
   ShippingAddress,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { fromCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import type { PayPalOrder } from '@/lib/paypal/types';

@@ -2,8 +2,8 @@ import 'server-only';
 
 import { generateText, Output } from 'ai';
 
-import { model } from '@/lib/gemini';
 import { productService } from '@/features/products/service';
+import { model } from '@/lib/gemini';
 
 import { ChatProcessingError, ProductFetchError } from './errors';
 import { createSystemPrompt } from './prompts';

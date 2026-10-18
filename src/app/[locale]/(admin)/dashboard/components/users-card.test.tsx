@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { describe, expect, test, vi, beforeEach } from 'vitest';
 
 import { UsersCard } from './users-card';
 

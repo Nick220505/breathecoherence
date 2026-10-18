@@ -2,10 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { orderService } from '@/features/orders/service';
-import { orderStatusUpdateSchema } from '@/features/orders/validators';
-import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { orderService } from '@/features/orders/service';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
+import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
