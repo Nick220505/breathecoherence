@@ -3,11 +3,16 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
+import { PayPalApiError } from '@/lib/paypal/errors';
 
-import { PaymentIntentCreationFailedError } from './errors';
+import {
+  PayPalPaymentCreationFailedError,
+  PaymentIntentCreationFailedError,
+} from './errors';
 import { checkoutService } from './service';
 
 const mockCreatePaymentIntent = vi.hoisted(() => vi.fn());
+const mockPayPalCreateOrder = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service', () => ({
@@ -21,6 +26,9 @@ vi.mock('@/features/products/service', () => ({
 }));
 vi.mock('@/lib/stripe', () => ({
   stripe: { paymentIntents: { create: mockCreatePaymentIntent } },
+}));
+vi.mock('@/lib/paypal', () => ({
+  paypal: { createOrder: mockPayPalCreateOrder },
 }));
 
 const customBlendItem: {
@@ -180,6 +188,75 @@ describe('checkoutService', () => {
       await expect(
         checkoutService.createCardPayment('user-1', paymentIntentRequest),
       ).rejects.toThrow(PaymentIntentCreationFailedError);
+    });
+  });
+
+  describe('createPayPalPayment', () => {
+    const paymentIntentRequest = {
+      amount: 0,
+      items: [{ ...customBlendItem, name: 'Custom Blend', price: 0 }],
+      shippingDetails: {
+        name: 'Customer',
+        email: 'customer@example.com',
+        address: '1 Main Street',
+        city: 'Miami',
+        state: 'FL',
+        zipCode: '33101',
+      },
+    };
+
+    test('creates the PayPal order with the server-side total and order link', async () => {
+      mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
+
+      const payPalOrder = await checkoutService.createPayPalPayment(
+        'user-1',
+        paymentIntentRequest,
+      );
+
+      expect(payPalOrder).toEqual({ paypalOrderId: 'paypal-order-1' });
+      expect(mockPayPalCreateOrder).toHaveBeenCalledWith({
+        amount: 21.19,
+        orderId: 'order-1',
+        customerEmail: 'customer@example.com',
+        customerName: 'Customer',
+        customerAddress: '1 Main Street',
+        customerCity: 'Miami',
+        customerState: 'FL',
+        customerZipCode: '33101',
+      });
+    });
+
+    test('ignores the client-supplied amount and charges the server-side total', async () => {
+      mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
+
+      await checkoutService.createPayPalPayment('user-1', paymentIntentRequest);
+
+      expect(mockPayPalCreateOrder).toHaveBeenCalledWith(
+        expect.objectContaining({ amount: 21.19 }),
+      );
+    });
+
+    test('throws PayPalPaymentCreationFailedError when the PayPal API fails', async () => {
+      mockPayPalCreateOrder.mockRejectedValue(
+        new PayPalApiError('PayPal API error (status 500)'),
+      );
+      const consoleErrorSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      await expect(
+        checkoutService.createPayPalPayment('user-1', paymentIntentRequest),
+      ).rejects.toThrow(PayPalPaymentCreationFailedError);
+
+      consoleErrorSpy.mockRestore();
+    });
+
+    test('rethrows unexpected errors as-is', async () => {
+      mockPayPalCreateOrder.mockRejectedValue(new Error('Network down'));
+
+      await expect(
+        checkoutService.createPayPalPayment('user-1', paymentIntentRequest),
+      ).rejects.toThrow('Network down');
     });
   });
 });

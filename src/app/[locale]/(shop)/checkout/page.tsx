@@ -96,6 +96,14 @@ export default function CheckoutPage() {
     null,
   );
 
+  const checkoutItems = cartItems.map((item) => ({
+    id: item.id,
+    name: item.name,
+    price: item.price || 0,
+    quantity: item.quantity || 1,
+    customBlend: item.customBlend,
+  }));
+
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
     void form.trigger();
@@ -111,13 +119,7 @@ export default function CheckoutPage() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               amount: subtotalBeforeTax,
-              items: cartItems.map((item) => ({
-                id: item.id,
-                name: item.name,
-                price: item.price || 0,
-                quantity: item.quantity || 1,
-                customBlend: item.customBlend,
-              })),
+              items: checkoutItems,
               shippingDetails: {
                 name: formData.name || '',
                 email: formData.email || '',
@@ -155,6 +157,7 @@ export default function CheckoutPage() {
     paymentMethod,
     finalTotal,
     subtotalBeforeTax,
+    checkoutItems,
     cartItems,
     getValues,
     isValid,
@@ -311,7 +314,7 @@ export default function CheckoutPage() {
               {paymentMethod === 'paypal' && (
                 <div className="mt-6">
                   <PayPalPaymentButton
-                    finalTotal={finalTotal}
+                    items={checkoutItems}
                     watch={watch}
                     isFormValid={isValid}
                   />

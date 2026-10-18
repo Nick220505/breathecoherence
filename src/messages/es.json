@@ -813,7 +813,11 @@
   },
   "PayPalPaymentButton": {
     "completeForm": "Por favor completa el formulario para proceder con el pago",
-    "loading": "Cargando PayPal..."
+    "loading": "Cargando PayPal...",
+    "error": {
+      "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
+      "unexpected": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo."
+    }
   },
   "ProductDetails": {
     "backToStore": "Volver a la Tienda",

@@ -8,12 +8,18 @@ import type {
 } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
 import type { CartItemInput } from '@/features/products/types';
+import { paypal } from '@/lib/paypal';
+import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
 
-import { PaymentIntentCreationFailedError } from './errors';
+import {
+  PaymentIntentCreationFailedError,
+  PayPalPaymentCreationFailedError,
+} from './errors';
 import { calculateCheckoutTotals } from './pricing';
 import type {
   CheckoutConfirmation,
+  PayPalOrderResponse,
   PaymentIntentResponse,
   PendingCheckoutOrder,
 } from './types';
@@ -115,5 +121,32 @@ export const checkoutService = {
       clientSecret: paymentIntent.client_secret,
     };
     return paymentIntentResponse;
+  },
+
+  async createPayPalPayment(
+    userId: string,
+    { items, shippingDetails }: PaymentIntentRequest,
+  ): Promise<PayPalOrderResponse> {
+    const { order, total } = await this.createPendingOrder(userId, items);
+
+    try {
+      const paypalOrderId = await paypal.createOrder({
+        amount: total,
+        orderId: order.id,
+        customerEmail: shippingDetails.email,
+        customerName: shippingDetails.name,
+        customerAddress: shippingDetails.address,
+        customerCity: shippingDetails.city,
+        customerState: shippingDetails.state,
+        customerZipCode: shippingDetails.zipCode,
+      });
+
+      const payPalOrderResponse: PayPalOrderResponse = { paypalOrderId };
+      return payPalOrderResponse;
+    } catch (error) {
+      if (!(error instanceof PayPalApiError)) throw error;
+      console.error('PayPal order creation failed:', error);
+      throw new PayPalPaymentCreationFailedError();
+    }
   },
 };
