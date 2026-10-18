@@ -159,6 +159,14 @@ import { userRepository } from '@/features/users/repository';
 import { userService } from '@/features/users/service';
 ```
 
+**Cross-module table access:** A repository reads and writes only the tables its own module owns. Three exceptions are sanctioned:
+
+- **Atomicity:** a write that must commit or roll back together with the transaction the repository already owns. `orderRepository.executePaymentTransaction` decrements `products.stock` and rolls back when stock ran out; `orderRepository.resolveReturnRequest` restores it when a return is approved. Both run inside their own `db.transaction()`, and a service call cannot join a transaction, so moving these writes behind `productService` would break atomicity.
+- **Existence guards:** a single index-backed `$count` against another module's table that answers a boolean and returns no entity data. `userRepository.hasOrders`, `productRepository.hasOrders` and `categoryRepository.hasProducts` guard deletions this way. Routing them through the owning service would add indirection without changing the query, and moving the `categories` guard into `productService` would also create a service dependency cycle (`products` already calls `categories`).
+- **Read-model joins:** read-only joined columns for display inside a single listing or detail query. `orderRepository` joins `users` for customer name/email and `products` for order item details, and `productRepository` joins `categories`. Through services these would need a second query plus an app-side merge, or an N+1 fetch.
+
+The `users` feature needs no exception of its own: it owns no schema and queries Better Auth's `users` table (`auth/schema.ts`) by design. Any other cross-module table access goes through the owning module's service, as above.
+
 ---
 
 ## Conventions
