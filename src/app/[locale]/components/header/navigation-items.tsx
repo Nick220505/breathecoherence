@@ -2,9 +2,10 @@ import { AlertCircle } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { Suspense } from 'react';
 
+import { categoryService } from '@/features/categories/service';
+
 import { AdminDashboardLink } from './admin-dashboard-link';
 import { NavigationCategoryButton } from './navigation-category-button';
-import { categoryService } from '@/features/categories/service';
 
 export async function NavigationItems() {
   const locale = await getLocale();
