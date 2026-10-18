@@ -13,7 +13,7 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -67,6 +67,7 @@ export function EditProductDialog({
   ...props
 }: Readonly<EditProductDialogProps>) {
   const t = useTranslations('EditProductDialog');
+  const locale = useLocale();
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -106,7 +107,7 @@ export function EditProductDialog({
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const response = await fetch('/api/categories');
+        const response = await fetch(`/api/categories?locale=${locale}`);
         if (!response.ok) {
           throw new Error(t('error'));
         }
@@ -118,17 +119,20 @@ export function EditProductDialog({
     };
 
     void loadCategories();
-  }, [t]);
+  }, [t, locale]);
 
   const handleSubmit = async (values: UpdateProduct) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/products/${product.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
-        });
+        const response = await fetch(
+          `/api/products/${product.id}?locale=${locale}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(values),
+          },
+        );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           if (errorCode && t.has(errorCode)) {

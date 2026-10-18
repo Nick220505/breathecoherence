@@ -13,7 +13,7 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -65,6 +65,7 @@ export function CreateProductDialog({
   ...props
 }: Readonly<CreateProductDialogProps>) {
   const t = useTranslations('CreateProductDialog');
+  const locale = useLocale();
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -104,7 +105,7 @@ export function CreateProductDialog({
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const response = await fetch('/api/categories');
+        const response = await fetch(`/api/categories?locale=${locale}`);
         if (!response.ok) {
           throw new Error(t('error'));
         }
@@ -116,13 +117,13 @@ export function CreateProductDialog({
     };
 
     void loadCategories();
-  }, [t]);
+  }, [t, locale]);
 
   const handleSubmit = async (values: CreateProduct) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch('/api/products', {
+        const response = await fetch(`/api/products?locale=${locale}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),

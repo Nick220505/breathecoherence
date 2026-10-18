@@ -142,6 +142,35 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    files: ['src/app/api/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'next/link',
+              message:
+                "Use `Link` from '@/i18n/routing' instead - this app uses localized pathnames.",
+            },
+            {
+              name: 'next/navigation',
+              importNames: ['redirect', 'useRouter', 'usePathname'],
+              message:
+                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/routing' instead - this app uses localized pathnames.",
+            },
+            {
+              name: 'next-intl/server',
+              importNames: ['getLocale', 'getTranslations'],
+              message:
+                "Middleware locale context is unavailable under `/api` (`proxy.ts` does not run there). Read the locale from the request with `getRequestLocale` from '@/lib/locale' instead.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['src/lib/money.ts', 'src/app/**/order-status*.tsx'],
     rules: {
       'no-restricted-properties': 'off',

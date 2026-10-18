@@ -6,8 +6,11 @@ import { productService } from '@/features/products/service';
 import { GET, POST } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn(() => Promise.resolve('en')),
+vi.mock('@/i18n/routing', () => ({
+  routing: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+  },
 }));
 
 vi.mock('@/features/products/service', () => ({
@@ -52,12 +55,25 @@ describe('Products API Route', () => {
     test('returns all products (public endpoint)', async () => {
       await testApiHandler({
         appHandler: { GET },
+        url: '/api/products?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
           expect(await response.json()).toHaveLength(1);
-          expect(productService.getAll).toHaveBeenCalled();
+          expect(productService.getAll).toHaveBeenCalledWith('es');
+        },
+      });
+    });
+
+    test('falls back to the default locale without a locale parameter', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
+          expect(productService.getAll).toHaveBeenCalledWith('en');
         },
       });
     });
@@ -101,6 +117,7 @@ describe('Products API Route', () => {
     test('creates a product with admin role', async () => {
       await testApiHandler({
         appHandler: { POST },
+        url: '/api/products?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({
             method: 'POST',
@@ -117,7 +134,10 @@ describe('Products API Route', () => {
           expect(response.status).toBe(201);
           const json = await response.json();
           expect(json.name).toBe('Product 2');
-          expect(productService.create).toHaveBeenCalled();
+          expect(productService.create).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'Product 2' }),
+            'es',
+          );
         },
       });
     });
