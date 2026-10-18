@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 
-import { ProductDetails } from './components/product-details';
 import { productService } from '@/features/products/service';
 import { ProductNotFoundError } from '@/features/products/errors';
+
+import { ProductDetails } from './components/product-details';
 
 interface ProductPageProps {
   params: Promise<{ id: string }>;

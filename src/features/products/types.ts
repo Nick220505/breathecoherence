@@ -1,6 +1,7 @@
+import type { Category } from '@/features/categories/schema';
+
 import type { Product } from './schema';
 import type { CustomBlendBase } from './validators';
-import type { Category } from '@/features/categories/schema';
 
 export type ProductWithCategory = Product & { category: Category | null };
 
