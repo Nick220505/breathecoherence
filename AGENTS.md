@@ -206,12 +206,11 @@ import { userService } from '@/features/users/service';
   - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
   - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
-- **Imports:** Group imports in this order, with a blank line between groups:
-  1. Side-effect imports (`import 'server-only';`)
-  2. React / Next.js (`react`, `next`, `next/*`)
-  3. Third-party packages (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
-  4. Absolute local imports (`@/...`)
-  5. Relative imports (`./...`)
+- **Imports:** Group imports in this order, with a blank line between groups (enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
+  1. Side-effect imports (`import 'server-only';`) and Node.js built-ins (`node:fs`, `node:path`)
+  2. Third-party packages, with React and Next.js imports (`react`, `next`, `next/*`) first (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
+  3. Absolute local imports (`@/...`)
+  4. Relative imports (`./...`, `../...`)
 - **Server Components:** Default for all pages unless client interactivity needed
 - **Client Components:** Mark with `'use client'` directive at top
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
@@ -726,7 +725,7 @@ export async function DELETE(
 - **Type check:** `npm run type-check`
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`

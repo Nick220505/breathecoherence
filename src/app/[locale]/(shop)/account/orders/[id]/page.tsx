@@ -1,8 +1,8 @@
-import { calculateCheckoutTotals } from '@/features/checkout/pricing';
-import { ArrowLeft, Package2 } from 'lucide-react';
 import Image from 'next/image';
+import { ArrowLeft, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import { authService } from '@/features/auth/service';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
@@ -15,6 +15,7 @@ import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
 } from '@/features/orders/types';
+
 import { RequestReturnButton } from './components/request-return-button';
 
 export const dynamic = 'force-dynamic';

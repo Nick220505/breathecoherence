@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { translationService } from '@/features/translations/service';
+
 import { productService } from './service';
 import { productRepository } from './repository';
 import {
@@ -7,7 +9,6 @@ import {
   ProductHasOrdersError,
   ProductNotFoundError,
 } from './errors';
-import { translationService } from '@/features/translations/service';
 import type { ProductWithCategory } from './types';
 import type { Product } from './schema';
 

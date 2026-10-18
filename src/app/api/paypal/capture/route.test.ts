@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { POST } from './route';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { paymentService } from '@/features/payments/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import { InsufficientStockError } from '@/features/products/errors';
@@ -10,6 +8,9 @@ import {
   PaymentAccessDeniedError,
   PayPalCaptureFailedError,
 } from '@/features/payments/errors';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
+
+import { POST } from './route';
 
 vi.mock('@/features/payments/service', () => ({
   paymentService: { capturePayPalOrder: vi.fn() },

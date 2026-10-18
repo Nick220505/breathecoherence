@@ -3,8 +3,9 @@ import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { ProductTable } from './product-table';
 import type { ProductWithCategory } from '@/features/products/types';
+
+import { ProductTable } from './product-table';
 
 class ResizeObserverMock {
   observe = vi.fn();

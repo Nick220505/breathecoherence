@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { GET, POST } from './route';
 import { categoryService } from '@/features/categories/service';
+
+import { GET, POST } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next-intl/server', () => ({

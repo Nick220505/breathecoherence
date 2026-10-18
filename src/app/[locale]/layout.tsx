@@ -1,7 +1,7 @@
 import { Inter } from 'next/font/google';
+import { notFound } from 'next/navigation';
 import { hasLocale } from 'next-intl';
 import { setRequestLocale } from 'next-intl/server';
-import { notFound } from 'next/navigation';
 
 import { Toaster } from '@/components/ui/sonner';
 import { routing } from '@/i18n/routing';

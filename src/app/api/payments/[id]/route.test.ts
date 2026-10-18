@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { GET } from './route';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
@@ -9,6 +8,8 @@ import {
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import { InsufficientStockError } from '@/features/products/errors';
+
+import { GET } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/payments/service', () => ({

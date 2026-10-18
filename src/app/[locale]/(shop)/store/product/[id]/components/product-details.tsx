@@ -1,10 +1,10 @@
 'use client';
 
+import Image from 'next/image';
+import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
-import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { AddToCartButton } from '@/components/ui/add-to-cart-button';
 import {

@@ -3,9 +3,9 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from '@/i18n/routing';
+import { orderService } from '@/features/orders/service';
 
 import { OrderTable } from './components/order-table';
-import { orderService } from '@/features/orders/service';
 
 export default async function OrdersPage() {
   const locale = await getLocale();

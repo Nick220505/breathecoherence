@@ -2,8 +2,9 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 
-import { OrderStatusPieChart } from './order-status-pie-chart';
 import type { OrderStatus } from '@/features/orders/schema';
+
+import { OrderStatusPieChart } from './order-status-pie-chart';
 
 class ResizeObserverMock {
   observe = vi.fn();

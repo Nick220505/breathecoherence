@@ -1,6 +1,7 @@
 import { defineConfig, globalIgnores } from 'eslint/config';
 import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
+import importX from 'eslint-plugin-import-x';
 
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
@@ -18,9 +19,30 @@ const eslintConfig = defineConfig([
             translationNamespaceMatchesComponent,
         },
       },
+      'import-x': importX,
     },
     rules: {
       'no-duplicate-imports': ['error', { allowSeparateTypeImports: false }],
+      'import-x/order': [
+        'error',
+        {
+          groups: ['builtin', 'external', 'internal', ['parent', 'sibling']],
+          pathGroups: [
+            {
+              pattern: '{react,react-dom,next}{,/**}',
+              group: 'external',
+              position: 'before',
+            },
+            {
+              pattern: '@/**',
+              group: 'internal',
+            },
+          ],
+          pathGroupsExcludedImportTypes: [],
+          'newlines-between': 'always',
+          distinctGroup: false,
+        },
+      ],
       'no-restricted-imports': [
         'error',
         {
@@ -103,6 +125,12 @@ const eslintConfig = defineConfig([
     files: ['**/*.test.{ts,tsx}', 'src/components/ui/**'],
     rules: {
       '@typescript-eslint/consistent-type-assertions': 'off',
+    },
+  },
+  {
+    files: ['src/components/ui/**'],
+    rules: {
+      'import-x/order': 'off',
     },
   },
   globalIgnores([

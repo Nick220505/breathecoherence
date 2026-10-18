@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { GET, PATCH } from './route';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
+
+import { GET, PATCH } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');

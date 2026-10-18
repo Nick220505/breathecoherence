@@ -1,9 +1,9 @@
 'use client';
 
-import { Edit, Trash2 } from 'lucide-react';
 import Image from 'next/image';
-import { useLocale, useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { Edit, Trash2 } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,7 +21,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { ProductWithCategory } from '@/features/products/types';
-
 import { formatDate } from '@/lib/format-date';
 
 import { DeleteProductDialog } from './delete-product-dialog';

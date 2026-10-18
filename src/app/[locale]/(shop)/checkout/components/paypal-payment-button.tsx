@@ -1,8 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import type {
   CheckoutConfirmation,

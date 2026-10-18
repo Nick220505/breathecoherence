@@ -1,8 +1,8 @@
 'use client';
 
+import { useState } from 'react';
 import { Edit } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState } from 'react';
 
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,6 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import type { OrderWithUser } from '@/features/orders/types';
-
 import { formatDate } from '@/lib/format-date';
 
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';

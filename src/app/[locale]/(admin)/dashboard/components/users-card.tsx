@@ -1,5 +1,6 @@
 import { Users } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+
 import { userService } from '@/features/users/service';
 
 export async function UsersCard() {
