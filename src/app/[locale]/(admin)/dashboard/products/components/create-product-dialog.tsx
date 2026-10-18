@@ -56,10 +56,14 @@ import {
 import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
+interface CreateProductDialogProps extends React.ComponentProps<
+  typeof Dialog
+> {}
+
 export function CreateProductDialog({
   onOpenChange,
   ...props
-}: Readonly<React.ComponentProps<typeof Dialog>>) {
+}: Readonly<CreateProductDialogProps>) {
   const t = useTranslations('CreateProductDialog');
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);

@@ -6,7 +6,6 @@ import { OrderTable } from './order-table';
 import type { OrderStatus } from '@/features/orders/schema';
 import type { OrderWithUser } from '@/features/orders/types';
 
-// Polyfill ResizeObserver for Radix UI
 class ResizeObserverMock {
   observe = vi.fn();
   unobserve = vi.fn();

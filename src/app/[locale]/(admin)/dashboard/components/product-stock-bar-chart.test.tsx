@@ -4,7 +4,6 @@ import { render, screen, cleanup } from '@testing-library/react';
 
 import { ProductStockBarChart } from './product-stock-bar-chart';
 
-// Polyfill ResizeObserver for Radix UI
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
@@ -60,7 +59,6 @@ describe('ProductStockBarChart', () => {
       <ProductStockBarChart data={[]} stockOverviewLabel="Stock Overview" />,
     );
 
-    // When no data, shows "no products found" message instead of chart
     expect(screen.getByText('Stock Overview')).toBeInTheDocument();
     expect(screen.getByText('noProductsFound')).toBeInTheDocument();
   });

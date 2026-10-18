@@ -4,7 +4,6 @@ import { render, screen, cleanup } from '@testing-library/react';
 
 import { SalesOverviewBarChart } from './sales-overview-bar-chart';
 
-// Polyfill ResizeObserver for Radix UI
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),
@@ -54,7 +53,6 @@ describe('SalesOverviewBarChart', () => {
   test('renders empty chart with no data', () => {
     render(<SalesOverviewBarChart data={[]} />);
 
-    // Chart renders even with no data
     expect(screen.getAllByTestId('bar-chart')).toHaveLength(1);
   });
 });

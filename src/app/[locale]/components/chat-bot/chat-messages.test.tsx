@@ -69,7 +69,6 @@ describe('ChatMessages', () => {
       />,
     );
 
-    // Only messages are rendered
     expect(screen.getAllByTestId('chat-message')).toHaveLength(2);
   });
 });
