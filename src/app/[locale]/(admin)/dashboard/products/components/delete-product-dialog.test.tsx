@@ -55,12 +55,7 @@ describe('DeleteProductDialog', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify(mockProduct), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     render(
       <DeleteProductDialog
