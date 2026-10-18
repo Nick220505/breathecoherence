@@ -1,0 +1,84 @@
+'use client';
+
+import Image from 'next/image';
+import { useTranslations } from 'next-intl';
+
+import { Card } from '@/components/ui/card';
+import { Separator } from '@/components/ui/separator';
+import type { CheckoutTotals } from '@/features/checkout/types';
+import { useCart } from '@/components/providers/cart-provider';
+
+interface CheckoutOrderSummaryProps {
+  totals: CheckoutTotals;
+}
+
+export function CheckoutOrderSummary({
+  totals,
+}: Readonly<CheckoutOrderSummaryProps>) {
+  const t = useTranslations('CheckoutOrderSummary');
+  const { cart: cartItems = [] } = useCart();
+
+  return (
+    <Card className="bg-card/50 sticky top-24 p-6 shadow-lg backdrop-blur-lg">
+      <h2 className="mb-4 text-xl font-semibold">{t('orderSummary')}</h2>
+      <div className="space-y-4">
+        {cartItems.map((item) => (
+          <div key={item.id} className="flex gap-4">
+            <div className="relative h-16 w-16 overflow-hidden rounded-md border-2 border-dashed">
+              {item.imageBase64 ? (
+                <Image
+                  fill
+                  sizes="64px"
+                  alt={item.name}
+                  src={item.imageBase64}
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center">
+                  <div className="text-muted-foreground/50 h-6 w-6">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                    >
+                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
+                      <circle cx="9" cy="9" r="2" />
+                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
+                    </svg>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="flex-1">
+              <h3 className="truncate leading-none font-medium">{item.name}</h3>
+              <p className="text-muted-foreground mt-1 text-sm">
+                x{item.quantity}
+              </p>
+              <p className="mt-1 text-sm font-medium">
+                ${(item.price * item.quantity).toFixed(2)}
+              </p>
+            </div>
+          </div>
+        ))}
+
+        <Separator />
+
+        <div className="space-y-2">
+          <div className="flex justify-between text-sm">
+            <span>{t('subtotal')}</span>
+            <span>${totals.subtotal.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span>{t('tax')}</span>
+            <span>${totals.tax.toFixed(2)}</span>
+          </div>
+          <div className="flex justify-between text-lg font-bold">
+            <span>{t('total')}</span>
+            <span>${totals.total.toFixed(2)}</span>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}

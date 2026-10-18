@@ -366,23 +366,11 @@
   },
   "CheckoutPage": {
     "title": "Secure Checkout",
-    "orderSummary": "Order Summary",
-    "paymentMethod": "Payment Method",
-    "subtotal": "Subtotal",
-    "tax": "Sales Tax (6%)",
-    "total": "Total",
-    "emptyCart": "Your Cart is Empty",
-    "emptyCartMessage": "You have no items in your cart. Let's find something for you.",
-    "continueShopping": "Continue Shopping",
-    "completeForm": "Please complete the form to proceed with payment",
-    "cardPayment": "Card Payment",
-    "paypal": "PayPal",
-    "physicalPayment": "Pay at physical location",
-    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
-    "placePhysicalOrder": "Place Order",
-    "placingPhysicalOrder": "Placing order...",
+    "metadataDescription": "Complete your purchase securely with card, PayPal, or pay at our physical location."
+  },
+  "Checkout": {
+    "title": "Secure Checkout",
     "physicalOrderError": "We could not create your order. Please try again.",
-    "loadingPaymentForm": "Loading payment form...",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -391,6 +379,28 @@
       "stateMin": "State must be at least 2 characters",
       "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)"
     }
+  },
+  "CheckoutEmptyCart": {
+    "emptyCart": "Your Cart is Empty",
+    "emptyCartMessage": "You have no items in your cart. Let's find something for you.",
+    "continueShopping": "Continue Shopping"
+  },
+  "CheckoutOrderSummary": {
+    "orderSummary": "Order Summary",
+    "subtotal": "Subtotal",
+    "tax": "Sales Tax (6%)",
+    "total": "Total"
+  },
+  "CheckoutPaymentMethod": {
+    "paymentMethod": "Payment Method",
+    "completeForm": "Please complete the form to proceed with payment",
+    "cardPayment": "Card Payment",
+    "paypal": "PayPal",
+    "physicalPayment": "Pay at physical location",
+    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
+    "loadingPaymentForm": "Loading payment form...",
+    "placePhysicalOrder": "Place Order",
+    "placingPhysicalOrder": "Placing order..."
   },
   "ChatBot": {
     "welcome": "Welcome to our Shopping Assistant! 👋\n\nI can help you with:\n\n**Sacred Geometry Products**\n- Information about our Platonic Solids\n- Their elemental associations\n- Metaphysical properties\n- Prices and availability\n\n**Bach Flower Remedies**\n- Information about each essence\n- Emotional benefits\n- Personalized recommendations\n\nHow can I help you today?",
