@@ -35,7 +35,7 @@ export function CheckoutSuccess() {
   }, [paymentIntentId, orderId, cart, removeFromCart]);
 
   useEffect(() => {
-    async function fetchOrderFromPayment() {
+    const fetchOrderFromPayment = async () => {
       if (!paymentIntentId && !orderId) {
         setIsLoading(false);
         return;
@@ -73,7 +73,7 @@ export function CheckoutSuccess() {
       } finally {
         setIsLoading(false);
       }
-    }
+    };
 
     void fetchOrderFromPayment();
   }, [paymentIntentId, orderId, t]);

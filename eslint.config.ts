@@ -82,6 +82,11 @@ const eslintConfig = defineConfig([
             'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
         },
       ],
+      'func-style': [
+        'error',
+        'expression',
+        { overrides: { namedExports: 'declaration' } },
+      ],
       '@typescript-eslint/consistent-type-assertions': [
         'error',
         { assertionStyle: 'never' },
@@ -150,6 +155,7 @@ const eslintConfig = defineConfig([
     files: ['src/components/ui/**'],
     rules: {
       'import-x/order': 'off',
+      'func-style': 'off',
     },
   },
   globalIgnores([

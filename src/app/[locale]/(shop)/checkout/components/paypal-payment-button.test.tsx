@@ -35,7 +35,7 @@ const items: PaymentIntentRequest['items'] = [
   { id: 'prod-1', name: 'Product 1', price: 10, quantity: 2 },
 ];
 
-function renderButton(isFormValid: boolean) {
+const renderButton = (isFormValid: boolean) => {
   return render(
     <PayPalPaymentButton
       items={items}
@@ -50,7 +50,7 @@ function renderButton(isFormValid: boolean) {
       isFormValid={isFormValid}
     />,
   );
-}
+};
 
 describe('PayPalPaymentButton', () => {
   beforeEach(() => {

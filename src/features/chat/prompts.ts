@@ -1,8 +1,7 @@
 import type { ProductSummary } from '@/features/products/validators';
 
-export const createSystemPrompt = (
-  products: ProductSummary[],
-) => `You are a helpful shopping assistant for Breathe Coherence, a store that sells Sacred Geometry items and Flower Essences.
+export function createSystemPrompt(products: ProductSummary[]) {
+  return `You are a helpful shopping assistant for Breathe Coherence, a store that sells Sacred Geometry items and Flower Essences.
 
 IMPORTANT: Always respond in the SAME LANGUAGE that the user writes in. If they write in Spanish, respond in Spanish. If they write in English, respond in English.
 
@@ -26,3 +25,4 @@ Available products in the catalog:
 ${JSON.stringify(products)}
 
 Use this product list to make recommendations when appropriate.`;
+}

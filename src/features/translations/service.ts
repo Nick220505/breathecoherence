@@ -11,10 +11,10 @@ import type {
   TranslationConfig,
 } from './types';
 
-function extractTranslatableFields(
+const extractTranslatableFields = (
   data: Record<string, unknown>,
   config: TranslationConfig,
-): TranslatableFields {
+): TranslatableFields => {
   const result: TranslatableFields = {};
 
   for (const field of config.translatableFields) {
@@ -25,7 +25,7 @@ function extractTranslatableFields(
   }
 
   return result;
-}
+};
 
 export const translationService = {
   async getTranslatedEntity<T extends TranslatableEntity>(

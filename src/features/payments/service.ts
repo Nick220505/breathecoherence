@@ -236,9 +236,9 @@ export const paymentService = {
   },
 };
 
-function buildPayerShippingAddress(
+const buildPayerShippingAddress = (
   payerInfo: PayPalOrder,
-): ShippingAddress | undefined {
+): ShippingAddress | undefined => {
   const payerAddress = payerInfo.payerAddress;
   if (!payerAddress) return undefined;
 
@@ -248,4 +248,4 @@ function buildPayerShippingAddress(
     state: payerAddress.state,
     zipCode: payerAddress.zipCode,
   };
-}
+};
