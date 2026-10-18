@@ -5,19 +5,19 @@
 
 <p align="center">
   <a href="https://nextjs.org/">
-    <img src="https://img.shields.io/badge/Next.js-16.3.4-black?logo=next.js" alt="Next.js">
+    <img src="https://img.shields.io/npm/v/next?color=black&logo=next.js" alt="Next.js">
   </a>
   <a href="https://react.dev/">
-    <img src="https://img.shields.io/badge/React-19.2.8-blue?logo=react" alt="React">
+    <img src="https://img.shields.io/npm/v/react?color=blue&logo=react" alt="React">
   </a>
   <a href="https://www.typescriptlang.org/">
-    <img src="https://img.shields.io/badge/TypeScript-6-blue?logo=typescript" alt="TypeScript">
+    <img src="https://img.shields.io/npm/v/typescript?color=blue&logo=typescript" alt="TypeScript">
   </a>
   <a href="https://orm.drizzle.team/">
-    <img src="https://img.shields.io/badge/Drizzle-0.45.2-c5f74f" alt="Drizzle ORM">
+    <img src="https://img.shields.io/npm/v/drizzle-orm?color=c5f74f" alt="Drizzle ORM">
   </a>
   <a href="https://next-intl.dev/">
-    <img src="https://img.shields.io/badge/i18n-next--intl--4.14.2-blue.svg" alt="next-intl">
+    <img src="https://img.shields.io/npm/v/next-intl?color=blue" alt="next-intl">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Proprietary-blue.svg" alt="License">
@@ -90,11 +90,14 @@ STRIPE_SECRET_KEY="your_stripe_secret_key"
 STRIPE_WEBHOOK_SECRET="your_stripe_webhook_secret"
 
 NEXT_PUBLIC_PAYPAL_CLIENT_ID="your_paypal_client_id"
+PAYPAL_CLIENT_SECRET="your_paypal_client_secret"
+PAYPAL_ENV="sandbox"
 ```
 
 Notes:
 
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint.
+- `PAYPAL_ENV=live` selects the production PayPal API; leaving it unset or setting any other value uses the PayPal sandbox.
 - `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.
 - The auth base URL is not an environment variable. Better Auth derives it from the request host, which must match `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (production, staging and localhost).
 - `GEMINI_API_KEY` is a server-only secret (no `NEXT_PUBLIC_` prefix). It must never be exposed to the client bundle; `src/lib/gemini.ts` is guarded with `import 'server-only'`.
