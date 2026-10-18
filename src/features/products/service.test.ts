@@ -186,6 +186,27 @@ describe('ProductService', () => {
     });
   });
 
+  describe('getStockLevels', () => {
+    test('returns the translated stock levels ordered by stock', async () => {
+      const stockLevels = [
+        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
+        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+      ];
+      vi.mocked(productRepository.findStockLevels).mockResolvedValue(
+        stockLevels,
+      );
+
+      const result = await productService.getStockLevels('es');
+
+      expect(result).toEqual(stockLevels);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        stockLevels,
+        'es',
+        productService.translationConfig,
+      );
+    });
+  });
+
   describe('getByIdWithStock', () => {
     test('returns stock info when found', async () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
