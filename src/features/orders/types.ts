@@ -1,10 +1,11 @@
+import type { Product } from '@/features/products/schema';
+
 import type {
   Order,
   OrderItem,
   ReturnRequest,
   ReturnRequestStatus,
 } from './schema';
-import type { Product } from '@/features/products/schema';
 
 export type OrderWithUser = Pick<
   Order,

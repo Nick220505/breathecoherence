@@ -19,6 +19,13 @@ export class InvalidWebhookSignatureError extends Error {
   }
 }
 
+export class StripeWebhookSecretMissingError extends Error {
+  constructor() {
+    super('STRIPE_WEBHOOK_SECRET is not configured');
+    this.name = 'StripeWebhookSecretMissingError';
+  }
+}
+
 export class PayPalCaptureFailedError extends Error {
   constructor() {
     super('Failed to capture the PayPal payment');

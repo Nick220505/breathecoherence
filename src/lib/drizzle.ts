@@ -1,3 +1,5 @@
+import 'server-only';
+
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
@@ -16,7 +18,13 @@ import { orderItems, orders, returnRequests } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
 import { translations } from '@/features/translations/schema';
 
-const client = postgres(process.env.DATABASE_URL!);
+const databaseUrl = process.env.DATABASE_URL;
+
+if (!databaseUrl) {
+  throw new Error('Missing DATABASE_URL environment variable');
+}
+
+const client = postgres(databaseUrl);
 
 export const db = drizzle(client, {
   schema: {

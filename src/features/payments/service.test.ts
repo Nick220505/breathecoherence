@@ -5,6 +5,7 @@ import {
   PaymentAccessDeniedError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentService } from './service';
 import { orderService } from '@/features/orders/service';
@@ -133,19 +134,25 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
   });
 
   test('ignores the event when no orderId is present', async () => {
-    const result =
-      await paymentService.handlePaymentIntentSucceeded(buildPaymentIntent());
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
 
-    expect(result).toBe(false);
+    await paymentService.handlePaymentIntentSucceeded(buildPaymentIntent());
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Invalid metadata on payment intent',
+      'pi_123',
+    );
     expect(orderService.processPayment).not.toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
   });
 
   test('processes the payment exactly once', async () => {
-    const result = await paymentService.handlePaymentIntentSucceeded(
+    await paymentService.handlePaymentIntentSucceeded(
       buildPaymentIntent({ orderId: 'order-1' }),
     );
 
-    expect(result).toBe(true);
     expect(orderService.processPayment).toHaveBeenCalledTimes(1);
     expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
   });
@@ -231,7 +238,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
   });
 
-  test('returns false when the order is missing', async () => {
+  test('treats a missing order as terminal and skips the email', async () => {
     vi.mocked(orderService.processPayment).mockRejectedValue(
       new OrderNotFoundError(),
     );
@@ -239,12 +246,14 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => {});
 
-    const result = await paymentService.handlePaymentIntentSucceeded(
+    await paymentService.handlePaymentIntentSucceeded(
       buildPaymentIntent({ orderId: 'missing' }),
     );
 
-    expect(result).toBe(false);
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('missing order'),
+    );
     consoleErrorSpy.mockRestore();
   });
 
@@ -256,17 +265,16 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => {});
 
-    const result = await paymentService.handlePaymentIntentSucceeded(
+    await paymentService.handlePaymentIntentSucceeded(
       buildPaymentIntent({
         orderId: 'order-1',
         customerEmail: 'john@example.com',
       }),
     );
 
-    expect(result).toBe(false);
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
     expect(consoleErrorSpy).toHaveBeenCalledWith(
-      expect.stringContaining('Insufficient stock'),
+      expect.stringContaining('Manual refund review required'),
     );
     consoleErrorSpy.mockRestore();
   });
@@ -287,48 +295,31 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
 describe('paymentService.handlePaymentIntentFailed', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(orderService.updateStatus).mockResolvedValue(
-      buildOrder({ status: 'PENDING' }),
-    );
   });
 
-  test('reverts the order to PENDING', async () => {
-    const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-
-    const result = await paymentService.handlePaymentIntentFailed(
+  test('does not modify order state on a failed payment event', async () => {
+    await paymentService.handlePaymentIntentFailed(
       buildPaymentIntent({ orderId: 'order-1' }),
     );
 
-    expect(result).toBe(true);
-    expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
-      status: 'PENDING',
-    });
-    logSpy.mockRestore();
+    expect(orderService.updateStatus).not.toHaveBeenCalled();
+    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.getById).not.toHaveBeenCalled();
   });
 
-  test('does nothing when no orderId is present', async () => {
+  test('logs invalid metadata without touching the order state', async () => {
     const consoleErrorSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
 
-    const result =
-      await paymentService.handlePaymentIntentFailed(buildPaymentIntent());
+    await paymentService.handlePaymentIntentFailed(buildPaymentIntent());
 
-    expect(result).toBe(false);
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Invalid metadata on payment intent',
+      'pi_123',
+    );
     expect(orderService.updateStatus).not.toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
-  });
-
-  test('rethrows when the status update fails so Stripe retries the event', async () => {
-    vi.mocked(orderService.updateStatus).mockRejectedValue(
-      new Error('Database exploded'),
-    );
-
-    await expect(
-      paymentService.handlePaymentIntentFailed(
-        buildPaymentIntent({ orderId: 'order-1' }),
-      ),
-    ).rejects.toThrow('Database exploded');
   });
 });
 
@@ -442,6 +433,18 @@ describe('paymentService.processWebhook', () => {
     vi.mocked(orderService.updateStatus).mockResolvedValue(
       buildOrder({ status: 'PENDING' }),
     );
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', 'whsec-test-123');
+  });
+
+  test('throws when the webhook secret is not configured', async () => {
+    vi.stubEnv('STRIPE_WEBHOOK_SECRET', '');
+
+    await expect(
+      paymentService.processWebhook('{}', 'signature'),
+    ).rejects.toThrow(StripeWebhookSecretMissingError);
+    expect(mockConstructEvent).not.toHaveBeenCalled();
+
+    vi.unstubAllEnvs();
   });
 
   test('throws InvalidWebhookSignatureError when verification fails', async () => {
@@ -480,9 +483,7 @@ describe('paymentService.processWebhook', () => {
 
     await paymentService.processWebhook('{}', 'signature');
 
-    expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
-      status: 'PENDING',
-    });
+    expect(orderService.updateStatus).not.toHaveBeenCalled();
     expect(orderService.processPayment).not.toHaveBeenCalled();
   });
 
