@@ -7,7 +7,6 @@ import type { ProductWithCategory } from '@/features/products/types';
 
 import { ProductTable } from './product-table';
 
-// Polyfill ResizeObserver for Radix UI
 class ResizeObserverMock {
   observe = vi.fn();
   unobserve = vi.fn();
@@ -124,7 +123,6 @@ describe('ProductTable', () => {
     const editButtons = screen.getAllByRole('button');
     await user.click(editButtons[0]);
 
-    // Dialog is conditionally rendered based on state
     expect(editButtons.length).toBeGreaterThan(0);
   });
 

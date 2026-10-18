@@ -8,6 +8,7 @@ import {
   PaymentAccessDeniedError,
   PayPalCaptureFailedError,
 } from '@/features/payments/errors';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
 
 import { POST } from './route';
 
@@ -21,7 +22,7 @@ vi.mock('@/features/auth/service', () => ({
   authService: { getSession: mockGetSession },
 }));
 
-const confirmation = {
+const confirmation: CheckoutConfirmation = {
   orderId: 'order-1',
   status: 'PAID',
   amount: 21.25,

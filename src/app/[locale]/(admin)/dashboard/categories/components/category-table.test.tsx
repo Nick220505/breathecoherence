@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 
 import { CategoryTable } from './category-table';
 
-// Polyfill ResizeObserver for Radix UI
 class ResizeObserverMock {
   observe = vi.fn();
   unobserve = vi.fn();
@@ -86,7 +85,6 @@ describe('CategoryTable', () => {
     const deleteButtons = screen.getAllByRole('button');
     await user.click(deleteButtons[1]);
 
-    // Dialog is conditionally rendered based on state
     expect(deleteButtons.length).toBeGreaterThan(0);
   });
 });

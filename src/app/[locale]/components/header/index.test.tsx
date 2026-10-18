@@ -4,7 +4,6 @@ import { render, screen, cleanup } from '@testing-library/react';
 
 import { Header } from './index';
 
-// Polyfill ResizeObserver for Radix UI
 global.ResizeObserver = vi.fn().mockImplementation(() => ({
   observe: vi.fn(),
   unobserve: vi.fn(),

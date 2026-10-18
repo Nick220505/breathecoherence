@@ -1,4 +1,4 @@
-import type { Order } from '@/features/orders/schema';
+import type { Order, OrderStatus } from '@/features/orders/schema';
 import type { ValidatedCartItem } from '@/features/products/types';
 
 export interface CheckoutTotals {
@@ -16,7 +16,7 @@ export interface PendingCheckoutOrder {
 
 export interface CheckoutConfirmation {
   orderId: string;
-  status: string;
+  status: OrderStatus;
   amount: number;
   paymentIntentId?: string;
 }

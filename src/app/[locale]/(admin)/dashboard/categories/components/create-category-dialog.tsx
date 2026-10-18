@@ -35,10 +35,14 @@ import {
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 
+interface CreateCategoryDialogProps extends React.ComponentProps<
+  typeof Dialog
+> {}
+
 export function CreateCategoryDialog({
   onOpenChange,
   ...props
-}: Readonly<React.ComponentProps<typeof Dialog>>) {
+}: Readonly<CreateCategoryDialogProps>) {
   const t = useTranslations('CreateCategoryDialog');
   const [isPending, startTransition] = useTransition();
 

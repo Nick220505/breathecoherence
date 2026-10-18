@@ -95,6 +95,10 @@ const eslintConfig = defineConfig([
           'ts-check': false,
         },
       ],
+      '@typescript-eslint/no-empty-object-type': [
+        'error',
+        { allowInterfaces: 'with-single-extends' },
+      ],
       'local/translation-namespace-matches-component': 'error',
     },
   },
