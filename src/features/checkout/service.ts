@@ -8,6 +8,7 @@ import type {
 } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
 import type { CartItemInput } from '@/features/products/types';
+import { toCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
@@ -101,7 +102,7 @@ export const checkoutService = {
 
     const paymentIntent = await stripe.paymentIntents.create(
       {
-        amount: Math.round(total * 100),
+        amount: toCents(total),
         currency: 'usd',
         metadata: {
           orderId: order.id,

@@ -77,8 +77,7 @@ export function Checkout() {
     formState: { isValid },
   } = form;
 
-  const subtotal = parseFloat(total || '0');
-  const checkoutTotals = calculateCheckoutTotals(subtotal);
+  const checkoutTotals = calculateCheckoutTotals(total);
 
   const checkoutItems = useMemo(
     () =>

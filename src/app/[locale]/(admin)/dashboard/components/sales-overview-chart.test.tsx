@@ -6,6 +6,7 @@ import { SalesOverviewChart } from './sales-overview-chart';
 
 vi.mock('next-intl/server', () => ({
   getTranslations: () => (key: string) => key,
+  getLocale: () => 'en',
 }));
 
 vi.mock('@/features/dashboard/service', () => ({

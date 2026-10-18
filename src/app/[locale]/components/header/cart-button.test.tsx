@@ -6,6 +6,7 @@ import { CartButton } from './cart-button';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/i18n/routing', () => ({

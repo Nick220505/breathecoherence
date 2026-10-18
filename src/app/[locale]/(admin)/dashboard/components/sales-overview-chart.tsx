@@ -1,13 +1,15 @@
 import { TrendingUp } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboardService } from '@/features/dashboard/service';
+import { formatPrice } from '@/lib/money';
 
 import { SalesOverviewBarChart } from './sales-overview-bar-chart';
 
 export async function SalesOverviewChart() {
   const t = await getTranslations('SalesOverviewChart');
+  const locale = await getLocale();
   const salesData = await dashboardService.getSalesOverviewData();
 
   const totalRevenue = salesData.reduce((sum, item) => sum + item.revenue, 0);
@@ -24,7 +26,9 @@ export async function SalesOverviewChart() {
             <p className="text-muted-foreground text-sm font-medium">
               {t('totalRevenue')}
             </p>
-            <p className="text-2xl font-bold">${totalRevenue.toFixed(2)}</p>
+            <p className="text-2xl font-bold">
+              {formatPrice(totalRevenue, locale)}
+            </p>
             <p className="text-muted-foreground text-xs">{t('last7Days')}</p>
           </div>
 

@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/tooltip';
 import type { OrderWithUser } from '@/features/orders/types';
 import { formatDate } from '@/lib/format-date';
+import { formatPrice } from '@/lib/money';
 
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 
@@ -54,7 +55,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
               <TableCell className="font-medium">
                 {order.user || t('guest')}
               </TableCell>
-              <TableCell>${order.total.toFixed(2)}</TableCell>
+              <TableCell>{formatPrice(order.total, locale)}</TableCell>
               <TableCell>
                 <OrderStatusBadge status={order.status} />
               </TableCell>

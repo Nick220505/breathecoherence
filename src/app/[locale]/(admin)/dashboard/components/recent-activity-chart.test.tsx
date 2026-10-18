@@ -6,6 +6,7 @@ import { RecentActivityChart } from './recent-activity-chart';
 
 vi.mock('next-intl/server', () => ({
   getTranslations: () => (key: string) => key,
+  getLocale: () => 'en',
 }));
 
 vi.mock('next-intl', () => ({

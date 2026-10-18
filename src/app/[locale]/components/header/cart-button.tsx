@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
 import { ShoppingCart, Trash2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -17,10 +17,12 @@ import {
 } from '@/components/ui/sheet';
 import { useRouter } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
+import { formatPrice } from '@/lib/money';
 
 export function CartButton() {
   const router = useRouter();
   const t = useTranslations('CartButton');
+  const locale = useLocale();
   const {
     cart,
     isCartOpen,
@@ -149,7 +151,7 @@ export function CartButton() {
                                     {item.name}
                                   </h3>
                                   <p className="text-muted-foreground mt-1 text-sm">
-                                    ${item.price.toFixed(2)}
+                                    {formatPrice(item.price, locale)}
                                   </p>
                                 </div>
                                 <div className="mt-2 flex items-center justify-between">
@@ -214,7 +216,7 @@ export function CartButton() {
               <div className="flex items-center justify-between">
                 <span className="font-medium">{t('total')}</span>
                 <span className="text-lg font-bold">
-                  ${getTotalPrice().toFixed(2)}
+                  {formatPrice(getTotalPrice(), locale)}
                 </span>
               </div>
               <Button

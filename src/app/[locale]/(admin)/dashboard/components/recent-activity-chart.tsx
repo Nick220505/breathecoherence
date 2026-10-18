@@ -1,13 +1,15 @@
 import { Activity, ShoppingCart, User } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { formatPrice } from '@/lib/money';
 import { cn } from '@/lib/utils';
 import { dashboardService } from '@/features/dashboard/service';
 
 export async function RecentActivityChart() {
   const t = await getTranslations('RecentActivityChart');
+  const locale = await getLocale();
   const activityData = await dashboardService.getRecentActivityData();
 
   const formatTimeAgo = (date: string) => {
@@ -89,7 +91,7 @@ export async function RecentActivityChart() {
                       )}
                       {activity.amount && (
                         <p className="text-sm font-medium">
-                          ${activity.amount.toFixed(2)}
+                          {formatPrice(activity.amount, locale)}
                         </p>
                       )}
                     </div>

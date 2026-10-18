@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/table';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
+import { formatPrice } from '@/lib/money';
 import { orderService } from '@/features/orders/service';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 
@@ -95,7 +96,7 @@ export default async function OrderHistoryPage({
                     <OrderStatusBadge status={order.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    ${order.total.toFixed(2)}
+                    {formatPrice(order.total, locale)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>

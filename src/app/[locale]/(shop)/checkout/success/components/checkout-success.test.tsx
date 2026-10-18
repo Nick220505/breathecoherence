@@ -6,6 +6,7 @@ import { CheckoutSuccess } from './checkout-success';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 vi.mock('next/navigation', () => ({

@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Check, ChevronRight, Package } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -13,10 +13,12 @@ import type { CheckoutConfirmation } from '@/features/checkout/types';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
+import { formatPrice } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 export function CheckoutSuccess() {
   const t = useTranslations('CheckoutSuccess');
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const paymentIntentId = searchParams.get('payment_intent');
   const orderId = searchParams.get('order_id');
@@ -112,7 +114,7 @@ export function CheckoutSuccess() {
                 {t('totalAmount')}:
               </span>
               <span className="font-medium">
-                ${orderDetails.amount.toFixed(2)}
+                {formatPrice(orderDetails.amount, locale)}
               </span>
             </p>
           )}
