@@ -25,6 +25,7 @@ export type UpdateUser = z.infer<typeof updateUserSchema>;
 export const removeUserSchema = z.object({
   userId: z.string().min(1),
 });
+export type RemoveUser = z.infer<typeof removeUserSchema>;
 
 export const updateProfileSchema = z.object({
   name: z.string().trim().min(1),
