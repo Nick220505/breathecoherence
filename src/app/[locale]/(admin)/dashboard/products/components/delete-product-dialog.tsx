@@ -16,7 +16,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { ProductWithCategory } from '@/features/products/types';
-import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteProductDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -44,9 +43,8 @@ export function DeleteProductDialog({
           }
           throw new Error(t('error'));
         }
-        const deletedProduct: Product = await response.json();
         toast.success(t('deletedTitle'), {
-          description: t('deletedDescription', { name: deletedProduct.name }),
+          description: t('deletedDescription', { name: product.name }),
         });
         onOpenChange?.(false);
       } catch (error) {

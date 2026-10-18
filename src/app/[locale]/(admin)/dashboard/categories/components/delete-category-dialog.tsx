@@ -45,9 +45,8 @@ export function DeleteCategoryDialog({
           }
           throw new Error(t('error'));
         }
-        const deletedCategory: Category = await response.json();
         toast.success(t('deletedTitle'), {
-          description: t('deletedDescription', { name: deletedCategory.name }),
+          description: t('deletedDescription', { name: category.name }),
         });
         onOpenChange?.(false);
       } catch (error) {
