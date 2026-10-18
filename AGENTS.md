@@ -9,7 +9,7 @@
 - **Framework:** Next.js 16 (App Router), React 19, TypeScript 6.x (strict mode)
 - **Database:** PostgreSQL with Drizzle ORM 0.45+
 - **Auth:** Better Auth (email/password, email OTP, admin plugin, database sessions)
-- **Payments:** Stripe
+- **Payments:** Stripe + PayPal
 - **Email:** Resend
 - **AI:** Google Gemini (via AI SDK)
 - **Translations:** DeepL + next-intl
@@ -783,14 +783,21 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ## Payment Integration
 
-Stripe integration for payment processing:
+Stripe and PayPal integration for payment processing:
 
 - **Stripe client:** `src/lib/stripe.ts` (the only place that instantiates Stripe)
 - **Checkout service:** `src/features/checkout/service.ts` (cart validation, pending order creation, payment intent creation)
-- **Payment service:** `src/features/payments/service.ts` (payment details, webhook verification and event handling)
+- **Payment service:** `src/features/payments/service.ts` (payment details, PayPal capture, webhook verification and event handling)
 - **Checkout totals:** `src/features/checkout/pricing.ts` (shared by server and client)
 - **Webhook route:** `src/app/api/stripe/webhooks/route.ts`
 - **Payment intent route:** `src/app/api/stripe/create-payment-intent/route.ts`
+- **PayPal client:** `src/lib/paypal/index.ts` is the only place that calls the PayPal REST API. It is a small `fetch` client with its own `constants`, `errors`, `types` and `validators`. It is an external-API client, so it lives in `lib/`, not `features/`.
+- **PayPal checkout:** `checkoutService.createPayPalPayment` creates the pending order and the PayPal order.
+- **PayPal capture:** `paymentService.capturePayPalOrder` verifies ownership through `customId`, captures with an idempotency key, then calls `orderService.processPayment`.
+- **PayPal routes:** `/api/paypal/create-order` and `/api/paypal/capture`. Both require a session.
+- **No PayPal webhook:** capture is client-initiated and verified server-side by re-fetching the order.
+- **PayPal UI:** `src/components/providers/paypal-provider.tsx` and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
+- **PayPal env vars:** `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENV`. `live` selects the production API; unset or any other value uses the sandbox.
 
 ---
 
