@@ -3,7 +3,8 @@
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -18,7 +19,10 @@ import {
   CUSTOM_BLEND_PRICE,
 } from '@/features/products/constants';
 import type { ProductWithCategory } from '@/features/products/types';
-import { type CustomBlendBase } from '@/features/products/validators';
+import {
+  customBlendFormSchema,
+  type CustomBlendFormValues,
+} from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
 
@@ -32,65 +36,51 @@ export function CustomBlendForm({
   const t = useTranslations('CustomBlendForm');
   const { addToCart } = useCart();
 
-  const [selectedBase, setSelectedBase] = useState<CustomBlendBase | ''>('');
-  const [selectedEssenceIds, setSelectedEssenceIds] = useState<string[]>(
-    Array(7).fill(''),
-  );
-  const [isAdding, setIsAdding] = useState(false);
+  const form = useForm<CustomBlendFormValues>({
+    resolver: zodResolver(customBlendFormSchema),
+    mode: 'onChange',
+    defaultValues: {
+      base: '',
+      essenceIds: Array(7).fill(''),
+    },
+  });
 
-  const handleEssenceChange = (value: string, index: number) => {
-    const newEssenceIds = [...selectedEssenceIds];
-    newEssenceIds[index] = value;
-    setSelectedEssenceIds(newEssenceIds);
-  };
+  const blendValues = useWatch({ control: form.control });
+  const isSelectionComplete =
+    customBlendFormSchema.safeParse(blendValues).success;
+  const { isSubmitting } = form.formState;
 
-  const handleBaseChange = (value: string) => {
-    if (value === 'brandy' || value === 'water') {
-      setSelectedBase(value);
-    }
-  };
+  const handleAddToCart = async (values: CustomBlendFormValues) => {
+    if (values.base === '') return;
 
-  const isValidSelection = () => {
-    if (!selectedBase) return false;
-    const selectedCount = selectedEssenceIds
-      .slice(0, 2)
-      .filter((essenceId) => essenceId).length;
-    return selectedCount === 2;
-  };
-
-  const handleAddToCart = () => {
-    if (!selectedBase) return;
-
-    setIsAdding(true);
-    try {
-      const essenceIds = selectedEssenceIds.filter(Boolean);
-      const selectedEssences = essenceIds.map((essenceId) =>
-        flowerEssences.find((essence) => essence.id === essenceId),
+    const essenceIds = values.essenceIds.filter(
+      (essenceId) => essenceId !== '',
+    );
+    const essenceNames = essenceIds.map((essenceId) => {
+      const selectedEssence = flowerEssences.find(
+        (essence) => essence.id === essenceId,
       );
-      const essenceNames = selectedEssences.map(
-        (essence) => essence?.name ?? '',
-      );
-      addToCart({
-        id: `${CUSTOM_BLEND_CART_ID_PREFIX}${crypto.randomUUID()}`,
-        name: t('cart.name', { essences: essenceNames.join(', ') }),
-        description: t('cart.description', {
-          base: selectedBase,
-          essences: essenceNames.join(', '),
-        }),
-        categoryId: 'custom-blend-category',
-        price: CUSTOM_BLEND_PRICE,
-        stock: 999,
-        imageBase64: '/images/custom-blend.jpg',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        customBlend: {
-          base: selectedBase,
-          essenceIds,
-        },
-      });
-    } finally {
-      setIsAdding(false);
-    }
+      return selectedEssence?.name ?? '';
+    });
+
+    addToCart({
+      id: `${CUSTOM_BLEND_CART_ID_PREFIX}${crypto.randomUUID()}`,
+      name: t('cart.name', { essences: essenceNames.join(', ') }),
+      description: t('cart.description', {
+        base: values.base,
+        essences: essenceNames.join(', '),
+      }),
+      categoryId: 'custom-blend-category',
+      price: CUSTOM_BLEND_PRICE,
+      stock: 999,
+      imageBase64: '/images/custom-blend.jpg',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      customBlend: {
+        base: values.base,
+        essenceIds,
+      },
+    });
   };
 
   return (
@@ -157,15 +147,30 @@ export function CustomBlendForm({
                   {t('base.label')}
                   <span className="ml-1 text-red-500">*</span>
                 </label>
-                <Select onValueChange={handleBaseChange} value={selectedBase}>
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder={t('selectOption')} />
-                  </SelectTrigger>
-                  <SelectContent className="max-h-[200px] overflow-y-auto">
-                    <SelectItem value="brandy">{t('base.brandy')}</SelectItem>
-                    <SelectItem value="water">{t('base.water')}</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Controller
+                  control={form.control}
+                  name="base"
+                  render={({ field }) => (
+                    <Select
+                      onValueChange={(value: string) => {
+                        if (value === 'brandy' || value === 'water') {
+                          field.onChange(value);
+                        }
+                      }}
+                      value={field.value}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue placeholder={t('selectOption')} />
+                      </SelectTrigger>
+                      <SelectContent className="max-h-[200px] overflow-y-auto">
+                        <SelectItem value="brandy">
+                          {t('base.brandy')}
+                        </SelectItem>
+                        <SelectItem value="water">{t('base.water')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -177,46 +182,53 @@ export function CustomBlendForm({
                         <span className="ml-1 text-red-500">*</span>
                       )}
                     </label>
-                    <Select
-                      value={selectedEssenceIds[index]}
-                      onValueChange={(value) =>
-                        handleEssenceChange(value, index)
-                      }
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue
-                          placeholder={
-                            index < 2 ? t('selectOption') : t('skipOption')
-                          }
-                        />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[200px] overflow-y-auto">
-                        {flowerEssences.map((product) => (
-                          <SelectItem
-                            key={product.id}
-                            value={product.id}
-                            disabled={
-                              selectedEssenceIds.includes(product.id) &&
-                              selectedEssenceIds[index] !== product.id
-                            }
-                          >
-                            {product.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <Controller
+                      control={form.control}
+                      name={`essenceIds.${index}`}
+                      render={({ field }) => (
+                        <Select
+                          onValueChange={field.onChange}
+                          value={field.value}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue
+                              placeholder={
+                                index < 2 ? t('selectOption') : t('skipOption')
+                              }
+                            />
+                          </SelectTrigger>
+                          <SelectContent className="max-h-[200px] overflow-y-auto">
+                            {flowerEssences.map((product) => (
+                              <SelectItem
+                                key={product.id}
+                                value={product.id}
+                                disabled={
+                                  (blendValues.essenceIds?.includes(
+                                    product.id,
+                                  ) ??
+                                    false) &&
+                                  field.value !== product.id
+                                }
+                              >
+                                {product.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      )}
+                    />
                   </div>
                 ))}
               </div>
             </div>
 
             <Button
-              onClick={handleAddToCart}
+              onClick={() => void form.handleSubmit(handleAddToCart)()}
               className="w-full bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
               size="lg"
-              disabled={!isValidSelection() || isAdding}
+              disabled={!isSelectionComplete || isSubmitting}
             >
-              {isAdding ? (
+              {isSubmitting ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   {t('addingToCart')}
