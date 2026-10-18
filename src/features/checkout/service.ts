@@ -99,20 +99,23 @@ export const checkoutService = {
   ): Promise<PaymentIntentResponse> {
     const { order, total } = await this.createPendingOrder(userId, items);
 
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount: Math.round(total * 100),
-      currency: 'usd',
-      metadata: {
-        orderId: order.id,
-        userId,
-        customerEmail: shippingDetails.email,
-        customerName: shippingDetails.name,
-        customerAddress: shippingDetails.address,
-        customerCity: shippingDetails.city,
-        customerState: shippingDetails.state,
-        customerZipCode: shippingDetails.zipCode,
+    const paymentIntent = await stripe.paymentIntents.create(
+      {
+        amount: Math.round(total * 100),
+        currency: 'usd',
+        metadata: {
+          orderId: order.id,
+          userId,
+          customerEmail: shippingDetails.email,
+          customerName: shippingDetails.name,
+          customerAddress: shippingDetails.address,
+          customerCity: shippingDetails.city,
+          customerState: shippingDetails.state,
+          customerZipCode: shippingDetails.zipCode,
+        },
       },
-    });
+      { idempotencyKey: `checkout-card-${order.id}` },
+    );
 
     if (!paymentIntent.client_secret)
       throw new PaymentIntentCreationFailedError();

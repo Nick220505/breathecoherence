@@ -22,6 +22,7 @@ import {
   PaymentAccessDeniedError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  StripeWebhookSecretMissingError,
 } from './errors';
 import type { PaymentDetails, PaymentRequester } from './types';
 import { paymentIntentMetadataSchema } from './validators';
@@ -137,13 +138,13 @@ export const paymentService = {
   },
 
   async processWebhook(payload: string, signature: string): Promise<void> {
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!webhookSecret) throw new StripeWebhookSecretMissingError();
+
     let event: Stripe.Event;
     try {
-      event = stripe.webhooks.constructEvent(
-        payload,
-        signature,
-        process.env.STRIPE_WEBHOOK_SECRET!,
-      );
+      event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
     } catch (error) {
       console.error('Webhook signature verification failed:', error);
       throw new InvalidWebhookSignatureError();
@@ -163,14 +164,14 @@ export const paymentService = {
 
   async handlePaymentIntentSucceeded(
     paymentIntent: Stripe.PaymentIntent,
-  ): Promise<boolean> {
+  ): Promise<void> {
     const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
       paymentIntent.metadata,
     );
 
     if (!success) {
       console.error('Invalid metadata on payment intent', paymentIntent.id);
-      return false;
+      return;
     }
 
     try {
@@ -205,18 +206,18 @@ export const paymentService = {
           shippingAddress,
         });
       }
-
-      return true;
     } catch (error) {
       if (error instanceof OrderNotFoundError) {
-        console.error('Order not found:', error);
-        return false;
+        console.error(
+          `Stripe payment succeeded for missing order ${metadata.orderId} (payment intent ${paymentIntent.id}); manual review required.`,
+        );
+        return;
       }
       if (error instanceof InsufficientStockError) {
         console.error(
           `Insufficient stock for paid order ${metadata.orderId}; order left PENDING and no confirmation email sent. Manual refund review required.`,
         );
-        return false;
+        return;
       }
       throw error;
     }
@@ -224,19 +225,14 @@ export const paymentService = {
 
   async handlePaymentIntentFailed(
     paymentIntent: Stripe.PaymentIntent,
-  ): Promise<boolean> {
-    const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
+  ): Promise<void> {
+    const { success } = paymentIntentMetadataSchema.safeParse(
       paymentIntent.metadata,
     );
 
     if (!success) {
       console.error('Invalid metadata on payment intent', paymentIntent.id);
-      return false;
     }
-
-    await orderService.updateStatus(metadata.orderId, { status: 'PENDING' });
-
-    return true;
   },
 };
 
