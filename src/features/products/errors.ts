@@ -22,3 +22,10 @@ export class InsufficientStockError extends Error {
     this.name = 'InsufficientStockError';
   }
 }
+
+export class ProductNameAlreadyExistsError extends Error {
+  constructor() {
+    super('A product with this name already exists');
+    this.name = 'ProductNameAlreadyExistsError';
+  }
+}

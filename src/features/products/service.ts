@@ -12,6 +12,7 @@ import {
 import {
   InsufficientStockError,
   ProductHasOrdersError,
+  ProductNameAlreadyExistsError,
   ProductNotFoundError,
 } from './errors';
 import { productRepository } from './repository';
@@ -213,6 +214,7 @@ export const productService = {
       imageBase64: restData.imageBase64,
       categoryId,
     });
+    if (!newProduct) throw new ProductNameAlreadyExistsError();
 
     await translationService.createTranslations(
       newProduct.id,
@@ -239,6 +241,12 @@ export const productService = {
       locale,
       this.translationConfig,
     );
+
+    const existingProduct = await productRepository.findByName(
+      defaultLocaleData.name,
+    );
+    if (existingProduct && existingProduct.id !== id)
+      throw new ProductNameAlreadyExistsError();
 
     const updatedProduct = await productRepository.update(id, {
       ...data,

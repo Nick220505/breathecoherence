@@ -3,6 +3,7 @@ import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import { ProductNameAlreadyExistsError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
@@ -71,6 +72,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
+    if (error instanceof ProductNameAlreadyExistsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
     console.error('Error creating product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create product' },

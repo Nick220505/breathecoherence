@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   CategoryHasProductsError,
+  CategoryNameAlreadyExistsError,
   CategoryNotFoundError,
 } from '@/features/categories/errors';
 import { categoryService } from '@/features/categories/service';
@@ -215,6 +216,30 @@ describe('Categories [id] API Route', () => {
           expect(response.status).toBe(404);
           const json = await response.json();
           expect(json.errorCode).toBe('CategoryNotFoundError');
+        },
+      });
+    });
+
+    test('returns 409 when the category name already exists', async () => {
+      vi.mocked(categoryService.update).mockRejectedValue(
+        new CategoryNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { PUT },
+        params: { id: 'cat-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PUT',
+            body: JSON.stringify({
+              name: 'Updated Electronics',
+              description: 'Updated description',
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('CategoryNameAlreadyExistsError');
         },
       });
     });

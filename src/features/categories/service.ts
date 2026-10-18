@@ -3,7 +3,11 @@ import 'server-only';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 
-import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
+import {
+  CategoryHasProductsError,
+  CategoryNameAlreadyExistsError,
+  CategoryNotFoundError,
+} from './errors';
 import { categoryRepository } from './repository';
 import type { Category } from './schema';
 import type { CreateCategory, UpdateCategory } from './validators';
@@ -57,6 +61,7 @@ export const categoryService = {
       name: defaultLocaleData.name,
       description: defaultLocaleData.description,
     });
+    if (!newCategory) throw new CategoryNameAlreadyExistsError();
 
     await translationService.createTranslations(
       newCategory.id,
@@ -83,6 +88,12 @@ export const categoryService = {
       locale,
       this.translationConfig,
     );
+
+    const existingCategory = await categoryRepository.findByName(
+      defaultLocaleData.name,
+    );
+    if (existingCategory && existingCategory.id !== id)
+      throw new CategoryNameAlreadyExistsError();
 
     const updatedCategory = await categoryRepository.update(id, {
       ...data,

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   ProductHasOrdersError,
+  ProductNameAlreadyExistsError,
   ProductNotFoundError,
 } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
@@ -248,6 +249,34 @@ describe('Products [id] API Route', () => {
           expect(response.status).toBe(404);
           const json = await response.json();
           expect(json.errorCode).toBe('ProductNotFoundError');
+        },
+      });
+    });
+
+    test('returns 409 when the product name already exists', async () => {
+      vi.mocked(productService.update).mockRejectedValue(
+        new ProductNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { PUT },
+        params: { id: 'prod-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PUT',
+            body: JSON.stringify({
+              name: 'Updated Product',
+              description: 'Updated description',
+              price: 150,
+              stock: 15,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('ProductNameAlreadyExistsError');
         },
       });
     });

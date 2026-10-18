@@ -272,7 +272,8 @@
     },
     "error": "Error al crear el producto. Por favor, inténtalo de nuevo.",
     "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
-    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo."
+    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
+    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
   },
   "EditProductDialog": {
     "editProduct": "Editar Producto",
@@ -309,7 +310,8 @@
     "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
     "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
     "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
-    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado."
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
+    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
   },
   "ProductTable": {
     "image": "Imagen",
@@ -468,7 +470,8 @@
       "nameMin": "El nombre debe tener al menos 3 caracteres",
       "descriptionMin": "La descripción debe tener al menos 10 caracteres"
     },
-    "error": "Error al crear la categoría. Por favor, inténtalo de nuevo."
+    "error": "Error al crear la categoría. Por favor, inténtalo de nuevo.",
+    "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
   },
   "EditCategoryDialog": {
     "editCategory": "Editar Categoría",
@@ -489,7 +492,8 @@
       "descriptionMin": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
-    "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada."
+    "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
+    "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
   },
   "UsersPage": {
     "title": "Gestión de Usuarios"
