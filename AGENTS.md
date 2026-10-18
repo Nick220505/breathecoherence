@@ -228,7 +228,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
   - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
-- **Imports:** Group imports in this order, with a blank line between groups (enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
+- **Imports:** Group imports in this order, with a blank line between groups, and within each group, imports are sorted alphabetically by module path (both enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
   1. Side-effect imports (`import 'server-only';`) and Node.js built-ins (`node:fs`, `node:path`)
   2. Third-party packages, with React and Next.js imports (`react`, `next`, `next/*`) first (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
   3. Absolute local imports (`@/...`)
