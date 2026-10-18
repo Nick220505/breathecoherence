@@ -3,6 +3,7 @@ import type { Product } from '@/features/products/schema';
 import type {
   Order,
   OrderItem,
+  OrderStatus,
   ReturnRequest,
   ReturnRequestStatus,
 } from './schema';
@@ -50,6 +51,17 @@ export interface OrderFilters {
 export interface OrderDateRange {
   startDate: Date;
   endDate: Date;
+}
+
+export interface OrderStatusCount {
+  status: OrderStatus;
+  count: number;
+}
+
+export interface DailyOrderTotal {
+  date: string;
+  revenue: number;
+  orders: number;
 }
 
 export type PaymentTransactionResult =

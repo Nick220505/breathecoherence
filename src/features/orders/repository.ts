@@ -2,11 +2,14 @@ import 'server-only';
 
 import {
   and,
+  count,
   desc,
   eq,
   gte,
+  inArray,
   lte,
   sql,
+  sum,
   TransactionRollbackError,
 } from 'drizzle-orm';
 
@@ -23,8 +26,10 @@ import {
 } from './schema';
 import type {
   CreateOrderInput,
+  DailyOrderTotal,
   OrderDateRange,
   OrderFilters,
+  OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
   PaymentTransactionResult,
@@ -68,36 +73,38 @@ export const orderRepository = {
     return limit ? query.limit(limit) : query;
   },
 
-  findManyInDateRange({
-    startDate,
-    endDate,
-  }: OrderDateRange): Promise<OrderWithUser[]> {
+  countByStatus(): Promise<OrderStatusCount[]> {
     return db
-      .select(orderWithUserColumns)
+      .select({
+        status: orders.status,
+        count: count(),
+      })
       .from(orders)
-      .leftJoin(users, eq(orders.userId, users.id))
-      .where(
-        and(gte(orders.createdAt, startDate), lte(orders.createdAt, endDate)),
-      )
-      .orderBy(desc(orders.createdAt));
+      .groupBy(orders.status);
   },
 
-  findPaidOrdersInDateRange({
+  sumPaidByDay({
     startDate,
     endDate,
-  }: OrderDateRange): Promise<OrderWithUser[]> {
+  }: OrderDateRange): Promise<DailyOrderTotal[]> {
+    const orderDate = sql<string>`to_char(${orders.createdAt}, 'YYYY-MM-DD')`;
+
     return db
-      .select(orderWithUserColumns)
+      .select({
+        date: orderDate,
+        revenue: sum(orders.total).mapWith(Number),
+        orders: count(),
+      })
       .from(orders)
-      .leftJoin(users, eq(orders.userId, users.id))
       .where(
         and(
           gte(orders.createdAt, startDate),
           lte(orders.createdAt, endDate),
-          sql`${orders.status} IN ('PAID', 'SHIPPED')`,
+          inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
-      .orderBy(desc(orders.createdAt));
+      .groupBy(orderDate)
+      .orderBy(orderDate);
   },
 
   findReturnRequestsForUser(

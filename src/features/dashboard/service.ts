@@ -18,7 +18,7 @@ export const dashboardService = {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const orders = await orderService.getPaidOrdersInDateRange({
+    const dailyTotals = await orderService.getDailyPaidTotals({
       startDate: sevenDaysAgo,
       endDate: new Date(),
     });
@@ -32,12 +32,11 @@ export const dashboardService = {
       salesByDay.set(dateStr, { revenue: 0, orders: 0 });
     }
 
-    orders.forEach((order) => {
-      const dateStr = order.createdAt.toISOString().split('T')[0];
-      const existing = salesByDay.get(dateStr);
+    dailyTotals.forEach((dailyTotal) => {
+      const existing = salesByDay.get(dailyTotal.date);
       if (existing) {
-        existing.revenue += order.total;
-        existing.orders += 1;
+        existing.revenue += dailyTotal.revenue;
+        existing.orders += dailyTotal.orders;
       }
     });
 
@@ -52,20 +51,19 @@ export const dashboardService = {
   },
 
   async getOrderStatusData(): Promise<OrderStatusData[]> {
-    const orders = await orderService.getAll();
+    const statusCounts = await orderService.getStatusCounts();
 
-    const statusCounts = new Map<OrderStatus, number>(
-      ORDER_STATUSES.map((status) => [status, 0]),
+    const countsByStatus = new Map<OrderStatus, number>(
+      statusCounts.map(({ status, count }): [OrderStatus, number] => [
+        status,
+        count,
+      ]),
     );
 
-    for (const order of orders) {
-      const current = statusCounts.get(order.status) ?? 0;
-      statusCounts.set(order.status, current + 1);
-    }
-
-    const orderStatusData = Array.from(statusCounts.entries()).map(
-      ([status, count]) => ({ status, count }),
-    );
+    const orderStatusData = ORDER_STATUSES.map((status) => ({
+      status,
+      count: countsByStatus.get(status) ?? 0,
+    }));
     return orderStatusData;
   },
 
