@@ -9,6 +9,7 @@ import { Separator } from '@/components/ui/separator';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
+import { formatPrice } from '@/lib/money';
 import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import type {
@@ -150,7 +151,7 @@ export default async function OrderDetailPage({
                       {t('quantity')}: {item.quantity}
                     </p>
                     <p className="font-semibold">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {formatPrice(item.price * item.quantity, locale)}
                     </p>
                   </div>
                 </div>
@@ -163,15 +164,15 @@ export default async function OrderDetailPage({
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>{t('subtotal')}</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatPrice(subtotal, locale)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>{t('tax')}</span>
-              <span>${tax.toFixed(2)}</span>
+              <span>{formatPrice(tax, locale)}</span>
             </div>
             <div className="flex justify-between text-lg font-bold">
               <span>{t('total')}</span>
-              <span>${order.total.toFixed(2)}</span>
+              <span>{formatPrice(order.total, locale)}</span>
             </div>
           </div>
         </Card>

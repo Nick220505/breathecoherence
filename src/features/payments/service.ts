@@ -13,6 +13,7 @@ import type {
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
+import { fromCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import type { PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
@@ -49,7 +50,7 @@ export const paymentService = {
       paymentIntentId,
       orderId,
       status: paymentIntent.status,
-      amount: paymentIntent.amount / 100,
+      amount: fromCents(paymentIntent.amount),
     };
     return paymentDetails;
   },

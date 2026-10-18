@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowLeft } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { AddToCartButton } from '@/components/ui/add-to-cart-button';
 import {
@@ -18,6 +18,7 @@ import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { ProductWithCategory } from '@/features/products/types';
 import { Link } from '@/i18n/routing';
 import { useCart } from '@/components/providers/cart-provider';
+import { formatPrice } from '@/lib/money';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -37,6 +38,7 @@ interface ProductDetailsProps {
 
 export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const t = useTranslations('ProductDetails');
+  const locale = useLocale();
   const { addToCart, canAddToCart } = useCart();
   const [selectedBase, setSelectedBase] = useState<string>('');
   const [isAdding, setIsAdding] = useState(false);
@@ -162,7 +164,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 transition={{ delay: 0.4 }}
                 className="text-primary text-3xl font-bold"
               >
-                ${product.price.toFixed(2)}
+                {formatPrice(product.price, locale)}
               </motion.p>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

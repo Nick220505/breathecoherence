@@ -13,7 +13,7 @@ import type { CartItem, CartProduct } from '@/features/products/types';
 
 interface CartContextType {
   cart: CartItem[];
-  total: string;
+  total: number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   addToCart: (product: CartProduct) => boolean;
@@ -117,7 +117,7 @@ export function CartProvider({ children }: CartProviderProps) {
     return cart.reduce((total, item) => total + (item.quantity ?? 0), 0);
   }, [cart]);
 
-  const total = (getTotalPrice() ?? 0).toFixed(2);
+  const total = getTotalPrice();
 
   const contextValue = useMemo(
     () => ({

@@ -28,11 +28,11 @@ interface ChatInputHarnessProps {
   onSubmit: (values: ChatMessageForm) => Promise<void>;
 }
 
-function ChatInputHarness({
+const ChatInputHarness = ({
   initialMessage = '',
   disabled = false,
   onSubmit,
-}: ChatInputHarnessProps) {
+}: ChatInputHarnessProps) => {
   const form = useForm<ChatMessageForm>({
     resolver: zodResolver(chatMessageFormSchema),
     defaultValues: { message: initialMessage },
@@ -43,7 +43,7 @@ function ChatInputHarness({
       <ChatInput onSubmit={onSubmit} disabled={disabled} />
     </Form>
   );
-}
+};
 
 afterEach(() => {
   cleanup();

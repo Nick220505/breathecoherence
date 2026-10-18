@@ -6,6 +6,7 @@ import { ProductDetails } from './product-details';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/components/providers/cart-provider', () => ({

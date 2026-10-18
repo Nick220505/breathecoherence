@@ -82,6 +82,14 @@ const eslintConfig = defineConfig([
             'Use named exports. Default exports are only allowed where Next.js or a tool requires them.',
         },
       ],
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'toFixed',
+          message:
+            "Use `formatPrice`, `roundMoney`, or `toDecimalString` from '@/lib/money' instead - money formatting is centralized there.",
+        },
+      ],
       'func-style': [
         'error',
         'expression',
@@ -130,6 +138,12 @@ const eslintConfig = defineConfig([
             'Repositories must not throw errors they construct. Let driver errors propagate untouched and throw custom errors from the service layer instead.',
         },
       ],
+    },
+  },
+  {
+    files: ['src/lib/money.ts', 'src/app/**/order-status*.tsx'],
+    rules: {
+      'no-restricted-properties': 'off',
     },
   },
   {
