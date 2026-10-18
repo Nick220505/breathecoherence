@@ -28,6 +28,115 @@ describe('TranslationService', () => {
     vi.clearAllMocks();
   });
 
+  describe('getTranslatedEntities', () => {
+    test('returns entities unchanged for default locale', async () => {
+      const entities = [
+        { id: '1', name: 'Product', description: 'Description' },
+        { id: '2', name: 'Other', description: 'Other description' },
+      ];
+
+      const result = await translationService.getTranslatedEntities(
+        entities,
+        'en',
+        mockConfig,
+      );
+
+      expect(result).toEqual(entities);
+      expect(translationRepository.findManyByEntities).not.toHaveBeenCalled();
+    });
+
+    test('returns no entities without querying when the list is empty', async () => {
+      const result = await translationService.getTranslatedEntities(
+        [],
+        'es',
+        mockConfig,
+      );
+
+      expect(result).toEqual([]);
+      expect(translationRepository.findManyByEntities).not.toHaveBeenCalled();
+    });
+
+    test('fetches the translations of every entity in a single query', async () => {
+      const entities = [
+        { id: '1', name: 'Product', description: 'Description' },
+        { id: '2', name: 'Other', description: 'Other description' },
+      ];
+      const translations = [
+        {
+          id: 'trans-1',
+          field: 'name',
+          value: 'Producto',
+          locale: 'es',
+          entityType: 'Product',
+          entityId: '1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: 'trans-2',
+          field: 'name',
+          value: 'Otro',
+          locale: 'es',
+          entityType: 'Product',
+          entityId: '2',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+
+      vi.mocked(translationRepository.findManyByEntities).mockResolvedValue(
+        translations,
+      );
+
+      const result = await translationService.getTranslatedEntities(
+        entities,
+        'es',
+        mockConfig,
+      );
+
+      expect(translationRepository.findManyByEntities).toHaveBeenCalledTimes(1);
+      expect(translationRepository.findManyByEntities).toHaveBeenCalledWith({
+        entityType: 'Product',
+        entityIds: ['1', '2'],
+        locale: 'es',
+      });
+      expect(result[0].name).toBe('Producto');
+      expect(result[1].name).toBe('Otro');
+    });
+
+    test('returns entities without translations unchanged', async () => {
+      const entities = [
+        { id: '1', name: 'Product', description: 'Description' },
+        { id: '2', name: 'Other', description: 'Other description' },
+      ];
+      const translations = [
+        {
+          id: 'trans-1',
+          field: 'name',
+          value: 'Producto',
+          locale: 'es',
+          entityType: 'Product',
+          entityId: '1',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+
+      vi.mocked(translationRepository.findManyByEntities).mockResolvedValue(
+        translations,
+      );
+
+      const result = await translationService.getTranslatedEntities(
+        entities,
+        'es',
+        mockConfig,
+      );
+
+      expect(result[0].name).toBe('Producto');
+      expect(result[1]).toEqual(entities[1]);
+    });
+  });
+
   describe('getTranslatedEntity', () => {
     test('returns entity unchanged for default locale', async () => {
       const entity = { id: '1', name: 'Product', description: 'Description' };
@@ -39,7 +148,7 @@ describe('TranslationService', () => {
       );
 
       expect(result).toEqual(entity);
-      expect(translationRepository.findMany).not.toHaveBeenCalled();
+      expect(translationRepository.findManyByEntities).not.toHaveBeenCalled();
     });
 
     test('applies translations for non-default locale', async () => {
@@ -57,7 +166,9 @@ describe('TranslationService', () => {
         },
       ];
 
-      vi.mocked(translationRepository.findMany).mockResolvedValue(translations);
+      vi.mocked(translationRepository.findManyByEntities).mockResolvedValue(
+        translations,
+      );
 
       const result = await translationService.getTranslatedEntity(
         entity,
@@ -72,7 +183,7 @@ describe('TranslationService', () => {
     test('returns entity unchanged when no translations exist', async () => {
       const entity = { id: '1', name: 'Product', description: 'Description' };
 
-      vi.mocked(translationRepository.findMany).mockResolvedValue([]);
+      vi.mocked(translationRepository.findManyByEntities).mockResolvedValue([]);
 
       const result = await translationService.getTranslatedEntity(
         entity,
@@ -108,7 +219,9 @@ describe('TranslationService', () => {
         },
       ];
 
-      vi.mocked(translationRepository.findMany).mockResolvedValue(translations);
+      vi.mocked(translationRepository.findManyByEntities).mockResolvedValue(
+        translations,
+      );
 
       const result = await translationService.getTranslatedEntity(
         entity,
