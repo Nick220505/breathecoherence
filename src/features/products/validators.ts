@@ -4,6 +4,24 @@ export const customBlendBaseEnum = z.enum(['brandy', 'water']);
 
 export type CustomBlendBase = z.infer<typeof customBlendBaseEnum>;
 
+export const customBlendFormSchema = z
+  .object({
+    base: z.union([customBlendBaseEnum, z.literal('')]),
+    essenceIds: z.array(z.string()).length(7),
+  })
+  .refine((values) => values.base !== '')
+  .refine((values) =>
+    values.essenceIds.slice(0, 2).every((essenceId) => essenceId !== ''),
+  )
+  .refine((values) => {
+    const selectedEssenceIds = values.essenceIds.filter(
+      (essenceId) => essenceId !== '',
+    );
+    return new Set(selectedEssenceIds).size === selectedEssenceIds.length;
+  });
+
+export type CustomBlendFormValues = z.infer<typeof customBlendFormSchema>;
+
 export const createProductSchema = z.object({
   name: z.string().min(3),
   description: z.string().min(10),
