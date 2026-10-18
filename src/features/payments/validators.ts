@@ -10,3 +10,11 @@ export const paymentIntentMetadataSchema = z.object({
   customerState: z.string().optional(),
   customerZipCode: z.string().optional(),
 });
+export type PaymentIntentMetadata = z.infer<typeof paymentIntentMetadataSchema>;
+
+export const capturePayPalOrderRequestSchema = z.object({
+  paypalOrderId: z.string().min(1),
+});
+export type CapturePayPalOrderRequest = z.infer<
+  typeof capturePayPalOrderRequestSchema
+>;

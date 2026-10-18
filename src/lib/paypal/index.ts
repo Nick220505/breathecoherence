@@ -1,0 +1,234 @@
+import 'server-only';
+
+import {
+  ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
+  PAYPAL_API_BASE,
+  PAYPAL_COUNTRY_CODE,
+  PAYPAL_CURRENCY,
+} from './constants';
+import { PayPalApiError } from './errors';
+import {
+  accessTokenSchema,
+  apiErrorResponseSchema,
+  createdOrderSchema,
+  orderSchema,
+} from './validators';
+import type { PayPalOrder, PayPalOrderInput } from './types';
+
+if (!process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID) {
+  throw new Error('Missing NEXT_PUBLIC_PAYPAL_CLIENT_ID environment variable');
+}
+if (!process.env.PAYPAL_CLIENT_SECRET) {
+  throw new Error('Missing PAYPAL_CLIENT_SECRET environment variable');
+}
+
+let cachedAccessToken: { token: string; expiresAt: number } | undefined;
+
+async function requestAccessToken(): Promise<string> {
+  const credentials = Buffer.from(
+    `${process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`,
+  ).toString('base64');
+
+  let response: Response;
+  try {
+    response = await fetch(`${PAYPAL_API_BASE}/v1/oauth2/token`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: 'grant_type=client_credentials',
+    });
+  } catch (error) {
+    throw new PayPalApiError(
+      `Failed to reach PayPal OAuth endpoint: ${String(error)}`,
+    );
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = await response.json();
+  } catch (error) {
+    throw new PayPalApiError(
+      `PayPal OAuth response is not valid JSON: ${String(error)}`,
+    );
+  }
+
+  const { success, data: tokenData } = accessTokenSchema.safeParse(parsedBody);
+  if (!success || !response.ok) {
+    throw new PayPalApiError(
+      `Failed to obtain a PayPal access token (status ${response.status})`,
+    );
+  }
+
+  cachedAccessToken = {
+    token: tokenData.access_token,
+    expiresAt:
+      Date.now() +
+      (tokenData.expires_in - ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS) * 1000,
+  };
+  return tokenData.access_token;
+}
+
+async function getAccessToken(): Promise<string> {
+  if (cachedAccessToken && Date.now() < cachedAccessToken.expiresAt) {
+    return cachedAccessToken.token;
+  }
+  return requestAccessToken();
+}
+
+function buildApiErrorMessage(status: number, parsedBody: unknown): string {
+  const { success, data } = apiErrorResponseSchema.safeParse(parsedBody);
+  if (success && data.message) {
+    return `PayPal API error (status ${status}): ${data.message}`;
+  }
+  if (success && data.error_description) {
+    return `PayPal API error (status ${status}): ${data.error_description}`;
+  }
+  return `PayPal API error with status ${status}`;
+}
+
+async function paypalRequest({
+  path,
+  method,
+  body,
+  paypalRequestId,
+}: {
+  path: string;
+  method: 'GET' | 'POST';
+  body: string;
+  paypalRequestId?: string;
+}): Promise<unknown> {
+  const accessToken = await getAccessToken();
+
+  let response: Response;
+  try {
+    response = await fetch(`${PAYPAL_API_BASE}${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        'Content-Type': 'application/json',
+        ...(paypalRequestId ? { 'PayPal-Request-Id': paypalRequestId } : {}),
+      },
+      body: method === 'POST' ? body : undefined,
+    });
+  } catch (error) {
+    throw new PayPalApiError(
+      `Failed to reach the PayPal API: ${String(error)}`,
+    );
+  }
+
+  let parsedBody: unknown = {};
+  const responseText = await response.text();
+  if (responseText) {
+    try {
+      parsedBody = JSON.parse(responseText);
+    } catch (error) {
+      throw new PayPalApiError(
+        `PayPal API response is not valid JSON: ${String(error)}`,
+      );
+    }
+  }
+
+  if (!response.ok) {
+    throw new PayPalApiError(buildApiErrorMessage(response.status, parsedBody));
+  }
+  return parsedBody;
+}
+
+function buildOrderPayload(input: PayPalOrderInput): string {
+  return JSON.stringify({
+    intent: 'CAPTURE',
+    purchase_units: [
+      {
+        amount: {
+          currency_code: PAYPAL_CURRENCY,
+          value: input.amount.toFixed(2),
+        },
+        custom_id: input.orderId,
+      },
+    ],
+    payer: {
+      email_address: input.customerEmail,
+      name: { given_name: input.customerName },
+      address: {
+        address_line_1: input.customerAddress,
+        admin_area_1: input.customerState,
+        admin_area_2: input.customerCity,
+        postal_code: input.customerZipCode,
+        country_code: PAYPAL_COUNTRY_CODE,
+      },
+    },
+  });
+}
+
+function parseOrder(orderData: unknown): PayPalOrder {
+  const { success, data: order } = orderSchema.safeParse(orderData);
+  if (!success) {
+    throw new PayPalApiError('Unexpected PayPal order response shape');
+  }
+
+  const payer = order.payer;
+  const payerAddress = payer?.address;
+  const payerAddressLine = payerAddress?.address_line_1;
+  const payerState = payerAddress?.admin_area_1;
+  const payerCity = payerAddress?.admin_area_2;
+  const payerPostalCode = payerAddress?.postal_code;
+  const payerAddressComplete =
+    payerAddressLine && payerState && payerCity && payerPostalCode
+      ? {
+          address: payerAddressLine,
+          city: payerCity,
+          state: payerState,
+          zipCode: payerPostalCode,
+        }
+      : undefined;
+
+  const parsedOrder: PayPalOrder = {
+    id: order.id,
+    status: order.status,
+    customId: order.purchase_units[0]?.custom_id,
+    payerEmail: payer?.email_address,
+    payerName: payer?.name?.given_name ?? payer?.email_address,
+    payerAddress: payerAddressComplete,
+  };
+  return parsedOrder;
+}
+
+export const paypal = {
+  async createOrder(input: PayPalOrderInput): Promise<string> {
+    const createdOrder = await paypalRequest({
+      path: '/v2/checkout/orders',
+      method: 'POST',
+      body: buildOrderPayload(input),
+    });
+
+    const { success, data: order } = createdOrderSchema.safeParse(createdOrder);
+    if (!success) {
+      throw new PayPalApiError('Unexpected PayPal create order response shape');
+    }
+    return order.id;
+  },
+
+  async getOrder(orderId: string): Promise<PayPalOrder> {
+    const orderData = await paypalRequest({
+      path: `/v2/checkout/orders/${orderId}`,
+      method: 'GET',
+      body: '',
+    });
+    return parseOrder(orderData);
+  },
+
+  async captureOrder(
+    orderId: string,
+    paypalRequestId: string,
+  ): Promise<PayPalOrder> {
+    const capturedOrder = await paypalRequest({
+      path: `/v2/checkout/orders/${orderId}/capture`,
+      method: 'POST',
+      body: '{}',
+      paypalRequestId,
+    });
+    return parseOrder(capturedOrder);
+  },
+};

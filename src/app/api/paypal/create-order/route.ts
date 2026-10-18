@@ -1,0 +1,75 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { authService } from '@/features/auth/service';
+import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
+import { checkoutService } from '@/features/checkout/service';
+import type { PayPalOrderResponse } from '@/features/checkout/types';
+import { paymentIntentRequestSchema } from '@/features/orders/validators';
+import {
+  InsufficientStockError,
+  ProductNotFoundError,
+} from '@/features/products/errors';
+import type { ErrorResponse } from '@/lib/types';
+
+/**
+ * Create PayPal order
+ * @description Create a pending order and a PayPal order for checkout with server-side pricing
+ * @body PaymentIntentRequest
+ * @response PayPalOrderResponse
+ * @responseDescription PayPal order id for the buttons
+ * @openapi
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const session = await authService.getSession();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    const body = await request.json();
+    const { success, data, error } = paymentIntentRequestSchema.safeParse(body);
+
+    if (!success) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Validation failed', details: z.flattenError(error) },
+        { status: 400 },
+      );
+    }
+
+    const payPalOrder = await checkoutService.createPayPalPayment(
+      session.user.id,
+      data,
+    );
+
+    return NextResponse.json<PayPalOrderResponse>(payPalOrder);
+  } catch (error) {
+    if (error instanceof ProductNotFoundError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 404 },
+      );
+    }
+    if (error instanceof InsufficientStockError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
+    if (error instanceof PayPalPaymentCreationFailedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 502 },
+      );
+    }
+    console.error('Error creating PayPal order:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Error creating PayPal order' },
+      { status: 500 },
+    );
+  }
+}

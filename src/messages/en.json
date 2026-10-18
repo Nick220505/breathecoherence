@@ -1,4 +1,4 @@
-{
+﻿{
   "Footer": {
     "rights": "All rights reserved.",
     "nav": {
@@ -813,7 +813,11 @@
   },
   "PayPalPaymentButton": {
     "completeForm": "Please complete the form to proceed with payment",
-    "loading": "Loading PayPal..."
+    "loading": "Loading PayPal...",
+    "error": {
+      "paymentFailed": "Your PayPal payment could not be processed. Please try again.",
+      "unexpected": "An unexpected error occurred. Please try again."
+    }
   },
   "ProductDetails": {
     "backToStore": "Back to Store",

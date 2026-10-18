@@ -4,10 +4,14 @@ import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
   PaymentOrderNotFoundError,
+  PayPalCaptureFailedError,
 } from './errors';
 import { paymentService } from './service';
 import { orderService } from '@/features/orders/service';
-import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  OrderEmailSendFailedError,
+  OrderNotFoundError,
+} from '@/features/orders/errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import type Stripe from 'stripe';
@@ -16,11 +20,19 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
 const mockRetrieve = vi.hoisted(() => vi.fn());
 const mockConstructEvent = vi.hoisted(() => vi.fn());
+const mockPayPalGetOrder = vi.hoisted(() => vi.fn());
+const mockPayPalCaptureOrder = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/stripe', () => ({
   stripe: {
     paymentIntents: { retrieve: mockRetrieve },
     webhooks: { constructEvent: mockConstructEvent },
+  },
+}));
+vi.mock('@/lib/paypal', () => ({
+  paypal: {
+    getOrder: mockPayPalGetOrder,
+    captureOrder: mockPayPalCaptureOrder,
   },
 }));
 
@@ -484,5 +496,222 @@ describe('paymentService.processWebhook', () => {
 
     expect(orderService.processPayment).not.toHaveBeenCalled();
     expect(orderService.updateStatus).not.toHaveBeenCalled();
+  });
+});
+
+const buildPayPalOrder = (overrides: Record<string, unknown> = {}) => ({
+  id: 'paypal-order-1',
+  status: 'APPROVED',
+  customId: 'order-1',
+  payerEmail: 'john@example.com',
+  payerName: 'John Doe',
+  payerAddress: {
+    address: '1 Main Street',
+    city: 'Springfield',
+    state: 'IL',
+    zipCode: '62701',
+  },
+  ...overrides,
+});
+
+describe('paymentService.capturePayPalOrder', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ userId: 'user-1', status: 'PENDING' }),
+    );
+    vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue(
+      undefined,
+    );
+    mockPayPalGetOrder.mockResolvedValue(buildPayPalOrder());
+    mockPayPalCaptureOrder.mockResolvedValue(
+      buildPayPalOrder({ status: 'COMPLETED' }),
+    );
+  });
+
+  test('captures an approved order for the owner, marks it paid and emails the payer', async () => {
+    const confirmation = await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'user-1', role: 'USER' },
+    );
+
+    expect(confirmation).toEqual({
+      orderId: 'order-1',
+      status: 'PAID',
+      amount: 21.25,
+    });
+    expect(mockPayPalCaptureOrder).toHaveBeenCalledWith(
+      'paypal-order-1',
+      'paypal-capture-order-1',
+    );
+    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        orderId: 'order-1',
+        customerEmail: 'john@example.com',
+        customerName: 'John Doe',
+        shippingAddress: {
+          address: '1 Main Street',
+          city: 'Springfield',
+          state: 'IL',
+          zipCode: '62701',
+        },
+      }),
+    );
+  });
+
+  test('skips capturing and the email when PayPal already captured the order', async () => {
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({ status: 'COMPLETED' }),
+    );
+
+    const confirmation = await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'user-1', role: 'USER' },
+    );
+
+    expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
+    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(confirmation.status).toBe('PAID');
+    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+  });
+
+  test('marks the order paid but skips the email when payer info is missing', async () => {
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({ payerEmail: undefined, payerName: undefined }),
+    );
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const confirmation = await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'user-1', role: 'USER' },
+    );
+
+    expect(confirmation.status).toBe('PAID');
+    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Manual review required'),
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  test('keeps the purchase successful when the confirmation email fails', async () => {
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockRejectedValue(
+      new OrderEmailSendFailedError(),
+    );
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const confirmation = await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'user-1', role: 'USER' },
+    );
+
+    expect(confirmation.status).toBe('PAID');
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'PayPal order confirmation email failed:',
+      expect.anything(),
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  test('rethrows insufficient stock so the API route maps it to 409', async () => {
+    vi.mocked(orderService.processPayment).mockRejectedValue(
+      new InsufficientStockError(),
+    );
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    await expect(
+      paymentService.capturePayPalOrder('paypal-order-1', {
+        id: 'user-1',
+        role: 'USER',
+      }),
+    ).rejects.toThrow(InsufficientStockError);
+    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Manual refund review required'),
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  test('throws when the buyer never approved the order', async () => {
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({ status: 'CREATED' }),
+    );
+
+    await expect(
+      paymentService.capturePayPalOrder('paypal-order-1', {
+        id: 'user-1',
+        role: 'USER',
+      }),
+    ).rejects.toThrow(PayPalCaptureFailedError);
+    expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
+    expect(orderService.processPayment).not.toHaveBeenCalled();
+  });
+
+  test('throws when the PayPal capture does not complete', async () => {
+    mockPayPalCaptureOrder.mockResolvedValue(
+      buildPayPalOrder({ status: 'DECLINED' }),
+    );
+
+    await expect(
+      paymentService.capturePayPalOrder('paypal-order-1', {
+        id: 'user-1',
+        role: 'USER',
+      }),
+    ).rejects.toThrow(PayPalCaptureFailedError);
+    expect(orderService.processPayment).not.toHaveBeenCalled();
+  });
+
+  test('throws when the PayPal order is not linked to an order', async () => {
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({ customId: undefined }),
+    );
+
+    await expect(
+      paymentService.capturePayPalOrder('paypal-order-1', {
+        id: 'user-1',
+        role: 'USER',
+      }),
+    ).rejects.toThrow(PaymentOrderNotFoundError);
+    expect(orderService.getById).not.toHaveBeenCalled();
+  });
+
+  test('denies a non-admin who does not own the order', async () => {
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ userId: 'someone-else', status: 'PENDING' }),
+    );
+
+    await expect(
+      paymentService.capturePayPalOrder('paypal-order-1', {
+        id: 'user-1',
+        role: 'USER',
+      }),
+    ).rejects.toThrow(PaymentAccessDeniedError);
+    expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
+    expect(orderService.processPayment).not.toHaveBeenCalled();
+  });
+
+  test('allows an admin to capture for another user', async () => {
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ userId: 'someone-else', status: 'PENDING' }),
+    );
+
+    const confirmation = await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'admin-1', role: 'ADMIN' },
+    );
+
+    expect(confirmation.orderId).toBe('order-1');
+    expect(mockPayPalCaptureOrder).toHaveBeenCalledTimes(1);
   });
 });

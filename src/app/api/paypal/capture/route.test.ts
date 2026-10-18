@@ -1,0 +1,193 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { testApiHandler } from 'next-test-api-route-handler';
+
+import { POST } from './route';
+import { paymentService } from '@/features/payments/service';
+import { OrderNotFoundError } from '@/features/orders/errors';
+import { InsufficientStockError } from '@/features/products/errors';
+import {
+  PaymentAccessDeniedError,
+  PayPalCaptureFailedError,
+} from '@/features/payments/errors';
+
+vi.mock('@/features/payments/service', () => ({
+  paymentService: { capturePayPalOrder: vi.fn() },
+}));
+
+const mockGetSession = vi.hoisted(() => vi.fn());
+
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: mockGetSession },
+}));
+
+const confirmation = {
+  orderId: 'order-1',
+  status: 'PAID',
+  amount: 21.25,
+};
+
+describe('PayPal Capture API Route', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetSession.mockResolvedValue({
+      user: { id: 'user-1', role: 'CUSTOMER' },
+    });
+    vi.mocked(paymentService.capturePayPalOrder).mockResolvedValue(
+      confirmation,
+    );
+  });
+
+  test('captures the payment for an authenticated user', async () => {
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual(confirmation);
+        expect(paymentService.capturePayPalOrder).toHaveBeenCalledWith(
+          'paypal-order-1',
+          { id: 'user-1', role: 'CUSTOMER' },
+        );
+      },
+    });
+  });
+
+  test('requires authentication', async () => {
+    mockGetSession.mockResolvedValue(null);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(401);
+        expect(paymentService.capturePayPalOrder).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('validates request body', async () => {
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: '' }),
+        });
+
+        expect(response.status).toBe(400);
+        const jsonResponse = await response.json();
+        expect(jsonResponse).toHaveProperty('error');
+        expect(jsonResponse).toHaveProperty('details');
+        expect(paymentService.capturePayPalOrder).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test('handles OrderNotFoundError', async () => {
+    vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(
+      new OrderNotFoundError(),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(404);
+        const jsonResponse = await response.json();
+        expect(jsonResponse.errorCode).toBe('OrderNotFoundError');
+      },
+    });
+  });
+
+  test('handles PaymentAccessDeniedError', async () => {
+    vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(
+      new PaymentAccessDeniedError(),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(403);
+        const jsonResponse = await response.json();
+        expect(jsonResponse.errorCode).toBe('PaymentAccessDeniedError');
+      },
+    });
+  });
+
+  test('handles InsufficientStockError', async () => {
+    vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(
+      new InsufficientStockError(),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(409);
+        const jsonResponse = await response.json();
+        expect(jsonResponse.errorCode).toBe('InsufficientStockError');
+      },
+    });
+  });
+
+  test('handles PayPalCaptureFailedError', async () => {
+    vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(
+      new PayPalCaptureFailedError(),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(502);
+        const jsonResponse = await response.json();
+        expect(jsonResponse.errorCode).toBe('PayPalCaptureFailedError');
+      },
+    });
+  });
+
+  test('handles generic service errors', async () => {
+    vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(
+      new Error('Unexpected error'),
+    );
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(500);
+        const jsonResponse = await response.json();
+        expect(jsonResponse).toHaveProperty('error');
+      },
+    });
+  });
+});

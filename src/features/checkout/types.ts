@@ -24,3 +24,7 @@ export interface CheckoutConfirmation {
 export interface PaymentIntentResponse {
   clientSecret: string;
 }
+
+export interface PayPalOrderResponse {
+  paypalOrderId: string;
+}

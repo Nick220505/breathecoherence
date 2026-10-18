@@ -4,3 +4,10 @@ export class PaymentIntentCreationFailedError extends Error {
     this.name = 'PaymentIntentCreationFailedError';
   }
 }
+
+export class PayPalPaymentCreationFailedError extends Error {
+  constructor() {
+    super('Failed to create the PayPal payment');
+    this.name = 'PayPalPaymentCreationFailedError';
+  }
+}
