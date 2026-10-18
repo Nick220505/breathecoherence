@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { POST } from './route';
 import { orderService } from '@/features/orders/service';
+
+import { POST } from './route';
 
 vi.mock('@/features/orders/service', () => ({
   orderService: { createReturnRequest: vi.fn() },

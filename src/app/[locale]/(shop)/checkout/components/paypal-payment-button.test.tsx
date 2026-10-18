@@ -2,8 +2,9 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 
-import { PayPalPaymentButton } from './paypal-payment-button';
 import type { PaymentIntentRequest } from '@/features/orders/validators';
+
+import { PayPalPaymentButton } from './paypal-payment-button';
 
 const mockRouterPush = vi.hoisted(() => vi.fn());
 let capturedHandlers: {

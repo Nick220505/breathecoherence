@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { POST } from './route';
 import { InvalidWebhookSignatureError } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
+
+import { POST } from './route';
 
 const mockHeaders = vi.hoisted(() => vi.fn());
 

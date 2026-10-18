@@ -7,6 +7,7 @@ import {
   useMemo,
   useState,
 } from 'react';
+
 import type { Product } from '@/features/products/schema';
 import type { CartItem, CartProduct } from '@/features/products/types';
 

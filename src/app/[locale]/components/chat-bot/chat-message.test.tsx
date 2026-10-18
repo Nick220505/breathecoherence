@@ -3,6 +3,7 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 
 import type { Message } from '@/features/chat/types';
+
 import { ChatMessage } from './chat-message';
 
 vi.mock('next-intl', () => ({

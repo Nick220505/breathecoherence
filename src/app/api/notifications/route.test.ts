@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { GET } from './route';
 import { orderService } from '@/features/orders/service';
+
+import { GET } from './route';
 
 vi.mock('@/features/orders/service', () => ({
   orderService: { getNotifications: vi.fn() },

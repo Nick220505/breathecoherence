@@ -3,10 +3,10 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from '@/i18n/routing';
+import { categoryService } from '@/features/categories/service';
 
 import { CategoryTable } from './components/category-table';
 import { CreateCategoryButton } from './components/create-category-button';
-import { categoryService } from '@/features/categories/service';
 
 export default async function CategoriesPage() {
   const locale = await getLocale();

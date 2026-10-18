@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { GET, PUT, DELETE } from './route';
 import { categoryService } from '@/features/categories/service';
 import {
   CategoryHasProductsError,
   CategoryNotFoundError,
 } from '@/features/categories/errors';
+
+import { GET, PUT, DELETE } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next-intl/server', () => ({

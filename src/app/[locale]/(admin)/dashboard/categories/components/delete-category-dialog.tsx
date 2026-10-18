@@ -1,12 +1,12 @@
 'use client';
 
 import { useTransition } from 'react';
-import type { Category } from '@/features/categories/schema';
 import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
-import type { ErrorResponse } from '@/lib/types';
 
+import type { Category } from '@/features/categories/schema';
+import type { ErrorResponse } from '@/lib/types';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,

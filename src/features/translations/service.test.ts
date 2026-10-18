@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { translate } from '@/lib/translation';
+
 import { translationService } from './service';
 import { translationRepository } from './repository';
-import { translate } from '@/lib/translation';
 import type { TranslationConfig } from './types';
 
 vi.mock('server-only', () => ({}));

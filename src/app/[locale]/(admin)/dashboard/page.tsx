@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { getTranslations, getLocale } from 'next-intl/server';
 import { Suspense } from 'react';
+import { getTranslations, getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/routing';
