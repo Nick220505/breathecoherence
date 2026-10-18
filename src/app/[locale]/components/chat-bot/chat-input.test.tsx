@@ -1,6 +1,14 @@
 import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm } from 'react-hook-form';
+
+import { Form } from '@/components/ui/form';
+import {
+  chatMessageFormSchema,
+  type ChatMessageForm,
+} from '@/features/chat/validators';
 
 import { ChatInput } from './chat-input';
 
@@ -14,57 +22,49 @@ vi.mock('motion/react', () => ({
   },
 }));
 
+interface ChatInputHarnessProps {
+  initialMessage?: string;
+  disabled?: boolean;
+  onSubmit: (values: ChatMessageForm) => Promise<void>;
+}
+
+function ChatInputHarness({
+  initialMessage = '',
+  disabled = false,
+  onSubmit,
+}: ChatInputHarnessProps) {
+  const form = useForm<ChatMessageForm>({
+    resolver: zodResolver(chatMessageFormSchema),
+    defaultValues: { message: initialMessage },
+  });
+
+  return (
+    <Form {...form}>
+      <ChatInput onSubmit={onSubmit} disabled={disabled} />
+    </Form>
+  );
+}
+
 afterEach(() => {
   cleanup();
 });
 
 describe('ChatInput', () => {
   test('renders input field and submit button', () => {
-    const inputRef = { current: null };
-    const onSubmit = vi.fn();
-
-    render(
-      <ChatInput
-        value=""
-        onChange={vi.fn()}
-        onSubmit={onSubmit}
-        disabled={false}
-        inputRef={inputRef}
-      />,
-    );
+    render(<ChatInputHarness onSubmit={vi.fn()} />);
 
     expect(screen.getByPlaceholderText('placeholder')).toBeInTheDocument();
     expect(screen.getByRole('button')).toBeInTheDocument();
   });
 
   test('shows character count when text is entered', () => {
-    const inputRef = { current: null };
-
-    render(
-      <ChatInput
-        value="test"
-        onChange={vi.fn()}
-        onSubmit={vi.fn()}
-        disabled={false}
-        inputRef={inputRef}
-      />,
-    );
+    render(<ChatInputHarness initialMessage="test" onSubmit={vi.fn()} />);
 
     expect(screen.getByText('996 charactersRemaining')).toBeInTheDocument();
   });
 
   test('disables input when disabled prop is true', () => {
-    const inputRef = { current: null };
-
-    render(
-      <ChatInput
-        value=""
-        onChange={vi.fn()}
-        onSubmit={vi.fn()}
-        disabled={true}
-        inputRef={inputRef}
-      />,
-    );
+    render(<ChatInputHarness disabled onSubmit={vi.fn()} />);
 
     const input = screen.getByPlaceholderText('placeholder');
     expect(input).toBeDisabled();

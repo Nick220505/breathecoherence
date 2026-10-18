@@ -1,13 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
+import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 
 import type { Message } from '@/features/chat/types';
 import {
+  chatMessageFormSchema,
   chatRequestSchema,
+  type ChatMessageForm,
   type ChatResponse,
 } from '@/features/chat/validators';
 import type { ErrorResponse } from '@/lib/types';
@@ -26,11 +30,14 @@ export function ChatBot() {
       content: t('welcome'),
     },
   ]);
-  const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const messageIdCounter = useRef(0);
+
+  const form = useForm<ChatMessageForm>({
+    resolver: zodResolver(chatMessageFormSchema),
+    defaultValues: { message: '' },
+  });
 
   const generateId = () => {
     messageIdCounter.current += 1;
@@ -44,28 +51,26 @@ export function ChatBot() {
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
-        inputRef.current?.focus();
+        form.setFocus('message');
         scrollToBottom();
       }, 600);
     }
-  }, [isOpen]);
+  }, [isOpen, form]);
 
   useEffect(() => {
     scrollToBottom();
   }, [messages]);
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!input.trim() || isTyping) return;
+  const handleSubmit = async ({ message }: ChatMessageForm) => {
+    if (isTyping) return;
 
-    const userMessage = input;
     const chatHistory = messages.map(({ role, content }) => ({
       role,
       content,
     }));
 
     const validation = chatRequestSchema.safeParse({
-      message: userMessage,
+      message,
       chatHistory,
     });
 
@@ -87,10 +92,10 @@ export function ChatBot() {
       return;
     }
 
-    setInput('');
+    form.reset();
     setMessages((prev) => [
       ...prev,
-      { id: generateId(), role: 'user', content: userMessage },
+      { id: generateId(), role: 'user', content: message },
     ]);
     setIsTyping(true);
 
@@ -99,7 +104,7 @@ export function ChatBot() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: userMessage,
+          message,
           chatHistory,
         }),
       });
@@ -147,7 +152,7 @@ export function ChatBot() {
       ]);
     } finally {
       setIsTyping(false);
-      setTimeout(() => inputRef.current?.focus(), 100);
+      setTimeout(() => form.setFocus('message'), 100);
     }
   };
   return (
@@ -157,13 +162,11 @@ export function ChatBot() {
       ) : (
         <ChatWindow
           key="chat-window"
+          form={form}
           messages={messages}
-          input={input}
           isTyping={isTyping}
           messagesEndRef={messagesEndRef}
-          inputRef={inputRef}
           onClose={() => setIsOpen(false)}
-          onInputChange={setInput}
           onSubmit={handleSubmit}
         />
       )}
