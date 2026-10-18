@@ -8,7 +8,7 @@ import { motion } from 'motion/react';
 import { Banknote, CreditCard, Lock, ShoppingBag, Wallet2 } from 'lucide-react';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -96,13 +96,20 @@ export default function CheckoutPage() {
     null,
   );
 
-  const checkoutItems = cartItems.map((item) => ({
-    id: item.id,
-    name: item.name,
-    price: item.price || 0,
-    quantity: item.quantity || 1,
-    customBlend: item.customBlend,
-  }));
+  const checkoutItems = useMemo(
+    () =>
+      cartItems.map((item) => ({
+        id: item.id,
+        name: item.name,
+        price: item.price || 0,
+        quantity: item.quantity || 1,
+        customBlend: item.customBlend,
+      })),
+    [cartItems],
+  );
+
+  const requestedClientSecretsRef = useRef(new Map<string, string>());
+  const latestCheckoutFingerprintRef = useRef('');
 
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
@@ -110,59 +117,87 @@ export default function CheckoutPage() {
   };
 
   useEffect(() => {
-    if (paymentMethod === 'card' && isValid) {
-      const formData = getValues();
-      const fetchClientSecret = async () => {
-        try {
-          const response = await fetch('/api/stripe/create-payment-intent', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              amount: subtotalBeforeTax,
-              items: checkoutItems,
-              shippingDetails: {
-                name: formData.name || '',
-                email: formData.email || '',
-                address: formData.address || '',
-                city: formData.city || '',
-                state: formData.state || '',
-                zipCode: formData.postalCode || '',
-              },
-            }),
-          });
-          if (!response.ok) {
-            const { errorCode }: ErrorResponse = await response.json();
-            if (errorCode && t.has(errorCode)) {
-              console.error(t(errorCode));
-            } else {
-              console.error('Failed to create payment intent');
-            }
-            return;
-          }
-          const paymentIntent: PaymentIntentResponse = await response.json();
-          setClientSecret(paymentIntent.clientSecret);
-        } catch (error) {
-          console.error('Error creating payment intent:', error);
-        }
-      };
+    if (paymentMethod !== 'card') return;
 
-      void fetchClientSecret();
-    } else if (paymentMethod === 'card' && !isValid) {
+    if (!isValid) {
       const timer = setTimeout(() => {
         setClientSecret(undefined);
       }, 0);
       return () => clearTimeout(timer);
     }
-  }, [
-    paymentMethod,
-    finalTotal,
-    subtotalBeforeTax,
-    checkoutItems,
-    cartItems,
-    getValues,
-    isValid,
-    t,
-  ]);
+
+    const checkoutFingerprint = [
+      subtotalBeforeTax,
+      JSON.stringify(checkoutItems),
+    ].join('|');
+    latestCheckoutFingerprintRef.current = checkoutFingerprint;
+
+    const cachedClientSecret =
+      requestedClientSecretsRef.current.get(checkoutFingerprint);
+    if (cachedClientSecret) {
+      setClientSecret(cachedClientSecret);
+      return;
+    }
+
+    const formData = getValues();
+    const requestController = new AbortController();
+    const fetchClientSecret = async () => {
+      try {
+        const response = await fetch('/api/stripe/create-payment-intent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: subtotalBeforeTax,
+            items: checkoutItems,
+            shippingDetails: {
+              name: formData.name || '',
+              email: formData.email || '',
+              address: formData.address || '',
+              city: formData.city || '',
+              state: formData.state || '',
+              zipCode: formData.postalCode || '',
+            },
+          }),
+          signal: requestController.signal,
+        });
+        if (
+          requestController.signal.aborted ||
+          latestCheckoutFingerprintRef.current !== checkoutFingerprint
+        ) {
+          return;
+        }
+        if (!response.ok) {
+          const { errorCode }: ErrorResponse = await response.json();
+          if (errorCode && t.has(errorCode)) {
+            console.error(t(errorCode));
+          } else {
+            console.error('Failed to create payment intent');
+          }
+          return;
+        }
+        const paymentIntent: PaymentIntentResponse = await response.json();
+        if (
+          requestController.signal.aborted ||
+          latestCheckoutFingerprintRef.current !== checkoutFingerprint
+        ) {
+          return;
+        }
+        requestedClientSecretsRef.current.set(
+          checkoutFingerprint,
+          paymentIntent.clientSecret,
+        );
+        setClientSecret(paymentIntent.clientSecret);
+      } catch (error) {
+        if (requestController.signal.aborted) {
+          return;
+        }
+        console.error('Error creating payment intent:', error);
+      }
+    };
+
+    void fetchClientSecret();
+    return () => requestController.abort();
+  }, [paymentMethod, isValid, checkoutItems, subtotalBeforeTax, getValues, t]);
 
   const handlePhysicalOrder = async (data: Checkout) => {
     setPhysicalOrderError(null);

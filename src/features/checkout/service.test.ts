@@ -179,6 +179,7 @@ describe('checkoutService', () => {
             userId: 'user-1',
           }),
         }),
+        expect.objectContaining({ idempotencyKey: 'checkout-card-order-1' }),
       );
     });
 
