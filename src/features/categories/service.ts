@@ -17,14 +17,10 @@ export const categoryService = {
   async getAll(locale: string): Promise<Category[]> {
     const categories = await categoryRepository.findMany();
 
-    const translatedCategories = await Promise.all(
-      categories.map((category) =>
-        translationService.getTranslatedEntity(
-          category,
-          locale,
-          this.translationConfig,
-        ),
-      ),
+    const translatedCategories = await translationService.getTranslatedEntities(
+      categories,
+      locale,
+      this.translationConfig,
     );
     return translatedCategories;
   },

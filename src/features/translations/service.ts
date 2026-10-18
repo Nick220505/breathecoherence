@@ -28,28 +28,52 @@ const extractTranslatableFields = (
 };
 
 export const translationService = {
+  async getTranslatedEntities<T extends TranslatableEntity>(
+    entities: T[],
+    locale: string,
+    config: TranslationConfig,
+  ): Promise<T[]> {
+    if (locale === routing.defaultLocale) return entities;
+    if (entities.length === 0) return entities;
+
+    const translations = await translationRepository.findManyByEntities({
+      entityType: config.entityType,
+      entityIds: entities.map((entity) => entity.id),
+      locale,
+    });
+
+    if (translations.length === 0) return entities;
+
+    const translationsByEntityId = new Map<string, TranslatableFields>();
+
+    for (const { entityId, field, value } of translations) {
+      if (!config.translatableFields.includes(field)) continue;
+
+      const translatedFields = translationsByEntityId.get(entityId) ?? {};
+      translatedFields[field] = value;
+      translationsByEntityId.set(entityId, translatedFields);
+    }
+
+    const translatedEntities = entities.map((entity) => {
+      const translatedFields = translationsByEntityId.get(entity.id);
+      if (!translatedFields) return entity;
+
+      return { ...entity, ...translatedFields };
+    });
+
+    return translatedEntities;
+  },
+
   async getTranslatedEntity<T extends TranslatableEntity>(
     entity: T,
     locale: string,
     config: TranslationConfig,
   ): Promise<T> {
-    if (locale === routing.defaultLocale) return entity;
-
-    const translations = await translationRepository.findMany({
-      entityType: config.entityType,
-      entityId: entity.id,
+    const [translatedEntity] = await this.getTranslatedEntities(
+      [entity],
       locale,
-    });
-
-    if (translations.length === 0) return entity;
-
-    const translatedFields: TranslatableFields = Object.fromEntries(
-      translations
-        .filter(({ field }) => config.translatableFields.includes(field))
-        .map(({ field, value }) => [field, value]),
+      config,
     );
-    const translatedEntity = { ...entity, ...translatedFields };
-
     return translatedEntity;
   },
 
