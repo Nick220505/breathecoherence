@@ -22,17 +22,17 @@
 
 ## Architecture Pattern (MANDATORY for all modules)
 
-Every feature follows this layered architecture:
+Every feature follows this layered architecture. Every module has a `service.ts`; the other files are created only when the module's domain requires them - never as empty placeholders (see [Module File Sets](#module-file-sets)):
 
 ```
 src/
   features/[module]/
-    schema.ts        ← Drizzle table definitions (pgTable) + base entity types ($inferSelect / $inferInsert) co-located after each table
-    validators.ts    ← Zod validation schemas (runtime values) + their inferred types (z.infer / z.input)
-    repository.ts    ← DB queries using Drizzle (import 'server-only')
-    service.ts       ← Business logic, orchestrates repository (import 'server-only')
-    types.ts         ← Enriched/derived types only (Pick/Omit/Partial, response shapes, interfaces, unions); imports base types type-only from ./schema
-    errors.ts        ← Custom error classes for this module
+    schema.ts        ← Drizzle table definitions (pgTable) + base entity types ($inferSelect / $inferInsert) co-located after each table - only when the module owns tables
+    validators.ts    ← Zod validation schemas (runtime values) + their inferred types (z.infer / z.input) - only when the module validates input of its own
+    repository.ts    ← DB queries using Drizzle (import 'server-only') - only when the module queries the database
+    service.ts       ← Business logic, orchestrates repository (import 'server-only') - always present
+    types.ts         ← Enriched/derived types only (Pick/Omit/Partial, response shapes, interfaces, unions); imports base types type-only from ./schema - only when derived types exist
+    errors.ts        ← Custom error classes for this module - only when the module throws errors of its own
 
   app/api/[module]/
     route.ts         ← API Route Handler: authService.getSession() (unless intentionally public), parse body, call service, return NextResponse
@@ -46,9 +46,23 @@ src/
     components/      ← Module-specific components
 ```
 
+### Module File Sets
+
+A module includes only the files its domain requires, and a file with nothing to hold is omitted rather than created empty. `service.ts` is the only file every module has:
+
+- **`schema.ts`** - only when the module owns database tables. The `users` feature has none because Better Auth's `auth/schema.ts` owns the `users` table; `checkout`, `payments`, `chat` and `dashboard` own no tables at all.
+- **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `payments`, `chat`, `dashboard`) have none.
+- **`validators.ts`** - only when the module validates input of its own. `checkout` has none because the route that drives it validates with `orders/validators`; `dashboard` and `translations` validate nothing.
+- **`types.ts`** - only when enriched/derived types exist. `categories` works directly with its base `Category` type and has none.
+- **`errors.ts`** - only when the module throws error classes of its own. `translations` and `dashboard` have none.
+
+When a module doesn't own a table, its base entity types live in the owning module's `schema.ts`, and its `types.ts` imports them **type-only** from there (e.g. `users/types.ts` imports `User` from `auth/schema.ts`; `checkout/types.ts` imports `Order` from `orders/schema.ts`).
+
+Beyond the layered set, a module may carry domain-specific support files (e.g. `orders/constants.ts`, `chat/prompts.ts`, `checkout/pricing.ts`).
+
 ### Schema, Validators & Types (MANDATORY file split)
 
-Each module separates its **base entity types**, its **validation contract**, and its **domain model** across three files. This is the standardized convention for every feature module.
+Each module separates its **base entity types**, its **validation contract**, and its **domain model** across three files. This is the standardized convention for every feature module that has these files (see [Module File Sets](#module-file-sets)).
 
 - **`schema.ts`** — Drizzle `pgTable` definitions AND the module's **base entity types**, co-located immediately after the table they derive from. A base entity type is derived directly from a table via the `$inferSelect` / `$inferInsert` shorthand with no further transformation. The base SELECT type is always declared; the base INSERT type is declared **only where it is actually consumed** (no "just-in-case" exports). `schema.ts` is the lowest layer and MUST NOT import anything (value or type) from its own module's `validators.ts` or `types.ts`. Base types derive from a table already declared in the file, so they add **no new imports**:
 
@@ -96,7 +110,7 @@ Each module separates its **base entity types**, its **validation contract**, an
   export type UpdateProduct = z.infer<typeof updateProductSchema>;
   ```
 
-- **`types.ts`** — enriched, composed & derived types only: DB-derived shapes (`Pick` / `Omit` / `Partial` over a base type), composed response shapes, plain interfaces, and string-union types. It contains **no Zod schemas, no `z.infer` / `z.input` aliases, and no base entity types** (`typeof table.$inferSelect` / `$inferInsert`). Base entity types live in `schema.ts`; `types.ts` imports them **type-only** from `./schema`:
+- **`types.ts`** — enriched, composed & derived types only: DB-derived shapes (`Pick` / `Omit` / `Partial` over a base type), composed response shapes, plain interfaces, and string-union types. It contains **no Zod schemas, no `z.infer` / `z.input` aliases, and no base entity types** (`typeof table.$inferSelect` / `$inferInsert`). Base entity types live in `schema.ts`; `types.ts` imports them **type-only** from `./schema` (or from the owning module's `schema.ts` - see [Module File Sets](#module-file-sets)):
 
   ```typescript
   // src/features/products/types.ts
@@ -107,7 +121,7 @@ Each module separates its **base entity types**, its **validation contract**, an
 
 **Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
 
-The layering chain is: `schema.ts → validators.ts → types.ts → repository.ts → service.ts → routes / UI`.
+The layering chain is: `schema.ts → validators.ts → types.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)).
 
 ### Request Flow (all modules follow this pattern)
 
@@ -464,7 +478,7 @@ Every example in this section follows the conventions above. If an example and a
 
 ### Creating a New Module
 
-Create the files in layering order: `schema.ts → validators.ts → types.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
+Create only the files the module needs (see [Module File Sets](#module-file-sets)), in layering order: `schema.ts → validators.ts → types.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
 
 1. **Errors** (`src/features/[module]/errors.ts`): the complete message lives in the constructor, and `name` is set explicitly:
 
