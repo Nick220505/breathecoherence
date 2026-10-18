@@ -20,6 +20,7 @@ import type { Product } from './schema';
 import type {
   CartItemInput,
   ProductStockInfo,
+  ProductStockLevel,
   ProductWithCategory,
   ValidatedCartItem,
 } from './types';
@@ -129,6 +130,18 @@ export const productService = {
       category: product.category ? { name: product.category.name } : undefined,
     }));
     return productSummaries;
+  },
+
+  async getStockLevels(locale: string): Promise<ProductStockLevel[]> {
+    const stockLevels = await productRepository.findStockLevels();
+
+    const translatedStockLevels =
+      await translationService.getTranslatedEntities(
+        stockLevels,
+        locale,
+        this.translationConfig,
+      );
+    return translatedStockLevels;
   },
 
   async getCount(): Promise<number> {

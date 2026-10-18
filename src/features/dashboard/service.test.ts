@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { orderService } from '@/features/orders/service';
+import { productService } from '@/features/products/service';
 
 import { dashboardService } from './service';
 
@@ -14,7 +15,7 @@ vi.mock('@/features/orders/service', () => ({
 }));
 vi.mock('@/features/products/service', () => ({
   productService: {
-    getAll: vi.fn(),
+    getStockLevels: vi.fn(),
   },
 }));
 vi.mock('@/features/users/service', () => ({
@@ -100,6 +101,21 @@ describe('DashboardService', () => {
         { status: 'RETURNED', count: 1 },
       ]);
       expect(orderService.getAll).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getProductStockData', () => {
+    test('returns the translated stock levels from the product service', async () => {
+      const stockLevels = [
+        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
+        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+      ];
+      vi.mocked(productService.getStockLevels).mockResolvedValue(stockLevels);
+
+      const result = await dashboardService.getProductStockData('es');
+
+      expect(result).toEqual(stockLevels);
+      expect(productService.getStockLevels).toHaveBeenCalledWith('es');
     });
   });
 });

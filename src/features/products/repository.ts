@@ -1,13 +1,17 @@
 import 'server-only';
 
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
 import { products, type Product, type ProductInsert } from './schema';
-import type { ProductStockInfo, ProductWithCategory } from './types';
+import type {
+  ProductStockInfo,
+  ProductStockLevel,
+  ProductWithCategory,
+} from './types';
 
 const productWithCategoryColumns = {
   id: products.id,
@@ -44,6 +48,17 @@ export const productRepository = {
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(eq(categories.name, categoryName))
       .orderBy(desc(products.createdAt));
+  },
+
+  findStockLevels(): Promise<ProductStockLevel[]> {
+    return db
+      .select({
+        id: products.id,
+        name: products.name,
+        stock: products.stock,
+      })
+      .from(products)
+      .orderBy(asc(products.stock));
   },
 
   count(): Promise<number> {

@@ -68,16 +68,8 @@ export const dashboardService = {
   },
 
   async getProductStockData(locale: string): Promise<ProductStockData[]> {
-    const products = await productService.getAll(locale);
-
-    const productStockData = products
-      .map((product) => ({
-        id: product.id,
-        name: product.name,
-        stock: product.stock,
-      }))
-      .sort((a, b) => a.stock - b.stock);
-    return productStockData;
+    const stockLevels = await productService.getStockLevels(locale);
+    return stockLevels;
   },
 
   async getRecentActivityData(): Promise<RecentActivityData[]> {
