@@ -366,23 +366,11 @@
   },
   "CheckoutPage": {
     "title": "Pago Seguro",
-    "orderSummary": "Resumen del Pedido",
-    "paymentMethod": "Método de Pago",
-    "subtotal": "Subtotal",
-    "tax": "Impuesto (6%)",
-    "total": "Total",
-    "emptyCart": "Tu Carrito está Vacío",
-    "emptyCartMessage": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",
-    "continueShopping": "Continuar Comprando",
-    "completeForm": "Por favor completa el formulario para proceder con el pago",
-    "cardPayment": "Pago con Tarjeta",
-    "paypal": "PayPal",
-    "physicalPayment": "Pago en punto físico",
-    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
-    "placePhysicalOrder": "Realizar Pedido",
-    "placingPhysicalOrder": "Realizando pedido...",
+    "metadataDescription": "Completa tu compra de forma segura con tarjeta, PayPal o paga en nuestro punto físico."
+  },
+  "Checkout": {
+    "title": "Pago Seguro",
     "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
-    "loadingPaymentForm": "Cargando formulario de pago...",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -391,6 +379,28 @@
       "stateMin": "El estado debe tener al menos 2 caracteres",
       "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)"
     }
+  },
+  "CheckoutEmptyCart": {
+    "emptyCart": "Tu Carrito está Vacío",
+    "emptyCartMessage": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",
+    "continueShopping": "Continuar Comprando"
+  },
+  "CheckoutOrderSummary": {
+    "orderSummary": "Resumen del Pedido",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto (6%)",
+    "total": "Total"
+  },
+  "CheckoutPaymentMethod": {
+    "paymentMethod": "Método de Pago",
+    "completeForm": "Por favor completa el formulario para proceder con el pago",
+    "cardPayment": "Pago con Tarjeta",
+    "paypal": "PayPal",
+    "physicalPayment": "Pago en punto físico",
+    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
+    "loadingPaymentForm": "Cargando formulario de pago...",
+    "placePhysicalOrder": "Realizar Pedido",
+    "placingPhysicalOrder": "Realizando pedido..."
   },
   "ChatBot": {
     "welcome": "¡Bienvenido a nuestro Asistente de Compras! 👋\n\nPuedo ayudarte con:\n\n**Productos de Geometría Sagrada**\n- Información sobre nuestros Sólidos Platónicos\n- Sus asociaciones elementales\n- Propiedades metafísicas\n- Precios y disponibilidad\n\n**Remedios Florales de Bach**\n- Información sobre cada esencia\n- Beneficios emocionales\n- Recomendaciones personalizadas\n\n¿En qué puedo ayudarte hoy?",
