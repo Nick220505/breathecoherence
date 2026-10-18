@@ -1,9 +1,9 @@
 'use client';
 
-import type { Product } from '@/features/products/schema';
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
+import type { Product } from '@/features/products/schema';
 import { Button } from '@/components/ui/button';
 import {
   Card,

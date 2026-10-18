@@ -3,10 +3,10 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { redirect } from '@/i18n/routing';
+import { productService } from '@/features/products/service';
 
 import { CreateProductButton } from './components/create-product-button';
 import { ProductTable } from './components/product-table';
-import { productService } from '@/features/products/service';
 
 export default async function ProductsPage() {
   const locale = await getLocale();

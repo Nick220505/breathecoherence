@@ -22,17 +22,17 @@
 
 ## Architecture Pattern (MANDATORY for all modules)
 
-Every feature follows this layered architecture:
+Every feature follows this layered architecture. Every module has a `service.ts`; the other files are created only when the module's domain requires them - never as empty placeholders (see [Module File Sets](#module-file-sets)):
 
 ```
 src/
   features/[module]/
-    schema.ts        ← Drizzle table definitions (pgTable) + base entity types ($inferSelect / $inferInsert) co-located after each table
-    validators.ts    ← Zod validation schemas (runtime values) + their inferred types (z.infer / z.input)
-    repository.ts    ← DB queries using Drizzle (import 'server-only')
-    service.ts       ← Business logic, orchestrates repository (import 'server-only')
-    types.ts         ← Enriched/derived types only (Pick/Omit/Partial, response shapes, interfaces, unions); imports base types type-only from ./schema
-    errors.ts        ← Custom error classes for this module
+    schema.ts        ← Drizzle table definitions (pgTable) + base entity types ($inferSelect / $inferInsert) co-located after each table - only when the module owns tables
+    validators.ts    ← Zod validation schemas (runtime values) + their inferred types (z.infer / z.input) - only when the module validates input of its own
+    repository.ts    ← DB queries using Drizzle (import 'server-only') - only when the module queries the database
+    service.ts       ← Business logic, orchestrates repository (import 'server-only') - always present
+    types.ts         ← Enriched/derived types only (Pick/Omit/Partial, response shapes, interfaces, unions); imports base types type-only from ./schema - only when derived types exist
+    errors.ts        ← Custom error classes for this module - only when the module throws errors of its own
 
   app/api/[module]/
     route.ts         ← API Route Handler: authService.getSession() (unless intentionally public), parse body, call service, return NextResponse
@@ -46,9 +46,23 @@ src/
     components/      ← Module-specific components
 ```
 
+### Module File Sets
+
+A module includes only the files its domain requires, and a file with nothing to hold is omitted rather than created empty. `service.ts` is the only file every module has:
+
+- **`schema.ts`** - only when the module owns database tables. The `users` feature has none because Better Auth's `auth/schema.ts` owns the `users` table; `checkout`, `payments`, `chat` and `dashboard` own no tables at all.
+- **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `payments`, `chat`, `dashboard`) have none.
+- **`validators.ts`** - only when the module validates input of its own. `checkout` has none because the route that drives it validates with `orders/validators`; `dashboard` and `translations` validate nothing.
+- **`types.ts`** - only when enriched/derived types exist. `categories` works directly with its base `Category` type and has none.
+- **`errors.ts`** - only when the module throws error classes of its own. `translations` and `dashboard` have none.
+
+When a module doesn't own a table, its base entity types live in the owning module's `schema.ts`, and its `types.ts` imports them **type-only** from there (e.g. `users/types.ts` imports `User` from `auth/schema.ts`; `checkout/types.ts` imports `Order` from `orders/schema.ts`).
+
+Beyond the layered set, a module may carry domain-specific support files (e.g. `orders/constants.ts`, `chat/prompts.ts`, `checkout/pricing.ts`).
+
 ### Schema, Validators & Types (MANDATORY file split)
 
-Each module separates its **base entity types**, its **validation contract**, and its **domain model** across three files. This is the standardized convention for every feature module.
+Each module separates its **base entity types**, its **validation contract**, and its **domain model** across three files. This is the standardized convention for every feature module that has these files (see [Module File Sets](#module-file-sets)).
 
 - **`schema.ts`** — Drizzle `pgTable` definitions AND the module's **base entity types**, co-located immediately after the table they derive from. A base entity type is derived directly from a table via the `$inferSelect` / `$inferInsert` shorthand with no further transformation. The base SELECT type is always declared; the base INSERT type is declared **only where it is actually consumed** (no "just-in-case" exports). `schema.ts` is the lowest layer and MUST NOT import anything (value or type) from its own module's `validators.ts` or `types.ts`. Base types derive from a table already declared in the file, so they add **no new imports**:
 
@@ -96,7 +110,7 @@ Each module separates its **base entity types**, its **validation contract**, an
   export type UpdateProduct = z.infer<typeof updateProductSchema>;
   ```
 
-- **`types.ts`** — enriched, composed & derived types only: DB-derived shapes (`Pick` / `Omit` / `Partial` over a base type), composed response shapes, plain interfaces, and string-union types. It contains **no Zod schemas, no `z.infer` / `z.input` aliases, and no base entity types** (`typeof table.$inferSelect` / `$inferInsert`). Base entity types live in `schema.ts`; `types.ts` imports them **type-only** from `./schema`:
+- **`types.ts`** — enriched, composed & derived types only: DB-derived shapes (`Pick` / `Omit` / `Partial` over a base type), composed response shapes, plain interfaces, and string-union types. It contains **no Zod schemas, no `z.infer` / `z.input` aliases, and no base entity types** (`typeof table.$inferSelect` / `$inferInsert`). Base entity types live in `schema.ts`; `types.ts` imports them **type-only** from `./schema` (or from the owning module's `schema.ts` - see [Module File Sets](#module-file-sets)):
 
   ```typescript
   // src/features/products/types.ts
@@ -107,7 +121,7 @@ Each module separates its **base entity types**, its **validation contract**, an
 
 **Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
 
-The layering chain is: `schema.ts → validators.ts → types.ts → repository.ts → service.ts → routes / UI`.
+The layering chain is: `schema.ts → validators.ts → types.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)).
 
 ### Request Flow (all modules follow this pattern)
 
@@ -159,6 +173,14 @@ import { userRepository } from '@/features/users/repository';
 import { userService } from '@/features/users/service';
 ```
 
+**Cross-module table access:** A repository reads and writes only the tables its own module owns. Three exceptions are sanctioned:
+
+- **Atomicity:** a write that must commit or roll back together with the transaction the repository already owns. `orderRepository.executePaymentTransaction` decrements `products.stock` and rolls back when stock ran out; `orderRepository.resolveReturnRequest` restores it when a return is approved. Both run inside their own `db.transaction()`, and a service call cannot join a transaction, so moving these writes behind `productService` would break atomicity.
+- **Existence guards:** a single index-backed `$count` against another module's table that answers a boolean and returns no entity data. `userRepository.hasOrders`, `productRepository.hasOrders` and `categoryRepository.hasProducts` guard deletions this way. Routing them through the owning service would add indirection without changing the query, and moving the `categories` guard into `productService` would also create a service dependency cycle (`products` already calls `categories`).
+- **Read-model joins:** read-only joined columns for display inside a single listing or detail query. `orderRepository` joins `users` for customer name/email and `products` for order item details, and `productRepository` joins `categories`. Through services these would need a second query plus an app-side merge, or an N+1 fetch.
+
+The `users` feature needs no exception of its own: it owns no schema and queries Better Auth's `users` table (`auth/schema.ts`) by design. Any other cross-module table access goes through the owning module's service, as above.
+
 ---
 
 ## Conventions
@@ -206,12 +228,11 @@ import { userService } from '@/features/users/service';
   - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
   - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
-- **Imports:** Group imports in this order, with a blank line between groups:
-  1. Side-effect imports (`import 'server-only';`)
-  2. React / Next.js (`react`, `next`, `next/*`)
-  3. Third-party packages (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
-  4. Absolute local imports (`@/...`)
-  5. Relative imports (`./...`)
+- **Imports:** Group imports in this order, with a blank line between groups (enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
+  1. Side-effect imports (`import 'server-only';`) and Node.js built-ins (`node:fs`, `node:path`)
+  2. Third-party packages, with React and Next.js imports (`react`, `next`, `next/*`) first (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
+  3. Absolute local imports (`@/...`)
+  4. Relative imports (`./...`, `../...`)
 - **Server Components:** Default for all pages unless client interactivity needed
 - **Client Components:** Mark with `'use client'` directive at top
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
@@ -457,7 +478,7 @@ Every example in this section follows the conventions above. If an example and a
 
 ### Creating a New Module
 
-Create the files in layering order: `schema.ts → validators.ts → types.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
+Create only the files the module needs (see [Module File Sets](#module-file-sets)), in layering order: `schema.ts → validators.ts → types.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
 
 1. **Errors** (`src/features/[module]/errors.ts`): the complete message lives in the constructor, and `name` is set explicitly:
 
@@ -726,7 +747,7 @@ export async function DELETE(
 - **Type check:** `npm run type-check`
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`

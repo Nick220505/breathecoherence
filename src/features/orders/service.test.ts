@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { InsufficientStockError } from '@/features/products/errors';
+import { sendEmail } from '@/lib/email';
+
 import { orderService } from './service';
 import { orderRepository } from './repository';
 import {
@@ -8,8 +11,6 @@ import {
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
 } from './errors';
-import { InsufficientStockError } from '@/features/products/errors';
-import { sendEmail } from '@/lib/email';
 import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
 import type { Order } from './schema';
 

@@ -3,8 +3,9 @@ import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { DeleteCategoryDialog } from './delete-category-dialog';
 import type { Category } from '@/features/categories/schema';
+
+import { DeleteCategoryDialog } from './delete-category-dialog';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -43,12 +44,7 @@ describe('DeleteCategoryDialog', () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
-    vi.mocked(fetch).mockResolvedValueOnce(
-      new Response(JSON.stringify(mockCategory), {
-        status: 200,
-        headers: { 'Content-Type': 'application/json' },
-      }),
-    );
+    vi.mocked(fetch).mockResolvedValueOnce(new Response(null, { status: 204 }));
 
     render(
       <DeleteCategoryDialog

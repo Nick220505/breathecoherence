@@ -1,7 +1,7 @@
 'use client';
 
-import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import Image from 'next/image';
+import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';

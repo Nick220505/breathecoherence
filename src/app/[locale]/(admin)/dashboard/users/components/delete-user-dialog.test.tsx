@@ -3,6 +3,7 @@ import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
+
 import type { UserSummary } from '@/features/users/types';
 
 import { DeleteUserDialog } from './delete-user-dialog';

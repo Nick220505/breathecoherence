@@ -2,11 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 
-import { OrderTable } from './order-table';
 import type { OrderStatus } from '@/features/orders/schema';
 import type { OrderWithUser } from '@/features/orders/types';
 
-// Polyfill ResizeObserver for Radix UI
+import { OrderTable } from './order-table';
+
 class ResizeObserverMock {
   observe = vi.fn();
   unobserve = vi.fn();

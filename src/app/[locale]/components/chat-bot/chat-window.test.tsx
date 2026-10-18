@@ -5,7 +5,6 @@ import userEvent from '@testing-library/user-event';
 
 import { ChatWindow } from './chat-window';
 
-// Polyfill ResizeObserver for Radix UI
 class ResizeObserverMock {
   observe = vi.fn();
   unobserve = vi.fn();
@@ -94,7 +93,6 @@ describe('ChatWindow', () => {
     const closeButton = screen.getAllByText('Close')[0];
     await user.click(closeButton);
 
-    // Click handler is called
     expect(screen.getAllByText('Close')).toHaveLength(1);
   });
 });

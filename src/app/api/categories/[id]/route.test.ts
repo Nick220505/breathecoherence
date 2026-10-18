@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { GET, PUT, DELETE } from './route';
 import { categoryService } from '@/features/categories/service';
 import {
   CategoryHasProductsError,
   CategoryNotFoundError,
 } from '@/features/categories/errors';
+
+import { GET, PUT, DELETE } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('next-intl/server', () => ({
@@ -264,9 +265,8 @@ describe('Categories [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch({ method: 'DELETE' });
 
-          expect(response.status).toBe(200);
-          const json = await response.json();
-          expect(json.id).toBe('cat-1');
+          expect(response.status).toBe(204);
+          expect(await response.text()).toBe('');
           expect(categoryService.delete).toHaveBeenCalled();
         },
       });

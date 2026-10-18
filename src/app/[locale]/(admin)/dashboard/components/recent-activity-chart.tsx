@@ -4,7 +4,6 @@ import { getTranslations } from 'next-intl/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { cn } from '@/lib/utils';
-
 import { dashboardService } from '@/features/dashboard/service';
 
 export async function RecentActivityChart() {

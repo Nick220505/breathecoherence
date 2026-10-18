@@ -1,7 +1,7 @@
 'use client';
 
-import { motion } from 'motion/react';
 import Image from 'next/image';
+import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';

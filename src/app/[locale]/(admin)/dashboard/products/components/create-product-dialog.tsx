@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useState, useTransition } from 'react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import type { Category } from '@/features/categories/schema';
+import Image from 'next/image';
 import {
   AlertCircle,
   Box,
@@ -13,11 +12,12 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import Image from 'next/image';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import type { Category } from '@/features/categories/schema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -56,10 +56,14 @@ import {
 import type { Product } from '@/features/products/schema';
 import type { ErrorResponse } from '@/lib/types';
 
+interface CreateProductDialogProps extends React.ComponentProps<
+  typeof Dialog
+> {}
+
 export function CreateProductDialog({
   onOpenChange,
   ...props
-}: Readonly<React.ComponentProps<typeof Dialog>>) {
+}: Readonly<CreateProductDialogProps>) {
   const t = useTranslations('CreateProductDialog');
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);

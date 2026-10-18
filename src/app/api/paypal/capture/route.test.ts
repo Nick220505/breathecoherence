@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { POST } from './route';
 import { paymentService } from '@/features/payments/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import { InsufficientStockError } from '@/features/products/errors';
@@ -9,6 +8,9 @@ import {
   PaymentAccessDeniedError,
   PayPalCaptureFailedError,
 } from '@/features/payments/errors';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
+
+import { POST } from './route';
 
 vi.mock('@/features/payments/service', () => ({
   paymentService: { capturePayPalOrder: vi.fn() },
@@ -20,7 +22,7 @@ vi.mock('@/features/auth/service', () => ({
   authService: { getSession: mockGetSession },
 }));
 
-const confirmation = {
+const confirmation: CheckoutConfirmation = {
   orderId: 'order-1',
   status: 'PAID',
   amount: 21.25,

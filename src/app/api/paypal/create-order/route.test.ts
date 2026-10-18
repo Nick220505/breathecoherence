@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
 
-import { POST } from './route';
 import { checkoutService } from '@/features/checkout/service';
 import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
 import {
   ProductNotFoundError,
   InsufficientStockError,
 } from '@/features/products/errors';
+
+import { POST } from './route';
 
 vi.mock('@/features/checkout/service', () => ({
   checkoutService: { createPayPalPayment: vi.fn() },
