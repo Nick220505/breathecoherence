@@ -110,8 +110,8 @@ export async function PUT(
  * Delete product
  * @description Delete a product (admin only)
  * @pathParams id
- * @response Product
- * @responseDescription Deleted product record
+ * @response 204
+ * @responseDescription Product deleted
  * @openapi
  */
 export async function DELETE(
@@ -138,9 +138,9 @@ export async function DELETE(
     const locale = await getLocale();
     const { id } = await params;
 
-    const product = await productService.delete(id, locale);
+    await productService.delete(id, locale);
 
-    return NextResponse.json<Product>(product);
+    return new NextResponse(null, { status: 204 });
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(

@@ -110,8 +110,8 @@ export async function PUT(
  * Delete category
  * @description Delete a category (admin only)
  * @pathParams id
- * @response Category
- * @responseDescription Deleted category record
+ * @response 204
+ * @responseDescription Category deleted
  * @openapi
  */
 export async function DELETE(
@@ -138,9 +138,9 @@ export async function DELETE(
     const locale = await getLocale();
     const { id } = await params;
 
-    const category = await categoryService.delete(id, locale);
+    await categoryService.delete(id, locale);
 
-    return NextResponse.json<Category>(category);
+    return new NextResponse(null, { status: 204 });
   } catch (error) {
     if (error instanceof CategoryNotFoundError) {
       return NextResponse.json<ErrorResponse>(

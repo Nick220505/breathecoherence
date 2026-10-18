@@ -15,6 +15,26 @@
       }
     },
     "schemas": {
+      "CapturePayPalOrderRequest": {
+        "type": "object",
+        "properties": {
+          "paypalOrderId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["paypalOrderId"]
+      },
+      "capturePayPalOrderRequestSchema": {
+        "type": "object",
+        "properties": {
+          "paypalOrderId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["paypalOrderId"]
+      },
       "Category": {
         "type": "object"
       },
@@ -364,6 +384,31 @@
       "customBlendBaseEnum": {
         "type": "string",
         "enum": ["brandy", "water"]
+      },
+      "customBlendFormSchema": {
+        "type": "object",
+        "properties": {
+          "base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/customBlendBaseEnum"
+              },
+              {
+                "type": "string",
+                "enum": [""]
+              }
+            ]
+          },
+          "essenceIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "minItems": 7,
+            "maxItems": 7
+          }
+        },
+        "required": ["base", "essenceIds"]
       },
       "customBlendSelectionSchema": {
         "type": "object",
@@ -773,6 +818,15 @@
           }
         },
         "required": ["clientSecret"]
+      },
+      "PayPalOrderResponse": {
+        "type": "object",
+        "properties": {
+          "paypalOrderId": {
+            "type": "string"
+          }
+        },
+        "required": ["paypalOrderId"]
       },
       "PhysicalOrderRequest": {
         "type": "object",
@@ -1189,15 +1243,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Deleted category record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Category"
-                }
-              }
-            }
+          "204": {
+            "description": "Category deleted"
           }
         }
       }
@@ -1430,6 +1477,66 @@
         }
       }
     },
+    "/paypal/capture": {
+      "post": {
+        "operationId": "post-paypal-capture",
+        "summary": "Capture PayPal order",
+        "description": "Capture an approved PayPal order and mark the linked order as paid",
+        "tags": ["Paypal"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CapturePayPalOrderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Order confirmation after the capture",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutConfirmation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paypal/create-order": {
+      "post": {
+        "operationId": "post-paypal-create-order",
+        "summary": "Create PayPal order",
+        "description": "Create a pending order and a PayPal order for checkout with server-side pricing",
+        "tags": ["Paypal"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentIntentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "PayPal order id for the buttons",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayPalOrderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/products": {
       "get": {
         "operationId": "get-products",
@@ -1570,15 +1677,8 @@
           }
         ],
         "responses": {
-          "200": {
-            "description": "Deleted product record",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Product"
-                }
-              }
-            }
+          "204": {
+            "description": "Product deleted"
           }
         }
       }
@@ -1691,6 +1791,9 @@
     },
     {
       "name": "Payments"
+    },
+    {
+      "name": "Paypal"
     },
     {
       "name": "Products"
