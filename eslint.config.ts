@@ -41,6 +41,7 @@ const eslintConfig = defineConfig([
           pathGroupsExcludedImportTypes: [],
           'newlines-between': 'always',
           distinctGroup: false,
+          alphabetize: { order: 'asc', caseInsensitive: true },
         },
       ],
       'no-restricted-imports': [
