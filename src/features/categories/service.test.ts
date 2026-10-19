@@ -15,6 +15,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('./repository');
 vi.mock('@/features/translations/service', () => ({
   translationService: {
+    getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
     getDefaultLocaleData: vi.fn(),
     createTranslations: vi.fn(),
@@ -38,6 +39,9 @@ describe('CategoryService', () => {
     vi.mocked(translationService.getTranslatedEntity).mockImplementation(
       async (entity) => entity,
     );
+    vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+      async (entities) => entities,
+    );
   });
 
   describe('getAll', () => {
@@ -51,7 +55,7 @@ describe('CategoryService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('cat-1');
       expect(categoryRepository.findMany).toHaveBeenCalledTimes(1);
-      expect(translationService.getTranslatedEntity).toHaveBeenCalledTimes(1);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledTimes(1);
     });
   });
 

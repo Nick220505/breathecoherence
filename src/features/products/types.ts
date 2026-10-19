@@ -37,3 +37,5 @@ export type ProductStockInfo = Pick<
   Product,
   'stock' | 'name' | 'description' | 'price'
 >;
+
+export type ProductStockLevel = Pick<Product, 'id' | 'name' | 'stock'>;

@@ -12,7 +12,11 @@ import {
 import { orderRepository } from './repository';
 import type { Order } from './schema';
 import { orderService } from './service';
-import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
+import type {
+  OrderStatusCount,
+  OrderWithItemsAndProducts,
+  OrderWithUser,
+} from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');
@@ -112,19 +116,32 @@ describe('OrderService', () => {
     });
   });
 
-  describe('getOrdersInDateRange', () => {
+  describe('getStatusCounts', () => {
+    test('returns the per-status counts from the repository', async () => {
+      const statusCounts: OrderStatusCount[] = [
+        { status: 'PENDING', count: 2 },
+        { status: 'PAID', count: 5 },
+      ];
+      vi.mocked(orderRepository.countByStatus).mockResolvedValue(statusCounts);
+
+      const result = await orderService.getStatusCounts();
+
+      expect(result).toEqual(statusCounts);
+      expect(orderRepository.countByStatus).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('getDailyPaidTotals', () => {
     test('passes the date window through to the repository', async () => {
       const dateRange = {
         startDate: new Date('2026-01-01T00:00:00Z'),
         endDate: new Date('2026-02-01T00:00:00Z'),
       };
-      vi.mocked(orderRepository.findManyInDateRange).mockResolvedValue([]);
+      vi.mocked(orderRepository.sumPaidByDay).mockResolvedValue([]);
 
-      await orderService.getOrdersInDateRange(dateRange);
+      await orderService.getDailyPaidTotals(dateRange);
 
-      expect(orderRepository.findManyInDateRange).toHaveBeenCalledWith(
-        dateRange,
-      );
+      expect(orderRepository.sumPaidByDay).toHaveBeenCalledWith(dateRange);
     });
   });
 

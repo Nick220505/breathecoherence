@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 
 import {
@@ -17,6 +18,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('./repository');
 vi.mock('@/features/translations/service', () => ({
   translationService: {
+    getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
     getDefaultLocaleData: vi.fn(),
     createTranslations: vi.fn(),
@@ -63,6 +65,9 @@ describe('ProductService', () => {
     vi.mocked(translationService.getTranslatedEntity).mockImplementation(
       async (entity) => entity,
     );
+    vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+      async (entities) => entities,
+    );
   });
 
   describe('getAll', () => {
@@ -75,6 +80,28 @@ describe('ProductService', () => {
       expect(result[0].id).toBe('product-1');
       expect(result[0].category).toEqual(category);
       expect(productRepository.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    test('translates products and their unique categories in two batched lookups', async () => {
+      const products = [
+        buildProduct(),
+        buildProduct({ id: 'product-2', name: 'Rose Quartz Bracelet' }),
+      ];
+      vi.mocked(productRepository.findMany).mockResolvedValue(products);
+
+      await productService.getAll('es');
+
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledTimes(2);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        products,
+        'es',
+        productService.translationConfig,
+      );
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        [category],
+        'es',
+        categoryService.translationConfig,
+      );
     });
 
     test('handles a product without a category', async () => {
@@ -157,6 +184,27 @@ describe('ProductService', () => {
       const [summary] = await productService.getSummaries('en');
 
       expect(summary.category).toBeUndefined();
+    });
+  });
+
+  describe('getStockLevels', () => {
+    test('returns the translated stock levels ordered by stock', async () => {
+      const stockLevels = [
+        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
+        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+      ];
+      vi.mocked(productRepository.findStockLevels).mockResolvedValue(
+        stockLevels,
+      );
+
+      const result = await productService.getStockLevels('es');
+
+      expect(result).toEqual(stockLevels);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        stockLevels,
+        'es',
+        productService.translationConfig,
+      );
     });
   });
 
