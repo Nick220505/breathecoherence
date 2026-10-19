@@ -1038,10 +1038,10 @@
       "shipped": "Shipped",
       "returned": "Returned"
     },
-    "orderCount": "{count} orders ({percentage}%)"
+    "orderCount": "{count} orders ({percentage})"
   },
   "OrderStatusTooltip": {
-    "orderCount": "{count} orders ({percentage}%)"
+    "orderCount": "{count} orders ({percentage})"
   },
   "ProductStockChart": {
     "title": "Product Stock",

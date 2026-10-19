@@ -5,19 +5,19 @@
 
 <p align="center">
   <a href="https://nextjs.org/">
-    <img src="https://img.shields.io/npm/v/next?color=black&logo=next.js" alt="Next.js">
+    <img src="https://img.shields.io/badge/Next.js-16.4.0-black?logo=next.js" alt="Next.js">
   </a>
   <a href="https://react.dev/">
-    <img src="https://img.shields.io/npm/v/react?color=blue&logo=react" alt="React">
+    <img src="https://img.shields.io/badge/React-19.3.0-blue?logo=react" alt="React">
   </a>
   <a href="https://www.typescriptlang.org/">
-    <img src="https://img.shields.io/npm/v/typescript?color=blue&logo=typescript" alt="TypeScript">
+    <img src="https://img.shields.io/badge/TypeScript-6-blue?logo=typescript" alt="TypeScript">
   </a>
   <a href="https://orm.drizzle.team/">
-    <img src="https://img.shields.io/npm/v/drizzle-orm?color=c5f74f" alt="Drizzle ORM">
+    <img src="https://img.shields.io/badge/Drizzle-0.45.4-c5f74f" alt="Drizzle ORM">
   </a>
   <a href="https://next-intl.dev/">
-    <img src="https://img.shields.io/npm/v/next-intl?color=blue" alt="next-intl">
+    <img src="https://img.shields.io/badge/next--intl-4.14.9-blue" alt="next-intl">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Proprietary-blue.svg" alt="License">

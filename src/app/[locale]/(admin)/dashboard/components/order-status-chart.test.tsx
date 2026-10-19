@@ -5,6 +5,7 @@ import { describe, expect, test, vi, afterEach } from 'vitest';
 import { OrderStatusChart } from './order-status-chart';
 
 vi.mock('next-intl/server', () => ({
+  getLocale: () => 'en',
   getTranslations: () => (key: string) => key,
 }));
 
