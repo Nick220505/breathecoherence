@@ -1038,10 +1038,10 @@
       "shipped": "Enviado",
       "returned": "Devuelto"
     },
-    "orderCount": "{count} pedidos ({percentage}%)"
+    "orderCount": "{count} pedidos ({percentage})"
   },
   "OrderStatusTooltip": {
-    "orderCount": "{count} pedidos ({percentage}%)"
+    "orderCount": "{count} pedidos ({percentage})"
   },
   "ProductStockChart": {
     "title": "Stock de Productos",

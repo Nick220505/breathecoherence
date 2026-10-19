@@ -1,5 +1,5 @@
 import { PieChart } from 'lucide-react';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -10,9 +10,15 @@ import { OrderStatusPieChart } from './order-status-pie-chart';
 
 export async function OrderStatusChart() {
   const t = await getTranslations('OrderStatusChart');
+  const locale = await getLocale();
   const statusData = await dashboardService.getOrderStatusData();
 
   const total = statusData.reduce((sum, item) => sum + item.count, 0);
+
+  const percentFormatter = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
 
   return (
     <Card>
@@ -26,7 +32,9 @@ export async function OrderStatusChart() {
 
           <div className="space-y-3">
             {statusData.map((status) => {
-              const percentage = total > 0 ? (status.count / total) * 100 : 0;
+              const percentage = percentFormatter.format(
+                total > 0 ? status.count / total : 0,
+              );
 
               return (
                 <div
@@ -45,7 +53,7 @@ export async function OrderStatusChart() {
                   <div className="flex items-center space-x-2">
                     <span className="text-sm font-medium">{status.count}</span>
                     <span className="text-muted-foreground text-sm">
-                      ({percentage.toFixed(1)}%)
+                      ({percentage})
                     </span>
                   </div>
                 </div>

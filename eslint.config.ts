@@ -171,12 +171,6 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ['src/lib/money.ts', 'src/app/**/order-status*.tsx'],
-    rules: {
-      'no-restricted-properties': 'off',
-    },
-  },
-  {
     files: [
       'src/app/**/{page,layout,template,default,loading,error,global-error,not-found}.tsx',
       'src/app/**/{sitemap,robots,manifest}.ts',

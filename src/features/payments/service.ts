@@ -13,7 +13,6 @@ import type {
   ShippingAddress,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
-import { fromCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import type { PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
