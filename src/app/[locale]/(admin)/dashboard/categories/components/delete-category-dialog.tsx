@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { Loader2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -30,14 +30,18 @@ export function DeleteCategoryDialog({
   ...props
 }: Readonly<DeleteCategoryDialogProps>) {
   const t = useTranslations('DeleteCategoryDialog');
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = async () => {
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/categories/${category.id}`, {
-          method: 'DELETE',
-        });
+        const response = await fetch(
+          `/api/categories/${category.id}?locale=${locale}`,
+          {
+            method: 'DELETE',
+          },
+        );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           if (errorCode && t.has(errorCode)) {

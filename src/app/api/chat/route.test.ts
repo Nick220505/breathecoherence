@@ -7,8 +7,11 @@ import { chatService } from '@/features/chat/service';
 import { POST } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn(() => Promise.resolve('en')),
+vi.mock('@/i18n/routing', () => ({
+  routing: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+  },
 }));
 
 vi.mock('@/features/chat/service', () => ({
@@ -35,6 +38,7 @@ describe('Chat API Route', () => {
   test('processes chat request (public endpoint)', async () => {
     await testApiHandler({
       appHandler: { POST },
+      url: '/api/chat?locale=es',
       test: async ({ fetch }) => {
         const response = await fetch({
           method: 'POST',
@@ -48,7 +52,31 @@ describe('Chat API Route', () => {
         const json = await response.json();
         expect(json).toHaveProperty('response');
         expect(json).toHaveProperty('recommendedProducts');
-        expect(chatService.processChat).toHaveBeenCalled();
+        expect(chatService.processChat).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'Show me some products' }),
+          'es',
+        );
+      },
+    });
+  });
+
+  test('falls back to the default locale without a locale parameter', async () => {
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'Show me some products',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(chatService.processChat).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'Show me some products' }),
+          'en',
+        );
       },
     });
   });

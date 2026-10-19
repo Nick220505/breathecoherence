@@ -7,8 +7,11 @@ import { categoryService } from '@/features/categories/service';
 import { GET, POST } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn(() => Promise.resolve('en')),
+vi.mock('@/i18n/routing', () => ({
+  routing: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+  },
 }));
 
 vi.mock('@/features/categories/service', () => ({
@@ -42,12 +45,25 @@ describe('Categories API Route', () => {
     test('returns all categories (public endpoint)', async () => {
       await testApiHandler({
         appHandler: { GET },
+        url: '/api/categories?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
           expect(await response.json()).toHaveLength(1);
-          expect(categoryService.getAll).toHaveBeenCalled();
+          expect(categoryService.getAll).toHaveBeenCalledWith('es');
+        },
+      });
+    });
+
+    test('falls back to the default locale without a locale parameter', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
+          expect(categoryService.getAll).toHaveBeenCalledWith('en');
         },
       });
     });
@@ -87,6 +103,7 @@ describe('Categories API Route', () => {
     test('creates a category with admin role', async () => {
       await testApiHandler({
         appHandler: { POST },
+        url: '/api/categories?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({
             method: 'POST',
@@ -99,7 +116,10 @@ describe('Categories API Route', () => {
           expect(response.status).toBe(201);
           const json = await response.json();
           expect(json.name).toBe('Books');
-          expect(categoryService.create).toHaveBeenCalled();
+          expect(categoryService.create).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'Books' }),
+            'es',
+          );
         },
       });
     });

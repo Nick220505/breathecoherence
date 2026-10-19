@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
 import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
@@ -8,13 +7,14 @@ import {
   chatRequestSchema,
   type ChatResponse,
 } from '@/features/chat/validators';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 export const maxDuration = 60;
 
 /**
  * AI chat endpoint
- * @description Process chat messages with AI for product recommendations and support. Public endpoint.
+ * @description Process chat messages with AI for product recommendations and support. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @body ChatRequest
  * @response ChatResponse
  * @responseDescription AI response with message and updated chat history
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const chatResponse = await chatService.processChat(data, locale);
 
     return NextResponse.json<ChatResponse>(chatResponse);

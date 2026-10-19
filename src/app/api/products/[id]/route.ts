@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
@@ -11,22 +10,23 @@ import {
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { updateProductSchema } from '@/features/products/validators';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get product by ID
- * @description Retrieve a single product by its ID. Public endpoint.
+ * @description Retrieve a single product by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
  * @response Product
  * @responseDescription Product details
  * @openapi
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const { id } = await params;
 
     const product = await productService.getById(id, locale);
@@ -49,7 +49,7 @@ export async function GET(
 
 /**
  * Update product
- * @description Update an existing product (admin only)
+ * @description Update an existing product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
  * @body UpdateProduct
  * @response Product
@@ -88,7 +88,7 @@ export async function PUT(
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const product = await productService.update(id, data, locale);
 
     return NextResponse.json<Product>(product);
@@ -115,14 +115,14 @@ export async function PUT(
 
 /**
  * Delete product
- * @description Delete a product (admin only)
+ * @description Delete a product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
  * @response 204
  * @responseDescription Product deleted
  * @openapi
  */
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -142,7 +142,7 @@ export async function DELETE(
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const { id } = await params;
 
     await productService.delete(id, locale);

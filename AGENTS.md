@@ -330,6 +330,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 ### API Routes
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
+- **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
 - **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
 - **Authorization:** After authenticating, check `session.user.role` for restricted operations. Return 401 when there is no session and 403 when the role is insufficient.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation

@@ -8,6 +8,7 @@ import type { ProductWithCategory } from '@/features/products/types';
 import { DeleteProductDialog } from './delete-product-dialog';
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
 }));
 
@@ -68,7 +69,7 @@ describe('DeleteProductDialog', () => {
     const confirmButton = screen.getByRole('button', { name: 'confirmDelete' });
     await user.click(confirmButton);
 
-    expect(fetch).toHaveBeenCalledWith('/api/products/1', {
+    expect(fetch).toHaveBeenCalledWith('/api/products/1?locale=en', {
       method: 'DELETE',
     });
   });
