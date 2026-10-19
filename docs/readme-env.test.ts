@@ -8,6 +8,19 @@ const sourceDirectory = path.join(projectRoot, 'src');
 const environmentVariablePattern = /process\.env\.([A-Z0-9_]+)/g;
 const ignoredVariableNames = new Set(['NODE_ENV']);
 
+interface PackageJson {
+  dependencies: Record<string, string>;
+  devDependencies: Record<string, string>;
+}
+
+const readmeBadgeDependencies: Record<string, string> = {
+  'Next.js': 'next',
+  React: 'react',
+  TypeScript: 'typescript',
+  Drizzle: 'drizzle-orm',
+  'next--intl': 'next-intl',
+};
+
 const getSourceFiles = () =>
   readdirSync(sourceDirectory, { recursive: true, encoding: 'utf8' })
     .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
@@ -35,5 +48,35 @@ describe('README environment variables', () => {
     );
 
     expect(undocumentedVariables).toEqual([]);
+  });
+});
+
+describe('README badges', () => {
+  test('every README badge reports the version declared in package.json', () => {
+    const readme = readFileSync(path.join(projectRoot, 'README.md'), 'utf8');
+    const packageJson: PackageJson = JSON.parse(
+      readFileSync(path.join(projectRoot, 'package.json'), 'utf8'),
+    );
+    const declaredVersions = {
+      ...packageJson.dependencies,
+      ...packageJson.devDependencies,
+    };
+
+    for (const [badgeLabel, dependency] of Object.entries(
+      readmeBadgeDependencies,
+    )) {
+      const declaredVersion = declaredVersions[dependency].replace(
+        /^[\^~]/,
+        '',
+      );
+      const badgeVersion =
+        readme.match(new RegExp(`badge/${badgeLabel}-([\\d.]+)`))?.[1] ?? '';
+
+      expect(badgeVersion, `Missing ${dependency} badge`).not.toBe('');
+      expect(
+        declaredVersion === badgeVersion ||
+          declaredVersion.startsWith(`${badgeVersion}.`),
+      ).toBe(true);
+    }
   });
 });
