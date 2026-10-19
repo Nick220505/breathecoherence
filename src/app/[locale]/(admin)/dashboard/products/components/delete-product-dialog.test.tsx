@@ -24,7 +24,7 @@ describe('DeleteProductDialog', () => {
     id: '1',
     name: 'Test Product',
     description: 'Test Description',
-    price: 10,
+    priceCents: 1_000,
     stock: 15,
     imageBase64: '',
     categoryId: 'cat1',

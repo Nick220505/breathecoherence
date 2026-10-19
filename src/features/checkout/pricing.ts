@@ -1,16 +1,17 @@
-import { roundMoney } from '@/lib/money';
-
 import type { CheckoutTotals } from './types';
 
-const SALES_TAX_RATE = 0.06;
+const SALES_TAX_RATE_BASIS_POINTS = 600;
+const BASIS_POINTS = 10_000;
 
-export function calculateCheckoutTotals(subtotal: number): CheckoutTotals {
-  const tax = roundMoney(subtotal * SALES_TAX_RATE);
+export function calculateCheckoutTotals(subtotalCents: number): CheckoutTotals {
+  const taxCents = Math.round(
+    (subtotalCents * SALES_TAX_RATE_BASIS_POINTS) / BASIS_POINTS,
+  );
 
   return {
-    subtotal: roundMoney(subtotal),
-    tax,
-    total: roundMoney(subtotal + tax),
+    subtotalCents,
+    taxCents,
+    totalCents: subtotalCents + taxCents,
     isTaxApplicable: true,
   };
 }

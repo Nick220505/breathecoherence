@@ -64,6 +64,13 @@
       "when": 1791856671809,
       "tag": "0008_drop_legacy_auth_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1792347752129,
+      "tag": "0009_money_as_integer_cents",
+      "breakpoints": true
     }
   ]
 }

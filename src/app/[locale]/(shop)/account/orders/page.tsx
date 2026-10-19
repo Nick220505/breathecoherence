@@ -16,7 +16,7 @@ import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -96,7 +96,7 @@ export default async function OrderHistoryPage({
                     <OrderStatusBadge status={order.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    {formatPrice(order.total, locale)}
+                    {formatMoney(order.totalCents, locale)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>

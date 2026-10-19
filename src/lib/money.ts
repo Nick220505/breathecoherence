@@ -9,12 +9,10 @@ export function fromCents(cents: number): number {
   return cents / CENTS_PER_UNIT;
 }
 
-export function roundMoney(amount: number): number {
-  return fromCents(toCents(amount));
-}
-
-export function toDecimalString(amount: number): string {
-  return roundMoney(amount).toFixed(2);
+export function centsToDecimalString(cents: number): string {
+  const units = Math.trunc(cents / CENTS_PER_UNIT);
+  const remainingCents = cents % CENTS_PER_UNIT;
+  return `${units}.${String(remainingCents).padStart(2, '0')}`;
 }
 
 export function formatMoney(cents: number, locale: string): string {
@@ -23,8 +21,4 @@ export function formatMoney(cents: number, locale: string): string {
     currency: CURRENCY,
     currencyDisplay: 'narrowSymbol',
   }).format(fromCents(cents));
-}
-
-export function formatPrice(amount: number, locale: string): string {
-  return formatMoney(toCents(amount), locale);
 }

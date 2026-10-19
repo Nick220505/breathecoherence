@@ -15,7 +15,7 @@ import type {
 } from '@/features/orders/types';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 import { RequestReturnButton } from './components/request-return-button';
 
@@ -74,11 +74,11 @@ export default async function OrderDetailPage({
     orderId,
     session.user.id,
   );
-  const subtotal = order.items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+  const subtotalCents = order.items.reduce(
+    (sum, item) => sum + item.priceCents * item.quantity,
     0,
   );
-  const { tax } = calculateCheckoutTotals(subtotal);
+  const { taxCents } = calculateCheckoutTotals(subtotalCents);
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
@@ -151,7 +151,7 @@ export default async function OrderDetailPage({
                       {t('quantity')}: {item.quantity}
                     </p>
                     <p className="font-semibold">
-                      {formatPrice(item.price * item.quantity, locale)}
+                      {formatMoney(item.priceCents * item.quantity, locale)}
                     </p>
                   </div>
                 </div>
@@ -164,15 +164,15 @@ export default async function OrderDetailPage({
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>{t('subtotal')}</span>
-              <span>{formatPrice(subtotal, locale)}</span>
+              <span>{formatMoney(subtotalCents, locale)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>{t('tax')}</span>
-              <span>{formatPrice(tax, locale)}</span>
+              <span>{formatMoney(taxCents, locale)}</span>
             </div>
             <div className="flex justify-between text-lg font-bold">
               <span>{t('total')}</span>
-              <span>{formatPrice(order.total, locale)}</span>
+              <span>{formatMoney(order.totalCents, locale)}</span>
             </div>
           </div>
         </Card>

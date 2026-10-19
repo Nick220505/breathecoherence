@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import {
   CUSTOM_BLEND_CART_ID_PREFIX,
-  CUSTOM_BLEND_PRICE,
+  CUSTOM_BLEND_PRICE_CENTS,
 } from '@/features/products/constants';
 import type { ProductWithCategory } from '@/features/products/types';
 import {
@@ -71,7 +71,7 @@ export function CustomBlendForm({
         essences: essenceNames.join(', '),
       }),
       categoryId: 'custom-blend-category',
-      price: CUSTOM_BLEND_PRICE,
+      priceCents: CUSTOM_BLEND_PRICE_CENTS,
       stock: 999,
       imageBase64: '/images/custom-blend.jpg',
       createdAt: new Date(),

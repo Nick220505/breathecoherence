@@ -43,7 +43,7 @@ describe('ProductDetails', () => {
       name: 'Test Product',
       description: 'Test description',
       categoryId: 'cat1',
-      price: 10,
+      priceCents: 1_000,
       stock: 5,
       imageBase64: '',
       createdAt: new Date(),

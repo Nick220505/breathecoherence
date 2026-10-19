@@ -50,7 +50,7 @@ export const paymentService = {
       paymentIntentId,
       orderId,
       status: paymentIntent.status,
-      amount: fromCents(paymentIntent.amount),
+      amountCents: paymentIntent.amount,
     };
     return paymentDetails;
   },
@@ -94,7 +94,7 @@ export const paymentService = {
       const confirmation: CheckoutConfirmation = {
         orderId: paidOrder.id,
         status: paidOrder.status,
-        amount: paidOrder.total,
+        amountCents: paidOrder.totalCents,
       };
       return confirmation;
     } catch (error) {
@@ -126,10 +126,10 @@ export const paymentService = {
         customerEmail: payerInfo.payerEmail,
         items: order.items.map((item) => ({
           name: item.productName,
-          price: item.price,
+          priceCents: item.priceCents,
           quantity: item.quantity,
         })),
-        total: order.total,
+        totalCents: order.totalCents,
         shippingAddress: buildPayerShippingAddress(payerInfo),
       });
     } catch (error) {
@@ -200,10 +200,10 @@ export const paymentService = {
           customerEmail: metadata.customerEmail,
           items: order.items.map((item) => ({
             name: item.productName,
-            price: item.price,
+            priceCents: item.priceCents,
             quantity: item.quantity,
           })),
-          total: order.total,
+          totalCents: order.totalCents,
           shippingAddress,
         });
       }

@@ -15,7 +15,7 @@ import {
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { Product } from '@/features/products/schema';
 import { Link } from '@/i18n/routing';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
@@ -98,7 +98,7 @@ export function ProductCard({
         </CardContent>
         <CardFooter className="xs:flex-row flex flex-col items-center justify-between gap-3 border-t border-purple-500/10 pt-4">
           <span className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
-            {formatPrice(product.price, locale)}
+            {formatMoney(product.priceCents, locale)}
           </span>
           <Button
             size="lg"

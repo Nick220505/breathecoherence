@@ -1,7 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
-  doublePrecision,
   index,
   integer,
   pgTable,
@@ -20,7 +19,7 @@ export const products = pgTable(
       .$defaultFn(() => crypto.randomUUID()),
     name: varchar('name', { length: 255 }).notNull().unique(),
     description: text('description').notNull(),
-    price: doublePrecision('price').notNull(),
+    priceCents: integer('price_cents').notNull(),
     stock: integer('stock').notNull(),
     imageBase64: text('image_base64'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -34,6 +33,7 @@ export const products = pgTable(
   },
   (table) => [
     check('stock_non_negative', sql`${table.stock} >= 0`),
+    check('price_cents_non_negative', sql`${table.priceCents} >= 0`),
     index('products_category_id_idx').on(table.categoryId),
   ],
 );

@@ -204,12 +204,12 @@ describe('Order Validators', () => {
 
   describe('paymentIntentRequestSchema', () => {
     const validData: PaymentIntentRequest = {
-      amount: 100,
+      amountCents: 10_000,
       items: [
         {
           id: 'prod-1',
           name: 'Product 1',
-          price: 50,
+          priceCents: 5_000,
           quantity: 2,
         },
       ],
@@ -231,7 +231,7 @@ describe('Order Validators', () => {
     test('rejects negative amount', () => {
       const result = paymentIntentRequestSchema.safeParse({
         ...validData,
-        amount: -100,
+        amountCents: -10_000,
       });
       expect(result.success).toBe(false);
     });
@@ -251,7 +251,7 @@ describe('Order Validators', () => {
           {
             id: 'prod-1',
             name: 'Product 1',
-            price: 50,
+            priceCents: 5_000,
             quantity: 0,
           },
         ],
@@ -266,7 +266,7 @@ describe('Order Validators', () => {
           {
             id: 'prod-1',
             name: 'Product 1',
-            price: -50,
+            priceCents: -5_000,
             quantity: 2,
           },
         ],
@@ -292,7 +292,7 @@ describe('Order Validators', () => {
           {
             id: 'prod-1',
             name: 'Product 1',
-            price: 50,
+            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -311,7 +311,7 @@ describe('Order Validators', () => {
           {
             id: 'prod-1',
             name: 'Product 1',
-            price: 50,
+            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -330,7 +330,7 @@ describe('Order Validators', () => {
           {
             id: 'prod-1',
             name: 'Product 1',
-            price: 50,
+            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -349,7 +349,7 @@ describe('Order Validators', () => {
           {
             id: 'prod-1',
             name: 'Product 1',
-            price: 50,
+            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',

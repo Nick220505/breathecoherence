@@ -35,7 +35,7 @@ describe('Product Validators', () => {
     const validData: CreateProduct = {
       name: 'Product 1',
       description: 'Product description',
-      price: 100,
+      priceCents: 10_000,
       stock: 10,
       categoryId: 'cat-1',
       imageBase64: null,
@@ -91,11 +91,11 @@ describe('Product Validators', () => {
     test('rejects negative price', () => {
       const result = createProductSchema.safeParse({
         ...validData,
-        price: -100,
+        priceCents: -10_000,
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('price');
+        expect(result.error.issues[0].path).toContain('priceCents');
       }
     });
 
@@ -152,15 +152,14 @@ describe('Product Validators', () => {
       expect(result.success).toBe(false);
     });
 
-    test('coerces string numbers to numbers', () => {
+    test('coerces string stock to a number', () => {
       const result = createProductSchema.safeParse({
         ...validData,
-        price: '100',
         stock: '10',
       });
       expect(result.success).toBe(true);
       if (result.success) {
-        expect(typeof result.data.price).toBe('number');
+        expect(typeof result.data.priceCents).toBe('number');
         expect(typeof result.data.stock).toBe('number');
       }
     });
@@ -170,7 +169,7 @@ describe('Product Validators', () => {
     const validData: UpdateProduct = {
       name: 'Updated Product',
       description: 'Updated description',
-      price: 150,
+      priceCents: 15_000,
       stock: 15,
       categoryId: 'cat-1',
       imageBase64: null,
@@ -189,7 +188,7 @@ describe('Product Validators', () => {
     const validData: ProductSummary = {
       id: 'prod-1',
       name: 'Product 1',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: { name: 'Electronics' },
     };
@@ -206,7 +205,7 @@ describe('Product Validators', () => {
       const result = productSummarySchema.safeParse({
         id: 'prod-1',
         name: 'Product 1',
-        price: 100,
+        priceCents: 10_000,
         imageBase64: null,
       });
       expect(result.success).toBe(true);
@@ -215,7 +214,7 @@ describe('Product Validators', () => {
     test('rejects missing id', () => {
       const result = productSummarySchema.safeParse({
         name: 'Product 1',
-        price: 100,
+        priceCents: 10_000,
         imageBase64: null,
       });
       expect(result.success).toBe(false);
@@ -224,7 +223,7 @@ describe('Product Validators', () => {
     test('rejects missing name', () => {
       const result = productSummarySchema.safeParse({
         id: 'prod-1',
-        price: 100,
+        priceCents: 10_000,
         imageBase64: null,
       });
       expect(result.success).toBe(false);

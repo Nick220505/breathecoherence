@@ -7,7 +7,7 @@ import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutTotals } from '@/features/checkout/types';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 interface CheckoutOrderSummaryProps {
   totals: CheckoutTotals;
@@ -58,7 +58,7 @@ export function CheckoutOrderSummary({
                 x{item.quantity}
               </p>
               <p className="mt-1 text-sm font-medium">
-                {formatPrice(item.price * item.quantity, locale)}
+                {formatMoney(item.priceCents * item.quantity, locale)}
               </p>
             </div>
           </div>
@@ -69,15 +69,15 @@ export function CheckoutOrderSummary({
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span>{t('subtotal')}</span>
-            <span>{formatPrice(totals.subtotal, locale)}</span>
+            <span>{formatMoney(totals.subtotalCents, locale)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span>{t('tax')}</span>
-            <span>{formatPrice(totals.tax, locale)}</span>
+            <span>{formatMoney(totals.taxCents, locale)}</span>
           </div>
           <div className="flex justify-between text-lg font-bold">
             <span>{t('total')}</span>
-            <span>{formatPrice(totals.total, locale)}</span>
+            <span>{formatMoney(totals.totalCents, locale)}</span>
           </div>
         </div>
       </div>

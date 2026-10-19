@@ -35,7 +35,7 @@ describe('Products API Route', () => {
         id: 'prod-1',
         name: 'Product 1',
         description: 'Product description',
-        price: 100,
+        priceCents: 10_000,
         stock: 10,
         categoryId: 'cat-1',
         imageBase64: null,
@@ -106,7 +106,7 @@ describe('Products API Route', () => {
         id: 'prod-2',
         name: 'Product 2',
         description: 'Product 2 description',
-        price: 200,
+        priceCents: 20_000,
         stock: 20,
         categoryId: 'cat-1',
         imageBase64: null,
@@ -125,7 +125,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -156,7 +156,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -181,7 +181,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -207,7 +207,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -229,7 +229,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'AB',
               description: 'Short',
-              price: -10,
+              priceCents: -10,
               stock: -5,
             }),
           });
@@ -256,7 +256,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,

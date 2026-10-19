@@ -8,7 +8,7 @@ import type { TranslationConfig } from '@/features/translations/types';
 import {
   CUSTOM_BLEND_CART_ID,
   CUSTOM_BLEND_CART_ID_PREFIX,
-  CUSTOM_BLEND_PRICE,
+  CUSTOM_BLEND_PRICE_CENTS,
 } from './constants';
 import {
   InsufficientStockError,
@@ -126,7 +126,7 @@ export const productService = {
     const productSummaries = translatedProducts.map((product) => ({
       id: product.id,
       name: product.name,
-      price: product.price,
+      priceCents: product.priceCents,
       imageBase64: null,
       category: product.category ? { name: product.category.name } : undefined,
     }));
@@ -196,7 +196,7 @@ export const productService = {
         name: product.name,
         description: product.description,
         imageBase64: null,
-        price: product.price,
+        priceCents: product.priceCents,
         customBlendEssenceIds: null,
       });
     }
@@ -232,7 +232,7 @@ export const productService = {
         name: `Custom Blend (${essenceNames.join(', ')})`,
         description: `Base: ${customBlend.base}; Essences: ${essenceNames.join(', ')}`,
         imageBase64: '/images/custom-blend.jpg',
-        price: CUSTOM_BLEND_PRICE,
+        priceCents: CUSTOM_BLEND_PRICE_CENTS,
         customBlendEssenceIds: customBlend.essenceIds,
       });
     }
@@ -252,7 +252,7 @@ export const productService = {
     const newProduct = await productRepository.create({
       name: defaultLocaleData.name,
       description: defaultLocaleData.description,
-      price: restData.price,
+      priceCents: restData.priceCents,
       stock: restData.stock,
       imageBase64: restData.imageBase64,
       categoryId,

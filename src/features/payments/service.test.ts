@@ -44,7 +44,7 @@ const buildOrder = (
   id: 'order-1',
   userId: 'user-1',
   status: 'PAID',
-  total: 21.25,
+  totalCents: 2125,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   items: [
@@ -57,14 +57,14 @@ const buildOrder = (
       productImageBase64: null,
       customBlendEssenceIds: null,
       quantity: 1,
-      price: 21.25,
+      priceCents: 2125,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
         id: 'product-1',
         name: 'Tourmaline Pendant',
         description: 'A pendant',
-        price: 21.25,
+        priceCents: 2125,
         imageBase64: null,
         categoryId: 'category-1',
       },
@@ -173,8 +173,8 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
         orderId: 'order-1',
         customerEmail: 'john@example.com',
         customerName: 'John Doe',
-        items: [{ name: 'Tourmaline Pendant', price: 21.25, quantity: 1 }],
-        total: 21.25,
+        items: [{ name: 'Tourmaline Pendant', priceCents: 2125, quantity: 1 }],
+        totalCents: 2125,
       }),
     );
   });
@@ -351,7 +351,7 @@ describe('paymentService.getPaymentDetails', () => {
       paymentIntentId: 'pi_123',
       orderId: 'order-1',
       status: 'succeeded',
-      amount: 21.25,
+      amountCents: 2125,
     });
     expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
   });
@@ -541,7 +541,7 @@ describe('paymentService.capturePayPalOrder', () => {
     expect(confirmation).toEqual({
       orderId: 'order-1',
       status: 'PAID',
-      amount: 21.25,
+      amountCents: 2125,
     });
     expect(mockPayPalCaptureOrder).toHaveBeenCalledWith(
       'paypal-order-1',

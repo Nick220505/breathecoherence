@@ -50,10 +50,11 @@ import { Textarea } from '@/components/ui/textarea';
 import type { Category } from '@/features/categories/schema';
 import type { Product } from '@/features/products/schema';
 import {
-  createProductSchema,
-  type CreateProduct,
-  type CreateProductInput,
+  productFormSchema,
+  type ProductForm,
+  type ProductFormInput,
 } from '@/features/products/validators';
+import { toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 interface CreateProductDialogProps extends React.ComponentProps<
@@ -70,8 +71,8 @@ export function CreateProductDialog({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const form = useForm<CreateProductInput, unknown, CreateProduct>({
-    resolver: zodResolver(createProductSchema, {
+  const form = useForm<ProductFormInput, unknown, ProductForm>({
+    resolver: zodResolver(productFormSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
 
@@ -119,14 +120,15 @@ export function CreateProductDialog({
     void loadCategories();
   }, [t, locale]);
 
-  const handleSubmit = async (values: CreateProduct) => {
+  const handleSubmit = async (values: ProductForm) => {
     form.clearErrors('root');
+    const { price, ...productData } = values;
     startTransition(async () => {
       try {
         const response = await fetch(`/api/products?locale=${locale}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
+          body: JSON.stringify({ ...productData, priceCents: toCents(price) }),
         });
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();

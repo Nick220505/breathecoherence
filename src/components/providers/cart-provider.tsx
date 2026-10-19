@@ -108,8 +108,8 @@ export function CartProvider({ children }: CartProviderProps) {
   const getTotalPrice = useCallback(() => {
     return cart.reduce((total, item) => {
       const itemQuantity = item.quantity ?? 0;
-      const itemPrice = item.price ?? 0;
-      return total + itemPrice * itemQuantity;
+      const itemPriceCents = item.priceCents ?? 0;
+      return total + itemPriceCents * itemQuantity;
     }, 0);
   }, [cart]);
 

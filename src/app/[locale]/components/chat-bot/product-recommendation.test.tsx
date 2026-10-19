@@ -30,7 +30,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };
@@ -44,7 +44,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };
@@ -58,7 +58,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };
@@ -72,7 +72,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };

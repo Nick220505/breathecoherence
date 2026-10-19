@@ -17,7 +17,7 @@ const productWithCategoryColumns = {
   id: products.id,
   name: products.name,
   description: products.description,
-  price: products.price,
+  priceCents: products.priceCents,
   stock: products.stock,
   imageBase64: products.imageBase64,
   createdAt: products.createdAt,
@@ -80,7 +80,7 @@ export const productRepository = {
         stock: products.stock,
         name: products.name,
         description: products.description,
-        price: products.price,
+        priceCents: products.priceCents,
       })
       .from(products)
       .where(eq(products.id, id));

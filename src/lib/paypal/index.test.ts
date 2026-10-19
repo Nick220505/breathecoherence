@@ -17,7 +17,7 @@ const tokenResponse = () =>
   Response.json({ access_token: 'token-1', expires_in: 28800 });
 
 const orderInput = {
-  amount: 21.19,
+  amountCents: 2119,
   orderId: 'order-1',
   customerEmail: 'john@example.com',
   customerName: 'John Doe',

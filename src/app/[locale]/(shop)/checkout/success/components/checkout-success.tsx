@@ -13,7 +13,7 @@ import { Separator } from '@/components/ui/separator';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 export function CheckoutSuccess() {
@@ -58,7 +58,7 @@ export function CheckoutSuccess() {
             setOrderDetails({
               orderId: order.id,
               status: order.status,
-              amount: order.total,
+              amountCents: order.totalCents,
             });
           }
         } else {
@@ -108,13 +108,13 @@ export function CheckoutSuccess() {
               #{orderDetails.orderId.slice(0, 8)}
             </span>
           </p>
-          {Boolean(orderDetails.amount) && (
+          {Boolean(orderDetails.amountCents) && (
             <p>
               <span className="text-muted-foreground mr-2">
                 {t('totalAmount')}:
               </span>
               <span className="font-medium">
-                {formatPrice(orderDetails.amount, locale)}
+                {formatMoney(orderDetails.amountCents, locale)}
               </span>
             </p>
           )}

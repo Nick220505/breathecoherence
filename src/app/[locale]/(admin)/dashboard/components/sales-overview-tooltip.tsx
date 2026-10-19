@@ -1,6 +1,8 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+
+import { formatMoney } from '@/lib/money';
 
 interface SalesOverviewTooltipProps {
   active?: boolean;
@@ -19,6 +21,7 @@ export function SalesOverviewTooltip({
   label,
 }: Readonly<SalesOverviewTooltipProps>) {
   const t = useTranslations('SalesOverviewTooltip');
+  const locale = useLocale();
 
   if (!active || !payload?.length) return null;
 
@@ -29,7 +32,7 @@ export function SalesOverviewTooltip({
           {label}
         </span>
         <span className="font-bold">
-          {t('revenue')}: ${payload[0]?.value}
+          {t('revenue')}: {formatMoney(payload[0]?.value ?? 0, locale)}
         </span>
         <span className="font-bold">
           {t('orders')}: {payload[0]?.payload?.orders}

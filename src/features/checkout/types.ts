@@ -2,22 +2,22 @@ import type { Order, OrderStatus } from '@/features/orders/schema';
 import type { ValidatedCartItem } from '@/features/products/types';
 
 export interface CheckoutTotals {
-  subtotal: number;
-  tax: number;
-  total: number;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
   isTaxApplicable: boolean;
 }
 
 export interface PendingCheckoutOrder {
   order: Order;
   validatedItems: ValidatedCartItem[];
-  total: number;
+  totalCents: number;
 }
 
 export interface CheckoutConfirmation {
   orderId: string;
   status: OrderStatus;
-  amount: number;
+  amountCents: number;
   paymentIntentId?: string;
 }
 

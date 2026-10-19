@@ -48,7 +48,7 @@ export function PayPalPaymentButton({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: 0,
+          amountCents: 0,
           items,
           shippingDetails: buildShippingDetails(formData),
         }),

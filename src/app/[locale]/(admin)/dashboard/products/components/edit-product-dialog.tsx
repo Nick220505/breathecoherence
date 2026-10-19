@@ -51,10 +51,11 @@ import type { Category } from '@/features/categories/schema';
 import type { Product } from '@/features/products/schema';
 import type { ProductWithCategory } from '@/features/products/types';
 import {
-  updateProductSchema,
-  type UpdateProduct,
-  type UpdateProductInput,
+  productFormSchema,
+  type ProductForm,
+  type ProductFormInput,
 } from '@/features/products/validators';
+import { fromCents, toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -72,8 +73,8 @@ export function EditProductDialog({
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const form = useForm<UpdateProductInput, unknown, UpdateProduct>({
-    resolver: zodResolver(updateProductSchema, {
+  const form = useForm<ProductFormInput, unknown, ProductForm>({
+    resolver: zodResolver(productFormSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
 
@@ -98,7 +99,7 @@ export function EditProductDialog({
       name: product.name,
       description: product.description ?? '',
       categoryId: product.categoryId,
-      price: product.price,
+      price: fromCents(product.priceCents),
       stock: product.stock,
       imageBase64: product.imageBase64 ?? '',
     },
@@ -121,8 +122,9 @@ export function EditProductDialog({
     void loadCategories();
   }, [t, locale]);
 
-  const handleSubmit = async (values: UpdateProduct) => {
+  const handleSubmit = async (values: ProductForm) => {
     form.clearErrors('root');
+    const { price, ...productData } = values;
     startTransition(async () => {
       try {
         const response = await fetch(
@@ -130,7 +132,10 @@ export function EditProductDialog({
           {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(values),
+            body: JSON.stringify({
+              ...productData,
+              priceCents: toCents(price),
+            }),
           },
         );
         if (!response.ok) {

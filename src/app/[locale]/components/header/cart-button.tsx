@@ -17,7 +17,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { useRouter } from '@/i18n/routing';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 export function CartButton() {
   const router = useRouter();
@@ -151,7 +151,7 @@ export function CartButton() {
                                     {item.name}
                                   </h3>
                                   <p className="text-muted-foreground mt-1 text-sm">
-                                    {formatPrice(item.price, locale)}
+                                    {formatMoney(item.priceCents, locale)}
                                   </p>
                                 </div>
                                 <div className="mt-2 flex items-center justify-between">
@@ -216,7 +216,7 @@ export function CartButton() {
               <div className="flex items-center justify-between">
                 <span className="font-medium">{t('total')}</span>
                 <span className="text-lg font-bold">
-                  {formatPrice(getTotalPrice(), locale)}
+                  {formatMoney(getTotalPrice(), locale)}
                 </span>
               </div>
               <Button

@@ -22,7 +22,7 @@ vi.mock('@/features/dashboard/service', () => ({
         createdAt: new Date().toISOString(),
         actorEmail: 'test@example.com',
         status: 'PAID',
-        amount: 100,
+        amountCents: 10_000,
       },
       {
         type: 'user',

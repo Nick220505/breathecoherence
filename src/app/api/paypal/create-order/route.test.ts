@@ -21,12 +21,12 @@ vi.mock('@/features/auth/service', () => ({
 }));
 
 const validBody = {
-  amount: 100,
+  amountCents: 10_000,
   items: [
     {
       id: 'prod-1',
       name: 'Product 1',
-      price: 50,
+      priceCents: 5_000,
       quantity: 2,
     },
   ],
@@ -67,7 +67,7 @@ describe('PayPal Create Order API Route', () => {
         expect(checkoutService.createPayPalPayment).toHaveBeenCalledWith(
           'user-1',
           expect.objectContaining({
-            amount: 100,
+            amountCents: 10_000,
             items: expect.any(Array),
             shippingDetails: expect.any(Object),
           }),
