@@ -45,13 +45,13 @@ export const checkoutSchema = z.object({
 export type Checkout = z.infer<typeof checkoutSchema>;
 
 export const paymentIntentRequestSchema = z.object({
-  amount: z.coerce.number().min(0),
+  amountCents: z.number().int().min(0),
   items: z
     .array(
       z.object({
         id: z.string().min(1),
         name: z.string(),
-        price: z.coerce.number().min(0),
+        priceCents: z.number().int().min(0),
         quantity: z.coerce.number().int().positive(),
         customBlend: customBlendSelectionSchema.optional(),
       }),

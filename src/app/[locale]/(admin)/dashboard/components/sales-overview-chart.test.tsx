@@ -12,8 +12,8 @@ vi.mock('next-intl/server', () => ({
 vi.mock('@/features/dashboard/service', () => ({
   dashboardService: {
     getSalesOverviewData: () => [
-      { date: '2024-01-01', revenue: 100 },
-      { date: '2024-01-02', revenue: 200 },
+      { date: '2024-01-01', revenueCents: 10_000, orders: 1 },
+      { date: '2024-01-02', revenueCents: 20_000, orders: 2 },
     ],
   },
 }));

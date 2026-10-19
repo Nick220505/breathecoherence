@@ -201,7 +201,7 @@ export const orderService = {
     customerName,
     customerEmail,
     items,
-    total,
+    totalCents,
     shippingAddress,
   }: OrderConfirmationEmailData): Promise<void> {
     try {
@@ -212,7 +212,7 @@ export const orderService = {
           orderId,
           customerName,
           items,
-          total,
+          totalCents,
           shippingAddress,
         }),
       });

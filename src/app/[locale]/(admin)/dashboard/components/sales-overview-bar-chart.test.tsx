@@ -38,9 +38,9 @@ afterEach(() => {
 
 describe('SalesOverviewBarChart', () => {
   const mockData = [
-    { date: '2024-01-01', revenue: 100, orders: 5 },
-    { date: '2024-01-02', revenue: 200, orders: 10 },
-    { date: '2024-01-03', revenue: 150, orders: 8 },
+    { date: '2024-01-01', revenueCents: 10_000, orders: 5 },
+    { date: '2024-01-02', revenueCents: 20_000, orders: 10 },
+    { date: '2024-01-03', revenueCents: 15_000, orders: 8 },
   ];
 
   test('renders bar chart with data', () => {

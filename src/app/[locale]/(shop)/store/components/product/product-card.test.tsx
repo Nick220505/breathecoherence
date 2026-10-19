@@ -40,7 +40,7 @@ describe('ProductCard', () => {
     id: 'test-id',
     name: 'Test Product',
     description: 'Test description',
-    price: 29.99,
+    priceCents: 2_999,
     stock: 10,
     imageBase64: '',
     categoryId: 'cat-1',

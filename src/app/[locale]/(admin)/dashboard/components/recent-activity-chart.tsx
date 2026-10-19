@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboardService } from '@/features/dashboard/service';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 export async function RecentActivityChart() {
@@ -89,9 +89,9 @@ export async function RecentActivityChart() {
                       {activity.status && (
                         <OrderStatusBadge status={activity.status} />
                       )}
-                      {activity.amount && (
+                      {activity.amountCents && (
                         <p className="text-sm font-medium">
-                          {formatPrice(activity.amount, locale)}
+                          {formatMoney(activity.amountCents, locale)}
                         </p>
                       )}
                     </div>

@@ -22,7 +22,7 @@ import {
 } from '@/components/ui/tooltip';
 import type { ProductWithCategory } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 import { DeleteProductDialog } from './delete-product-dialog';
 import { EditProductDialog } from './edit-product-dialog';
@@ -109,7 +109,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                 </TableCell>
                 <TableCell>
                   <Badge variant="outline" className="font-semibold">
-                    {formatPrice(product.price, locale)}
+                    {formatMoney(product.priceCents, locale)}
                   </Badge>
                 </TableCell>
                 <TableCell>

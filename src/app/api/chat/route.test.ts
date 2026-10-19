@@ -27,7 +27,7 @@ describe('Chat API Route', () => {
         {
           id: 'prod-1',
           name: 'Product 1',
-          price: 100,
+          priceCents: 10_000,
           imageBase64: null,
           category: { name: 'Electronics' },
         },

@@ -1,5 +1,5 @@
 export interface PayPalOrderInput {
-  amount: number;
+  amountCents: number;
   orderId: string;
   customerEmail: string;
   customerName: string;

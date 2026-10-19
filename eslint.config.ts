@@ -88,7 +88,7 @@ const eslintConfig = defineConfig([
         {
           property: 'toFixed',
           message:
-            "Use `formatPrice`, `roundMoney`, or `toDecimalString` from '@/lib/money' instead - money formatting is centralized there.",
+            "Money is stored as integer cents. Use `toCents`, `fromCents`, `centsToDecimalString`, or `formatMoney` from '@/lib/money' instead.",
         },
       ],
       'func-style': [

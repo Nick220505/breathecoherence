@@ -23,19 +23,22 @@ export const dashboardService = {
       endDate: new Date(),
     });
 
-    const salesByDay = new Map<string, { revenue: number; orders: number }>();
+    const salesByDay = new Map<
+      string,
+      { revenueCents: number; orders: number }
+    >();
 
     for (let i = 0; i < 7; i++) {
       const date = new Date();
       date.setDate(date.getDate() - i);
       const dateStr = date.toISOString().split('T')[0];
-      salesByDay.set(dateStr, { revenue: 0, orders: 0 });
+      salesByDay.set(dateStr, { revenueCents: 0, orders: 0 });
     }
 
     dailyTotals.forEach((dailyTotal) => {
       const existing = salesByDay.get(dailyTotal.date);
       if (existing) {
-        existing.revenue += dailyTotal.revenue;
+        existing.revenueCents += dailyTotal.revenueCents;
         existing.orders += dailyTotal.orders;
       }
     });
@@ -43,7 +46,7 @@ export const dashboardService = {
     const salesOverview = Array.from(salesByDay.entries())
       .map(([date, dailySales]) => ({
         date,
-        revenue: dailySales.revenue,
+        revenueCents: dailySales.revenueCents,
         orders: dailySales.orders,
       }))
       .sort((a, b) => a.date.localeCompare(b.date));
@@ -88,7 +91,7 @@ export const dashboardService = {
         actorEmail: order.user,
         createdAt: order.createdAt.toISOString(),
         status: order.status,
-        amount: order.total,
+        amountCents: order.totalCents,
       });
     });
 

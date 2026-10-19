@@ -2,13 +2,13 @@ import { Img, Tailwind } from '@react-email/components';
 
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
 import { emailTailwindConfig } from '@/lib/email-tailwind-config';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 interface OrderConfirmationEmailProps {
   orderId: string;
   customerName: string;
   items: EmailOrderItem[];
-  total: number;
+  totalCents: number;
   shippingAddress?: ShippingAddress;
 }
 
@@ -16,7 +16,7 @@ export function OrderConfirmationEmail({
   orderId,
   customerName,
   items,
-  total,
+  totalCents,
   shippingAddress,
 }: Readonly<OrderConfirmationEmailProps>) {
   return (
@@ -63,7 +63,7 @@ export function OrderConfirmationEmail({
                     {item.quantity}
                   </td>
                   <td className="border-b border-gray-300 py-2 text-right">
-                    {formatPrice(item.price * item.quantity, 'en')}
+                    {formatMoney(item.priceCents * item.quantity, 'en')}
                   </td>
                 </tr>
               ))}
@@ -74,7 +74,7 @@ export function OrderConfirmationEmail({
                   Total:
                 </td>
                 <td className="py-2 text-right font-bold">
-                  {formatPrice(total, 'en')}
+                  {formatMoney(totalCents, 'en')}
                 </td>
               </tr>
             </tfoot>

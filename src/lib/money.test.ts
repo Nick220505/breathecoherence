@@ -1,13 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-  formatMoney,
-  formatPrice,
-  fromCents,
-  roundMoney,
-  toCents,
-  toDecimalString,
-} from './money';
+import { centsToDecimalString, formatMoney, fromCents, toCents } from './money';
 
 describe('toCents', () => {
   test('converts dollars to exact cents', () => {
@@ -37,20 +30,18 @@ describe('round trip', () => {
   });
 });
 
-describe('roundMoney', () => {
-  test('rounds amounts to two decimal places', () => {
-    expect(roundMoney(19.994)).toBe(19.99);
-    expect(roundMoney(19.996)).toBe(20);
-    expect(roundMoney(0.1 + 0.2)).toBe(0.3);
+describe('centsToDecimalString', () => {
+  test('formats cent values as plain decimal strings', () => {
+    expect(centsToDecimalString(5)).toBe('0.05');
+    expect(centsToDecimalString(1999)).toBe('19.99');
+    expect(centsToDecimalString(2120)).toBe('21.20');
+    expect(centsToDecimalString(21000)).toBe('210.00');
+    expect(centsToDecimalString(0)).toBe('0.00');
   });
-});
 
-describe('toDecimalString', () => {
-  test('formats amounts as plain decimal strings', () => {
-    expect(toDecimalString(21.19)).toBe('21.19');
-    expect(toDecimalString(21.2)).toBe('21.20');
-    expect(toDecimalString(210)).toBe('210.00');
-    expect(toDecimalString(0)).toBe('0.00');
+  test('pads single-digit cent remainders', () => {
+    expect(centsToDecimalString(101)).toBe('1.01');
+    expect(centsToDecimalString(109)).toBe('1.09');
   });
 });
 
@@ -65,17 +56,5 @@ describe('formatMoney', () => {
     const formatted = formatMoney(1999, 'es');
     expect(formatted).toContain('19,99');
     expect(formatted).not.toContain('US$');
-  });
-});
-
-describe('formatPrice', () => {
-  test('formats dollar amounts as US currency for en', () => {
-    expect(formatPrice(19.99, 'en')).toBe('$19.99');
-    expect(formatPrice(1234.56, 'en')).toBe('$1,234.56');
-    expect(formatPrice(0, 'en')).toBe('$0.00');
-  });
-
-  test('uses the Spanish decimal separator for es', () => {
-    expect(formatPrice(19.99, 'es')).toContain('19,99');
   });
 });

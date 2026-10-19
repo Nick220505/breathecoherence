@@ -34,7 +34,7 @@ describe('DashboardService', () => {
       const today = new Date().toISOString().split('T')[0];
 
       vi.mocked(orderService.getDailyPaidTotals).mockResolvedValue([
-        { date: today, revenue: 84.5, orders: 2 },
+        { date: today, revenueCents: 8450, orders: 2 },
       ]);
 
       const result = await dashboardService.getSalesOverviewData();
@@ -42,14 +42,16 @@ describe('DashboardService', () => {
       expect(result).toHaveLength(7);
       expect(result.at(-1)).toEqual({
         date: today,
-        revenue: 84.5,
+        revenueCents: 8450,
         orders: 2,
       });
 
       const emptyDays = result.filter((day) => day.date !== today);
       expect(emptyDays).toHaveLength(6);
       expect(
-        emptyDays.every(({ revenue, orders }) => revenue === 0 && orders === 0),
+        emptyDays.every(
+          ({ revenueCents, orders }) => revenueCents === 0 && orders === 0,
+        ),
       ).toBe(true);
     });
 
@@ -60,7 +62,7 @@ describe('DashboardService', () => {
       vi.mocked(orderService.getDailyPaidTotals).mockResolvedValue([
         {
           date: tenDaysAgo.toISOString().split('T')[0],
-          revenue: 50,
+          revenueCents: 5000,
           orders: 1,
         },
       ]);
@@ -69,7 +71,9 @@ describe('DashboardService', () => {
 
       expect(result).toHaveLength(7);
       expect(
-        result.every(({ revenue, orders }) => revenue === 0 && orders === 0),
+        result.every(
+          ({ revenueCents, orders }) => revenueCents === 0 && orders === 0,
+        ),
       ).toBe(true);
     });
 

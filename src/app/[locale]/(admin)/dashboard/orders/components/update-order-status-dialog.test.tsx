@@ -25,7 +25,7 @@ describe('UpdateOrderStatusDialog', () => {
   const mockOrder: OrderWithUser = {
     id: 'order-1',
     status: 'PENDING',
-    total: 100,
+    totalCents: 10_000,
     createdAt: new Date(),
     user: 'user-1',
     itemCount: 1,

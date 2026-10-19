@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
 import type { ProductSummary } from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 interface ProductRecommendationProps {
   product: ProductSummary;
@@ -35,7 +35,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
         <div className="flex-1">
           <p className="text-sm font-medium">{product.name}</p>
           <p className="text-muted-foreground text-xs">
-            {formatPrice(product.price, locale)}
+            {formatMoney(product.priceCents, locale)}
           </p>
         </div>
       </div>

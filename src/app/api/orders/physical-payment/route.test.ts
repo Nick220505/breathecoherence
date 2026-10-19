@@ -49,7 +49,7 @@ describe('Physical payment API Route', () => {
     vi.mocked(checkoutService.createPhysicalOrder).mockResolvedValue({
       orderId: 'order-1',
       status: 'PENDING',
-      amount: 21.19,
+      amountCents: 2119,
     });
   });
 
@@ -67,7 +67,7 @@ describe('Physical payment API Route', () => {
         expect(await response.json()).toEqual({
           orderId: 'order-1',
           status: 'PENDING',
-          amount: 21.19,
+          amountCents: 2119,
         });
         expect(checkoutService.createPhysicalOrder).toHaveBeenCalledWith(
           'user-1',

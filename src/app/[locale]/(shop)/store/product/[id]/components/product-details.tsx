@@ -18,7 +18,7 @@ import {
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { ProductWithCategory } from '@/features/products/types';
 import { Link } from '@/i18n/routing';
-import { formatPrice } from '@/lib/money';
+import { formatMoney } from '@/lib/money';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },
@@ -164,7 +164,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 transition={{ delay: 0.4 }}
                 className="text-primary text-3xl font-bold"
               >
-                {formatPrice(product.price, locale)}
+                {formatMoney(product.priceCents, locale)}
               </motion.p>
               <motion.div
                 initial={{ opacity: 0, y: 20 }}

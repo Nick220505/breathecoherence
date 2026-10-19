@@ -11,6 +11,7 @@ import {
 } from 'recharts';
 
 import type { SalesOverviewData } from '@/features/dashboard/types';
+import { formatMoney } from '@/lib/money';
 
 import { SalesOverviewTooltip } from './sales-overview-tooltip';
 
@@ -28,7 +29,7 @@ export function SalesOverviewBarChart({
         month: 'short',
         day: 'numeric',
       }),
-      revenue: day.revenue,
+      revenue: day.revenueCents,
       orders: day.orders,
     }))
     .reverse();
@@ -48,7 +49,7 @@ export function SalesOverviewBarChart({
           fontSize={12}
           tickLine={false}
           axisLine={false}
-          tickFormatter={(value) => `$${value}`}
+          tickFormatter={(value) => formatMoney(value, locale)}
         />
         <Tooltip content={<SalesOverviewTooltip />} />
         <Bar

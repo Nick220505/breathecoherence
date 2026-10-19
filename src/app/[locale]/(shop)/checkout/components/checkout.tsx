@@ -84,7 +84,7 @@ export function Checkout() {
       cartItems.map((item) => ({
         id: item.id,
         name: item.name,
-        price: item.price || 0,
+        priceCents: item.priceCents || 0,
         quantity: item.quantity || 1,
         customBlend: item.customBlend,
       })),
@@ -114,7 +114,7 @@ export function Checkout() {
     }
 
     const checkoutFingerprint = [
-      checkoutTotals.subtotal,
+      checkoutTotals.subtotalCents,
       JSON.stringify(checkoutItems),
     ].join('|');
     latestCheckoutFingerprintRef.current = checkoutFingerprint;
@@ -134,7 +134,7 @@ export function Checkout() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            amount: checkoutTotals.subtotal,
+            amountCents: checkoutTotals.subtotalCents,
             items: checkoutItems,
             shippingDetails: {
               name: formData.name || '',
@@ -188,7 +188,7 @@ export function Checkout() {
     paymentMethod,
     isValid,
     checkoutItems,
-    checkoutTotals.subtotal,
+    checkoutTotals.subtotalCents,
     getValues,
     t,
   ]);

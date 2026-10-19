@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { toDecimalString } from '@/lib/money';
+import { centsToDecimalString } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
@@ -145,7 +145,7 @@ const buildOrderPayload = (input: PayPalOrderInput): string => {
       {
         amount: {
           currency_code: PAYPAL_CURRENCY,
-          value: toDecimalString(input.amount),
+          value: centsToDecimalString(input.amountCents),
         },
         custom_id: input.orderId,
       },

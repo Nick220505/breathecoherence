@@ -39,7 +39,7 @@ import type { OrderEditableStatus } from './validators';
 
 const orderWithUserColumns = {
   id: orders.id,
-  total: orders.total,
+  totalCents: orders.totalCents,
   status: orders.status,
   createdAt: orders.createdAt,
   user: users.email,
@@ -92,7 +92,7 @@ export const orderRepository = {
     return db
       .select({
         date: orderDate,
-        revenue: sum(orders.total).mapWith(Number),
+        revenueCents: sum(orders.totalCents).mapWith(Number),
         orders: count(),
       })
       .from(orders)
@@ -159,14 +159,14 @@ export const orderRepository = {
         productImageBase64: orderItems.productImageBase64,
         customBlendEssenceIds: orderItems.customBlendEssenceIds,
         quantity: orderItems.quantity,
-        price: orderItems.price,
+        priceCents: orderItems.priceCents,
         createdAt: orderItems.createdAt,
         updatedAt: orderItems.updatedAt,
         product: {
           id: products.id,
           name: products.name,
           description: products.description,
-          price: products.price,
+          priceCents: products.priceCents,
           imageBase64: products.imageBase64,
           categoryId: products.categoryId,
         },
@@ -207,11 +207,11 @@ export const orderRepository = {
     return request;
   },
 
-  create({ userId, total, items }: CreateOrderInput): Promise<Order> {
+  create({ userId, totalCents, items }: CreateOrderInput): Promise<Order> {
     return db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
-        .values({ userId, status: 'PENDING', total })
+        .values({ userId, status: 'PENDING', totalCents })
         .returning();
 
       await tx

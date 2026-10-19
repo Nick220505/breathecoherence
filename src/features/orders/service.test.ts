@@ -29,7 +29,7 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   id: 'order-1',
   userId: 'user-1',
   status: 'PENDING',
-  total: 42.5,
+  totalCents: 4250,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,
@@ -49,14 +49,14 @@ const buildOrderWithItems = (
       productImageBase64: null,
       customBlendEssenceIds: null,
       quantity: 2,
-      price: 21.25,
+      priceCents: 2125,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
         id: 'product-1',
         name: 'Tourmaline Pendant',
         description: 'A pendant',
-        price: 21.25,
+        priceCents: 2125,
         imageBase64: null,
         categoryId: 'category-1',
       },
@@ -97,7 +97,7 @@ describe('OrderService', () => {
       const summaries: OrderWithUser[] = [
         {
           id: 'order-1',
-          total: 42.5,
+          totalCents: 4250,
           status: 'PAID',
           createdAt: new Date(),
           user: 'john@example.com',
@@ -211,7 +211,7 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.create).mockResolvedValue(created);
       const newOrder = {
         userId: 'user-1',
-        total: 10,
+        totalCents: 1000,
         items: [
           {
             productId: 'product-1',
@@ -220,7 +220,7 @@ describe('OrderService', () => {
             productImageBase64: null,
             customBlendEssenceIds: null,
             quantity: 1,
-            price: 10,
+            priceCents: 1000,
           },
         ],
       };
@@ -384,8 +384,8 @@ describe('OrderService', () => {
       orderId: 'order-1',
       customerName: 'John Doe',
       customerEmail: 'john@example.com',
-      items: [{ name: 'Tourmaline Pendant', price: 21.25, quantity: 2 }],
-      total: 42.5,
+      items: [{ name: 'Tourmaline Pendant', priceCents: 2125, quantity: 2 }],
+      totalCents: 4250,
       shippingAddress: {
         address: '1 Main St',
         city: 'Springfield',

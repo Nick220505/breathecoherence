@@ -49,7 +49,7 @@ const buildProduct = (
   id: 'product-1',
   name: 'Tourmaline Pendant',
   description: 'A protective pendant',
-  price: 21.25,
+  priceCents: 2125,
   stock: 5,
   imageBase64: 'data:image/png;base64,AAAA',
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -170,7 +170,7 @@ describe('ProductService', () => {
       expect(summary).toEqual({
         id: 'product-1',
         name: 'Tourmaline Pendant',
-        price: 21.25,
+        priceCents: 2125,
         imageBase64: null,
         category: { name: 'Sacred Geometry' },
       });
@@ -214,7 +214,7 @@ describe('ProductService', () => {
         stock: 5,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
 
       const result = await productService.getByIdWithStock('product-1');
@@ -223,7 +223,7 @@ describe('ProductService', () => {
         stock: 5,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
     });
 
@@ -244,7 +244,7 @@ describe('ProductService', () => {
         stock: 5,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
 
       const result = await productService.validateCartItems([
@@ -260,7 +260,7 @@ describe('ProductService', () => {
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
           imageBase64: null,
-          price: 21.25,
+          priceCents: 2125,
           customBlendEssenceIds: null,
         },
       ]);
@@ -274,19 +274,24 @@ describe('ProductService', () => {
         async (id) => {
           const productsById: Record<
             string,
-            { stock: number; name: string; description: string; price: number }
+            {
+              stock: number;
+              name: string;
+              description: string;
+              priceCents: number;
+            }
           > = {
             'essence-1': {
               stock: 5,
               name: 'Olive Essence',
               description: 'Olive essence',
-              price: 12,
+              priceCents: 1200,
             },
             'essence-2': {
               stock: 5,
               name: 'Aspen Essence',
               description: 'Aspen essence',
-              price: 13,
+              priceCents: 1300,
             },
           };
 
@@ -312,7 +317,7 @@ describe('ProductService', () => {
           quantity: 1,
           name: 'Custom Blend (Olive Essence, Aspen Essence)',
           description: 'Base: water; Essences: Olive Essence, Aspen Essence',
-          price: 19.99,
+          priceCents: 1999,
           imageBase64: '/images/custom-blend.jpg',
           customBlendEssenceIds: ['essence-1', 'essence-2'],
         },
@@ -333,7 +338,7 @@ describe('ProductService', () => {
         stock: 2,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
 
       await expect(
@@ -355,7 +360,7 @@ describe('ProductService', () => {
         {
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
-          price: 21.25,
+          priceCents: 2125,
           stock: 5,
           imageBase64: null,
           categoryId: 'category-1',
@@ -385,7 +390,7 @@ describe('ProductService', () => {
           {
             name: 'Tourmaline Pendant',
             description: 'A protective pendant',
-            price: 21.25,
+            priceCents: 2125,
             stock: 5,
             imageBase64: null,
             categoryId: 'category-1',
@@ -411,7 +416,7 @@ describe('ProductService', () => {
         {
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
-          price: 21.25,
+          priceCents: 2125,
           stock: 9,
           imageBase64: null,
           categoryId: 'category-1',
@@ -439,7 +444,7 @@ describe('ProductService', () => {
           {
             name: 'Tourmaline Pendant',
             description: 'A protective pendant',
-            price: 21.25,
+            priceCents: 2125,
             stock: 5,
             imageBase64: null,
             categoryId: 'category-1',
@@ -501,7 +506,7 @@ describe('ProductService', () => {
           {
             name: 'Name',
             description: 'Description',
-            price: 10,
+            priceCents: 1000,
             stock: 1,
             imageBase64: null,
             categoryId: 'category-1',

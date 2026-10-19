@@ -32,7 +32,7 @@ vi.mock('@/i18n/routing', () => ({
 }));
 
 const items: PaymentIntentRequest['items'] = [
-  { id: 'prod-1', name: 'Product 1', price: 10, quantity: 2 },
+  { id: 'prod-1', name: 'Product 1', priceCents: 1_000, quantity: 2 },
 ];
 
 const renderButton = (isFormValid: boolean) => {
@@ -89,7 +89,7 @@ describe('PayPalPaymentButton', () => {
     );
     const init = fetchMock.mock.calls[0][1];
     expect(JSON.parse(init.body)).toEqual({
-      amount: 0,
+      amountCents: 0,
       items,
       shippingDetails: {
         name: 'Test',
@@ -139,7 +139,7 @@ describe('PayPalPaymentButton', () => {
         Response.json({
           orderId: 'order-1',
           status: 'PAID',
-          amount: 21.25,
+          amountCents: 2125,
         }),
       ),
     );

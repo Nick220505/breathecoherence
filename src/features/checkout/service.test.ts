@@ -55,7 +55,7 @@ describe('checkoutService', () => {
         name: 'Custom Blend (Olive Essence, Aspen Essence)',
         description: 'Base: water; Essences: Olive Essence, Aspen Essence',
         imageBase64: '/images/custom-blend.jpg',
-        price: 19.99,
+        priceCents: 1999,
         customBlendEssenceIds: ['essence-1', 'essence-2'],
       },
     ]);
@@ -63,7 +63,7 @@ describe('checkoutService', () => {
       id: 'order-1',
       userId: 'user-1',
       status: 'PENDING',
-      total: 21.19,
+      totalCents: 2119,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
     });
@@ -92,11 +92,11 @@ describe('checkoutService', () => {
       expect(confirmation).toEqual({
         orderId: 'order-1',
         status: 'PENDING',
-        amount: 21.19,
+        amountCents: 2119,
       });
       expect(orderService.create).toHaveBeenCalledWith({
         userId: 'user-1',
-        total: 21.19,
+        totalCents: 2119,
         items: [
           {
             productId: null,
@@ -106,7 +106,7 @@ describe('checkoutService', () => {
             productImageBase64: '/images/custom-blend.jpg',
             customBlendEssenceIds: ['essence-1', 'essence-2'],
             quantity: 1,
-            price: 19.99,
+            priceCents: 1999,
           },
         ],
       });
@@ -115,7 +115,7 @@ describe('checkoutService', () => {
           items: [
             {
               name: 'Custom Blend (Olive Essence, Aspen Essence)',
-              price: 19.99,
+              priceCents: 1999,
               quantity: 1,
             },
           ],
@@ -149,8 +149,8 @@ describe('checkoutService', () => {
 
   describe('createCardPayment', () => {
     const paymentIntentRequest = {
-      amount: 0,
-      items: [{ ...customBlendItem, name: 'Custom Blend', price: 0 }],
+      amountCents: 0,
+      items: [{ ...customBlendItem, name: 'Custom Blend', priceCents: 0 }],
       shippingDetails: {
         name: 'Customer',
         email: 'customer@example.com',
@@ -194,8 +194,8 @@ describe('checkoutService', () => {
 
   describe('createPayPalPayment', () => {
     const paymentIntentRequest = {
-      amount: 0,
-      items: [{ ...customBlendItem, name: 'Custom Blend', price: 0 }],
+      amountCents: 0,
+      items: [{ ...customBlendItem, name: 'Custom Blend', priceCents: 0 }],
       shippingDetails: {
         name: 'Customer',
         email: 'customer@example.com',
@@ -216,7 +216,7 @@ describe('checkoutService', () => {
 
       expect(payPalOrder).toEqual({ paypalOrderId: 'paypal-order-1' });
       expect(mockPayPalCreateOrder).toHaveBeenCalledWith({
-        amount: 21.19,
+        amountCents: 2119,
         orderId: 'order-1',
         customerEmail: 'customer@example.com',
         customerName: 'Customer',
@@ -233,7 +233,7 @@ describe('checkoutService', () => {
       await checkoutService.createPayPalPayment('user-1', paymentIntentRequest);
 
       expect(mockPayPalCreateOrder).toHaveBeenCalledWith(
-        expect.objectContaining({ amount: 21.19 }),
+        expect.objectContaining({ amountCents: 2119 }),
       );
     });
 

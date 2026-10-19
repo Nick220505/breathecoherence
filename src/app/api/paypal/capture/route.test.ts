@@ -25,7 +25,7 @@ vi.mock('@/features/auth/service', () => ({
 const confirmation: CheckoutConfirmation = {
   orderId: 'order-1',
   status: 'PAID',
-  amount: 21.25,
+  amountCents: 2125,
 };
 
 describe('PayPal Capture API Route', () => {
