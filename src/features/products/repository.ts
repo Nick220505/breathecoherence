@@ -72,6 +72,14 @@ export const productRepository = {
     return product;
   },
 
+  async findByName(name: string): Promise<Product | undefined> {
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.name, name));
+    return product;
+  },
+
   async hasOrders(productId: string): Promise<boolean> {
     const orderItemCount = await db.$count(
       orderItems,
@@ -80,8 +88,12 @@ export const productRepository = {
     return orderItemCount > 0;
   },
 
-  async create(data: ProductInsert): Promise<Product> {
-    const [created] = await db.insert(products).values(data).returning();
+  async create(data: ProductInsert): Promise<Product | undefined> {
+    const [created] = await db
+      .insert(products)
+      .values(data)
+      .onConflictDoNothing({ target: products.name })
+      .returning();
     return created;
   },
 

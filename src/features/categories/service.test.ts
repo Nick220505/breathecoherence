@@ -2,7 +2,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { translationService } from '@/features/translations/service';
 
-import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
+import {
+  CategoryHasProductsError,
+  CategoryNameAlreadyExistsError,
+  CategoryNotFoundError,
+} from './errors';
 import { categoryRepository } from './repository';
 import type { Category } from './schema';
 import { categoryService } from './service';
@@ -106,6 +110,25 @@ describe('CategoryService', () => {
       );
       expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
     });
+
+    test('throws CategoryNameAlreadyExistsError when the name is taken', async () => {
+      vi.mocked(categoryRepository.create).mockResolvedValue(undefined);
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Electronics',
+        description: 'Electronic devices and accessories',
+      });
+
+      await expect(
+        categoryService.create(
+          {
+            name: 'Electronics',
+            description: 'Electronic devices and accessories',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(CategoryNameAlreadyExistsError);
+      expect(translationService.createTranslations).not.toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
@@ -137,11 +160,35 @@ describe('CategoryService', () => {
       expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
     });
 
+    test('throws CategoryNameAlreadyExistsError when another category has the name', async () => {
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Updated Electronics',
+        description: 'Updated description',
+      });
+      vi.mocked(categoryRepository.findByName).mockResolvedValue(
+        buildCategory(),
+      );
+
+      await expect(
+        categoryService.update(
+          'cat-2',
+          {
+            name: 'Updated Electronics',
+            description: 'Updated description',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(CategoryNameAlreadyExistsError);
+      expect(categoryRepository.update).not.toHaveBeenCalled();
+      expect(translationService.updateTranslations).not.toHaveBeenCalled();
+    });
+
     test('throws CategoryNotFoundError when category is missing', async () => {
       vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
         name: 'Name',
         description: 'Description',
       });
+      vi.mocked(categoryRepository.findByName).mockResolvedValue(undefined);
       vi.mocked(categoryRepository.update).mockResolvedValue(undefined);
 
       await expect(

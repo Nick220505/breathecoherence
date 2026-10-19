@@ -272,7 +272,8 @@
     },
     "error": "Failed to create product. Please try again.",
     "imageTooLarge": "Image is too large. Maximum size is 5MB.",
-    "imageUploadError": "Failed to upload image. Please try again."
+    "imageUploadError": "Failed to upload image. Please try again.",
+    "ProductNameAlreadyExistsError": "A product with this name already exists."
   },
   "EditProductDialog": {
     "editProduct": "Edit Product",
@@ -309,7 +310,8 @@
     "error": "Failed to update product. Please try again.",
     "imageTooLarge": "Image is too large. Maximum size is 5MB.",
     "imageUploadError": "Failed to upload image. Please try again.",
-    "ProductNotFoundError": "Product not found. It may have been deleted."
+    "ProductNotFoundError": "Product not found. It may have been deleted.",
+    "ProductNameAlreadyExistsError": "A product with this name already exists."
   },
   "ProductTable": {
     "image": "Image",
@@ -468,7 +470,8 @@
       "nameMin": "Name must be at least 3 characters",
       "descriptionMin": "Description must be at least 10 characters"
     },
-    "error": "Failed to create category. Please try again."
+    "error": "Failed to create category. Please try again.",
+    "CategoryNameAlreadyExistsError": "A category with this name already exists."
   },
   "EditCategoryDialog": {
     "editCategory": "Edit Category",
@@ -489,7 +492,8 @@
       "descriptionMin": "Description must be at least 10 characters"
     },
     "error": "Failed to update category. Please try again.",
-    "CategoryNotFoundError": "Category not found. It may have been deleted."
+    "CategoryNotFoundError": "Category not found. It may have been deleted.",
+    "CategoryNameAlreadyExistsError": "A category with this name already exists."
   },
   "UsersPage": {
     "title": "User Management"

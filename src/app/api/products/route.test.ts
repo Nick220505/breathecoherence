@@ -1,6 +1,7 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { ProductNameAlreadyExistsError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 
 import { GET, POST } from './route';
@@ -118,6 +119,33 @@ describe('Products API Route', () => {
           const json = await response.json();
           expect(json.name).toBe('Product 2');
           expect(productService.create).toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('returns 409 when the product name already exists', async () => {
+      vi.mocked(productService.create).mockRejectedValue(
+        new ProductNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Product 2',
+              description: 'Product 2 description',
+              price: 200,
+              stock: 20,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('ProductNameAlreadyExistsError');
         },
       });
     });

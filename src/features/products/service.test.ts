@@ -5,6 +5,7 @@ import { translationService } from '@/features/translations/service';
 import {
   InsufficientStockError,
   ProductHasOrdersError,
+  ProductNameAlreadyExistsError,
   ProductNotFoundError,
 } from './errors';
 import { productRepository } from './repository';
@@ -323,6 +324,29 @@ describe('ProductService', () => {
       );
       expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
     });
+
+    test('throws ProductNameAlreadyExistsError when the name is taken', async () => {
+      vi.mocked(productRepository.create).mockResolvedValue(undefined);
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
+      });
+
+      await expect(
+        productService.create(
+          {
+            name: 'Tourmaline Pendant',
+            description: 'A protective pendant',
+            price: 21.25,
+            stock: 5,
+            imageBase64: null,
+            categoryId: 'category-1',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(ProductNameAlreadyExistsError);
+      expect(translationService.createTranslations).not.toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
@@ -352,6 +376,31 @@ describe('ProductService', () => {
         expect.objectContaining({ stock: 9 }),
       );
       expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
+    });
+
+    test('throws ProductNameAlreadyExistsError when another product has the name', async () => {
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
+      });
+      vi.mocked(productRepository.findByName).mockResolvedValue(buildProduct());
+
+      await expect(
+        productService.update(
+          'product-2',
+          {
+            name: 'Tourmaline Pendant',
+            description: 'A protective pendant',
+            price: 21.25,
+            stock: 5,
+            imageBase64: null,
+            categoryId: 'category-1',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(ProductNameAlreadyExistsError);
+      expect(productRepository.update).not.toHaveBeenCalled();
+      expect(translationService.updateTranslations).not.toHaveBeenCalled();
     });
   });
 
@@ -395,6 +444,7 @@ describe('ProductService', () => {
         name: 'Name',
         description: 'Description',
       });
+      vi.mocked(productRepository.findByName).mockResolvedValue(undefined);
       vi.mocked(productRepository.update).mockResolvedValue(undefined);
 
       await expect(

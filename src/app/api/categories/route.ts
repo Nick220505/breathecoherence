@@ -3,6 +3,7 @@ import { getLocale } from 'next-intl/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import { CategoryNameAlreadyExistsError } from '@/features/categories/errors';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { createCategorySchema } from '@/features/categories/validators';
@@ -71,6 +72,12 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<Category>(category, { status: 201 });
   } catch (error) {
+    if (error instanceof CategoryNameAlreadyExistsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
     console.error('Error creating category:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create category' },

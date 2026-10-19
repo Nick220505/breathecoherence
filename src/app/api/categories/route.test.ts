@@ -1,6 +1,7 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { CategoryNameAlreadyExistsError } from '@/features/categories/errors';
 import { categoryService } from '@/features/categories/service';
 
 import { GET, POST } from './route';
@@ -99,6 +100,29 @@ describe('Categories API Route', () => {
           const json = await response.json();
           expect(json.name).toBe('Books');
           expect(categoryService.create).toHaveBeenCalled();
+        },
+      });
+    });
+
+    test('returns 409 when the category name already exists', async () => {
+      vi.mocked(categoryService.create).mockRejectedValue(
+        new CategoryNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Books',
+              description: 'Books and literature',
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('CategoryNameAlreadyExistsError');
         },
       });
     });

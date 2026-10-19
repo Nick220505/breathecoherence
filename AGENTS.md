@@ -324,6 +324,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
 - **Repository pattern:** Pass complete data objects to repository methods, rather than separate parameters
+- **Insert conflicts:** For inserts that can violate a unique constraint, use `.onConflictDoNothing({ target: ... }).returning()` and let the repository resolve to `undefined`; the service layer maps that to its domain error (e.g. `ProductNameAlreadyExistsError`). Uniqueness checks before an update use a `findByName`-style lookup and compare ids.
 - **Optional query params pattern:** When a repository method accepts a query/filter object whose fields are all optional, put the default `= {}` on the destructured parameter in the **repository** signature — not in the service.
 
 ### API Routes
