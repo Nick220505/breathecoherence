@@ -1,18 +1,19 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { SalesOverviewChart } from './sales-overview-chart';
 
 vi.mock('next-intl/server', () => ({
   getTranslations: () => (key: string) => key,
+  getLocale: () => 'en',
 }));
 
 vi.mock('@/features/dashboard/service', () => ({
   dashboardService: {
     getSalesOverviewData: () => [
-      { date: '2024-01-01', revenue: 100 },
-      { date: '2024-01-02', revenue: 200 },
+      { date: '2024-01-01', revenueCents: 10_000, orders: 1 },
+      { date: '2024-01-02', revenueCents: 20_000, orders: 2 },
     ],
   },
 }));

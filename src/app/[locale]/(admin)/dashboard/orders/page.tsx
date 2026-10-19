@@ -1,9 +1,9 @@
 import { getTranslations, getLocale } from 'next-intl/server';
 
-import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { redirect } from '@/i18n/routing';
+import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
+import { redirect } from '@/i18n/routing';
 
 import { OrderTable } from './components/order-table';
 

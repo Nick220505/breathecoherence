@@ -1,12 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
-import { Lock } from 'lucide-react';
-import { useTranslations } from 'next-intl';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { Lock } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import type {
@@ -15,7 +16,6 @@ import type {
 } from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { useRouter } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';
@@ -77,15 +77,14 @@ export function Checkout() {
     formState: { isValid },
   } = form;
 
-  const subtotal = parseFloat(total || '0');
-  const checkoutTotals = calculateCheckoutTotals(subtotal);
+  const checkoutTotals = calculateCheckoutTotals(total);
 
   const checkoutItems = useMemo(
     () =>
       cartItems.map((item) => ({
         id: item.id,
         name: item.name,
-        price: item.price || 0,
+        priceCents: item.priceCents || 0,
         quantity: item.quantity || 1,
         customBlend: item.customBlend,
       })),
@@ -115,7 +114,7 @@ export function Checkout() {
     }
 
     const checkoutFingerprint = [
-      checkoutTotals.subtotal,
+      checkoutTotals.subtotalCents,
       JSON.stringify(checkoutItems),
     ].join('|');
     latestCheckoutFingerprintRef.current = checkoutFingerprint;
@@ -135,7 +134,7 @@ export function Checkout() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            amount: checkoutTotals.subtotal,
+            amountCents: checkoutTotals.subtotalCents,
             items: checkoutItems,
             shippingDetails: {
               name: formData.name || '',
@@ -189,7 +188,7 @@ export function Checkout() {
     paymentMethod,
     isValid,
     checkoutItems,
-    checkoutTotals.subtotal,
+    checkoutTotals.subtotalCents,
     getValues,
     t,
   ]);

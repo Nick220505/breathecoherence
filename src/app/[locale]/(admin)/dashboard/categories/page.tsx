@@ -1,9 +1,9 @@
 import { getTranslations, getLocale } from 'next-intl/server';
 
-import { authService } from '@/features/auth/service';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { redirect } from '@/i18n/routing';
+import { authService } from '@/features/auth/service';
 import { categoryService } from '@/features/categories/service';
+import { redirect } from '@/i18n/routing';
 
 import { CategoryTable } from './components/category-table';
 import { CreateCategoryButton } from './components/create-category-button';

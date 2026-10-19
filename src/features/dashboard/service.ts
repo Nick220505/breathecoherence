@@ -18,33 +18,35 @@ export const dashboardService = {
     const sevenDaysAgo = new Date();
     sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-    const orders = await orderService.getPaidOrdersInDateRange({
+    const dailyTotals = await orderService.getDailyPaidTotals({
       startDate: sevenDaysAgo,
       endDate: new Date(),
     });
 
-    const salesByDay = new Map<string, { revenue: number; orders: number }>();
+    const salesByDay = new Map<
+      string,
+      { revenueCents: number; orders: number }
+    >();
 
     for (let i = 0; i < 7; i++) {
       const date = new Date();
       date.setDate(date.getDate() - i);
       const dateStr = date.toISOString().split('T')[0];
-      salesByDay.set(dateStr, { revenue: 0, orders: 0 });
+      salesByDay.set(dateStr, { revenueCents: 0, orders: 0 });
     }
 
-    orders.forEach((order) => {
-      const dateStr = order.createdAt.toISOString().split('T')[0];
-      const existing = salesByDay.get(dateStr);
+    dailyTotals.forEach((dailyTotal) => {
+      const existing = salesByDay.get(dailyTotal.date);
       if (existing) {
-        existing.revenue += order.total;
-        existing.orders += 1;
+        existing.revenueCents += dailyTotal.revenueCents;
+        existing.orders += dailyTotal.orders;
       }
     });
 
     const salesOverview = Array.from(salesByDay.entries())
       .map(([date, dailySales]) => ({
         date,
-        revenue: dailySales.revenue,
+        revenueCents: dailySales.revenueCents,
         orders: dailySales.orders,
       }))
       .sort((a, b) => a.date.localeCompare(b.date));
@@ -52,34 +54,25 @@ export const dashboardService = {
   },
 
   async getOrderStatusData(): Promise<OrderStatusData[]> {
-    const orders = await orderService.getAll();
+    const statusCounts = await orderService.getStatusCounts();
 
-    const statusCounts = new Map<OrderStatus, number>(
-      ORDER_STATUSES.map((status) => [status, 0]),
+    const countsByStatus = new Map<OrderStatus, number>(
+      statusCounts.map(({ status, count }): [OrderStatus, number] => [
+        status,
+        count,
+      ]),
     );
 
-    for (const order of orders) {
-      const current = statusCounts.get(order.status) ?? 0;
-      statusCounts.set(order.status, current + 1);
-    }
-
-    const orderStatusData = Array.from(statusCounts.entries()).map(
-      ([status, count]) => ({ status, count }),
-    );
+    const orderStatusData = ORDER_STATUSES.map((status) => ({
+      status,
+      count: countsByStatus.get(status) ?? 0,
+    }));
     return orderStatusData;
   },
 
   async getProductStockData(locale: string): Promise<ProductStockData[]> {
-    const products = await productService.getAll(locale);
-
-    const productStockData = products
-      .map((product) => ({
-        id: product.id,
-        name: product.name,
-        stock: product.stock,
-      }))
-      .sort((a, b) => a.stock - b.stock);
-    return productStockData;
+    const stockLevels = await productService.getStockLevels(locale);
+    return stockLevels;
   },
 
   async getRecentActivityData(): Promise<RecentActivityData[]> {
@@ -98,7 +91,7 @@ export const dashboardService = {
         actorEmail: order.user,
         createdAt: order.createdAt.toISOString(),
         status: order.status,
-        amount: order.total,
+        amountCents: order.totalCents,
       });
     });
 

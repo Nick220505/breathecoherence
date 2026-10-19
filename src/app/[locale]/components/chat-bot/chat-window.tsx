@@ -1,7 +1,10 @@
 import { motion } from 'motion/react';
+import type { UseFormReturn } from 'react-hook-form';
 
 import { Card } from '@/components/ui/card';
+import { Form } from '@/components/ui/form';
 import type { Message } from '@/features/chat/types';
+import type { ChatMessageForm } from '@/features/chat/validators';
 
 import { chatBotVariants } from './animations';
 import { ChatHeader } from './chat-header';
@@ -9,24 +12,20 @@ import { ChatInput } from './chat-input';
 import { ChatMessages } from './chat-messages';
 
 interface ChatWindowProps {
+  form: UseFormReturn<ChatMessageForm>;
   messages: Message[];
-  input: string;
   isTyping: boolean;
   messagesEndRef: React.RefObject<HTMLDivElement | null>;
-  inputRef: React.RefObject<HTMLInputElement | null>;
   onClose: () => void;
-  onInputChange: (value: string) => void;
-  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
+  onSubmit: (values: ChatMessageForm) => Promise<void>;
 }
 
 export function ChatWindow({
+  form,
   messages,
-  input,
   isTyping,
   messagesEndRef,
-  inputRef,
   onClose,
-  onInputChange,
   onSubmit,
 }: ChatWindowProps) {
   return (
@@ -37,21 +36,17 @@ export function ChatWindow({
       variants={chatBotVariants}
       className="fixed right-4 bottom-4 z-50"
     >
-      <Card className="bg-background/95 flex h-[600px] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-purple-500/20 py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
-        <ChatHeader onClose={onClose} />
-        <ChatMessages
-          messages={messages}
-          isTyping={isTyping}
-          messagesEndRef={messagesEndRef}
-        />
-        <ChatInput
-          value={input}
-          onChange={onInputChange}
-          onSubmit={onSubmit}
-          disabled={isTyping}
-          inputRef={inputRef}
-        />
-      </Card>
+      <Form {...form}>
+        <Card className="bg-background/95 flex h-[600px] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-purple-500/20 py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
+          <ChatHeader onClose={onClose} />
+          <ChatMessages
+            messages={messages}
+            isTyping={isTyping}
+            messagesEndRef={messagesEndRef}
+          />
+          <ChatInput onSubmit={onSubmit} disabled={isTyping} />
+        </Card>
+      </Form>
     </motion.div>
   );
 }

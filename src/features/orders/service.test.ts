@@ -3,16 +3,20 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { InsufficientStockError } from '@/features/products/errors';
 import { sendEmail } from '@/lib/email';
 
-import { orderService } from './service';
-import { orderRepository } from './repository';
 import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
 } from './errors';
-import type { OrderWithItemsAndProducts, OrderWithUser } from './types';
+import { orderRepository } from './repository';
 import type { Order } from './schema';
+import { orderService } from './service';
+import type {
+  OrderStatusCount,
+  OrderWithItemsAndProducts,
+  OrderWithUser,
+} from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');
@@ -25,7 +29,7 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   id: 'order-1',
   userId: 'user-1',
   status: 'PENDING',
-  total: 42.5,
+  totalCents: 4250,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,
@@ -45,14 +49,14 @@ const buildOrderWithItems = (
       productImageBase64: null,
       customBlendEssenceIds: null,
       quantity: 2,
-      price: 21.25,
+      priceCents: 2125,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
         id: 'product-1',
         name: 'Tourmaline Pendant',
         description: 'A pendant',
-        price: 21.25,
+        priceCents: 2125,
         imageBase64: null,
         categoryId: 'category-1',
       },
@@ -93,7 +97,7 @@ describe('OrderService', () => {
       const summaries: OrderWithUser[] = [
         {
           id: 'order-1',
-          total: 42.5,
+          totalCents: 4250,
           status: 'PAID',
           createdAt: new Date(),
           user: 'john@example.com',
@@ -112,19 +116,32 @@ describe('OrderService', () => {
     });
   });
 
-  describe('getOrdersInDateRange', () => {
+  describe('getStatusCounts', () => {
+    test('returns the per-status counts from the repository', async () => {
+      const statusCounts: OrderStatusCount[] = [
+        { status: 'PENDING', count: 2 },
+        { status: 'PAID', count: 5 },
+      ];
+      vi.mocked(orderRepository.countByStatus).mockResolvedValue(statusCounts);
+
+      const result = await orderService.getStatusCounts();
+
+      expect(result).toEqual(statusCounts);
+      expect(orderRepository.countByStatus).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('getDailyPaidTotals', () => {
     test('passes the date window through to the repository', async () => {
       const dateRange = {
         startDate: new Date('2026-01-01T00:00:00Z'),
         endDate: new Date('2026-02-01T00:00:00Z'),
       };
-      vi.mocked(orderRepository.findManyInDateRange).mockResolvedValue([]);
+      vi.mocked(orderRepository.sumPaidByDay).mockResolvedValue([]);
 
-      await orderService.getOrdersInDateRange(dateRange);
+      await orderService.getDailyPaidTotals(dateRange);
 
-      expect(orderRepository.findManyInDateRange).toHaveBeenCalledWith(
-        dateRange,
-      );
+      expect(orderRepository.sumPaidByDay).toHaveBeenCalledWith(dateRange);
     });
   });
 
@@ -194,7 +211,7 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.create).mockResolvedValue(created);
       const newOrder = {
         userId: 'user-1',
-        total: 10,
+        totalCents: 1000,
         items: [
           {
             productId: 'product-1',
@@ -203,7 +220,7 @@ describe('OrderService', () => {
             productImageBase64: null,
             customBlendEssenceIds: null,
             quantity: 1,
-            price: 10,
+            priceCents: 1000,
           },
         ],
       };
@@ -367,8 +384,8 @@ describe('OrderService', () => {
       orderId: 'order-1',
       customerName: 'John Doe',
       customerEmail: 'john@example.com',
-      items: [{ name: 'Tourmaline Pendant', price: 21.25, quantity: 2 }],
-      total: 42.5,
+      items: [{ name: 'Tourmaline Pendant', priceCents: 2125, quantity: 2 }],
+      totalCents: 4250,
       shippingAddress: {
         address: '1 Main St',
         city: 'Springfield',

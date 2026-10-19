@@ -11,6 +11,12 @@ export interface TranslationLocaleKey {
   locale: string;
 }
 
+export interface TranslationBatchKey {
+  entityType: string;
+  entityIds: string[];
+  locale: string;
+}
+
 export interface TranslationFieldKey extends TranslationLocaleKey {
   field: string;
 }

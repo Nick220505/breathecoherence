@@ -1,7 +1,7 @@
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { authService } from '@/features/auth/service';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -12,10 +12,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { authService } from '@/features/auth/service';
+import { orderService } from '@/features/orders/service';
 import { Link, redirect } from '@/i18n/routing';
 import { formatDate } from '@/lib/format-date';
-import { orderService } from '@/features/orders/service';
-import { OrderStatusBadge } from '@/components/order-status-badge';
+import { formatMoney } from '@/lib/money';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,7 +96,7 @@ export default async function OrderHistoryPage({
                     <OrderStatusBadge status={order.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    ${order.total.toFixed(2)}
+                    {formatMoney(order.totalCents, locale)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="outline" size="sm" asChild>

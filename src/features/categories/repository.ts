@@ -24,6 +24,14 @@ export const categoryRepository = {
     return category;
   },
 
+  async findByName(name: string): Promise<Category | undefined> {
+    const [category] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.name, name));
+    return category;
+  },
+
   async hasProducts(categoryId: string): Promise<boolean> {
     const productCount = await db.$count(
       products,
@@ -32,8 +40,12 @@ export const categoryRepository = {
     return productCount > 0;
   },
 
-  async create(data: CategoryInsert): Promise<Category> {
-    const [created] = await db.insert(categories).values(data).returning();
+  async create(data: CategoryInsert): Promise<Category | undefined> {
+    const [created] = await db
+      .insert(categories)
+      .values(data)
+      .onConflictDoNothing({ target: categories.name })
+      .returning();
     return created;
   },
 

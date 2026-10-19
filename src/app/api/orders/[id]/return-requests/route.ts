@@ -7,9 +7,9 @@ import {
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
 } from '@/features/orders/errors';
+import type { ReturnRequest } from '@/features/orders/schema';
 import { orderService } from '@/features/orders/service';
 import { createReturnRequestSchema } from '@/features/orders/validators';
-import type { ReturnRequest } from '@/features/orders/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 /**

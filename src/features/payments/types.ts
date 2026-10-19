@@ -4,7 +4,7 @@ export interface PaymentDetails {
   paymentIntentId: string;
   orderId: string;
   status: string;
-  amount: number;
+  amountCents: number;
 }
 
 export interface WebhookResponse {

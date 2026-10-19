@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Edit, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import type { Category } from '@/features/categories/schema';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -19,6 +18,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import type { Category } from '@/features/categories/schema';
 import { formatDate } from '@/lib/format-date';
 
 import { DeleteCategoryDialog } from './delete-category-dialog';

@@ -2,21 +2,23 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { motion } from 'motion/react';
 import { Check, ChevronRight, Package } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { motion } from 'motion/react';
+import { useLocale, useTranslations } from 'next-intl';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { Link } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
+import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 export function CheckoutSuccess() {
   const t = useTranslations('CheckoutSuccess');
+  const locale = useLocale();
   const searchParams = useSearchParams();
   const paymentIntentId = searchParams.get('payment_intent');
   const orderId = searchParams.get('order_id');
@@ -35,7 +37,7 @@ export function CheckoutSuccess() {
   }, [paymentIntentId, orderId, cart, removeFromCart]);
 
   useEffect(() => {
-    async function fetchOrderFromPayment() {
+    const fetchOrderFromPayment = async () => {
       if (!paymentIntentId && !orderId) {
         setIsLoading(false);
         return;
@@ -56,7 +58,7 @@ export function CheckoutSuccess() {
             setOrderDetails({
               orderId: order.id,
               status: order.status,
-              amount: order.total,
+              amountCents: order.totalCents,
             });
           }
         } else {
@@ -73,7 +75,7 @@ export function CheckoutSuccess() {
       } finally {
         setIsLoading(false);
       }
-    }
+    };
 
     void fetchOrderFromPayment();
   }, [paymentIntentId, orderId, t]);
@@ -106,13 +108,13 @@ export function CheckoutSuccess() {
               #{orderDetails.orderId.slice(0, 8)}
             </span>
           </p>
-          {Boolean(orderDetails.amount) && (
+          {Boolean(orderDetails.amountCents) && (
             <p>
               <span className="text-muted-foreground mr-2">
                 {t('totalAmount')}:
               </span>
               <span className="font-medium">
-                ${orderDetails.amount.toFixed(2)}
+                {formatMoney(orderDetails.amountCents, locale)}
               </span>
             </p>
           )}

@@ -17,10 +17,12 @@ import { orderRepository } from './repository';
 import type { Order, ReturnRequest } from './schema';
 import type {
   CreateOrderInput,
+  DailyOrderTotal,
   Notification,
   OrderConfirmationEmailData,
   OrderDateRange,
   OrderFilters,
+  OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
 } from './types';
@@ -36,18 +38,16 @@ export const orderService = {
     return orders;
   },
 
-  async getOrdersInDateRange(
-    dateRange: OrderDateRange,
-  ): Promise<OrderWithUser[]> {
-    const orders = await orderRepository.findManyInDateRange(dateRange);
-    return orders;
+  async getStatusCounts(): Promise<OrderStatusCount[]> {
+    const statusCounts = await orderRepository.countByStatus();
+    return statusCounts;
   },
 
-  async getPaidOrdersInDateRange(
+  async getDailyPaidTotals(
     dateRange: OrderDateRange,
-  ): Promise<OrderWithUser[]> {
-    const orders = await orderRepository.findPaidOrdersInDateRange(dateRange);
-    return orders;
+  ): Promise<DailyOrderTotal[]> {
+    const dailyTotals = await orderRepository.sumPaidByDay(dateRange);
+    return dailyTotals;
   },
 
   async getCount(): Promise<number> {
@@ -201,7 +201,7 @@ export const orderService = {
     customerName,
     customerEmail,
     items,
-    total,
+    totalCents,
     shippingAddress,
   }: OrderConfirmationEmailData): Promise<void> {
     try {
@@ -212,7 +212,7 @@ export const orderService = {
           orderId,
           customerName,
           items,
-          total,
+          totalCents,
           shippingAddress,
         }),
       });

@@ -1,8 +1,8 @@
 import { PieChart } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboardService } from '@/features/dashboard/service';
 import { ORDER_STATUS_COLORS } from '@/features/orders/constants';
 

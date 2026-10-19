@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
 
 import type { PaymentIntentRequest } from '@/features/orders/validators';
 
@@ -32,10 +32,10 @@ vi.mock('@/i18n/routing', () => ({
 }));
 
 const items: PaymentIntentRequest['items'] = [
-  { id: 'prod-1', name: 'Product 1', price: 10, quantity: 2 },
+  { id: 'prod-1', name: 'Product 1', priceCents: 1_000, quantity: 2 },
 ];
 
-function renderButton(isFormValid: boolean) {
+const renderButton = (isFormValid: boolean) => {
   return render(
     <PayPalPaymentButton
       items={items}
@@ -50,7 +50,7 @@ function renderButton(isFormValid: boolean) {
       isFormValid={isFormValid}
     />,
   );
-}
+};
 
 describe('PayPalPaymentButton', () => {
   beforeEach(() => {
@@ -89,7 +89,7 @@ describe('PayPalPaymentButton', () => {
     );
     const init = fetchMock.mock.calls[0][1];
     expect(JSON.parse(init.body)).toEqual({
-      amount: 0,
+      amountCents: 0,
       items,
       shippingDetails: {
         name: 'Test',
@@ -139,7 +139,7 @@ describe('PayPalPaymentButton', () => {
         Response.json({
           orderId: 'order-1',
           status: 'PAID',
-          amount: 21.25,
+          amountCents: 2125,
         }),
       ),
     );

@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { checkoutService } from '@/features/checkout/service';
 import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
+import { checkoutService } from '@/features/checkout/service';
 import {
   ProductNotFoundError,
   InsufficientStockError,
@@ -38,12 +38,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -64,7 +64,7 @@ describe('Stripe Create Payment Intent API Route', () => {
         expect(checkoutService.createCardPayment).toHaveBeenCalledWith(
           'user-1',
           expect.objectContaining({
-            amount: 100,
+            amountCents: 10_000,
             items: expect.any(Array),
             shippingDetails: expect.any(Object),
           }),
@@ -82,12 +82,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -120,7 +120,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -151,7 +151,7 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [],
             shippingDetails: {
               name: 'John Doe',
@@ -180,12 +180,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -220,12 +220,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -259,12 +259,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -298,12 +298,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -337,12 +337,12 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: 100,
+            amountCents: 10_000,
             items: [
               {
                 id: 'prod-1',
                 name: 'Product 1',
-                price: 50,
+                priceCents: 5_000,
                 quantity: 2,
               },
             ],

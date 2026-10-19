@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { centsToDecimalString } from '@/lib/money';
+
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
   PAYPAL_API_BASE,
@@ -7,13 +9,13 @@ import {
   PAYPAL_CURRENCY,
 } from './constants';
 import { PayPalApiError } from './errors';
+import type { PayPalOrder, PayPalOrderInput } from './types';
 import {
   accessTokenSchema,
   apiErrorResponseSchema,
   createdOrderSchema,
   orderSchema,
 } from './validators';
-import type { PayPalOrder, PayPalOrderInput } from './types';
 
 if (!process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID) {
   throw new Error('Missing NEXT_PUBLIC_PAYPAL_CLIENT_ID environment variable');
@@ -24,7 +26,7 @@ if (!process.env.PAYPAL_CLIENT_SECRET) {
 
 let cachedAccessToken: { token: string; expiresAt: number } | undefined;
 
-async function requestAccessToken(): Promise<string> {
+const requestAccessToken = async (): Promise<string> => {
   const credentials = Buffer.from(
     `${process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID}:${process.env.PAYPAL_CLIENT_SECRET}`,
   ).toString('base64');
@@ -68,16 +70,16 @@ async function requestAccessToken(): Promise<string> {
       (tokenData.expires_in - ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS) * 1000,
   };
   return tokenData.access_token;
-}
+};
 
-async function getAccessToken(): Promise<string> {
+const getAccessToken = async (): Promise<string> => {
   if (cachedAccessToken && Date.now() < cachedAccessToken.expiresAt) {
     return cachedAccessToken.token;
   }
   return requestAccessToken();
-}
+};
 
-function buildApiErrorMessage(status: number, parsedBody: unknown): string {
+const buildApiErrorMessage = (status: number, parsedBody: unknown): string => {
   const { success, data } = apiErrorResponseSchema.safeParse(parsedBody);
   if (success && data.message) {
     return `PayPal API error (status ${status}): ${data.message}`;
@@ -86,9 +88,9 @@ function buildApiErrorMessage(status: number, parsedBody: unknown): string {
     return `PayPal API error (status ${status}): ${data.error_description}`;
   }
   return `PayPal API error with status ${status}`;
-}
+};
 
-async function paypalRequest({
+const paypalRequest = async ({
   path,
   method,
   body,
@@ -98,7 +100,7 @@ async function paypalRequest({
   method: 'GET' | 'POST';
   body: string;
   paypalRequestId?: string;
-}): Promise<unknown> {
+}): Promise<unknown> => {
   const accessToken = await getAccessToken();
 
   let response: Response;
@@ -134,16 +136,16 @@ async function paypalRequest({
     throw new PayPalApiError(buildApiErrorMessage(response.status, parsedBody));
   }
   return parsedBody;
-}
+};
 
-function buildOrderPayload(input: PayPalOrderInput): string {
+const buildOrderPayload = (input: PayPalOrderInput): string => {
   return JSON.stringify({
     intent: 'CAPTURE',
     purchase_units: [
       {
         amount: {
           currency_code: PAYPAL_CURRENCY,
-          value: input.amount.toFixed(2),
+          value: centsToDecimalString(input.amountCents),
         },
         custom_id: input.orderId,
       },
@@ -160,9 +162,9 @@ function buildOrderPayload(input: PayPalOrderInput): string {
       },
     },
   });
-}
+};
 
-function parseOrder(orderData: unknown): PayPalOrder {
+const parseOrder = (orderData: unknown): PayPalOrder => {
   const { success, data: order } = orderSchema.safeParse(orderData);
   if (!success) {
     throw new PayPalApiError('Unexpected PayPal order response shape');
@@ -193,7 +195,7 @@ function parseOrder(orderData: unknown): PayPalOrder {
     payerAddress: payerAddressComplete,
   };
   return parsedOrder;
-}
+};
 
 export const paypal = {
   async createOrder(input: PayPalOrderInput): Promise<string> {

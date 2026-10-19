@@ -1,8 +1,8 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { orderService } from '@/features/orders/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 
 import { GET, PATCH } from './route';
@@ -22,7 +22,7 @@ const buildOrder = (
   id: 'order-1',
   userId: 'user-1',
   status: 'PENDING',
-  total: 21.25,
+  totalCents: 2125,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   items: [
@@ -35,14 +35,14 @@ const buildOrder = (
       productImageBase64: null,
       customBlendEssenceIds: null,
       quantity: 1,
-      price: 21.25,
+      priceCents: 2125,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
         id: 'product-1',
         name: 'Tourmaline Pendant',
         description: 'A pendant',
-        price: 21.25,
+        priceCents: 2125,
         imageBase64: null,
         categoryId: 'category-1',
       },

@@ -2,15 +2,20 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { translationService } from '@/features/translations/service';
 
-import { categoryService } from './service';
+import {
+  CategoryHasProductsError,
+  CategoryNameAlreadyExistsError,
+  CategoryNotFoundError,
+} from './errors';
 import { categoryRepository } from './repository';
-import { CategoryHasProductsError, CategoryNotFoundError } from './errors';
 import type { Category } from './schema';
+import { categoryService } from './service';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');
 vi.mock('@/features/translations/service', () => ({
   translationService: {
+    getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
     getDefaultLocaleData: vi.fn(),
     createTranslations: vi.fn(),
@@ -34,6 +39,9 @@ describe('CategoryService', () => {
     vi.mocked(translationService.getTranslatedEntity).mockImplementation(
       async (entity) => entity,
     );
+    vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+      async (entities) => entities,
+    );
   });
 
   describe('getAll', () => {
@@ -47,7 +55,7 @@ describe('CategoryService', () => {
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('cat-1');
       expect(categoryRepository.findMany).toHaveBeenCalledTimes(1);
-      expect(translationService.getTranslatedEntity).toHaveBeenCalledTimes(1);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -106,6 +114,25 @@ describe('CategoryService', () => {
       );
       expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
     });
+
+    test('throws CategoryNameAlreadyExistsError when the name is taken', async () => {
+      vi.mocked(categoryRepository.create).mockResolvedValue(undefined);
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Electronics',
+        description: 'Electronic devices and accessories',
+      });
+
+      await expect(
+        categoryService.create(
+          {
+            name: 'Electronics',
+            description: 'Electronic devices and accessories',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(CategoryNameAlreadyExistsError);
+      expect(translationService.createTranslations).not.toHaveBeenCalled();
+    });
   });
 
   describe('update', () => {
@@ -137,11 +164,35 @@ describe('CategoryService', () => {
       expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
     });
 
+    test('throws CategoryNameAlreadyExistsError when another category has the name', async () => {
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Updated Electronics',
+        description: 'Updated description',
+      });
+      vi.mocked(categoryRepository.findByName).mockResolvedValue(
+        buildCategory(),
+      );
+
+      await expect(
+        categoryService.update(
+          'cat-2',
+          {
+            name: 'Updated Electronics',
+            description: 'Updated description',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(CategoryNameAlreadyExistsError);
+      expect(categoryRepository.update).not.toHaveBeenCalled();
+      expect(translationService.updateTranslations).not.toHaveBeenCalled();
+    });
+
     test('throws CategoryNotFoundError when category is missing', async () => {
       vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
         name: 'Name',
         description: 'Description',
       });
+      vi.mocked(categoryRepository.findByName).mockResolvedValue(undefined);
       vi.mocked(categoryRepository.update).mockResolvedValue(undefined);
 
       await expect(

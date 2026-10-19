@@ -1,9 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
-import type { Product } from '@/features/products/schema';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -14,7 +13,9 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
+import type { Product } from '@/features/products/schema';
 import { Link } from '@/i18n/routing';
+import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
 interface ProductCardProps {
@@ -29,6 +30,7 @@ export function ProductCard({
   categoryName,
 }: Readonly<ProductCardProps>) {
   const t = useTranslations('ProductCard');
+  const locale = useLocale();
   const isOutOfStock = product.stock === 0;
 
   let imageToDisplay: string;
@@ -96,7 +98,7 @@ export function ProductCard({
         </CardContent>
         <CardFooter className="xs:flex-row flex flex-col items-center justify-between gap-3 border-t border-purple-500/10 pt-4">
           <span className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
-            ${product.price.toFixed(2)}
+            {formatMoney(product.priceCents, locale)}
           </span>
           <Button
             size="lg"

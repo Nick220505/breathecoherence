@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { OrderStatus } from '@/features/orders/schema';
 import type { OrderWithUser } from '@/features/orders/types';
@@ -42,7 +42,7 @@ describe('OrderTable', () => {
   const mockOrders: Array<{
     id: string;
     user: string;
-    total: number;
+    totalCents: number;
     status: OrderStatus;
     itemCount: number;
     createdAt: Date;
@@ -50,7 +50,7 @@ describe('OrderTable', () => {
     {
       id: '1',
       user: 'test@example.com',
-      total: 100,
+      totalCents: 10_000,
       status: 'PAID',
       itemCount: 2,
       createdAt: new Date('2024-01-01'),
@@ -58,7 +58,7 @@ describe('OrderTable', () => {
     {
       id: '2',
       user: 'guest',
-      total: 50,
+      totalCents: 5_000,
       status: 'PENDING',
       itemCount: 1,
       createdAt: new Date('2024-01-02'),
@@ -78,7 +78,7 @@ describe('OrderTable', () => {
     const guestOrder: OrderWithUser = {
       id: '3',
       user: null,
-      total: 75,
+      totalCents: 7_500,
       status: 'PENDING',
       itemCount: 1,
       createdAt: new Date('2024-01-03'),
@@ -93,14 +93,14 @@ describe('OrderTable', () => {
     const returnedOrder: {
       id: string;
       user: string;
-      total: number;
+      totalCents: number;
       status: OrderStatus;
       itemCount: number;
       createdAt: Date;
     } = {
       id: '1',
       user: 'test@example.com',
-      total: 100,
+      totalCents: 10_000,
       status: 'RETURNED',
       itemCount: 2,
       createdAt: new Date('2024-01-01'),

@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { ProductCard } from './product-card';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/i18n/routing', () => ({
@@ -39,7 +40,7 @@ describe('ProductCard', () => {
     id: 'test-id',
     name: 'Test Product',
     description: 'Test description',
-    price: 29.99,
+    priceCents: 2_999,
     stock: 10,
     imageBase64: '',
     categoryId: 'cat-1',

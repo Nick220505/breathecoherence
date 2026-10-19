@@ -1,23 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
+import { CategoryNameAlreadyExistsError } from '@/features/categories/errors';
+import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { createCategorySchema } from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get all categories
- * @description Retrieve a list of all categories. Public endpoint.
+ * @description Retrieve a list of all categories. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @response Category[]
  * @responseDescription Array of categories
  * @openapi
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const categories = await categoryService.getAll(locale);
 
     return NextResponse.json<Category[]>(categories);
@@ -32,7 +33,7 @@ export async function GET() {
 
 /**
  * Create a new category
- * @description Create a new category (admin only)
+ * @description Create a new category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @body CreateCategory
  * @response 201:Category
  * @responseDescription Created category record
@@ -66,11 +67,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const category = await categoryService.create(data, locale);
 
     return NextResponse.json<Category>(category, { status: 201 });
   } catch (error) {
+    if (error instanceof CategoryNameAlreadyExistsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
     console.error('Error creating category:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create category' },

@@ -9,7 +9,7 @@
 - **Framework:** Next.js 16 (App Router), React 19, TypeScript 6.x (strict mode)
 - **Database:** PostgreSQL with Drizzle ORM 0.45+
 - **Auth:** Better Auth (email/password, email OTP, admin plugin, database sessions)
-- **Payments:** Stripe
+- **Payments:** Stripe + PayPal
 - **Email:** Resend
 - **AI:** Google Gemini (via AI SDK)
 - **Translations:** DeepL + next-intl
@@ -228,7 +228,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
   - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
-- **Imports:** Group imports in this order, with a blank line between groups (enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
+- **Imports:** Group imports in this order, with a blank line between groups, and within each group, imports are sorted alphabetically by module path (both enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
   1. Side-effect imports (`import 'server-only';`) and Node.js built-ins (`node:fs`, `node:path`)
   2. Third-party packages, with React and Next.js imports (`react`, `next`, `next/*`) first (`zod`, `drizzle-orm`, `next-intl`, `lucide-react`, ...)
   3. Absolute local imports (`@/...`)
@@ -281,7 +281,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Custom Error Messages:** Define the complete error message inside the custom error class constructor. In route handlers, return `{ error: error.message }` instead of hardcoding error strings in the catch block.
 - **Single-line Exception Throws:** Use single-line statements without curly braces when throwing exceptions after simple condition checks (e.g., `if (!resource) throw new ResourceNotFoundError();`)
 - **No underscore prefix on used variables:** Never prefix a variable or parameter with an underscore (`_`) if it is actually referenced in the code. Only use `_` prefix for truly unused destructured bindings or parameters.
-- **Never throw in repository:** Repository methods must NEVER throw errors. If a query might return nothing, return `undefined` or `null`. All error throwing (custom error classes) happens in the service layer only.
+- **Never throw in repository:** Repository methods must NEVER create or throw errors of their own. If a query might return nothing, return `undefined` or `null`. Errors from the database driver propagate untouched to the caller - never catch, wrap or swallow them. The only sanctioned try/catch is the one inside `orderRepository.executePaymentTransaction`, which converts the driver's `TransactionRollbackError` into the `'insufficient-stock'` return value (the method resolves to `'paid' | 'already-processed' | 'insufficient-stock'`) and rethrows every other error with a bare `throw error`. Custom error classes are thrown by the service layer only.
 - **Always top-level imports:** Never use dynamic `await import()` inside methods, hooks, or components. All imports must be at the top of the file as static ES module imports.
 - **Never namespace-import React:** Never use `import * as React from 'react'`. Always destructure specific hooks and APIs directly.
 - **React utility types:** When extending or referencing React utility types, use the `React.` namespace type directly instead of importing the utility type from `react`.
@@ -324,11 +324,14 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
 - **Repository pattern:** Pass complete data objects to repository methods, rather than separate parameters
+- **Insert conflicts:** For inserts that can violate a unique constraint, use `.onConflictDoNothing({ target: ... }).returning()` and let the repository resolve to `undefined`; the service layer maps that to its domain error (e.g. `ProductNameAlreadyExistsError`). Uniqueness checks before an update use a `findByName`-style lookup and compare ids.
 - **Optional query params pattern:** When a repository method accepts a query/filter object whose fields are all optional, put the default `= {}` on the destructured parameter in the **repository** signature — not in the service.
+- **Money as integer cents:** Store and pass monetary amounts as integer cents (`priceCents`, `totalCents`, `amountCents`) in the database, services, API payloads and components - never as floating-point dollars. Use `toCents` and `fromCents` for conversion and `formatMoney` / `centsToDecimalString` from `src/lib/money.ts` for display; never use `toFixed` for money.
 
 ### API Routes
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
+- **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
 - **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
 - **Authorization:** After authenticating, check `session.user.role` for restricted operations. Return 401 when there is no session and 403 when the role is insufficient.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
@@ -747,7 +750,7 @@ export async function DELETE(
 - **Type check:** `npm run type-check`
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`
@@ -783,14 +786,21 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ## Payment Integration
 
-Stripe integration for payment processing:
+Stripe and PayPal integration for payment processing:
 
 - **Stripe client:** `src/lib/stripe.ts` (the only place that instantiates Stripe)
 - **Checkout service:** `src/features/checkout/service.ts` (cart validation, pending order creation, payment intent creation)
-- **Payment service:** `src/features/payments/service.ts` (payment details, webhook verification and event handling)
+- **Payment service:** `src/features/payments/service.ts` (payment details, PayPal capture, webhook verification and event handling)
 - **Checkout totals:** `src/features/checkout/pricing.ts` (shared by server and client)
 - **Webhook route:** `src/app/api/stripe/webhooks/route.ts`
 - **Payment intent route:** `src/app/api/stripe/create-payment-intent/route.ts`
+- **PayPal client:** `src/lib/paypal/index.ts` is the only place that calls the PayPal REST API. It is a small `fetch` client with its own `constants`, `errors`, `types` and `validators`. It is an external-API client, so it lives in `lib/`, not `features/`.
+- **PayPal checkout:** `checkoutService.createPayPalPayment` creates the pending order and the PayPal order.
+- **PayPal capture:** `paymentService.capturePayPalOrder` verifies ownership through `customId`, captures with an idempotency key, then calls `orderService.processPayment`.
+- **PayPal routes:** `/api/paypal/create-order` and `/api/paypal/capture`. Both require a session.
+- **No PayPal webhook:** capture is client-initiated and verified server-side by re-fetching the order.
+- **PayPal UI:** `src/components/providers/paypal-provider.tsx` and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
+- **PayPal env vars:** `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENV`. `live` selects the production API; unset or any other value uses the sandbox.
 
 ---
 

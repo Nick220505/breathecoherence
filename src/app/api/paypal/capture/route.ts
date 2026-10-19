@@ -2,15 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
-import { InsufficientStockError } from '@/features/products/errors';
 import {
   PaymentAccessDeniedError,
   PayPalCaptureFailedError,
 } from '@/features/payments/errors';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { paymentService } from '@/features/payments/service';
 import { capturePayPalOrderRequestSchema } from '@/features/payments/validators';
+import { InsufficientStockError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**

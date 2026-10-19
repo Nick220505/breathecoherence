@@ -1,13 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { Category } from '@/features/categories/schema';
 
 import { DeleteCategoryDialog } from './delete-category-dialog';
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
 }));
 
@@ -57,7 +58,7 @@ describe('DeleteCategoryDialog', () => {
     const confirmButton = screen.getByRole('button', { name: 'confirmDelete' });
     await user.click(confirmButton);
 
-    expect(fetch).toHaveBeenCalledWith('/api/categories/1', {
+    expect(fetch).toHaveBeenCalledWith('/api/categories/1?locale=en', {
       method: 'DELETE',
     });
   });

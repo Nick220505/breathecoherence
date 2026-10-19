@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Info, Loader2, Tags } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
@@ -28,11 +28,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import type { Category } from '@/features/categories/schema';
 import {
   updateCategorySchema,
   type UpdateCategory,
 } from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditCategoryDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -45,6 +45,7 @@ export function EditCategoryDialog({
   ...props
 }: Readonly<EditCategoryDialogProps>) {
   const t = useTranslations('EditCategoryDialog');
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<UpdateCategory>({
@@ -70,11 +71,14 @@ export function EditCategoryDialog({
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/categories/${category.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
-        });
+        const response = await fetch(
+          `/api/categories/${category.id}?locale=${locale}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(values),
+          },
+        );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           if (errorCode && t.has(errorCode)) {

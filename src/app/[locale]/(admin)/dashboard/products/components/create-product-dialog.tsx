@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
+import { useEffect, useState, useTransition } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
   Box,
@@ -12,12 +13,10 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import type { Category } from '@/features/categories/schema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,12 +47,14 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  createProductSchema,
-  type CreateProduct,
-  type CreateProductInput,
-} from '@/features/products/validators';
+import type { Category } from '@/features/categories/schema';
 import type { Product } from '@/features/products/schema';
+import {
+  productFormSchema,
+  type ProductForm,
+  type ProductFormInput,
+} from '@/features/products/validators';
+import { toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 interface CreateProductDialogProps extends React.ComponentProps<
@@ -65,12 +66,13 @@ export function CreateProductDialog({
   ...props
 }: Readonly<CreateProductDialogProps>) {
   const t = useTranslations('CreateProductDialog');
+  const locale = useLocale();
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const form = useForm<CreateProductInput, unknown, CreateProduct>({
-    resolver: zodResolver(createProductSchema, {
+  const form = useForm<ProductFormInput, unknown, ProductForm>({
+    resolver: zodResolver(productFormSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
 
@@ -104,7 +106,7 @@ export function CreateProductDialog({
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const response = await fetch('/api/categories');
+        const response = await fetch(`/api/categories?locale=${locale}`);
         if (!response.ok) {
           throw new Error(t('error'));
         }
@@ -116,16 +118,17 @@ export function CreateProductDialog({
     };
 
     void loadCategories();
-  }, [t]);
+  }, [t, locale]);
 
-  const handleSubmit = async (values: CreateProduct) => {
+  const handleSubmit = async (values: ProductForm) => {
     form.clearErrors('root');
+    const { price, ...productData } = values;
     startTransition(async () => {
       try {
-        const response = await fetch('/api/products', {
+        const response = await fetch(`/api/products?locale=${locale}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
+          body: JSON.stringify({ ...productData, priceCents: toCents(price) }),
         });
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();

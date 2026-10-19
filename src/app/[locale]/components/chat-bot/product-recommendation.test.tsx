@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { ProductRecommendation } from './product-recommendation';
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 vi.mock('@/i18n/routing', () => ({
@@ -29,7 +30,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };
@@ -43,7 +44,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };
@@ -57,7 +58,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };
@@ -71,7 +72,7 @@ describe('ProductRecommendation', () => {
     const mockProduct = {
       id: '1',
       name: 'Test Product',
-      price: 100,
+      priceCents: 10_000,
       imageBase64: null,
       category: undefined,
     };

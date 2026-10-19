@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatMoney, fromCents, toCents } from './money';
+import { centsToDecimalString, formatMoney, fromCents, toCents } from './money';
 
 describe('toCents', () => {
   test('converts dollars to exact cents', () => {
@@ -30,6 +30,21 @@ describe('round trip', () => {
   });
 });
 
+describe('centsToDecimalString', () => {
+  test('formats cent values as plain decimal strings', () => {
+    expect(centsToDecimalString(5)).toBe('0.05');
+    expect(centsToDecimalString(1999)).toBe('19.99');
+    expect(centsToDecimalString(2120)).toBe('21.20');
+    expect(centsToDecimalString(21000)).toBe('210.00');
+    expect(centsToDecimalString(0)).toBe('0.00');
+  });
+
+  test('pads single-digit cent remainders', () => {
+    expect(centsToDecimalString(101)).toBe('1.01');
+    expect(centsToDecimalString(109)).toBe('1.09');
+  });
+});
+
 describe('formatMoney', () => {
   test('formats exact US currency strings for en', () => {
     expect(formatMoney(1999, 'en')).toBe('$19.99');
@@ -37,7 +52,9 @@ describe('formatMoney', () => {
     expect(formatMoney(0, 'en')).toBe('$0.00');
   });
 
-  test('uses the Spanish decimal separator for es', () => {
-    expect(formatMoney(1999, 'es')).toContain('19,99');
+  test('uses the Spanish decimal separator and narrow dollar symbol for es', () => {
+    const formatted = formatMoney(1999, 'es');
+    expect(formatted).toContain('19,99');
+    expect(formatted).not.toContain('US$');
   });
 });

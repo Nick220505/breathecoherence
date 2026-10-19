@@ -1,13 +1,17 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { ProductNameAlreadyExistsError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 
 import { GET, POST } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn(() => Promise.resolve('en')),
+vi.mock('@/i18n/routing', () => ({
+  routing: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+  },
 }));
 
 vi.mock('@/features/products/service', () => ({
@@ -31,7 +35,7 @@ describe('Products API Route', () => {
         id: 'prod-1',
         name: 'Product 1',
         description: 'Product description',
-        price: 100,
+        priceCents: 10_000,
         stock: 10,
         categoryId: 'cat-1',
         imageBase64: null,
@@ -52,12 +56,25 @@ describe('Products API Route', () => {
     test('returns all products (public endpoint)', async () => {
       await testApiHandler({
         appHandler: { GET },
+        url: '/api/products?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
           expect(await response.json()).toHaveLength(1);
-          expect(productService.getAll).toHaveBeenCalled();
+          expect(productService.getAll).toHaveBeenCalledWith('es');
+        },
+      });
+    });
+
+    test('falls back to the default locale without a locale parameter', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
+          expect(productService.getAll).toHaveBeenCalledWith('en');
         },
       });
     });
@@ -89,7 +106,7 @@ describe('Products API Route', () => {
         id: 'prod-2',
         name: 'Product 2',
         description: 'Product 2 description',
-        price: 200,
+        priceCents: 20_000,
         stock: 20,
         categoryId: 'cat-1',
         imageBase64: null,
@@ -101,13 +118,14 @@ describe('Products API Route', () => {
     test('creates a product with admin role', async () => {
       await testApiHandler({
         appHandler: { POST },
+        url: '/api/products?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({
             method: 'POST',
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -117,7 +135,37 @@ describe('Products API Route', () => {
           expect(response.status).toBe(201);
           const json = await response.json();
           expect(json.name).toBe('Product 2');
-          expect(productService.create).toHaveBeenCalled();
+          expect(productService.create).toHaveBeenCalledWith(
+            expect.objectContaining({ name: 'Product 2' }),
+            'es',
+          );
+        },
+      });
+    });
+
+    test('returns 409 when the product name already exists', async () => {
+      vi.mocked(productService.create).mockRejectedValue(
+        new ProductNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({
+              name: 'Product 2',
+              description: 'Product 2 description',
+              priceCents: 20_000,
+              stock: 20,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('ProductNameAlreadyExistsError');
         },
       });
     });
@@ -133,7 +181,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -159,7 +207,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -181,7 +229,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'AB',
               description: 'Short',
-              price: -10,
+              priceCents: -10,
               stock: -5,
             }),
           });
@@ -208,7 +256,7 @@ describe('Products API Route', () => {
             body: JSON.stringify({
               name: 'Product 2',
               description: 'Product 2 description',
-              price: 200,
+              priceCents: 20_000,
               stock: 20,
               categoryId: 'cat-1',
               imageBase64: null,

@@ -1,21 +1,24 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 
-import { productService } from './service';
-import { productRepository } from './repository';
 import {
   InsufficientStockError,
   ProductHasOrdersError,
+  ProductNameAlreadyExistsError,
   ProductNotFoundError,
 } from './errors';
-import type { ProductWithCategory } from './types';
+import { productRepository } from './repository';
 import type { Product } from './schema';
+import { productService } from './service';
+import type { ProductWithCategory } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');
 vi.mock('@/features/translations/service', () => ({
   translationService: {
+    getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
     getDefaultLocaleData: vi.fn(),
     createTranslations: vi.fn(),
@@ -46,7 +49,7 @@ const buildProduct = (
   id: 'product-1',
   name: 'Tourmaline Pendant',
   description: 'A protective pendant',
-  price: 21.25,
+  priceCents: 2125,
   stock: 5,
   imageBase64: 'data:image/png;base64,AAAA',
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -62,6 +65,9 @@ describe('ProductService', () => {
     vi.mocked(translationService.getTranslatedEntity).mockImplementation(
       async (entity) => entity,
     );
+    vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+      async (entities) => entities,
+    );
   });
 
   describe('getAll', () => {
@@ -74,6 +80,28 @@ describe('ProductService', () => {
       expect(result[0].id).toBe('product-1');
       expect(result[0].category).toEqual(category);
       expect(productRepository.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    test('translates products and their unique categories in two batched lookups', async () => {
+      const products = [
+        buildProduct(),
+        buildProduct({ id: 'product-2', name: 'Rose Quartz Bracelet' }),
+      ];
+      vi.mocked(productRepository.findMany).mockResolvedValue(products);
+
+      await productService.getAll('es');
+
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledTimes(2);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        products,
+        'es',
+        productService.translationConfig,
+      );
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        [category],
+        'es',
+        categoryService.translationConfig,
+      );
     });
 
     test('handles a product without a category', async () => {
@@ -142,7 +170,7 @@ describe('ProductService', () => {
       expect(summary).toEqual({
         id: 'product-1',
         name: 'Tourmaline Pendant',
-        price: 21.25,
+        priceCents: 2125,
         imageBase64: null,
         category: { name: 'Sacred Geometry' },
       });
@@ -159,13 +187,34 @@ describe('ProductService', () => {
     });
   });
 
+  describe('getStockLevels', () => {
+    test('returns the translated stock levels ordered by stock', async () => {
+      const stockLevels = [
+        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
+        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+      ];
+      vi.mocked(productRepository.findStockLevels).mockResolvedValue(
+        stockLevels,
+      );
+
+      const result = await productService.getStockLevels('es');
+
+      expect(result).toEqual(stockLevels);
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        stockLevels,
+        'es',
+        productService.translationConfig,
+      );
+    });
+  });
+
   describe('getByIdWithStock', () => {
     test('returns stock info when found', async () => {
       vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
         stock: 5,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
 
       const result = await productService.getByIdWithStock('product-1');
@@ -174,7 +223,7 @@ describe('ProductService', () => {
         stock: 5,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
     });
 
@@ -195,7 +244,7 @@ describe('ProductService', () => {
         stock: 5,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
 
       const result = await productService.validateCartItems([
@@ -211,7 +260,7 @@ describe('ProductService', () => {
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
           imageBase64: null,
-          price: 21.25,
+          priceCents: 2125,
           customBlendEssenceIds: null,
         },
       ]);
@@ -225,19 +274,24 @@ describe('ProductService', () => {
         async (id) => {
           const productsById: Record<
             string,
-            { stock: number; name: string; description: string; price: number }
+            {
+              stock: number;
+              name: string;
+              description: string;
+              priceCents: number;
+            }
           > = {
             'essence-1': {
               stock: 5,
               name: 'Olive Essence',
               description: 'Olive essence',
-              price: 12,
+              priceCents: 1200,
             },
             'essence-2': {
               stock: 5,
               name: 'Aspen Essence',
               description: 'Aspen essence',
-              price: 13,
+              priceCents: 1300,
             },
           };
 
@@ -263,7 +317,7 @@ describe('ProductService', () => {
           quantity: 1,
           name: 'Custom Blend (Olive Essence, Aspen Essence)',
           description: 'Base: water; Essences: Olive Essence, Aspen Essence',
-          price: 19.99,
+          priceCents: 1999,
           imageBase64: '/images/custom-blend.jpg',
           customBlendEssenceIds: ['essence-1', 'essence-2'],
         },
@@ -284,7 +338,7 @@ describe('ProductService', () => {
         stock: 2,
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
-        price: 21.25,
+        priceCents: 2125,
       });
 
       await expect(
@@ -306,7 +360,7 @@ describe('ProductService', () => {
         {
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
-          price: 21.25,
+          priceCents: 2125,
           stock: 5,
           imageBase64: null,
           categoryId: 'category-1',
@@ -322,6 +376,29 @@ describe('ProductService', () => {
         }),
       );
       expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
+    });
+
+    test('throws ProductNameAlreadyExistsError when the name is taken', async () => {
+      vi.mocked(productRepository.create).mockResolvedValue(undefined);
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
+      });
+
+      await expect(
+        productService.create(
+          {
+            name: 'Tourmaline Pendant',
+            description: 'A protective pendant',
+            priceCents: 2125,
+            stock: 5,
+            imageBase64: null,
+            categoryId: 'category-1',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(ProductNameAlreadyExistsError);
+      expect(translationService.createTranslations).not.toHaveBeenCalled();
     });
   });
 
@@ -339,7 +416,7 @@ describe('ProductService', () => {
         {
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
-          price: 21.25,
+          priceCents: 2125,
           stock: 9,
           imageBase64: null,
           categoryId: 'category-1',
@@ -352,6 +429,31 @@ describe('ProductService', () => {
         expect.objectContaining({ stock: 9 }),
       );
       expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
+    });
+
+    test('throws ProductNameAlreadyExistsError when another product has the name', async () => {
+      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
+        name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
+      });
+      vi.mocked(productRepository.findByName).mockResolvedValue(buildProduct());
+
+      await expect(
+        productService.update(
+          'product-2',
+          {
+            name: 'Tourmaline Pendant',
+            description: 'A protective pendant',
+            priceCents: 2125,
+            stock: 5,
+            imageBase64: null,
+            categoryId: 'category-1',
+          },
+          'en',
+        ),
+      ).rejects.toThrow(ProductNameAlreadyExistsError);
+      expect(productRepository.update).not.toHaveBeenCalled();
+      expect(translationService.updateTranslations).not.toHaveBeenCalled();
     });
   });
 
@@ -395,6 +497,7 @@ describe('ProductService', () => {
         name: 'Name',
         description: 'Description',
       });
+      vi.mocked(productRepository.findByName).mockResolvedValue(undefined);
       vi.mocked(productRepository.update).mockResolvedValue(undefined);
 
       await expect(
@@ -403,7 +506,7 @@ describe('ProductService', () => {
           {
             name: 'Name',
             description: 'Description',
-            price: 10,
+            priceCents: 1000,
             stock: 1,
             imageBase64: null,
             categoryId: 'category-1',

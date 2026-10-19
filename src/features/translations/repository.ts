@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import { db } from '@/lib/drizzle';
 
@@ -9,7 +9,11 @@ import {
   type Translation,
   type TranslationInsert,
 } from './schema';
-import type { TranslationFieldKey, TranslationLocaleKey } from './types';
+import type {
+  TranslationBatchKey,
+  TranslationFieldKey,
+  TranslationLocaleKey,
+} from './types';
 
 export const translationRepository = {
   findMany({
@@ -24,6 +28,23 @@ export const translationRepository = {
         and(
           eq(translations.entityType, entityType),
           eq(translations.entityId, entityId),
+          eq(translations.locale, locale),
+        ),
+      );
+  },
+
+  findManyByEntities({
+    entityType,
+    entityIds,
+    locale,
+  }: TranslationBatchKey): Promise<Translation[]> {
+    return db
+      .select()
+      .from(translations)
+      .where(
+        and(
+          eq(translations.entityType, entityType),
+          inArray(translations.entityId, entityIds),
           eq(translations.locale, locale),
         ),
       );

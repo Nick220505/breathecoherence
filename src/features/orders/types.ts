@@ -3,13 +3,14 @@ import type { Product } from '@/features/products/schema';
 import type {
   Order,
   OrderItem,
+  OrderStatus,
   ReturnRequest,
   ReturnRequestStatus,
 } from './schema';
 
 export type OrderWithUser = Pick<
   Order,
-  'id' | 'total' | 'status' | 'createdAt'
+  'id' | 'totalCents' | 'status' | 'createdAt'
 > & {
   user: string | null;
   itemCount: number;
@@ -18,7 +19,7 @@ export type OrderWithUser = Pick<
 export type OrderItemWithProduct = OrderItem & {
   product: Pick<
     Product,
-    'id' | 'name' | 'description' | 'price' | 'imageBase64' | 'categoryId'
+    'id' | 'name' | 'description' | 'priceCents' | 'imageBase64' | 'categoryId'
   > | null;
 };
 
@@ -33,12 +34,12 @@ export interface CreateOrderItem {
   productImageBase64: string | null;
   customBlendEssenceIds: string[] | null;
   quantity: number;
-  price: number;
+  priceCents: number;
 }
 
 export interface CreateOrderInput {
   userId: string;
-  total: number;
+  totalCents: number;
   items: CreateOrderItem[];
 }
 
@@ -50,6 +51,17 @@ export interface OrderFilters {
 export interface OrderDateRange {
   startDate: Date;
   endDate: Date;
+}
+
+export interface OrderStatusCount {
+  status: OrderStatus;
+  count: number;
+}
+
+export interface DailyOrderTotal {
+  date: string;
+  revenueCents: number;
+  orders: number;
 }
 
 export type PaymentTransactionResult =
@@ -82,7 +94,7 @@ export type ReturnRequestWithCustomer = ReturnRequest & {
 };
 export type EmailOrderItem = {
   name: string;
-  price: number;
+  priceCents: number;
   quantity: number;
 };
 
@@ -98,6 +110,6 @@ export type OrderConfirmationEmailData = {
   customerName: string;
   customerEmail: string;
   items: EmailOrderItem[];
-  total: number;
+  totalCents: number;
   shippingAddress?: ShippingAddress;
 };

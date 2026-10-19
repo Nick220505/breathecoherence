@@ -1,19 +1,23 @@
 import 'server-only';
 
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq } from 'drizzle-orm';
 
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
 import { products, type Product, type ProductInsert } from './schema';
-import type { ProductStockInfo, ProductWithCategory } from './types';
+import type {
+  ProductStockInfo,
+  ProductStockLevel,
+  ProductWithCategory,
+} from './types';
 
 const productWithCategoryColumns = {
   id: products.id,
   name: products.name,
   description: products.description,
-  price: products.price,
+  priceCents: products.priceCents,
   stock: products.stock,
   imageBase64: products.imageBase64,
   createdAt: products.createdAt,
@@ -46,6 +50,17 @@ export const productRepository = {
       .orderBy(desc(products.createdAt));
   },
 
+  findStockLevels(): Promise<ProductStockLevel[]> {
+    return db
+      .select({
+        id: products.id,
+        name: products.name,
+        stock: products.stock,
+      })
+      .from(products)
+      .orderBy(asc(products.stock));
+  },
+
   count(): Promise<number> {
     return db.$count(products);
   },
@@ -65,10 +80,18 @@ export const productRepository = {
         stock: products.stock,
         name: products.name,
         description: products.description,
-        price: products.price,
+        priceCents: products.priceCents,
       })
       .from(products)
       .where(eq(products.id, id));
+    return product;
+  },
+
+  async findByName(name: string): Promise<Product | undefined> {
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.name, name));
     return product;
   },
 
@@ -80,8 +103,12 @@ export const productRepository = {
     return orderItemCount > 0;
   },
 
-  async create(data: ProductInsert): Promise<Product> {
-    const [created] = await db.insert(products).values(data).returning();
+  async create(data: ProductInsert): Promise<Product | undefined> {
+    const [created] = await db
+      .insert(products)
+      .values(data)
+      .onConflictDoNothing({ target: products.name })
+      .returning();
     return created;
   },
 

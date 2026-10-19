@@ -1,12 +1,13 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutTotals } from '@/features/checkout/types';
-import { useCart } from '@/components/providers/cart-provider';
+import { formatMoney } from '@/lib/money';
 
 interface CheckoutOrderSummaryProps {
   totals: CheckoutTotals;
@@ -16,6 +17,7 @@ export function CheckoutOrderSummary({
   totals,
 }: Readonly<CheckoutOrderSummaryProps>) {
   const t = useTranslations('CheckoutOrderSummary');
+  const locale = useLocale();
   const { cart: cartItems = [] } = useCart();
 
   return (
@@ -56,7 +58,7 @@ export function CheckoutOrderSummary({
                 x{item.quantity}
               </p>
               <p className="mt-1 text-sm font-medium">
-                ${(item.price * item.quantity).toFixed(2)}
+                {formatMoney(item.priceCents * item.quantity, locale)}
               </p>
             </div>
           </div>
@@ -67,15 +69,15 @@ export function CheckoutOrderSummary({
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span>{t('subtotal')}</span>
-            <span>${totals.subtotal.toFixed(2)}</span>
+            <span>{formatMoney(totals.subtotalCents, locale)}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span>{t('tax')}</span>
-            <span>${totals.tax.toFixed(2)}</span>
+            <span>{formatMoney(totals.taxCents, locale)}</span>
           </div>
           <div className="flex justify-between text-lg font-bold">
             <span>{t('total')}</span>
-            <span>${totals.total.toFixed(2)}</span>
+            <span>{formatMoney(totals.totalCents, locale)}</span>
           </div>
         </div>
       </div>

@@ -1,9 +1,10 @@
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import type { ProductSummary } from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
+import { formatMoney } from '@/lib/money';
 
 interface ProductRecommendationProps {
   product: ProductSummary;
@@ -11,6 +12,7 @@ interface ProductRecommendationProps {
 
 export function ProductRecommendation({ product }: ProductRecommendationProps) {
   const t = useTranslations('ProductRecommendation');
+  const locale = useLocale();
 
   return (
     <div
@@ -33,7 +35,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
         <div className="flex-1">
           <p className="text-sm font-medium">{product.name}</p>
           <p className="text-muted-foreground text-xs">
-            ${product.price.toFixed(2)}
+            {formatMoney(product.priceCents, locale)}
           </p>
         </div>
       </div>

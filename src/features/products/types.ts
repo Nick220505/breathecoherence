@@ -29,11 +29,13 @@ export interface ValidatedCartItem {
   name: string;
   description: string;
   imageBase64: string | null;
-  price: number;
+  priceCents: number;
   customBlendEssenceIds: string[] | null;
 }
 
 export type ProductStockInfo = Pick<
   Product,
-  'stock' | 'name' | 'description' | 'price'
+  'stock' | 'name' | 'description' | 'priceCents'
 >;
+
+export type ProductStockLevel = Pick<Product, 'id' | 'name' | 'stock'>;

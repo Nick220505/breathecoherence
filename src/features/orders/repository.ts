@@ -2,11 +2,14 @@ import 'server-only';
 
 import {
   and,
+  count,
   desc,
   eq,
   gte,
+  inArray,
   lte,
   sql,
+  sum,
   TransactionRollbackError,
 } from 'drizzle-orm';
 
@@ -23,8 +26,10 @@ import {
 } from './schema';
 import type {
   CreateOrderInput,
+  DailyOrderTotal,
   OrderDateRange,
   OrderFilters,
+  OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
   PaymentTransactionResult,
@@ -34,7 +39,7 @@ import type { OrderEditableStatus } from './validators';
 
 const orderWithUserColumns = {
   id: orders.id,
-  total: orders.total,
+  totalCents: orders.totalCents,
   status: orders.status,
   createdAt: orders.createdAt,
   user: users.email,
@@ -68,36 +73,38 @@ export const orderRepository = {
     return limit ? query.limit(limit) : query;
   },
 
-  findManyInDateRange({
-    startDate,
-    endDate,
-  }: OrderDateRange): Promise<OrderWithUser[]> {
+  countByStatus(): Promise<OrderStatusCount[]> {
     return db
-      .select(orderWithUserColumns)
+      .select({
+        status: orders.status,
+        count: count(),
+      })
       .from(orders)
-      .leftJoin(users, eq(orders.userId, users.id))
-      .where(
-        and(gte(orders.createdAt, startDate), lte(orders.createdAt, endDate)),
-      )
-      .orderBy(desc(orders.createdAt));
+      .groupBy(orders.status);
   },
 
-  findPaidOrdersInDateRange({
+  sumPaidByDay({
     startDate,
     endDate,
-  }: OrderDateRange): Promise<OrderWithUser[]> {
+  }: OrderDateRange): Promise<DailyOrderTotal[]> {
+    const orderDate = sql<string>`to_char(${orders.createdAt}, 'YYYY-MM-DD')`;
+
     return db
-      .select(orderWithUserColumns)
+      .select({
+        date: orderDate,
+        revenueCents: sum(orders.totalCents).mapWith(Number),
+        orders: count(),
+      })
       .from(orders)
-      .leftJoin(users, eq(orders.userId, users.id))
       .where(
         and(
           gte(orders.createdAt, startDate),
           lte(orders.createdAt, endDate),
-          sql`${orders.status} IN ('PAID', 'SHIPPED')`,
+          inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
-      .orderBy(desc(orders.createdAt));
+      .groupBy(orderDate)
+      .orderBy(orderDate);
   },
 
   findReturnRequestsForUser(
@@ -152,14 +159,14 @@ export const orderRepository = {
         productImageBase64: orderItems.productImageBase64,
         customBlendEssenceIds: orderItems.customBlendEssenceIds,
         quantity: orderItems.quantity,
-        price: orderItems.price,
+        priceCents: orderItems.priceCents,
         createdAt: orderItems.createdAt,
         updatedAt: orderItems.updatedAt,
         product: {
           id: products.id,
           name: products.name,
           description: products.description,
-          price: products.price,
+          priceCents: products.priceCents,
           imageBase64: products.imageBase64,
           categoryId: products.categoryId,
         },
@@ -200,11 +207,11 @@ export const orderRepository = {
     return request;
   },
 
-  create({ userId, total, items }: CreateOrderInput): Promise<Order> {
+  create({ userId, totalCents, items }: CreateOrderInput): Promise<Order> {
     return db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
-        .values({ userId, status: 'PENDING', total })
+        .values({ userId, status: 'PENDING', totalCents })
         .returning();
 
       await tx

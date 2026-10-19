@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
@@ -37,7 +37,7 @@ describe('Payments [id] API Route', () => {
       paymentIntentId: 'pi_123',
       orderId: 'order-1',
       status: 'succeeded',
-      amount: 21.25,
+      amountCents: 2125,
     });
   });
 
@@ -52,7 +52,7 @@ describe('Payments [id] API Route', () => {
           paymentIntentId: 'pi_123',
           orderId: 'order-1',
           status: 'succeeded',
-          amount: 21.25,
+          amountCents: 2125,
         });
         expect(paymentService.getPaymentDetails).toHaveBeenCalledWith(
           'pi_123',

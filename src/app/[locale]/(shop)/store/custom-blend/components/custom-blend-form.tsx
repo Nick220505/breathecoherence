@@ -1,11 +1,12 @@
 'use client';
 
 import Image from 'next/image';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -16,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import {
   CUSTOM_BLEND_CART_ID_PREFIX,
-  CUSTOM_BLEND_PRICE,
+  CUSTOM_BLEND_PRICE_CENTS,
 } from '@/features/products/constants';
 import type { ProductWithCategory } from '@/features/products/types';
 import {
@@ -24,7 +25,6 @@ import {
   type CustomBlendFormValues,
 } from '@/features/products/validators';
 import { Link } from '@/i18n/routing';
-import { useCart } from '@/components/providers/cart-provider';
 
 interface CustomBlendFormProps {
   flowerEssences: ProductWithCategory[];
@@ -71,7 +71,7 @@ export function CustomBlendForm({
         essences: essenceNames.join(', '),
       }),
       categoryId: 'custom-blend-category',
-      price: CUSTOM_BLEND_PRICE,
+      priceCents: CUSTOM_BLEND_PRICE_CENTS,
       stock: 999,
       imageBase64: '/images/custom-blend.jpg',
       createdAt: new Date(),

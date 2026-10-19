@@ -1,17 +1,21 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { productService } from '@/features/products/service';
 import {
   ProductHasOrdersError,
+  ProductNameAlreadyExistsError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { productService } from '@/features/products/service';
 
 import { GET, PUT, DELETE } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn(() => Promise.resolve('en')),
+vi.mock('@/i18n/routing', () => ({
+  routing: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+  },
 }));
 
 vi.mock('@/features/products/service', () => ({
@@ -35,7 +39,7 @@ describe('Products [id] API Route', () => {
       id: 'prod-1',
       name: 'Product 1',
       description: 'Product description',
-      price: 100,
+      priceCents: 10_000,
       stock: 10,
       categoryId: 'cat-1',
       imageBase64: null,
@@ -56,12 +60,26 @@ describe('Products [id] API Route', () => {
       await testApiHandler({
         appHandler: { GET },
         params: { id: 'prod-1' },
+        url: '/api/products/prod-1?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
           const json = await response.json();
           expect(json.id).toBe('prod-1');
+          expect(productService.getById).toHaveBeenCalledWith('prod-1', 'es');
+        },
+      });
+    });
+
+    test('falls back to the default locale without a locale parameter', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        params: { id: 'prod-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
           expect(productService.getById).toHaveBeenCalledWith('prod-1', 'en');
         },
       });
@@ -114,7 +132,7 @@ describe('Products [id] API Route', () => {
         id: 'prod-1',
         name: 'Updated Product',
         description: 'Updated description',
-        price: 150,
+        priceCents: 15_000,
         stock: 15,
         categoryId: 'cat-1',
         imageBase64: null,
@@ -127,13 +145,14 @@ describe('Products [id] API Route', () => {
       await testApiHandler({
         appHandler: { PUT },
         params: { id: 'prod-1' },
+        url: '/api/products/prod-1?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({
             method: 'PUT',
             body: JSON.stringify({
               name: 'Updated Product',
               description: 'Updated description',
-              price: 150,
+              priceCents: 15_000,
               stock: 15,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -143,7 +162,11 @@ describe('Products [id] API Route', () => {
           expect(response.status).toBe(200);
           const json = await response.json();
           expect(json.name).toBe('Updated Product');
-          expect(productService.update).toHaveBeenCalled();
+          expect(productService.update).toHaveBeenCalledWith(
+            'prod-1',
+            expect.objectContaining({ name: 'Updated Product' }),
+            'es',
+          );
         },
       });
     });
@@ -160,7 +183,7 @@ describe('Products [id] API Route', () => {
             body: JSON.stringify({
               name: 'Updated Product',
               description: 'Updated description',
-              price: 150,
+              priceCents: 15_000,
               stock: 15,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -187,7 +210,7 @@ describe('Products [id] API Route', () => {
             body: JSON.stringify({
               name: 'Updated Product',
               description: 'Updated description',
-              price: 150,
+              priceCents: 15_000,
               stock: 15,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -210,7 +233,7 @@ describe('Products [id] API Route', () => {
             body: JSON.stringify({
               name: 'AB',
               description: 'Short',
-              price: -10,
+              priceCents: -10,
               stock: -5,
             }),
           });
@@ -238,7 +261,7 @@ describe('Products [id] API Route', () => {
             body: JSON.stringify({
               name: 'Updated Product',
               description: 'Updated description',
-              price: 150,
+              priceCents: 15_000,
               stock: 15,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -248,6 +271,34 @@ describe('Products [id] API Route', () => {
           expect(response.status).toBe(404);
           const json = await response.json();
           expect(json.errorCode).toBe('ProductNotFoundError');
+        },
+      });
+    });
+
+    test('returns 409 when the product name already exists', async () => {
+      vi.mocked(productService.update).mockRejectedValue(
+        new ProductNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { PUT },
+        params: { id: 'prod-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PUT',
+            body: JSON.stringify({
+              name: 'Updated Product',
+              description: 'Updated description',
+              priceCents: 15_000,
+              stock: 15,
+              categoryId: 'cat-1',
+              imageBase64: null,
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('ProductNameAlreadyExistsError');
         },
       });
     });
@@ -266,7 +317,7 @@ describe('Products [id] API Route', () => {
             body: JSON.stringify({
               name: 'Updated Product',
               description: 'Updated description',
-              price: 150,
+              priceCents: 15_000,
               stock: 15,
               categoryId: 'cat-1',
               imageBase64: null,
@@ -290,7 +341,7 @@ describe('Products [id] API Route', () => {
         id: 'prod-1',
         name: 'Product 1',
         description: 'Product description',
-        price: 100,
+        priceCents: 10_000,
         stock: 10,
         categoryId: 'cat-1',
         imageBase64: null,
@@ -303,12 +354,13 @@ describe('Products [id] API Route', () => {
       await testApiHandler({
         appHandler: { DELETE },
         params: { id: 'prod-1' },
+        url: '/api/products/prod-1?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({ method: 'DELETE' });
 
           expect(response.status).toBe(204);
           expect(await response.text()).toBe('');
-          expect(productService.delete).toHaveBeenCalled();
+          expect(productService.delete).toHaveBeenCalledWith('prod-1', 'es');
         },
       });
     });

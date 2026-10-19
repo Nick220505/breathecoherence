@@ -1,17 +1,21 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { testApiHandler } from 'next-test-api-route-handler';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { categoryService } from '@/features/categories/service';
 import {
   CategoryHasProductsError,
+  CategoryNameAlreadyExistsError,
   CategoryNotFoundError,
 } from '@/features/categories/errors';
+import { categoryService } from '@/features/categories/service';
 
 import { GET, PUT, DELETE } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('next-intl/server', () => ({
-  getLocale: vi.fn(() => Promise.resolve('en')),
+vi.mock('@/i18n/routing', () => ({
+  routing: {
+    defaultLocale: 'en',
+    locales: ['en', 'es'],
+  },
 }));
 
 vi.mock('@/features/categories/service', () => ({
@@ -45,12 +49,26 @@ describe('Categories [id] API Route', () => {
       await testApiHandler({
         appHandler: { GET },
         params: { id: 'cat-1' },
+        url: '/api/categories/cat-1?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
           const json = await response.json();
           expect(json.id).toBe('cat-1');
+          expect(categoryService.getById).toHaveBeenCalledWith('cat-1', 'es');
+        },
+      });
+    });
+
+    test('falls back to the default locale without a locale parameter', async () => {
+      await testApiHandler({
+        appHandler: { GET },
+        params: { id: 'cat-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch();
+
+          expect(response.status).toBe(200);
           expect(categoryService.getById).toHaveBeenCalledWith('cat-1', 'en');
         },
       });
@@ -112,6 +130,7 @@ describe('Categories [id] API Route', () => {
       await testApiHandler({
         appHandler: { PUT },
         params: { id: 'cat-1' },
+        url: '/api/categories/cat-1?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({
             method: 'PUT',
@@ -124,7 +143,11 @@ describe('Categories [id] API Route', () => {
           expect(response.status).toBe(200);
           const json = await response.json();
           expect(json.name).toBe('Updated Electronics');
-          expect(categoryService.update).toHaveBeenCalled();
+          expect(categoryService.update).toHaveBeenCalledWith(
+            'cat-1',
+            expect.objectContaining({ name: 'Updated Electronics' }),
+            'es',
+          );
         },
       });
     });
@@ -219,6 +242,30 @@ describe('Categories [id] API Route', () => {
       });
     });
 
+    test('returns 409 when the category name already exists', async () => {
+      vi.mocked(categoryService.update).mockRejectedValue(
+        new CategoryNameAlreadyExistsError(),
+      );
+
+      await testApiHandler({
+        appHandler: { PUT },
+        params: { id: 'cat-1' },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PUT',
+            body: JSON.stringify({
+              name: 'Updated Electronics',
+              description: 'Updated description',
+            }),
+          });
+
+          expect(response.status).toBe(409);
+          const json = await response.json();
+          expect(json.errorCode).toBe('CategoryNameAlreadyExistsError');
+        },
+      });
+    });
+
     test('handles service errors', async () => {
       vi.mocked(categoryService.update).mockRejectedValue(
         new Error('Database error'),
@@ -262,12 +309,13 @@ describe('Categories [id] API Route', () => {
       await testApiHandler({
         appHandler: { DELETE },
         params: { id: 'cat-1' },
+        url: '/api/categories/cat-1?locale=es',
         test: async ({ fetch }) => {
           const response = await fetch({ method: 'DELETE' });
 
           expect(response.status).toBe(204);
           expect(await response.text()).toBe('');
-          expect(categoryService.delete).toHaveBeenCalled();
+          expect(categoryService.delete).toHaveBeenCalledWith('cat-1', 'es');
         },
       });
     });

@@ -2,7 +2,7 @@ import type { OrderStatus } from '@/features/orders/schema';
 
 export interface SalesOverviewData {
   date: string;
-  revenue: number;
+  revenueCents: number;
   orders: number;
 }
 
@@ -23,5 +23,5 @@ export interface RecentActivityData {
   actorEmail: string | null;
   createdAt: string;
   status?: OrderStatus;
-  amount?: number;
+  amountCents?: number;
 }

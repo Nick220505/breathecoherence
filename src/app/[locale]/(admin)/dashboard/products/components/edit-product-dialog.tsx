@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
 import Image from 'next/image';
+import { useEffect, useState, useTransition } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
   Box,
@@ -12,12 +13,10 @@ import {
   Package2,
   Tags,
 } from 'lucide-react';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import type { Category } from '@/features/categories/schema';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,13 +47,15 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import {
-  updateProductSchema,
-  type UpdateProduct,
-  type UpdateProductInput,
-} from '@/features/products/validators';
+import type { Category } from '@/features/categories/schema';
 import type { Product } from '@/features/products/schema';
 import type { ProductWithCategory } from '@/features/products/types';
+import {
+  productFormSchema,
+  type ProductForm,
+  type ProductFormInput,
+} from '@/features/products/validators';
+import { fromCents, toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -67,12 +68,13 @@ export function EditProductDialog({
   ...props
 }: Readonly<EditProductDialogProps>) {
   const t = useTranslations('EditProductDialog');
+  const locale = useLocale();
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const form = useForm<UpdateProductInput, unknown, UpdateProduct>({
-    resolver: zodResolver(updateProductSchema, {
+  const form = useForm<ProductFormInput, unknown, ProductForm>({
+    resolver: zodResolver(productFormSchema, {
       error: (issue) => {
         const path = issue.path?.join('.') ?? '';
 
@@ -97,7 +99,7 @@ export function EditProductDialog({
       name: product.name,
       description: product.description ?? '',
       categoryId: product.categoryId,
-      price: product.price,
+      price: fromCents(product.priceCents),
       stock: product.stock,
       imageBase64: product.imageBase64 ?? '',
     },
@@ -106,7 +108,7 @@ export function EditProductDialog({
   useEffect(() => {
     const loadCategories = async () => {
       try {
-        const response = await fetch('/api/categories');
+        const response = await fetch(`/api/categories?locale=${locale}`);
         if (!response.ok) {
           throw new Error(t('error'));
         }
@@ -118,17 +120,24 @@ export function EditProductDialog({
     };
 
     void loadCategories();
-  }, [t]);
+  }, [t, locale]);
 
-  const handleSubmit = async (values: UpdateProduct) => {
+  const handleSubmit = async (values: ProductForm) => {
     form.clearErrors('root');
+    const { price, ...productData } = values;
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/products/${product.id}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
-        });
+        const response = await fetch(
+          `/api/products/${product.id}?locale=${locale}`,
+          {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ...productData,
+              priceCents: toCents(price),
+            }),
+          },
+        );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           if (errorCode && t.has(errorCode)) {

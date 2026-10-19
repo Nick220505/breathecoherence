@@ -1,14 +1,17 @@
 import type { CheckoutTotals } from './types';
 
-const SALES_TAX_RATE = 0.06;
+const SALES_TAX_RATE_BASIS_POINTS = 600;
+const BASIS_POINTS = 10_000;
 
-export function calculateCheckoutTotals(subtotal: number): CheckoutTotals {
-  const tax = Number((subtotal * SALES_TAX_RATE).toFixed(2));
+export function calculateCheckoutTotals(subtotalCents: number): CheckoutTotals {
+  const taxCents = Math.round(
+    (subtotalCents * SALES_TAX_RATE_BASIS_POINTS) / BASIS_POINTS,
+  );
 
   return {
-    subtotal: Number(subtotal.toFixed(2)),
-    tax,
-    total: Number((subtotal + tax).toFixed(2)),
+    subtotalCents,
+    taxCents,
+    totalCents: subtotalCents + taxCents,
     isTaxApplicable: true,
   };
 }

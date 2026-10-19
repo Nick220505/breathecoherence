@@ -2,19 +2,20 @@ import Image from 'next/image';
 import { ArrowLeft, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { calculateCheckoutTotals } from '@/features/checkout/pricing';
-import { authService } from '@/features/auth/service';
+import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import { OrderStatusBadge } from '@/components/order-status-badge';
-import { Link, redirect } from '@/i18n/routing';
-import { formatDate } from '@/lib/format-date';
-import { orderService } from '@/features/orders/service';
+import { authService } from '@/features/auth/service';
+import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import { orderService } from '@/features/orders/service';
 import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
 } from '@/features/orders/types';
+import { Link, redirect } from '@/i18n/routing';
+import { formatDate } from '@/lib/format-date';
+import { formatMoney } from '@/lib/money';
 
 import { RequestReturnButton } from './components/request-return-button';
 
@@ -73,11 +74,11 @@ export default async function OrderDetailPage({
     orderId,
     session.user.id,
   );
-  const subtotal = order.items.reduce(
-    (sum, item) => sum + item.price * item.quantity,
+  const subtotalCents = order.items.reduce(
+    (sum, item) => sum + item.priceCents * item.quantity,
     0,
   );
-  const { tax } = calculateCheckoutTotals(subtotal);
+  const { taxCents } = calculateCheckoutTotals(subtotalCents);
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
@@ -150,7 +151,7 @@ export default async function OrderDetailPage({
                       {t('quantity')}: {item.quantity}
                     </p>
                     <p className="font-semibold">
-                      ${(item.price * item.quantity).toFixed(2)}
+                      {formatMoney(item.priceCents * item.quantity, locale)}
                     </p>
                   </div>
                 </div>
@@ -163,15 +164,15 @@ export default async function OrderDetailPage({
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
               <span>{t('subtotal')}</span>
-              <span>${subtotal.toFixed(2)}</span>
+              <span>{formatMoney(subtotalCents, locale)}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span>{t('tax')}</span>
-              <span>${tax.toFixed(2)}</span>
+              <span>{formatMoney(taxCents, locale)}</span>
             </div>
             <div className="flex justify-between text-lg font-bold">
               <span>{t('total')}</span>
-              <span>${order.total.toFixed(2)}</span>
+              <span>{formatMoney(order.totalCents, locale)}</span>
             </div>
           </div>
         </Card>

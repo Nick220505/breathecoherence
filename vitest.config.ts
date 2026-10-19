@@ -1,5 +1,5 @@
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { defineConfig } from 'vitest/config';
 
@@ -55,7 +55,11 @@ export default defineConfig({
           name: 'static',
           isolate: false,
           environment: 'node',
-          include: ['src/messages/**/*.test.ts', 'eslint-rules/**/*.test.ts'],
+          include: [
+            'src/messages/**/*.test.ts',
+            'eslint-rules/**/*.test.ts',
+            'docs/**/*.test.ts',
+          ],
           exclude: ['node_modules'],
         },
       },

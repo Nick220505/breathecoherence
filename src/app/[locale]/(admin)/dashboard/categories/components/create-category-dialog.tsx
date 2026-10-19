@@ -3,16 +3,10 @@
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Info, Loader2, Tags } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import {
-  createCategorySchema,
-  type CreateCategory,
-} from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
-import type { ErrorResponse } from '@/lib/types';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -34,6 +28,12 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import type { Category } from '@/features/categories/schema';
+import {
+  createCategorySchema,
+  type CreateCategory,
+} from '@/features/categories/validators';
+import type { ErrorResponse } from '@/lib/types';
 
 interface CreateCategoryDialogProps extends React.ComponentProps<
   typeof Dialog
@@ -44,6 +44,7 @@ export function CreateCategoryDialog({
   ...props
 }: Readonly<CreateCategoryDialogProps>) {
   const t = useTranslations('CreateCategoryDialog');
+  const locale = useLocale();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<CreateCategory>({
@@ -66,7 +67,7 @@ export function CreateCategoryDialog({
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch('/api/categories', {
+        const response = await fetch(`/api/categories?locale=${locale}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),

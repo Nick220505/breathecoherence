@@ -1,8 +1,15 @@
 import type { ProductSummary } from '@/features/products/validators';
+import { formatMoney } from '@/lib/money';
 
-export const createSystemPrompt = (
-  products: ProductSummary[],
-) => `You are a helpful shopping assistant for Breathe Coherence, a store that sells Sacred Geometry items and Flower Essences.
+export function createSystemPrompt(products: ProductSummary[]) {
+  const productsWithFormattedPrices = products.map(
+    ({ priceCents, ...product }) => ({
+      ...product,
+      price: formatMoney(priceCents, 'en'),
+    }),
+  );
+
+  return `You are a helpful shopping assistant for Breathe Coherence, a store that sells Sacred Geometry items and Flower Essences.
 
 IMPORTANT: Always respond in the SAME LANGUAGE that the user writes in. If they write in Spanish, respond in Spanish. If they write in English, respond in English.
 
@@ -23,6 +30,7 @@ When answering questions:
 11. In your text response, you can mention product benefits and why you're recommending them, but don't repeat the product information that will be shown in the UI
 
 Available products in the catalog:
-${JSON.stringify(products)}
+${JSON.stringify(productsWithFormattedPrices)}
 
 Use this product list to make recommendations when appropriate.`;
+}

@@ -1,6 +1,5 @@
 'use client';
 
-import { motion } from 'motion/react';
 import {
   AlertCircle,
   FileText,
@@ -10,6 +9,7 @@ import {
   MapPin,
   MapPinIcon,
 } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { UseFormReturn } from 'react-hook-form';
 

@@ -1,31 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
-import { categoryService } from '@/features/categories/service';
-import { updateCategorySchema } from '@/features/categories/validators';
-import type { Category } from '@/features/categories/schema';
 import {
   CategoryHasProductsError,
+  CategoryNameAlreadyExistsError,
   CategoryNotFoundError,
 } from '@/features/categories/errors';
+import type { Category } from '@/features/categories/schema';
+import { categoryService } from '@/features/categories/service';
+import { updateCategorySchema } from '@/features/categories/validators';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get category by ID
- * @description Retrieve a single category by its ID. Public endpoint.
+ * @description Retrieve a single category by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
  * @response Category
  * @responseDescription Category details
  * @openapi
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const { id } = await params;
 
     const category = await categoryService.getById(id, locale);
@@ -48,7 +49,7 @@ export async function GET(
 
 /**
  * Update category
- * @description Update an existing category (admin only)
+ * @description Update an existing category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
  * @body UpdateCategory
  * @response Category
@@ -87,7 +88,7 @@ export async function PUT(
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const category = await categoryService.update(id, data, locale);
 
     return NextResponse.json<Category>(category);
@@ -96,6 +97,12 @@ export async function PUT(
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 404 },
+      );
+    }
+    if (error instanceof CategoryNameAlreadyExistsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
       );
     }
     console.error('Error updating category:', error);
@@ -108,14 +115,14 @@ export async function PUT(
 
 /**
  * Delete category
- * @description Delete a category (admin only)
+ * @description Delete a category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
  * @response 204
  * @responseDescription Category deleted
  * @openapi
  */
 export async function DELETE(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -135,7 +142,7 @@ export async function DELETE(
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const { id } = await params;
 
     await categoryService.delete(id, locale);

@@ -1,7 +1,7 @@
 'use client';
 
-import { motion } from 'motion/react';
 import { Loader2 } from 'lucide-react';
+import { motion } from 'motion/react';
 
 export default function ProductLoading() {
   return (

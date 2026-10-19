@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import type { OrderWithUser } from '@/features/orders/types';
 
@@ -25,7 +25,7 @@ describe('UpdateOrderStatusDialog', () => {
   const mockOrder: OrderWithUser = {
     id: 'order-1',
     status: 'PENDING',
-    total: 100,
+    totalCents: 10_000,
     createdAt: new Date(),
     user: 'user-1',
     itemCount: 1,

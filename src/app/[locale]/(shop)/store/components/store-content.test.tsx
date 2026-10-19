@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, afterEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { StoreContent } from './store-content';
 
@@ -58,7 +58,7 @@ describe('StoreContent', () => {
         id: '1',
         name: 'Product 1',
         description: 'Description',
-        price: 100,
+        priceCents: 10_000,
         stock: 10,
         categoryId: '1',
         category: null,
@@ -81,7 +81,7 @@ describe('StoreContent', () => {
         id: '1',
         name: 'Product 1',
         description: 'Description',
-        price: 100,
+        priceCents: 10_000,
         stock: 10,
         categoryId: '1',
         category: null,
@@ -108,7 +108,7 @@ describe('StoreContent', () => {
         id: '1',
         name: 'Product 1',
         description: 'Description',
-        price: 100,
+        priceCents: 10_000,
         stock: 10,
         categoryId: '1',
         category: null,
@@ -120,7 +120,7 @@ describe('StoreContent', () => {
         id: '2',
         name: 'Product 2',
         description: 'Description',
-        price: 200,
+        priceCents: 20_000,
         stock: 20,
         categoryId: '1',
         category: null,

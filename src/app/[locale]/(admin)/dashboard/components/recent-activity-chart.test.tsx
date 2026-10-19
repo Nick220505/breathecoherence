@@ -1,11 +1,12 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { RecentActivityChart } from './recent-activity-chart';
 
 vi.mock('next-intl/server', () => ({
   getTranslations: () => (key: string) => key,
+  getLocale: () => 'en',
 }));
 
 vi.mock('next-intl', () => ({
@@ -21,7 +22,7 @@ vi.mock('@/features/dashboard/service', () => ({
         createdAt: new Date().toISOString(),
         actorEmail: 'test@example.com',
         status: 'PAID',
-        amount: 100,
+        amountCents: 10_000,
       },
       {
         type: 'user',

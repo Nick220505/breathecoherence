@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { SalesOverviewTooltip } from './sales-overview-tooltip';
 
@@ -12,6 +12,7 @@ global.ResizeObserver = vi.fn().mockImplementation(() => ({
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => 'en',
 }));
 
 afterEach(() => {
@@ -30,7 +31,7 @@ describe('SalesOverviewTooltip', () => {
   test('renders tooltip with payload', () => {
     const mockPayload = [
       {
-        value: 100,
+        value: 10_000,
         payload: {
           orders: 5,
         },

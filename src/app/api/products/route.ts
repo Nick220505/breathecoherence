@@ -1,23 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
+import { ProductNameAlreadyExistsError } from '@/features/products/errors';
+import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
-import type { Product } from '@/features/products/schema';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get all products
- * @description Retrieve a list of all products. Public endpoint.
+ * @description Retrieve a list of all products. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @response Product[]
  * @responseDescription Array of products
  * @openapi
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const products = await productService.getAll(locale);
 
     return NextResponse.json<Product[]>(products);
@@ -32,7 +33,7 @@ export async function GET() {
 
 /**
  * Create a new product
- * @description Create a new product (admin only)
+ * @description Create a new product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @body CreateProduct
  * @response 201:Product
  * @responseDescription Created product record
@@ -66,11 +67,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const locale = await getLocale();
+    const locale = getRequestLocale(request);
     const product = await productService.create(data, locale);
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
+    if (error instanceof ProductNameAlreadyExistsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
     console.error('Error creating product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create product' },

@@ -1,5 +1,6 @@
+import { sql } from 'drizzle-orm';
 import {
-  doublePrecision,
+  check,
   index,
   integer,
   jsonb,
@@ -31,14 +32,17 @@ export const orders = pgTable(
       .notNull()
       .references(() => users.id),
     status: orderStatusEnum('status').notNull().default('PENDING'),
-    total: doublePrecision('total').notNull(),
+    totalCents: integer('total_cents').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()
       .defaultNow()
       .$onUpdate(() => new Date()),
   },
-  (table) => [index('orders_user_id_idx').on(table.userId)],
+  (table) => [
+    check('total_cents_non_negative', sql`${table.totalCents} >= 0`),
+    index('orders_user_id_idx').on(table.userId),
+  ],
 );
 
 export type Order = typeof orders.$inferSelect;
@@ -60,7 +64,7 @@ export const orderItems = pgTable(
     productImageBase64: text('product_image_base64'),
     customBlendEssenceIds: jsonb('custom_blend_essence_ids').$type<string[]>(),
     quantity: integer('quantity').notNull(),
-    price: doublePrecision('price').notNull(),
+    priceCents: integer('price_cents').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()
@@ -68,6 +72,7 @@ export const orderItems = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    check('price_cents_non_negative', sql`${table.priceCents} >= 0`),
     index('order_items_order_id_idx').on(table.orderId),
     index('order_items_product_id_idx').on(table.productId),
   ],

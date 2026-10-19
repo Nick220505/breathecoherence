@@ -14,6 +14,12 @@ export const chatRequestSchema = z.object({
 
 export type ChatRequest = z.infer<typeof chatRequestSchema>;
 
+export const chatMessageFormSchema = z.object({
+  message: z.string().trim().min(1, 'Message cannot be empty').max(1000),
+});
+
+export type ChatMessageForm = z.infer<typeof chatMessageFormSchema>;
+
 export const chatResponseSchema = z.object({
   response: z.string(),
   recommendedProducts: z.array(productSummarySchema),

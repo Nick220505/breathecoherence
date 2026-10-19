@@ -1,7 +1,10 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, renderHook } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useForm } from 'react-hook-form';
+import { describe, expect, test, vi, afterEach } from 'vitest';
+
+import type { ChatMessageForm } from '@/features/chat/validators';
 
 import { ChatWindow } from './chat-window';
 
@@ -51,17 +54,15 @@ describe('ChatWindow', () => {
 
   test('renders chat window with all components', () => {
     const messagesEndRef = { current: null };
-    const inputRef = { current: null };
+    const { result } = renderHook(() => useForm<ChatMessageForm>());
 
     render(
       <ChatWindow
+        form={result.current}
         messages={mockMessages}
-        input=""
         isTyping={false}
         messagesEndRef={messagesEndRef}
-        inputRef={inputRef}
         onClose={vi.fn()}
-        onInputChange={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );
@@ -73,19 +74,17 @@ describe('ChatWindow', () => {
 
   test('calls onClose when close button is clicked', async () => {
     const messagesEndRef = { current: null };
-    const inputRef = { current: null };
     const onClose = vi.fn();
     const user = userEvent.setup();
+    const { result } = renderHook(() => useForm<ChatMessageForm>());
 
     render(
       <ChatWindow
+        form={result.current}
         messages={mockMessages}
-        input=""
         isTyping={false}
         messagesEndRef={messagesEndRef}
-        inputRef={inputRef}
         onClose={onClose}
-        onInputChange={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );

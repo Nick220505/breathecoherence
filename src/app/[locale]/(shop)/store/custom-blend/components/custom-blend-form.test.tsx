@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { CustomBlendForm } from './custom-blend-form';
 
@@ -34,7 +34,7 @@ describe('CustomBlendForm', () => {
         name: 'Essence 1',
         description: '',
         categoryId: 'cat1',
-        price: 10,
+        priceCents: 1_000,
         stock: 5,
         imageBase64: '',
         createdAt: new Date(),

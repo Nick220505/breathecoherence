@@ -1,13 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { describe, expect, test, vi, afterEach } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { ProductWithCategory } from '@/features/products/types';
 
 import { DeleteProductDialog } from './delete-product-dialog';
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
 }));
 
@@ -23,7 +24,7 @@ describe('DeleteProductDialog', () => {
     id: '1',
     name: 'Test Product',
     description: 'Test Description',
-    price: 10,
+    priceCents: 1_000,
     stock: 15,
     imageBase64: '',
     categoryId: 'cat1',
@@ -68,7 +69,7 @@ describe('DeleteProductDialog', () => {
     const confirmButton = screen.getByRole('button', { name: 'confirmDelete' });
     await user.click(confirmButton);
 
-    expect(fetch).toHaveBeenCalledWith('/api/products/1', {
+    expect(fetch).toHaveBeenCalledWith('/api/products/1?locale=en', {
       method: 'DELETE',
     });
   });

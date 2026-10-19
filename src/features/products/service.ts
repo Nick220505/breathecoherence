@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
@@ -7,11 +8,12 @@ import type { TranslationConfig } from '@/features/translations/types';
 import {
   CUSTOM_BLEND_CART_ID,
   CUSTOM_BLEND_CART_ID_PREFIX,
-  CUSTOM_BLEND_PRICE,
+  CUSTOM_BLEND_PRICE_CENTS,
 } from './constants';
 import {
   InsufficientStockError,
   ProductHasOrdersError,
+  ProductNameAlreadyExistsError,
   ProductNotFoundError,
 } from './errors';
 import { productRepository } from './repository';
@@ -19,6 +21,7 @@ import type { Product } from './schema';
 import type {
   CartItemInput,
   ProductStockInfo,
+  ProductStockLevel,
   ProductWithCategory,
   ValidatedCartItem,
 } from './types';
@@ -34,32 +37,66 @@ export const productService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
+  async translateAllWithCategory(
+    products: ProductWithCategory[],
+    locale: string,
+  ): Promise<ProductWithCategory[]> {
+    const categoriesById = new Map<string, Category>();
+
+    for (const product of products) {
+      if (product.category) {
+        categoriesById.set(product.category.id, product.category);
+      }
+    }
+
+    const [translatedProducts, translatedCategories] = await Promise.all([
+      translationService.getTranslatedEntities(
+        products,
+        locale,
+        this.translationConfig,
+      ),
+      translationService.getTranslatedEntities(
+        [...categoriesById.values()],
+        locale,
+        categoryService.translationConfig,
+      ),
+    ]);
+
+    const translatedCategoriesById = new Map(
+      translatedCategories.map((category) => [category.id, category] as const),
+    );
+
+    const translatedProductsWithCategories = translatedProducts.map(
+      (product) => {
+        const translatedCategory = product.category
+          ? (translatedCategoriesById.get(product.category.id) ??
+            product.category)
+          : null;
+
+        return { ...product, category: translatedCategory };
+      },
+    );
+
+    return translatedProductsWithCategories;
+  },
+
   async translateWithCategory(
     product: ProductWithCategory,
     locale: string,
   ): Promise<ProductWithCategory> {
-    const translatedProduct = await translationService.getTranslatedEntity(
-      product,
+    const [translatedProduct] = await this.translateAllWithCategory(
+      [product],
       locale,
-      this.translationConfig,
     );
-
-    const translatedCategory = product.category
-      ? await translationService.getTranslatedEntity(
-          product.category,
-          locale,
-          categoryService.translationConfig,
-        )
-      : null;
-
-    return { ...translatedProduct, category: translatedCategory };
+    return translatedProduct;
   },
 
   async getAll(locale: string): Promise<ProductWithCategory[]> {
     const products = await productRepository.findMany();
 
-    const translatedProducts = await Promise.all(
-      products.map((product) => this.translateWithCategory(product, locale)),
+    const translatedProducts = await this.translateAllWithCategory(
+      products,
+      locale,
     );
     return translatedProducts;
   },
@@ -70,8 +107,9 @@ export const productService = {
   ): Promise<ProductWithCategory[]> {
     const products = await productRepository.findByCategory(categoryName);
 
-    const translatedProducts = await Promise.all(
-      products.map((product) => this.translateWithCategory(product, locale)),
+    const translatedProducts = await this.translateAllWithCategory(
+      products,
+      locale,
     );
     return translatedProducts;
   },
@@ -79,26 +117,32 @@ export const productService = {
   async getSummaries(locale: string): Promise<ProductSummary[]> {
     const products = await productRepository.findMany();
 
-    const productSummaries = await Promise.all(
-      products.map(async (product) => {
-        const translatedProduct = await translationService.getTranslatedEntity(
-          product,
-          locale,
-          this.translationConfig,
-        );
-
-        return {
-          id: translatedProduct.id,
-          name: translatedProduct.name,
-          price: translatedProduct.price,
-          imageBase64: null,
-          category: product.category
-            ? { name: product.category.name }
-            : undefined,
-        };
-      }),
+    const translatedProducts = await translationService.getTranslatedEntities(
+      products,
+      locale,
+      this.translationConfig,
     );
+
+    const productSummaries = translatedProducts.map((product) => ({
+      id: product.id,
+      name: product.name,
+      priceCents: product.priceCents,
+      imageBase64: null,
+      category: product.category ? { name: product.category.name } : undefined,
+    }));
     return productSummaries;
+  },
+
+  async getStockLevels(locale: string): Promise<ProductStockLevel[]> {
+    const stockLevels = await productRepository.findStockLevels();
+
+    const translatedStockLevels =
+      await translationService.getTranslatedEntities(
+        stockLevels,
+        locale,
+        this.translationConfig,
+      );
+    return translatedStockLevels;
   },
 
   async getCount(): Promise<number> {
@@ -152,7 +196,7 @@ export const productService = {
         name: product.name,
         description: product.description,
         imageBase64: null,
-        price: product.price,
+        priceCents: product.priceCents,
         customBlendEssenceIds: null,
       });
     }
@@ -188,7 +232,7 @@ export const productService = {
         name: `Custom Blend (${essenceNames.join(', ')})`,
         description: `Base: ${customBlend.base}; Essences: ${essenceNames.join(', ')}`,
         imageBase64: '/images/custom-blend.jpg',
-        price: CUSTOM_BLEND_PRICE,
+        priceCents: CUSTOM_BLEND_PRICE_CENTS,
         customBlendEssenceIds: customBlend.essenceIds,
       });
     }
@@ -208,11 +252,12 @@ export const productService = {
     const newProduct = await productRepository.create({
       name: defaultLocaleData.name,
       description: defaultLocaleData.description,
-      price: restData.price,
+      priceCents: restData.priceCents,
       stock: restData.stock,
       imageBase64: restData.imageBase64,
       categoryId,
     });
+    if (!newProduct) throw new ProductNameAlreadyExistsError();
 
     await translationService.createTranslations(
       newProduct.id,
@@ -239,6 +284,12 @@ export const productService = {
       locale,
       this.translationConfig,
     );
+
+    const existingProduct = await productRepository.findByName(
+      defaultLocaleData.name,
+    );
+    if (existingProduct && existingProduct.id !== id)
+      throw new ProductNameAlreadyExistsError();
 
     const updatedProduct = await productRepository.update(id, {
       ...data,

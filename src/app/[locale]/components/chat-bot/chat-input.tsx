@@ -1,27 +1,23 @@
-import { motion } from 'motion/react';
 import { Send } from 'lucide-react';
+import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
+import { useFormContext } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import type { ChatMessageForm } from '@/features/chat/validators';
 
 interface ChatInputProps {
-  value: string;
-  onChange: (value: string) => void;
-  onSubmit: (e: React.SubmitEvent<HTMLFormElement>) => void;
+  onSubmit: (values: ChatMessageForm) => Promise<void>;
   disabled: boolean;
-  inputRef: React.RefObject<HTMLInputElement | null>;
 }
 
-export function ChatInput({
-  value,
-  onChange,
-  onSubmit,
-  disabled,
-  inputRef,
-}: ChatInputProps) {
+export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
   const t = useTranslations('ChatInput');
-  const remaining = 1000 - value.length;
+  const form = useFormContext<ChatMessageForm>();
+  const message = form.watch('message');
+  const remaining = 1000 - message.length;
   const isNearLimit = remaining <= 100;
 
   return (
@@ -31,16 +27,27 @@ export function ChatInput({
       transition={{ delay: 0.3 }}
       className="bg-background/95 border-t p-4 backdrop-blur-lg"
     >
-      <form onSubmit={onSubmit} className="flex flex-col gap-2">
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="flex flex-col gap-2"
+      >
         <div className="flex gap-2">
-          <Input
-            ref={inputRef}
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={t('placeholder')}
-            disabled={disabled}
-            maxLength={1000}
-            className="bg-background/50 rounded-xl border-purple-500/20 text-sm focus:border-purple-500"
+          <FormField
+            control={form.control}
+            name="message"
+            render={({ field }) => (
+              <FormItem className="flex-1">
+                <FormControl>
+                  <Input
+                    placeholder={t('placeholder')}
+                    disabled={disabled}
+                    maxLength={1000}
+                    className="bg-background/50 rounded-xl border-purple-500/20 text-sm focus:border-purple-500"
+                    {...field}
+                  />
+                </FormControl>
+              </FormItem>
+            )}
           />
           <Button
             type="submit"
@@ -50,7 +57,7 @@ export function ChatInput({
             <Send className="h-4 w-4" />
           </Button>
         </div>
-        {value.length > 0 && (
+        {message.length > 0 && (
           <span
             className={`text-xs transition-colors ${
               isNearLimit ? 'text-yellow-500' : 'text-muted-foreground/70'

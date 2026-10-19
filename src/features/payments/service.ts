@@ -2,6 +2,7 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
+import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
@@ -12,7 +13,7 @@ import type {
   ShippingAddress,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
+import { fromCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import type { PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
@@ -49,7 +50,7 @@ export const paymentService = {
       paymentIntentId,
       orderId,
       status: paymentIntent.status,
-      amount: paymentIntent.amount / 100,
+      amountCents: paymentIntent.amount,
     };
     return paymentDetails;
   },
@@ -93,7 +94,7 @@ export const paymentService = {
       const confirmation: CheckoutConfirmation = {
         orderId: paidOrder.id,
         status: paidOrder.status,
-        amount: paidOrder.total,
+        amountCents: paidOrder.totalCents,
       };
       return confirmation;
     } catch (error) {
@@ -125,10 +126,10 @@ export const paymentService = {
         customerEmail: payerInfo.payerEmail,
         items: order.items.map((item) => ({
           name: item.productName,
-          price: item.price,
+          priceCents: item.priceCents,
           quantity: item.quantity,
         })),
-        total: order.total,
+        totalCents: order.totalCents,
         shippingAddress: buildPayerShippingAddress(payerInfo),
       });
     } catch (error) {
@@ -199,10 +200,10 @@ export const paymentService = {
           customerEmail: metadata.customerEmail,
           items: order.items.map((item) => ({
             name: item.productName,
-            price: item.price,
+            priceCents: item.priceCents,
             quantity: item.quantity,
           })),
-          total: order.total,
+          totalCents: order.totalCents,
           shippingAddress,
         });
       }
@@ -236,9 +237,9 @@ export const paymentService = {
   },
 };
 
-function buildPayerShippingAddress(
+const buildPayerShippingAddress = (
   payerInfo: PayPalOrder,
-): ShippingAddress | undefined {
+): ShippingAddress | undefined => {
   const payerAddress = payerInfo.payerAddress;
   if (!payerAddress) return undefined;
 
@@ -248,4 +249,4 @@ function buildPayerShippingAddress(
     state: payerAddress.state,
     zipCode: payerAddress.zipCode,
   };
-}
+};
