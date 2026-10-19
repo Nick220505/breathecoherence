@@ -750,7 +750,7 @@ export async function DELETE(
 - **Type check:** `npm run type-check`
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`

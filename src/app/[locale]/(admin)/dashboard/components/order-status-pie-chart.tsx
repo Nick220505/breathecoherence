@@ -1,6 +1,6 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import {
   Cell,
   Label,
@@ -23,11 +23,17 @@ export function OrderStatusPieChart({
   data,
 }: Readonly<OrderStatusPieChartProps>) {
   const t = useTranslations('OrderStatusPieChart');
+  const locale = useLocale();
   const total = data.reduce((sum, item) => sum + item.count, 0);
+
+  const percentFormatter = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 1,
+  });
 
   const chartData = data.map((item) => ({
     ...item,
-    percentage: total > 0 ? ((item.count / total) * 100).toFixed(1) : '0',
+    percentage: percentFormatter.format(total > 0 ? item.count / total : 0),
     fill: ORDER_STATUS_COLORS[item.status],
     translatedStatus: t(`status.${item.status.toLowerCase()}`),
   }));

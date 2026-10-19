@@ -43,6 +43,12 @@ describe('centsToDecimalString', () => {
     expect(centsToDecimalString(101)).toBe('1.01');
     expect(centsToDecimalString(109)).toBe('1.09');
   });
+
+  test('formats negative values as signed decimals for refunds', () => {
+    expect(centsToDecimalString(-5)).toBe('-0.05');
+    expect(centsToDecimalString(-1999)).toBe('-19.99');
+    expect(centsToDecimalString(-21000)).toBe('-210.00');
+  });
 });
 
 describe('formatMoney', () => {
