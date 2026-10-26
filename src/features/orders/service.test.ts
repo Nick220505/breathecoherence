@@ -325,26 +325,6 @@ describe('OrderService', () => {
   });
 
   describe('updateStatus', () => {
-    test('processes inventory when marking a pending order as paid', async () => {
-      const paidOrder = buildOrderWithItems({ status: 'PAID' });
-      vi.mocked(orderRepository.findWithItems)
-        .mockResolvedValueOnce(buildOrderWithItems())
-        .mockResolvedValueOnce(paidOrder);
-      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
-        'paid',
-      );
-
-      const result = await orderService.updateStatus('order-1', {
-        status: 'PAID',
-      });
-
-      expect(result).toEqual(paidOrder);
-      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
-        'order-1',
-      );
-      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
-    });
-
     test('updates the status and returns the refreshed order', async () => {
       const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(

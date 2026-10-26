@@ -31,7 +31,7 @@ export const orders = pgTable(
     userId: varchar('user_id', { length: 255 })
       .notNull()
       .references(() => users.id),
-    status: orderStatusEnum('status').notNull().default('PENDING'),
+    status: orderStatusEnum('status').notNull().default('PAID'),
     totalCents: integer('total_cents').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')

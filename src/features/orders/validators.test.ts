@@ -17,7 +17,7 @@ import {
 describe('Order Validators', () => {
   describe('orderStatusUpdateSchema', () => {
     const validData: OrderStatusUpdate = {
-      status: 'PENDING',
+      status: 'PAID',
     };
 
     test('accepts valid status updates', () => {
@@ -28,9 +28,14 @@ describe('Order Validators', () => {
       }
     });
 
-    test.each(['PENDING', 'PAID', 'SHIPPED'])('accepts %s status', (status) => {
+    test.each(['PAID', 'SHIPPED'])('accepts %s status', (status) => {
       const result = orderStatusUpdateSchema.safeParse({ status });
       expect(result.success).toBe(true);
+    });
+
+    test('rejects PENDING status', () => {
+      const result = orderStatusUpdateSchema.safeParse({ status: 'PENDING' });
+      expect(result.success).toBe(false);
     });
 
     test('rejects invalid status', () => {

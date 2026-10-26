@@ -11,7 +11,7 @@ const customBlendSelectionSchema = z.object({
     .refine((essenceIds) => new Set(essenceIds).size === essenceIds.length),
 });
 
-export const orderEditableStatusEnum = z.enum(['PENDING', 'PAID', 'SHIPPED']);
+export const orderEditableStatusEnum = z.enum(['PAID', 'SHIPPED']);
 export type OrderEditableStatus = z.infer<typeof orderEditableStatusEnum>;
 
 export const orderStatusUpdateSchema = z.object({

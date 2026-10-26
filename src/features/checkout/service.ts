@@ -19,16 +19,16 @@ import {
 import { calculateCheckoutTotals } from './pricing';
 import type {
   CheckoutConfirmation,
+  CheckoutOrder,
   PayPalOrderResponse,
   PaymentIntentResponse,
-  PendingCheckoutOrder,
 } from './types';
 
 export const checkoutService = {
-  async createPendingOrder(
+  async createPaidOrder(
     userId: string,
     items: CartItemInput[],
-  ): Promise<PendingCheckoutOrder> {
+  ): Promise<CheckoutOrder> {
     const validatedItems = await productService.validateCartItems(items);
     const subtotalCents = validatedItems.reduce(
       (sum, item) => sum + item.priceCents * item.quantity,
@@ -57,7 +57,7 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PhysicalOrderRequest,
   ): Promise<CheckoutConfirmation> {
-    const { order, validatedItems, totalCents } = await this.createPendingOrder(
+    const { order, validatedItems, totalCents } = await this.createPaidOrder(
       userId,
       items,
     );
@@ -97,7 +97,7 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
   ): Promise<PaymentIntentResponse> {
-    const { order, totalCents } = await this.createPendingOrder(userId, items);
+    const { order, totalCents } = await this.createPaidOrder(userId, items);
 
     const paymentIntent = await stripe.paymentIntents.create(
       {
@@ -130,7 +130,7 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
   ): Promise<PayPalOrderResponse> {
-    const { order, totalCents } = await this.createPendingOrder(userId, items);
+    const { order, totalCents } = await this.createPaidOrder(userId, items);
 
     try {
       const paypalOrderId = await paypal.createOrder({
