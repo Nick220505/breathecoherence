@@ -3,6 +3,7 @@ import 'server-only';
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { productService } from '@/features/products/service';
 import { sendEmail } from '@/lib/email';
 
 import {
@@ -95,17 +96,34 @@ export const orderService = {
     }
 
     const returnRequests = await orderRepository.findPendingReturnRequests();
+    const lowStockProducts = await productService.getLowStock();
 
-    const notifications: Notification[] = returnRequests.map((request) => ({
-      id: request.id,
-      type: 'RETURN_REQUEST',
-      orderId: request.orderId,
-      status: request.status,
-      reason: request.reason,
-      createdAt: request.createdAt.toISOString(),
-      customerName: request.customerName,
-      customerEmail: request.customerEmail,
-    }));
+    const notifications: Notification[] = [
+      ...returnRequests.map((request) => ({
+        id: request.id,
+        type: 'RETURN_REQUEST' as const,
+        orderId: request.orderId,
+        status: request.status,
+        reason: request.reason,
+        createdAt: request.createdAt.toISOString(),
+        customerName: request.customerName,
+        customerEmail: request.customerEmail,
+      })),
+      ...lowStockProducts.map((product) => ({
+        id: product.id,
+        type: 'LOW_STOCK' as const,
+        productId: product.id,
+        productName: product.name,
+        stock: product.stock,
+        createdAt: product.updatedAt.toISOString(),
+      })),
+    ]
+      .toSorted(
+        (first, second) =>
+          new Date(second.createdAt).getTime() -
+          new Date(first.createdAt).getTime(),
+      )
+      .slice(0, 20);
     return notifications;
   },
 

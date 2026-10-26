@@ -101,10 +101,11 @@ export function NotificationBell() {
 
   const pendingCount = notifications.filter(
     (notification) =>
-      notification.type === 'RETURN_REQUEST' &&
-      (isStaff
-        ? notification.status === 'REQUESTED'
-        : notification.status !== 'REQUESTED'),
+      notification.type === 'LOW_STOCK' ||
+      (notification.type === 'RETURN_REQUEST' &&
+        (isStaff
+          ? notification.status === 'REQUESTED'
+          : notification.status !== 'REQUESTED')),
   ).length;
 
   return (
@@ -164,6 +165,29 @@ export function NotificationBell() {
                         onClick={() => setIsOpen(false)}
                       >
                         {t('viewOrder')}
+                      </Link>
+                    </Button>
+                  </>
+                ) : notification.type === 'LOW_STOCK' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {t('lowStock', {
+                          product: notification.productName,
+                        })}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {t('lowStockQuantity', { stock: notification.stock })}
+                        {' · '}
+                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href="/dashboard/products"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewProducts')}
                       </Link>
                     </Button>
                   </>

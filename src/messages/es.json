@@ -902,7 +902,7 @@
   "NotificationBell": {
     "open": "Abrir notificaciones",
     "title": "Notificaciones",
-    "description": "Pedidos recientes y solicitudes de devolución",
+    "description": "Pedidos recientes, devoluciones y alertas de inventario",
     "empty": "Todavía no hay notificaciones.",
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
@@ -912,6 +912,9 @@
       "returned": "Devuelto"
     },
     "viewOrder": "Ver pedido",
+    "viewProducts": "Ver productos",
+    "lowStock": "{product} alcanzó el nivel mínimo de stock.",
+    "lowStockQuantity": "Stock disponible: {stock}",
     "returnRequest": "{customer} solicitó devolver el pedido #{id}.",
     "returnStatus": "Solicitud de devolución del pedido #{id}: {status}",
     "returnStatusLabel": {

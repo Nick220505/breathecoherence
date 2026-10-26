@@ -902,7 +902,7 @@
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Recent orders and return requests",
+    "description": "Recent orders, return requests, and inventory alerts",
     "empty": "No notifications yet.",
     "orderTitle": "Order #{id}",
     "orderStatus": {
@@ -912,6 +912,9 @@
       "returned": "Returned"
     },
     "viewOrder": "View order",
+    "viewProducts": "View products",
+    "lowStock": "{product} has reached the minimum stock level.",
+    "lowStockQuantity": "Available stock: {stock}",
     "returnRequest": "{customer} requested a return for order #{id}.",
     "returnStatus": "Return request for order #{id}: {status}",
     "returnStatusLabel": {

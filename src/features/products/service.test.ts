@@ -143,6 +143,27 @@ describe('ProductService', () => {
       expect(productRepository.findById).toHaveBeenCalledWith('product-1');
     });
 
+    describe('getLowStock', () => {
+      test('returns products at or below the minimum stock threshold', async () => {
+        const lowStockProducts = [
+          {
+            id: 'product-1',
+            name: 'Tourmaline Pendant',
+            stock: 5,
+            updatedAt: new Date('2026-01-03T00:00:00Z'),
+          },
+        ];
+        vi.mocked(productRepository.findLowStock).mockResolvedValue(
+          lowStockProducts,
+        );
+
+        const result = await productService.getLowStock();
+
+        expect(result).toEqual(lowStockProducts);
+        expect(productRepository.findLowStock).toHaveBeenCalledTimes(1);
+      });
+    });
+
     test('throws ProductNotFoundError when missing', async () => {
       vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
