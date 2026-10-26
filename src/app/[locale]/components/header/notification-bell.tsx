@@ -25,12 +25,49 @@ export function NotificationBell() {
   const locale = useLocale();
   const { data: session } = authClient.useSession();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [dismissedLowStockAlerts, setDismissedLowStockAlerts] = useState<
+    string[]
+  >([]);
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const userId = session?.user.id;
   const isStaff =
     session?.user.role === 'EMPLOYEE' || session?.user.role === 'ADMIN';
+  const dismissedAlertsStorageKey = userId
+    ? `breathecoherence-dismissed-low-stock-${userId}`
+    : null;
+
+  useEffect(() => {
+    if (!dismissedAlertsStorageKey) return;
+
+    const timeoutId = window.setTimeout(() => {
+      const storedAlerts = window.localStorage.getItem(
+        dismissedAlertsStorageKey,
+      );
+      if (!storedAlerts) {
+        setDismissedLowStockAlerts([]);
+        return;
+      }
+
+      try {
+        const parsedAlerts: unknown = JSON.parse(storedAlerts);
+        if (
+          Array.isArray(parsedAlerts) &&
+          parsedAlerts.every((alert) => typeof alert === 'string')
+        ) {
+          setDismissedLowStockAlerts(parsedAlerts);
+          return;
+        }
+      } catch (error) {
+        console.error('Failed to load dismissed inventory alerts:', error);
+      }
+
+      setDismissedLowStockAlerts([]);
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [dismissedAlertsStorageKey]);
 
   useEffect(() => {
     if (!userId) return;
@@ -97,9 +134,31 @@ export function NotificationBell() {
     });
   };
 
+  const dismissLowStockAlert = (notification: Notification) => {
+    if (notification.type !== 'LOW_STOCK' || !dismissedAlertsStorageKey) return;
+
+    const alertKey = `${notification.productId}:${notification.stock}`;
+    const nextDismissedAlerts = [
+      ...new Set([...dismissedLowStockAlerts, alertKey]),
+    ];
+    setDismissedLowStockAlerts(nextDismissedAlerts);
+    window.localStorage.setItem(
+      dismissedAlertsStorageKey,
+      JSON.stringify(nextDismissedAlerts),
+    );
+  };
+
   if (!session?.user) return null;
 
-  const pendingCount = notifications.filter(
+  const visibleNotifications = notifications.filter(
+    (notification) =>
+      notification.type !== 'LOW_STOCK' ||
+      !dismissedLowStockAlerts.includes(
+        `${notification.productId}:${notification.stock}`,
+      ),
+  );
+
+  const pendingCount = visibleNotifications.filter(
     (notification) =>
       notification.type === 'LOW_STOCK' ||
       (notification.type === 'RETURN_REQUEST' &&
@@ -132,12 +191,12 @@ export function NotificationBell() {
           <SheetDescription>{t('description')}</SheetDescription>
         </SheetHeader>
         <div className="space-y-3 px-5 pb-6">
-          {notifications.length === 0 ? (
+          {visibleNotifications.length === 0 ? (
             <p className="text-muted-foreground py-8 text-center text-sm">
               {t('empty')}
             </p>
           ) : (
-            notifications.map((notification) => (
+            visibleNotifications.map((notification) => (
               <article
                 key={`${notification.type}-${notification.id}`}
                 className="bg-muted/40 space-y-3 rounded-md border p-3"
@@ -182,14 +241,26 @@ export function NotificationBell() {
                         {formatDate(notification.createdAt, locale)}
                       </p>
                     </div>
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href="/dashboard/products"
-                        onClick={() => setIsOpen(false)}
+                    <div className="flex flex-wrap gap-2">
+                      <Button variant="outline" size="sm" asChild>
+                        <Link
+                          href="/dashboard/products"
+                          onClick={() => setIsOpen(false)}
+                        >
+                          {t('viewProducts')}
+                        </Link>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        className="text-green-600 hover:text-green-700"
+                        aria-label={t('resolveLowStock')}
+                        title={t('resolveLowStock')}
+                        onClick={() => dismissLowStockAlert(notification)}
                       >
-                        {t('viewProducts')}
-                      </Link>
-                    </Button>
+                        <Check className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </>
                 ) : (
                   <>

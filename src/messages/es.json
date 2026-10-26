@@ -913,6 +913,7 @@
     },
     "viewOrder": "Ver pedido",
     "viewProducts": "Ver productos",
+    "resolveLowStock": "Marcar alerta de inventario como resuelta",
     "lowStock": "{product} alcanzó el nivel mínimo de stock.",
     "lowStockQuantity": "Stock disponible: {stock}",
     "returnRequest": "{customer} solicitó devolver el pedido #{id}.",

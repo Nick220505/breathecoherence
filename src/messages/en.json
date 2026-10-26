@@ -913,6 +913,7 @@
     },
     "viewOrder": "View order",
     "viewProducts": "View products",
+    "resolveLowStock": "Mark inventory alert as resolved",
     "lowStock": "{product} has reached the minimum stock level.",
     "lowStockQuantity": "Available stock: {stock}",
     "returnRequest": "{customer} requested a return for order #{id}.",
