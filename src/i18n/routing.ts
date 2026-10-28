@@ -22,6 +22,10 @@ export const routing = defineRouting({
       en: '/store/product/[id]',
       es: '/tienda/producto/[id]',
     },
+    '/therapeutic-appointments': {
+      en: '/therapeutic-appointments',
+      es: '/citas-terapeuticas',
+    },
     '/login': {
       en: '/login',
       es: '/iniciar-sesion',

@@ -759,9 +759,13 @@
     "description": "Navigation links"
   },
   "NavigationItems": {
+    "appointments": "Therapeutic Appointments",
     "error": {
       "loadCategories": "Categories unavailable"
     }
+  },
+  "TherapeuticAppointmentsPage": {
+    "title": "Therapeutic Appointments"
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",

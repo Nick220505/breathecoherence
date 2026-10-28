@@ -3,6 +3,7 @@ import { AlertCircle } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { categoryService } from '@/features/categories/service';
+import { Link } from '@/i18n/routing';
 
 import { AdminDashboardLink } from './admin-dashboard-link';
 import { NavigationCategoryButton } from './navigation-category-button';
@@ -40,6 +41,13 @@ export async function NavigationItems() {
           />
         </Suspense>
       ))}
+
+      <Link
+        href={{ pathname: '/therapeutic-appointments' }}
+        className="hover:bg-muted flex items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition-colors"
+      >
+        {t('appointments')}
+      </Link>
 
       <AdminDashboardLink />
     </div>

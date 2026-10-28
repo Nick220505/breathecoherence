@@ -759,9 +759,13 @@
     "description": "Enlaces de navegación"
   },
   "NavigationItems": {
+    "appointments": "Citas Terapéuticas",
     "error": {
       "loadCategories": "Categorías no disponibles"
     }
+  },
+  "TherapeuticAppointmentsPage": {
+    "title": "Citas Terapéuticas"
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",
