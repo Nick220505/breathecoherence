@@ -513,6 +513,7 @@
     "roles": {
       "user": "Usuario",
       "employee": "Empleado",
+      "therapist": "Terapeuta",
       "admin": "Administrador"
     }
   },
@@ -547,6 +548,7 @@
     "roles": {
       "admin": "Administrador",
       "employee": "Empleado",
+      "therapist": "Terapeuta",
       "user": "Usuario"
     },
     "validation": {
@@ -581,6 +583,7 @@
     "roles": {
       "admin": "Administrador",
       "employee": "Empleado",
+      "therapist": "Terapeuta",
       "user": "Usuario"
     },
     "validation": {

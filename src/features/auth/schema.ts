@@ -20,7 +20,7 @@ export const users = pgTable('users', {
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
-  role: text('role', { enum: ['USER', 'EMPLOYEE', 'ADMIN'] })
+  role: text('role', { enum: ['USER', 'EMPLOYEE', 'THERAPIST', 'ADMIN'] })
     .default('USER')
     .notNull(),
   banned: boolean('banned').default(false),

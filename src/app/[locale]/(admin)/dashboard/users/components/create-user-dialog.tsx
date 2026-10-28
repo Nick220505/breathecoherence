@@ -203,6 +203,9 @@ export function CreateUserDialog({
                         <SelectItem value="EMPLOYEE">
                           {t('roles.employee')}
                         </SelectItem>
+                        <SelectItem value="THERAPIST">
+                          {t('roles.therapist')}
+                        </SelectItem>
                         <SelectItem value="ADMIN">
                           {t('roles.admin')}
                         </SelectItem>
