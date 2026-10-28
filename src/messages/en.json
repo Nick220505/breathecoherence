@@ -780,7 +780,11 @@
     "save": "Save schedule",
     "saving": "Saving schedule...",
     "saved": "Schedule saved successfully.",
-    "saveError": "Could not save the schedule."
+    "saveError": "Could not save the schedule.",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "available": "Available",
+    "unavailable": "Unavailable"
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",

@@ -780,7 +780,11 @@
     "save": "Guardar jornada",
     "saving": "Guardando jornada...",
     "saved": "Jornada guardada correctamente.",
-    "saveError": "No se pudo guardar la jornada."
+    "saveError": "No se pudo guardar la jornada.",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Siguiente semana",
+    "available": "Disponible",
+    "unavailable": "No disponible"
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",

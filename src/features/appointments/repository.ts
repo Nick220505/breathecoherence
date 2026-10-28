@@ -2,6 +2,7 @@ import 'server-only';
 
 import { asc, eq } from 'drizzle-orm';
 
+import { users } from '@/features/auth/schema';
 import { db } from '@/lib/drizzle';
 
 import { therapistSchedules, type TherapistSchedule } from './schema';
@@ -14,6 +15,43 @@ export const appointmentRepository = {
       .where(eq(therapistSchedules.therapistId, therapistId))
       .orderBy(asc(therapistSchedules.dayOfWeek), asc(therapistSchedules.hour));
     return schedules;
+  },
+
+  async findPublicSchedules(): Promise<
+    Array<{
+      therapistId: string;
+      therapistName: string;
+      dayOfWeek: number;
+      hour: number;
+      isAvailable: boolean;
+    }>
+  > {
+    const schedules = await db
+      .select({
+        therapistId: users.id,
+        therapistName: users.name,
+        dayOfWeek: therapistSchedules.dayOfWeek,
+        hour: therapistSchedules.hour,
+        isAvailable: therapistSchedules.isAvailable,
+      })
+      .from(users)
+      .leftJoin(
+        therapistSchedules,
+        eq(therapistSchedules.therapistId, users.id),
+      )
+      .where(eq(users.role, 'THERAPIST'))
+      .orderBy(
+        asc(users.name),
+        asc(therapistSchedules.dayOfWeek),
+        asc(therapistSchedules.hour),
+      );
+    return schedules.flatMap((schedule) =>
+      schedule.dayOfWeek === null ||
+      schedule.hour === null ||
+      schedule.isAvailable === null
+        ? []
+        : [schedule],
+    );
   },
 
   async replaceSchedule(
