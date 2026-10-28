@@ -765,7 +765,22 @@
     }
   },
   "TherapeuticAppointmentsPage": {
-    "title": "Therapeutic Appointments"
+    "title": "Therapeutic Appointments",
+    "description": "Choose the hours when you are available from Monday to Saturday."
+  },
+  "TherapistSchedule": {
+    "days": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "save": "Save schedule",
+    "saving": "Saving schedule...",
+    "saved": "Schedule saved successfully.",
+    "saveError": "Could not save the schedule."
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",

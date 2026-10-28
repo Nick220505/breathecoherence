@@ -765,7 +765,22 @@
     }
   },
   "TherapeuticAppointmentsPage": {
-    "title": "Citas Terapéuticas"
+    "title": "Citas Terapéuticas",
+    "description": "Elige las horas en las que estás disponible de lunes a sábado."
+  },
+  "TherapistSchedule": {
+    "days": {
+      "1": "Lunes",
+      "2": "Martes",
+      "3": "Miércoles",
+      "4": "Jueves",
+      "5": "Viernes",
+      "6": "Sábado"
+    },
+    "save": "Guardar jornada",
+    "saving": "Guardando jornada...",
+    "saved": "Jornada guardada correctamente.",
+    "saveError": "No se pudo guardar la jornada."
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",
