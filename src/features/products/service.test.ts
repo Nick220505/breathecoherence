@@ -15,7 +15,22 @@ import { productService } from './service';
 import type { ProductWithCategory } from './types';
 
 vi.mock('server-only', () => ({}));
-vi.mock('./repository');
+vi.mock('./repository', () => ({
+  productRepository: {
+    findMany: vi.fn(),
+    findByCategory: vi.fn(),
+    findStockLevels: vi.fn(),
+    findLowStock: vi.fn(),
+    count: vi.fn(),
+    findById: vi.fn(),
+    findByIdWithStock: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    findByName: vi.fn(),
+    hasOrders: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
 vi.mock('@/features/translations/service', () => ({
   translationService: {
     getTranslatedEntities: vi.fn(),

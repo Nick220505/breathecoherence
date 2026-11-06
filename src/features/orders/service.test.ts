@@ -20,7 +20,21 @@ import type {
 } from './types';
 
 vi.mock('server-only', () => ({}));
-vi.mock('./repository');
+vi.mock('./repository', () => ({
+  orderRepository: {
+    findMany: vi.fn(),
+    countByStatus: vi.fn(),
+    sumPaidByDay: vi.fn(),
+    count: vi.fn(),
+    findReturnRequestsForUser: vi.fn(),
+    findPendingReturnRequests: vi.fn(),
+    findWithItems: vi.fn(),
+    create: vi.fn(),
+    createReturnRequest: vi.fn(),
+    updateStatus: vi.fn(),
+    executePaymentTransaction: vi.fn(),
+  },
+}));
 vi.mock('@/lib/email');
 vi.mock('@/features/products/service', () => ({
   productService: {
