@@ -45,13 +45,25 @@ export const appointmentRepository = {
         asc(therapistSchedules.dayOfWeek),
         asc(therapistSchedules.hour),
       );
-    return schedules.flatMap((schedule) =>
-      schedule.dayOfWeek === null ||
-      schedule.hour === null ||
-      schedule.isAvailable === null
-        ? []
-        : [schedule],
-    );
+    return schedules.flatMap((schedule) => {
+      if (
+        schedule.dayOfWeek === null ||
+        schedule.hour === null ||
+        schedule.isAvailable === null
+      ) {
+        return [];
+      }
+
+      return [
+        {
+          therapistId: schedule.therapistId,
+          therapistName: schedule.therapistName,
+          dayOfWeek: schedule.dayOfWeek,
+          hour: schedule.hour,
+          isAvailable: schedule.isAvailable,
+        },
+      ];
+    });
   },
 
   async replaceSchedule(

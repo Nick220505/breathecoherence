@@ -1,0 +1,35 @@
+import { describe, expect, test } from 'vitest';
+
+import { updateScheduleSchema } from './validators';
+
+const validSlots = Array.from({ length: 60 }, (_, index) => ({
+  dayOfWeek: (index % 6) + 1,
+  hour: 7 + Math.floor(index / 6),
+  isAvailable: index % 2 === 0,
+}));
+
+describe('Appointment validators', () => {
+  test('accepts a complete Monday-to-Saturday schedule', () => {
+    const result = updateScheduleSchema.safeParse({ slots: validSlots });
+
+    expect(result.success).toBe(true);
+  });
+
+  test('rejects schedules with an invalid day or hour', () => {
+    const result = updateScheduleSchema.safeParse({
+      slots: validSlots.map((slot, index) =>
+        index === 0 ? { ...slot, dayOfWeek: 0 } : slot,
+      ),
+    });
+
+    expect(result.success).toBe(false);
+  });
+
+  test('requires exactly sixty one-hour slots', () => {
+    const result = updateScheduleSchema.safeParse({
+      slots: validSlots.slice(0, 59),
+    });
+
+    expect(result.success).toBe(false);
+  });
+});

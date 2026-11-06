@@ -48,7 +48,6 @@ export async function NavigationItems() {
       >
         {t('appointments')}
       </Link>
-
       <AdminDashboardLink />
     </div>
   );
