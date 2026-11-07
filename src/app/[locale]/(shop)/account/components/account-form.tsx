@@ -20,7 +20,7 @@ import {
   updateProfileSchema,
   type UpdateProfile,
 } from '@/features/users/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 interface AccountFormProps {

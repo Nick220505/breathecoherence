@@ -4,7 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 
 export default async function OrderDetailLoading() {
   const t = await getTranslations('OrderDetailLoading');

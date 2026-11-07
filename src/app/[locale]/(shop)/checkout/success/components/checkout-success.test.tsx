@@ -22,7 +22,7 @@ vi.mock('@/components/providers/cart-provider', () => ({
   }),
 }));
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
 

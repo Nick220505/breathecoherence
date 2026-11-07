@@ -225,7 +225,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   ```
 
 - **Exports:** Use named exports, NOT default exports. The only exceptions are files where Next.js or a tool requires a default export:
-  - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
+  - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `global-not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
   - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
 - **Imports:** Group imports in this order, with a blank line between groups, and within each group, imports are sorted alphabetically by module path (both enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
@@ -397,12 +397,12 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 ### Navigation & Routing
 
-This app uses next-intl's internationalized routing with localized pathnames. All navigation primitives MUST be imported from `@/i18n/routing`:
+This app uses next-intl's internationalized routing with localized pathnames. The routing configuration lives in `src/i18n/routing.ts` and all navigation primitives MUST be imported from `@/i18n/navigation`:
 
-- **Link**: Use `Link` from `@/i18n/routing` (never `next/link`)
-- **redirect**: Use `redirect` from `@/i18n/routing` (never `next/navigation`)
-- **useRouter**: Use `useRouter` from `@/i18n/routing` (never `next/navigation`)
-- **usePathname**: Use `usePathname` from `@/i18n/routing` (never `next/navigation`)
+- **Link**: Use `Link` from `@/i18n/navigation` (never `next/link`)
+- **redirect**: Use `redirect` from `@/i18n/navigation` (never `next/navigation`)
+- **useRouter**: Use `useRouter` from `@/i18n/navigation` (never `next/navigation`)
+- **usePathname**: Use `usePathname` from `@/i18n/navigation` (never `next/navigation`)
 
 These hooks automatically handle locale-specific pathnames (e.g., `/login` → `/iniciar-sesion` in Spanish).
 
@@ -817,7 +817,7 @@ Translations are cached in the database and fetched automatically based on user 
 
 <!-- BEGIN:nextjs-agent-rules -->
 
-# This is NOT the Next.js you know
+## This is NOT the Next.js you know
 
 This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
 

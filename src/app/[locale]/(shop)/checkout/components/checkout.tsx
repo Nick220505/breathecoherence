@@ -15,7 +15,7 @@ import type {
   PaymentIntentResponse,
 } from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';

@@ -28,7 +28,7 @@ vi.mock('next/image', () => ({
   default: () => <div data-testid="next-image" />,
 }));
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
 

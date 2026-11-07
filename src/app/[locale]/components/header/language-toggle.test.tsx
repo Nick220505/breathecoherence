@@ -9,7 +9,7 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   routing: { locales: ['en', 'es'] },
   usePathname: () => '/',
   useRouter: () => ({

@@ -12,7 +12,7 @@ import {
   type Checkout,
   type PaymentIntentRequest,
 } from '@/features/orders/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 
 interface PayPalPaymentButtonProps {
   items: PaymentIntentRequest['items'];

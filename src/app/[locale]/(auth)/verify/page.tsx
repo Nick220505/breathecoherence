@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { getLocale } from 'next-intl/server';
 
-import { redirect } from '@/i18n/routing';
+import { redirect } from '@/i18n/navigation';
 
 import { VerificationLoading } from './components/loading';
 import { VerificationForm } from './components/verification-form';

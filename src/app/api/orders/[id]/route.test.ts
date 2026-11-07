@@ -14,16 +14,12 @@ vi.mock('@/features/orders/service', () => ({
     updateStatus: vi.fn(),
   },
 }));
-vi.mock(
-  'next/navigation',
-  () => ({
-    redirect: vi.fn(),
-    notFound: vi.fn(),
-    useRouter: vi.fn(),
-    usePathname: vi.fn(),
-  }),
-  { virtual: true },
-);
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+  useRouter: vi.fn(),
+  usePathname: vi.fn(),
+}));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 

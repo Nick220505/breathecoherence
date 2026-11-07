@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select';
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { ProductWithCategory } from '@/features/products/types';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
 const fadeInUp = {

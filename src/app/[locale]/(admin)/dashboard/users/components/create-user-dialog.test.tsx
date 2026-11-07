@@ -22,7 +22,7 @@ vi.mock('sonner', () => ({
   },
 }));
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ refresh: mockRefresh }),
 }));
 

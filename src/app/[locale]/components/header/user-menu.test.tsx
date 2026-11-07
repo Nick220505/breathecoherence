@@ -15,7 +15,7 @@ vi.mock('@/lib/auth-client', () => ({
   },
 }));
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({
     push: vi.fn(),
     refresh: vi.fn(),

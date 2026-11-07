@@ -51,13 +51,13 @@ const eslintConfig = defineConfig([
             {
               name: 'next/link',
               message:
-                "Use `Link` from '@/i18n/routing' instead - this app uses localized pathnames.",
+                "Use `Link` from '@/i18n/navigation' instead - this app uses localized pathnames.",
             },
             {
               name: 'next/navigation',
               importNames: ['redirect', 'useRouter', 'usePathname'],
               message:
-                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/routing' instead - this app uses localized pathnames.",
+                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/navigation' instead - this app uses localized pathnames.",
             },
           ],
         },
@@ -151,13 +151,13 @@ const eslintConfig = defineConfig([
             {
               name: 'next/link',
               message:
-                "Use `Link` from '@/i18n/routing' instead - this app uses localized pathnames.",
+                "Use `Link` from '@/i18n/navigation' instead - this app uses localized pathnames.",
             },
             {
               name: 'next/navigation',
               importNames: ['redirect', 'useRouter', 'usePathname'],
               message:
-                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/routing' instead - this app uses localized pathnames.",
+                "Use `redirect`/`useRouter`/`usePathname` from '@/i18n/navigation' instead - this app uses localized pathnames.",
             },
             {
               name: 'next-intl/server',
@@ -172,7 +172,7 @@ const eslintConfig = defineConfig([
   },
   {
     files: [
-      'src/app/**/{page,layout,template,default,loading,error,global-error,not-found}.tsx',
+      'src/app/**/{page,layout,template,default,loading,error,global-error,not-found,global-not-found}.tsx',
       'src/app/**/{sitemap,robots,manifest}.ts',
       'src/app/**/{opengraph-image,twitter-image,icon,apple-icon}.tsx',
       'src/proxy.ts',

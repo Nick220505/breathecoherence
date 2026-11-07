@@ -1,3 +1,5 @@
+import '../globals.css';
+
 interface ApiDocsLayoutProps {
   children: React.ReactNode;
 }

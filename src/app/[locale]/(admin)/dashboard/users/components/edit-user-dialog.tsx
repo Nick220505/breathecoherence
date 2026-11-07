@@ -42,7 +42,7 @@ import {
 } from '@/components/ui/select';
 import type { UserSummary } from '@/features/users/types';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {

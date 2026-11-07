@@ -1,7 +1,7 @@
 import { getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/routing';
+import { redirect } from '@/i18n/navigation';
 
 interface AuthLayoutProps {
   children: React.ReactNode;
