@@ -15,7 +15,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import type { Notification } from '@/features/orders/types';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { formatDate } from '@/lib/format-date';
 import type { ErrorResponse } from '@/lib/types';

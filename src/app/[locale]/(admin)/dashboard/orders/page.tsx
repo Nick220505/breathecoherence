@@ -3,7 +3,7 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
-import { redirect } from '@/i18n/routing';
+import { redirect } from '@/i18n/navigation';
 
 import { OrderTable } from './components/order-table';
 

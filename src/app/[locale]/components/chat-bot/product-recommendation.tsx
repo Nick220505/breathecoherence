@@ -3,7 +3,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import type { ProductSummary } from '@/features/products/validators';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
 interface ProductRecommendationProps {

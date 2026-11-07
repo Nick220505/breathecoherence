@@ -7,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 
 import { ForgotPasswordForm } from './components/forgot-password-form';
 

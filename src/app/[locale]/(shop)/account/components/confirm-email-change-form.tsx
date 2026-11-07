@@ -26,7 +26,7 @@ import {
   confirmEmailChangeSchema,
   type ConfirmEmailChange,
 } from '@/features/auth/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 interface ConfirmEmailChangeFormProps {

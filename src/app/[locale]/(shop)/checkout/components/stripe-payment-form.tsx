@@ -9,7 +9,7 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { getPathname } from '@/i18n/routing';
+import { getPathname } from '@/i18n/navigation';
 
 export function StripePaymentForm() {
   const t = useTranslations('StripePaymentForm');

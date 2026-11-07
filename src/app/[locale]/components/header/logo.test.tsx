@@ -4,7 +4,7 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { Logo } from './logo';
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
     <a href={href}>{children}</a>
   ),

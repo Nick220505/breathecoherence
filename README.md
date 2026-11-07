@@ -5,10 +5,10 @@
 
 <p align="center">
   <a href="https://nextjs.org/">
-    <img src="https://img.shields.io/badge/Next.js-16.4.0-black?logo=next.js" alt="Next.js">
+    <img src="https://img.shields.io/badge/Next.js-16.4.5-black?logo=next.js" alt="Next.js">
   </a>
   <a href="https://react.dev/">
-    <img src="https://img.shields.io/badge/React-19.3.0-blue?logo=react" alt="React">
+    <img src="https://img.shields.io/badge/React-19.3.1-blue?logo=react" alt="React">
   </a>
   <a href="https://www.typescriptlang.org/">
     <img src="https://img.shields.io/badge/TypeScript-6-blue?logo=typescript" alt="TypeScript">

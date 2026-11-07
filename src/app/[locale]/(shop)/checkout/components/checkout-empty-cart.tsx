@@ -5,7 +5,7 @@ import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 
 export function CheckoutEmptyCart() {
   const t = useTranslations('CheckoutEmptyCart');

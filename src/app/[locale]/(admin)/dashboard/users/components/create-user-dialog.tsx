@@ -42,7 +42,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { createUserSchema, type CreateUser } from '@/features/users/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 interface CreateUserDialogProps extends React.ComponentProps<typeof Dialog> {}

@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 
 export default function RegisterLoading() {
   const t = useTranslations('RegisterLoading');

@@ -14,7 +14,7 @@ import {
 } from '@/components/ui/card';
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import type { Product } from '@/features/products/schema';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 

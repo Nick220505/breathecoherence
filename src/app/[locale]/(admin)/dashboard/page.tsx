@@ -3,7 +3,7 @@ import { Suspense } from 'react';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/routing';
+import { redirect } from '@/i18n/navigation';
 
 import { CategoriesCard } from './components/categories-card';
 import { ChartSkeleton } from './components/chart-skeleton';

@@ -13,7 +13,7 @@ import type {
   OrderItemWithProduct,
   OrderWithItemsAndProducts,
 } from '@/features/orders/types';
-import { Link, redirect } from '@/i18n/routing';
+import { Link, redirect } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
