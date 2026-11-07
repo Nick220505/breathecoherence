@@ -1,9 +1,12 @@
 import { ApiReference } from '@scalar/nextjs-api-reference';
 
-export const GET =
-  process.env.NODE_ENV === 'production'
-    ? () => new Response(null, { status: 404 })
-    : ApiReference({
-        url: '/openapi.json',
-        pageTitle: 'BreatheCoherence API',
-      });
+export function GET() {
+  if (process.env.NODE_ENV === 'production') {
+    return new Response(null, { status: 404 });
+  }
+
+  return ApiReference({
+    url: '/openapi.json',
+    pageTitle: 'BreatheCoherence API',
+  })();
+}
