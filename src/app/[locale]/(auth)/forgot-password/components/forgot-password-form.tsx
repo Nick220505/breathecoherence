@@ -21,7 +21,7 @@ import {
   forgotPasswordSchema,
   type ForgotPassword,
 } from '@/features/auth/validators';
-import { Link, useRouter } from '@/i18n/routing';
+import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 export function ForgotPasswordForm() {

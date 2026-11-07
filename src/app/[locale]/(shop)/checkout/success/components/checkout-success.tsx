@@ -12,7 +12,7 @@ import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
-import { Link } from '@/i18n/routing';
+import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 

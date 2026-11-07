@@ -1,13 +1,15 @@
 import 'server-only';
 
-import { asc, desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, lte } from 'drizzle-orm';
 
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
+import { LOW_STOCK_THRESHOLD } from './constants';
 import { products, type Product, type ProductInsert } from './schema';
 import type {
+  LowStockProduct,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -59,6 +61,19 @@ export const productRepository = {
       })
       .from(products)
       .orderBy(asc(products.stock));
+  },
+
+  findLowStock(): Promise<LowStockProduct[]> {
+    return db
+      .select({
+        id: products.id,
+        name: products.name,
+        stock: products.stock,
+        updatedAt: products.updatedAt,
+      })
+      .from(products)
+      .where(lte(products.stock, LOW_STOCK_THRESHOLD))
+      .orderBy(asc(products.stock), asc(products.name));
   },
 
   count(): Promise<number> {

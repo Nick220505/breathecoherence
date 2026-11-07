@@ -8,7 +8,7 @@ export interface CheckoutTotals {
   isTaxApplicable: boolean;
 }
 
-export interface PendingCheckoutOrder {
+export interface CheckoutOrder {
   order: Order;
   validatedItems: ValidatedCartItem[];
   totalCents: number;

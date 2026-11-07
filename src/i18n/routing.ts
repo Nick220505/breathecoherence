@@ -1,4 +1,3 @@
-import { createNavigation } from 'next-intl/navigation';
 import { defineRouting } from 'next-intl/routing';
 
 export const routing = defineRouting({
@@ -21,6 +20,10 @@ export const routing = defineRouting({
     '/store/product/[id]': {
       en: '/store/product/[id]',
       es: '/tienda/producto/[id]',
+    },
+    '/therapeutic-appointments': {
+      en: '/therapeutic-appointments',
+      es: '/citas-terapeuticas',
     },
     '/login': {
       en: '/login',
@@ -81,6 +84,3 @@ export const routing = defineRouting({
     },
   },
 });
-
-export const { Link, redirect, usePathname, useRouter, getPathname } =
-  createNavigation(routing);

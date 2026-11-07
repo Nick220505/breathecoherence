@@ -15,7 +15,7 @@ import type {
   PaymentIntentResponse,
 } from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';
@@ -92,6 +92,9 @@ export function Checkout() {
   );
 
   const requestedClientSecretsRef = useRef(new Map<string, string>());
+  const inFlightClientSecretsRef = useRef(
+    new Map<string, Promise<string | undefined>>(),
+  );
   const latestCheckoutFingerprintRef = useRef('');
 
   const handlePaymentMethodChange = (value: string) => {
@@ -127,8 +130,7 @@ export function Checkout() {
     }
 
     const formData = getValues();
-    const requestController = new AbortController();
-    const fetchClientSecret = async () => {
+    const requestClientSecret = async (): Promise<string | undefined> => {
       try {
         const response = await fetch('/api/stripe/create-payment-intent', {
           method: 'POST',
@@ -145,14 +147,7 @@ export function Checkout() {
               zipCode: formData.postalCode || '',
             },
           }),
-          signal: requestController.signal,
         });
-        if (
-          requestController.signal.aborted ||
-          latestCheckoutFingerprintRef.current !== checkoutFingerprint
-        ) {
-          return;
-        }
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           if (errorCode && t.has(errorCode)) {
@@ -160,30 +155,40 @@ export function Checkout() {
           } else {
             console.error('Failed to create payment intent');
           }
-          return;
+          return undefined;
         }
         const paymentIntent: PaymentIntentResponse = await response.json();
-        if (
-          requestController.signal.aborted ||
-          latestCheckoutFingerprintRef.current !== checkoutFingerprint
-        ) {
-          return;
-        }
-        requestedClientSecretsRef.current.set(
-          checkoutFingerprint,
-          paymentIntent.clientSecret,
-        );
-        setClientSecret(paymentIntent.clientSecret);
+        return paymentIntent.clientSecret;
       } catch (error) {
-        if (requestController.signal.aborted) {
-          return;
-        }
         console.error('Error creating payment intent:', error);
+        return undefined;
       }
     };
 
-    void fetchClientSecret();
-    return () => requestController.abort();
+    let requestPromise =
+      inFlightClientSecretsRef.current.get(checkoutFingerprint);
+    if (!requestPromise) {
+      requestPromise = requestClientSecret();
+      inFlightClientSecretsRef.current.set(checkoutFingerprint, requestPromise);
+    }
+
+    const applyClientSecret = async () => {
+      const nextClientSecret = await requestPromise;
+      inFlightClientSecretsRef.current.delete(checkoutFingerprint);
+
+      if (
+        nextClientSecret &&
+        latestCheckoutFingerprintRef.current === checkoutFingerprint
+      ) {
+        requestedClientSecretsRef.current.set(
+          checkoutFingerprint,
+          nextClientSecret,
+        );
+        setClientSecret(nextClientSecret);
+      }
+    };
+
+    void applyClientSecret();
   }, [
     paymentMethod,
     isValid,

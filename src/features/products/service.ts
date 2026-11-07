@@ -20,6 +20,7 @@ import { productRepository } from './repository';
 import type { Product } from './schema';
 import type {
   CartItemInput,
+  LowStockProduct,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -143,6 +144,11 @@ export const productService = {
         this.translationConfig,
       );
     return translatedStockLevels;
+  },
+
+  async getLowStock(): Promise<LowStockProduct[]> {
+    const products = await productRepository.findLowStock();
+    return products;
   },
 
   async getCount(): Promise<number> {

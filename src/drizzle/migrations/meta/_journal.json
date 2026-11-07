@@ -71,6 +71,20 @@
       "when": 1792347752129,
       "tag": "0009_money_as_integer_cents",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1793041791856,
+      "tag": "0010_abnormal_white_tiger",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1793148938458,
+      "tag": "0011_chubby_robbie_robertson",
+      "breakpoints": true
     }
   ]
 }

@@ -16,7 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { UserSummary } from '@/features/users/types';
-import { useRouter } from '@/i18n/routing';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {

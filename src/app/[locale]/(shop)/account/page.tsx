@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/routing';
+import { redirect } from '@/i18n/navigation';
 
 import { AccountForm } from './components/account-form';
 import { ChangeEmailSection } from './components/change-email-section';

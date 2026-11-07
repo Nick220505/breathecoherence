@@ -27,7 +27,7 @@ vi.mock('@paypal/react-paypal-js', () => ({
   },
 }));
 
-vi.mock('@/i18n/routing', () => ({
+vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
 

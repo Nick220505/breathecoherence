@@ -10,7 +10,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/routing';
+import { redirect } from '@/i18n/navigation';
 
 import { MobileSidebar } from './components/mobile-sidebar';
 import { Sidebar } from './components/sidebar';

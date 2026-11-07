@@ -13,10 +13,10 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Create an order for payment at a physical location
- * @description Create a pending order without using an online payment provider
+ * @description Create a paid order for a purchase completed at a physical location
  * @body PhysicalOrderRequest
  * @response 201:CheckoutConfirmation
- * @responseDescription Pending order confirmation
+ * @responseDescription Paid order confirmation
  * @openapi
  */
 export async function POST(request: NextRequest) {

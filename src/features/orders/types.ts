@@ -86,7 +86,17 @@ export interface OrderNotification {
   createdAt: string;
 }
 
-export type Notification = ReturnRequestNotification | OrderNotification;
+export interface LowStockNotification {
+  id: string;
+  type: 'LOW_STOCK';
+  productId: string;
+  productName: string;
+  stock: number;
+  createdAt: string;
+}
+
+export type Notification =
+  ReturnRequestNotification | OrderNotification | LowStockNotification;
 
 export type ReturnRequestWithCustomer = ReturnRequest & {
   customerName: string | null;

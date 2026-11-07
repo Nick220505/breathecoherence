@@ -60,7 +60,10 @@ export function UpdateOrderStatusDialog({
   const form = useForm<OrderStatusUpdate>({
     resolver: zodResolver(orderStatusUpdateSchema),
     defaultValues: {
-      status: order.status === 'RETURNED' ? 'SHIPPED' : order.status,
+      status:
+        order.status === 'RETURNED' || order.status === 'PENDING'
+          ? 'PAID'
+          : order.status,
     },
   });
 
@@ -94,7 +97,6 @@ export function UpdateOrderStatusDialog({
   };
 
   const statusOptions = [
-    { value: 'PENDING', label: t('status.pending') },
     { value: 'PAID', label: t('status.paid') },
     { value: 'SHIPPED', label: t('status.shipped') },
     { value: 'RETURNED', label: t('status.returned') },

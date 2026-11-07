@@ -211,12 +211,33 @@ export const orderRepository = {
     return db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
-        .values({ userId, status: 'PENDING', totalCents })
+        .values({ userId, status: 'PAID', totalCents })
         .returning();
 
       await tx
         .insert(orderItems)
         .values(items.map((item) => ({ ...item, orderId: order.id })));
+
+      for (const item of items) {
+        const productIds = item.productId
+          ? [item.productId]
+          : (item.customBlendEssenceIds ?? []);
+
+        for (const productId of productIds) {
+          const [updatedProduct] = await tx
+            .update(products)
+            .set({ stock: sql`${products.stock} - ${item.quantity}` })
+            .where(
+              and(
+                eq(products.id, productId),
+                gte(products.stock, item.quantity),
+              ),
+            )
+            .returning({ id: products.id });
+
+          if (!updatedProduct) tx.rollback();
+        }
+      }
 
       return order;
     });

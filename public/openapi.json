@@ -484,6 +484,38 @@
         },
         "required": ["email", "password"]
       },
+      "LowStockNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["LOW_STOCK"]
+          },
+          "productId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "productId",
+          "productName",
+          "stock",
+          "createdAt"
+        ]
+      },
       "Notification": {
         "oneOf": [
           {
@@ -548,6 +580,38 @@
               }
             },
             "required": ["id", "type", "orderId", "status", "createdAt"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["LOW_STOCK"]
+              },
+              "productId": {
+                "type": "string"
+              },
+              "productName": {
+                "type": "string"
+              },
+              "stock": {
+                "type": "number"
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "productId",
+              "productName",
+              "stock",
+              "createdAt"
+            ]
           }
         ]
       },
@@ -556,7 +620,7 @@
       },
       "orderEditableStatusEnum": {
         "type": "string",
-        "enum": ["PENDING", "PAID", "SHIPPED"]
+        "enum": ["PAID", "SHIPPED"]
       },
       "OrderItem": {
         "type": "object"
@@ -993,6 +1057,24 @@
         },
         "required": ["id", "name", "priceCents", "imageBase64"]
       },
+      "PublicTherapistSchedule": {
+        "type": "object",
+        "properties": {
+          "therapistId": {
+            "type": "string"
+          },
+          "therapistName": {
+            "type": "string"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": ["therapistId", "therapistName", "slots"]
+      },
       "registerSchema": {
         "type": "object",
         "properties": {
@@ -1091,7 +1173,45 @@
       },
       "roleSchema": {
         "type": "string",
-        "enum": ["USER", "EMPLOYEE", "ADMIN"]
+        "enum": ["USER", "EMPLOYEE", "THERAPIST", "ADMIN"]
+      },
+      "ScheduleSlot": {
+        "type": "object",
+        "properties": {
+          "dayOfWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 16
+          },
+          "isAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": ["dayOfWeek", "hour", "isAvailable"]
+      },
+      "scheduleSlotSchema": {
+        "type": "object",
+        "properties": {
+          "dayOfWeek": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 16
+          },
+          "isAvailable": {
+            "type": "boolean"
+          }
+        },
+        "required": ["dayOfWeek", "hour", "isAvailable"]
       },
       "UpdateCategory": {
         "$ref": "#/components/schemas/createCategorySchema"
@@ -1114,6 +1234,34 @@
           }
         },
         "required": ["name"]
+      },
+      "UpdateSchedule": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/scheduleSlotSchema"
+            },
+            "minItems": 60,
+            "maxItems": 60
+          }
+        },
+        "required": ["slots"]
+      },
+      "updateScheduleSchema": {
+        "type": "object",
+        "properties": {
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/scheduleSlotSchema"
+            },
+            "minItems": 60,
+            "maxItems": 60
+          }
+        },
+        "required": ["slots"]
       },
       "updateUserSchema": {
         "type": "object",
@@ -1172,7 +1320,7 @@
       "get": {
         "operationId": "get-categories",
         "summary": "Get all categories",
-        "description": "Retrieve a list of all categories. Public endpoint.",
+        "description": "Retrieve a list of all categories. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Categories"],
         "parameters": [],
         "responses": {
@@ -1194,7 +1342,7 @@
       "post": {
         "operationId": "post-categories",
         "summary": "Create a new category",
-        "description": "Create a new category (admin only)",
+        "description": "Create a new category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Categories"],
         "parameters": [],
         "requestBody": {
@@ -1224,7 +1372,7 @@
       "get": {
         "operationId": "get-categories-{id}",
         "summary": "Get category by ID",
-        "description": "Retrieve a single category by its ID. Public endpoint.",
+        "description": "Retrieve a single category by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -1254,7 +1402,7 @@
       "put": {
         "operationId": "put-categories-{id}",
         "summary": "Update category",
-        "description": "Update an existing category (admin only)",
+        "description": "Update an existing category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -1293,7 +1441,7 @@
       "delete": {
         "operationId": "delete-categories-{id}",
         "summary": "Delete category",
-        "description": "Delete a category (admin only)",
+        "description": "Delete a category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Categories"],
         "parameters": [
           {
@@ -1318,7 +1466,7 @@
       "post": {
         "operationId": "post-chat",
         "summary": "AI chat endpoint",
-        "description": "Process chat messages with AI for product recommendations and support. Public endpoint.",
+        "description": "Process chat messages with AI for product recommendations and support. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Chat"],
         "parameters": [],
         "requestBody": {
@@ -1443,7 +1591,7 @@
       "post": {
         "operationId": "post-orders-physical-payment",
         "summary": "Create an order for payment at a physical location",
-        "description": "Create a pending order without using an online payment provider",
+        "description": "Create a paid order for a purchase completed at a physical location",
         "tags": ["Orders"],
         "parameters": [],
         "requestBody": {
@@ -1457,7 +1605,7 @@
         },
         "responses": {
           "201": {
-            "description": "Pending order confirmation",
+            "description": "Paid order confirmation",
             "content": {
               "application/json": {
                 "schema": {
@@ -1606,7 +1754,7 @@
       "get": {
         "operationId": "get-products",
         "summary": "Get all products",
-        "description": "Retrieve a list of all products. Public endpoint.",
+        "description": "Retrieve a list of all products. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [],
         "responses": {
@@ -1628,7 +1776,7 @@
       "post": {
         "operationId": "post-products",
         "summary": "Create a new product",
-        "description": "Create a new product (admin only)",
+        "description": "Create a new product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [],
         "requestBody": {
@@ -1658,7 +1806,7 @@
       "get": {
         "operationId": "get-products-{id}",
         "summary": "Get product by ID",
-        "description": "Retrieve a single product by its ID. Public endpoint.",
+        "description": "Retrieve a single product by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1688,7 +1836,7 @@
       "put": {
         "operationId": "put-products-{id}",
         "summary": "Update product",
-        "description": "Update an existing product (admin only)",
+        "description": "Update an existing product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1727,7 +1875,7 @@
       "delete": {
         "operationId": "delete-products-{id}",
         "summary": "Delete product",
-        "description": "Delete a product (admin only)",
+        "description": "Delete a product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -1839,6 +1987,61 @@
           }
         }
       }
+    },
+    "/therapeutic-appointments/schedule": {
+      "get": {
+        "operationId": "get-therapeutic-appointments-schedule",
+        "summary": "Get therapist schedules",
+        "description": "Retrieve therapist weekly schedules. Public endpoint.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicTherapistSchedule"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "put-therapeutic-appointments-schedule",
+        "summary": "Replace the authenticated therapist's weekly schedule",
+        "description": "Save the weekly schedule for the authenticated therapist.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSchedule"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ScheduleSlot"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
@@ -1868,6 +2071,9 @@
     },
     {
       "name": "Stripe"
+    },
+    {
+      "name": "Therapeutic-appointments"
     }
   ],
   "servers": [

@@ -15,7 +15,22 @@ import { productService } from './service';
 import type { ProductWithCategory } from './types';
 
 vi.mock('server-only', () => ({}));
-vi.mock('./repository');
+vi.mock('./repository', () => ({
+  productRepository: {
+    findMany: vi.fn(),
+    findByCategory: vi.fn(),
+    findStockLevels: vi.fn(),
+    findLowStock: vi.fn(),
+    count: vi.fn(),
+    findById: vi.fn(),
+    findByIdWithStock: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    findByName: vi.fn(),
+    hasOrders: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
 vi.mock('@/features/translations/service', () => ({
   translationService: {
     getTranslatedEntities: vi.fn(),
@@ -141,6 +156,27 @@ describe('ProductService', () => {
 
       expect(result.id).toBe('product-1');
       expect(productRepository.findById).toHaveBeenCalledWith('product-1');
+    });
+
+    describe('getLowStock', () => {
+      test('returns products at or below the minimum stock threshold', async () => {
+        const lowStockProducts = [
+          {
+            id: 'product-1',
+            name: 'Tourmaline Pendant',
+            stock: 5,
+            updatedAt: new Date('2026-01-03T00:00:00Z'),
+          },
+        ];
+        vi.mocked(productRepository.findLowStock).mockResolvedValue(
+          lowStockProducts,
+        );
+
+        const result = await productService.getLowStock();
+
+        expect(result).toEqual(lowStockProducts);
+        expect(productRepository.findLowStock).toHaveBeenCalledTimes(1);
+      });
     });
 
     test('throws ProductNotFoundError when missing', async () => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { InsufficientStockError } from '@/features/products/errors';
+import { productService } from '@/features/products/service';
 import { sendEmail } from '@/lib/email';
 
 import {
@@ -19,8 +20,27 @@ import type {
 } from './types';
 
 vi.mock('server-only', () => ({}));
-vi.mock('./repository');
+vi.mock('./repository', () => ({
+  orderRepository: {
+    findMany: vi.fn(),
+    countByStatus: vi.fn(),
+    sumPaidByDay: vi.fn(),
+    count: vi.fn(),
+    findReturnRequestsForUser: vi.fn(),
+    findPendingReturnRequests: vi.fn(),
+    findWithItems: vi.fn(),
+    create: vi.fn(),
+    createReturnRequest: vi.fn(),
+    updateStatus: vi.fn(),
+    executePaymentTransaction: vi.fn(),
+  },
+}));
 vi.mock('@/lib/email');
+vi.mock('@/features/products/service', () => ({
+  productService: {
+    getLowStock: vi.fn(),
+  },
+}));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   OrderConfirmationEmail: vi.fn(() => null),
 }));
@@ -90,6 +110,7 @@ const returnRequest: {
 describe('OrderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(productService.getLowStock).mockResolvedValue([]);
   });
 
   describe('getAll', () => {
@@ -166,6 +187,36 @@ describe('OrderService', () => {
         userId: 'user-1',
         limit: 10,
       });
+    });
+
+    test('includes low-stock alerts for staff', async () => {
+      vi.mocked(orderRepository.findPendingReturnRequests).mockResolvedValue(
+        [],
+      );
+      vi.mocked(productService.getLowStock).mockResolvedValue([
+        {
+          id: 'product-1',
+          name: 'Tourmaline Pendant',
+          stock: 5,
+          updatedAt: new Date('2026-01-03T00:00:00Z'),
+        },
+      ]);
+
+      const notifications = await orderService.getNotifications(
+        'employee-1',
+        'EMPLOYEE',
+      );
+
+      expect(notifications).toEqual([
+        {
+          id: 'product-1',
+          type: 'LOW_STOCK',
+          productId: 'product-1',
+          productName: 'Tourmaline Pendant',
+          stock: 5,
+          createdAt: '2026-01-03T00:00:00.000Z',
+        },
+      ]);
     });
   });
 

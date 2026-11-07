@@ -8,7 +8,18 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { GET, PATCH } from './route';
 
 vi.mock('server-only', () => ({}));
-vi.mock('@/features/orders/service');
+vi.mock('@/features/orders/service', () => ({
+  orderService: {
+    getById: vi.fn(),
+    updateStatus: vi.fn(),
+  },
+}));
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn(),
+  notFound: vi.fn(),
+  useRouter: vi.fn(),
+  usePathname: vi.fn(),
+}));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 

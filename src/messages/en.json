@@ -513,6 +513,7 @@
     "roles": {
       "user": "User",
       "employee": "Employee",
+      "therapist": "Therapist",
       "admin": "Admin"
     }
   },
@@ -547,6 +548,7 @@
     "roles": {
       "admin": "Admin",
       "employee": "Employee",
+      "therapist": "Therapist",
       "user": "User"
     },
     "validation": {
@@ -581,6 +583,7 @@
     "roles": {
       "admin": "Admin",
       "employee": "Employee",
+      "therapist": "Therapist",
       "user": "User"
     },
     "validation": {
@@ -756,9 +759,32 @@
     "description": "Navigation links"
   },
   "NavigationItems": {
+    "appointments": "Therapeutic Appointments",
     "error": {
       "loadCategories": "Categories unavailable"
     }
+  },
+  "TherapeuticAppointmentsPage": {
+    "title": "Therapeutic Appointments",
+    "description": "Choose the hours when you are available from Monday to Saturday."
+  },
+  "TherapistSchedule": {
+    "days": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday",
+      "6": "Saturday"
+    },
+    "save": "Save schedule",
+    "saving": "Saving schedule...",
+    "saved": "Schedule saved successfully.",
+    "saveError": "Could not save the schedule.",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "available": "Available",
+    "unavailable": "Unavailable"
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",
@@ -902,7 +928,7 @@
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Recent orders and return requests",
+    "description": "Recent orders, return requests, and inventory alerts",
     "empty": "No notifications yet.",
     "orderTitle": "Order #{id}",
     "orderStatus": {
@@ -912,6 +938,10 @@
       "returned": "Returned"
     },
     "viewOrder": "View order",
+    "viewProducts": "View products",
+    "resolveLowStock": "Mark inventory alert as resolved",
+    "lowStock": "{product} has reached the minimum stock level.",
+    "lowStockQuantity": "Available stock: {stock}",
     "returnRequest": "{customer} requested a return for order #{id}.",
     "returnStatus": "Return request for order #{id}: {status}",
     "returnStatusLabel": {
