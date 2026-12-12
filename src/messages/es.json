@@ -791,6 +791,8 @@
     "appointmentDetailsError": "No se pudieron actualizar los detalles privados de las citas.",
     "confirmTitle": "Confirma tu cita",
     "confirmDescription": "Revisa tu cita con {therapistName}.",
+    "cashAppointmentFee": "Precio de la cita: {price}",
+    "cashPaymentOnly": "Paga en efectivo el día de la cita. No necesitas pagar por internet.",
     "confirming": "Confirmando...",
     "confirm": "Confirmar cita",
     "cancel": "Cancelar",
@@ -975,6 +977,7 @@
       "rescheduled": "Se reprogramó una cita con {person}.",
       "reminder": "Mañana tienes una cita con {person}."
     },
+    "appointmentCashPayment": "Precio de la cita: {price}. Paga en efectivo el día de la cita.",
     "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
     "viewAppointments": "Ver citas",
     "approve": "Aprobar",

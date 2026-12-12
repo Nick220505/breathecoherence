@@ -791,6 +791,8 @@
     "appointmentDetailsError": "Could not refresh private appointment details.",
     "confirmTitle": "Confirm your appointment",
     "confirmDescription": "Review your appointment with {therapistName}.",
+    "cashAppointmentFee": "Appointment fee: {price}",
+    "cashPaymentOnly": "Pay in cash at the appointment. No online payment is needed.",
     "confirming": "Confirming...",
     "confirm": "Confirm appointment",
     "cancel": "Cancel",
@@ -975,6 +977,7 @@
       "rescheduled": "Appointment with {person} was rescheduled.",
       "reminder": "Your appointment with {person} is tomorrow."
     },
+    "appointmentCashPayment": "Appointment fee: {price}. Pay in cash at the appointment.",
     "appointmentRescheduledFrom": "Previously: {date} at {time}",
     "viewAppointments": "View appointments",
     "approve": "Approve",

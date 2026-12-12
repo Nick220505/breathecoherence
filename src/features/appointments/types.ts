@@ -23,7 +23,7 @@ export interface BookedAppointmentSlot {
 
 export type AppointmentBookingConfirmation = Pick<
   TherapeuticAppointment,
-  'appointmentDate' | 'hour' | 'status'
+  'appointmentDate' | 'hour' | 'priceCents' | 'status'
 >;
 
 export type TherapistAppointmentDetails = Pick<
@@ -61,6 +61,7 @@ export type AppointmentNotification = Pick<
 > & {
   type: 'APPOINTMENT';
   counterpartyName: string;
+  priceCents: number | null;
   createdAt: string;
 };
 

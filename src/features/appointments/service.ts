@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { APPOINTMENT_PRICE_CENTS } from './constants';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
@@ -132,6 +133,8 @@ export const appointmentService = {
       hour: notification.hour,
       previousAppointmentDate: notification.previousAppointmentDate,
       previousHour: notification.previousHour,
+      priceCents:
+        notification.status === 'BOOKED' ? notification.priceCents : null,
       counterpartyName:
         notification.recipientId === notification.therapistId
           ? notification.customerName
@@ -160,12 +163,14 @@ export const appointmentService = {
       appointmentDate,
       dayOfWeek,
       hour,
+      priceCents: APPOINTMENT_PRICE_CENTS,
     });
     if (!appointment) throw new AppointmentSlotUnavailableError();
 
     return {
       appointmentDate: appointment.appointmentDate,
       hour: appointment.hour,
+      priceCents: appointment.priceCents,
       status: appointment.status,
     };
   },

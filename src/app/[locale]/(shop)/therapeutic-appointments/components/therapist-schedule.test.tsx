@@ -146,6 +146,7 @@ describe('TherapistSchedule', () => {
           ? Response.json({
               appointmentDate: addCalendarDays(initialWeekStart, 0),
               hour: 9,
+              priceCents: 5_000,
               status: 'BOOKED',
             })
           : Response.json(defaultProps.initialBookedSlots),
@@ -165,6 +166,10 @@ describe('TherapistSchedule', () => {
 
     expect(screen.getByText('Casey Customer')).toBeInTheDocument();
     expect(screen.getByText('casey@example.com')).toBeInTheDocument();
+    expect(
+      screen.getByText('cashAppointmentFee:{"price":"$50.00 USD"}'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('cashPaymentOnly')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'confirm' }));
 
     await waitFor(() =>

@@ -209,6 +209,8 @@ describe('AppointmentService', () => {
           event: 'RESCHEDULED',
           appointmentDate: '2027-01-05',
           hour: 10,
+          status: 'BOOKED',
+          priceCents: 5_000,
           previousAppointmentDate: '2027-01-04',
           previousHour: 9,
           createdAt: new Date('2026-12-12T12:00:00.000Z'),
@@ -230,12 +232,40 @@ describe('AppointmentService', () => {
         event: 'RESCHEDULED',
         appointmentDate: '2027-01-05',
         hour: 10,
+        priceCents: 5_000,
         previousAppointmentDate: '2027-01-04',
         previousHour: 9,
         counterpartyName: 'Casey Customer',
         createdAt: '2026-12-12T12:00:00.000Z',
       },
     ]);
+  });
+
+  test('does not show the fee on cancelled appointment notifications', async () => {
+    vi.mocked(appointmentRepository.findNotificationsForUser).mockResolvedValue(
+      [
+        {
+          id: 'notification-2',
+          event: 'CANCELLED',
+          appointmentDate: '2027-01-05',
+          hour: 10,
+          previousAppointmentDate: null,
+          previousHour: null,
+          createdAt: new Date('2026-12-12T12:00:00.000Z'),
+          recipientId: 'customer-1',
+          status: 'CANCELLED',
+          priceCents: 5_000,
+          customerId: 'customer-1',
+          therapistId: 'therapist-1',
+          customerName: 'Casey Customer',
+          therapistName: 'Alex Therapist',
+        },
+      ],
+    );
+
+    await expect(
+      appointmentService.getNotificationsForUser('customer-1'),
+    ).resolves.toMatchObject([{ priceCents: null }]);
   });
 
   test('cancels the authenticated customer booking and returns its updated state', async () => {
@@ -247,6 +277,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'BOOKED',
+      priceCents: 5_000,
       reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -258,6 +289,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'CANCELLED',
+      priceCents: 5_000,
       reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -287,6 +319,7 @@ describe('AppointmentService', () => {
       customerId: 'customer-1',
       appointmentDate,
       hour: 9,
+      priceCents: 5_000,
       status: 'BOOKED',
       reminderSentAt: null,
       createdAt: new Date(),
@@ -300,6 +333,7 @@ describe('AppointmentService', () => {
         appointmentDate: newAppointmentDate,
         hour: 10,
         status: 'BOOKED',
+        priceCents: 5_000,
         reminderSentAt: null,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -345,6 +379,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'BOOKED',
+      priceCents: 5_000,
       reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -358,6 +393,7 @@ describe('AppointmentService', () => {
     ).resolves.toEqual({
       appointmentDate,
       hour: 9,
+      priceCents: 5_000,
       status: 'BOOKED',
     });
     expect(appointmentRepository.createBooking).toHaveBeenCalledWith({
@@ -366,6 +402,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       dayOfWeek: 1,
       hour: 9,
+      priceCents: 5_000,
     });
   });
 

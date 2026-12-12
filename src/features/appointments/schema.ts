@@ -1,6 +1,7 @@
 import { relations, sql } from 'drizzle-orm';
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -12,6 +13,8 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import { users } from '@/features/auth/schema';
+
+import { APPOINTMENT_PRICE_CENTS } from './constants';
 
 export const therapistSchedules = pgTable(
   'therapist_schedules',
@@ -62,6 +65,9 @@ export const therapeuticAppointments = pgTable(
       .references(() => users.id, { onDelete: 'cascade' }),
     appointmentDate: date('appointment_date', { mode: 'string' }).notNull(),
     hour: integer('hour').notNull(),
+    priceCents: integer('price_cents')
+      .notNull()
+      .default(APPOINTMENT_PRICE_CENTS),
     status: therapeuticAppointmentStatusEnum('status')
       .notNull()
       .default('BOOKED'),
@@ -82,6 +88,10 @@ export const therapeuticAppointments = pgTable(
       table.status,
       table.appointmentDate,
       table.reminderSentAt,
+    ),
+    check(
+      'therapeutic_appointments_price_cents_non_negative',
+      sql`${table.priceCents} >= 0`,
     ),
     uniqueIndex('therapeutic_appointments_active_slot_idx')
       .on(table.therapistId, table.appointmentDate, table.hour)

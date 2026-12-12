@@ -19,6 +19,7 @@ import type { Notification } from '@/features/orders/types';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { formatDate } from '@/lib/format-date';
+import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 export function NotificationBell() {
@@ -287,6 +288,14 @@ export function NotificationBell() {
                           { person: notification.counterpartyName },
                         )}
                       </p>
+                      {session.user.role === 'USER' &&
+                        notification.priceCents !== null && (
+                          <p className="border-primary bg-primary/10 text-primary mt-2 rounded-md border-2 px-3 py-2 text-sm font-bold">
+                            {t('appointmentCashPayment', {
+                              price: `${formatMoney(notification.priceCents, 'en-US')} USD`,
+                            })}
+                          </p>
+                        )}
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatAppointmentDate(notification.appointmentDate)}
                         {' · '}

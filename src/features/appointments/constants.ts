@@ -1,0 +1,1 @@
+export const APPOINTMENT_PRICE_CENTS = 5_000;

@@ -269,6 +269,8 @@ export const appointmentRepository = {
         previousHour: appointmentNotifications.previousHour,
         createdAt: appointmentNotifications.createdAt,
         recipientId: appointmentNotifications.recipientId,
+        status: therapeuticAppointments.status,
+        priceCents: therapeuticAppointments.priceCents,
         customerId: therapeuticAppointments.customerId,
         therapistId: therapeuticAppointments.therapistId,
         customerName: appointmentCustomer.name,
@@ -299,9 +301,10 @@ export const appointmentRepository = {
     appointmentDate,
     dayOfWeek,
     hour,
+    priceCents,
   }: Pick<
     TherapeuticAppointmentInsert,
-    'therapistId' | 'customerId' | 'appointmentDate' | 'hour'
+    'therapistId' | 'customerId' | 'appointmentDate' | 'hour' | 'priceCents'
   > & { dayOfWeek: number }): Promise<TherapeuticAppointment | undefined> {
     const appointment = await db.transaction(async (transaction) => {
       const [schedule] = await transaction
@@ -320,7 +323,7 @@ export const appointmentRepository = {
 
       const [createdAppointment] = await transaction
         .insert(therapeuticAppointments)
-        .values({ therapistId, customerId, appointmentDate, hour })
+        .values({ therapistId, customerId, appointmentDate, hour, priceCents })
         .onConflictDoNothing()
         .returning();
       if (createdAppointment) {
@@ -442,6 +445,7 @@ export const appointmentRepository = {
           customerId,
           appointmentDate,
           hour,
+          priceCents: currentAppointment.priceCents,
         })
         .onConflictDoNothing()
         .returning();

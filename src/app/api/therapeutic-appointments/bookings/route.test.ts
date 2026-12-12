@@ -34,6 +34,7 @@ describe('Therapeutic appointment bookings API', () => {
     vi.mocked(appointmentService.createBooking).mockResolvedValue({
       appointmentDate: '2027-01-04',
       hour: 9,
+      priceCents: 5_000,
       status: 'BOOKED',
     });
   });
@@ -103,6 +104,7 @@ describe('Therapeutic appointment bookings API', () => {
         expect(responseBody).toEqual({
           appointmentDate: '2027-01-04',
           hour: 9,
+          priceCents: 5_000,
           status: 'BOOKED',
         });
         expect(JSON.stringify(responseBody)).not.toContain('customer');

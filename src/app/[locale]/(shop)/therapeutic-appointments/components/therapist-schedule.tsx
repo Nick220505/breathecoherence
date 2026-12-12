@@ -14,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { APPOINTMENT_PRICE_CENTS } from '@/features/appointments/constants';
 import {
   addCalendarDays,
   isFutureAppointment,
@@ -24,6 +25,7 @@ import type {
   ScheduleSlot,
   TherapistAppointmentDetails,
 } from '@/features/appointments/types';
+import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 interface TherapistScheduleProps {
@@ -470,6 +472,14 @@ export function TherapistSchedule({
               <p>{selectedAppointment.hour.toString().padStart(2, '0')}:00</p>
               <p>{customerName}</p>
               <p>{customerEmail}</p>
+              <div className="border-primary bg-primary/10 rounded-md border-2 px-4 py-3 text-center">
+                <p className="text-primary text-base font-bold">
+                  {t('cashAppointmentFee', {
+                    price: `${formatMoney(APPOINTMENT_PRICE_CENTS, 'en-US')} USD`,
+                  })}
+                </p>
+                <p className="text-sm font-medium">{t('cashPaymentOnly')}</p>
+              </div>
             </div>
           )}
           <DialogFooter>

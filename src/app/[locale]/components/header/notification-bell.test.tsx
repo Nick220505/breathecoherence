@@ -41,6 +41,7 @@ const appointmentNotification = {
   previousAppointmentDate: '2027-01-04',
   previousHour: 9,
   counterpartyName: 'Alex Therapist',
+  priceCents: 5_000,
   createdAt: '2026-12-12T12:00:00.000Z',
 };
 
@@ -104,6 +105,9 @@ describe('NotificationBell', () => {
     await user.click(screen.getByRole('button', { name: 'open' }));
     expect(
       await screen.findByText('appointmentEvent.reminder:Alex Therapist'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('appointmentCashPayment:$50.00 USD'),
     ).toBeInTheDocument();
   });
 });
