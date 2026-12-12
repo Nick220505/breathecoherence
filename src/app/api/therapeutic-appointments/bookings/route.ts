@@ -1,0 +1,68 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { z } from 'zod';
+
+import { AppointmentSlotUnavailableError } from '@/features/appointments/errors';
+import { appointmentService } from '@/features/appointments/service';
+import type { AppointmentBookingConfirmation } from '@/features/appointments/types';
+import { createAppointmentSchema } from '@/features/appointments/validators';
+import { authService } from '@/features/auth/service';
+import type { ErrorResponse } from '@/lib/types';
+
+/**
+ * Book a therapeutic appointment
+ * @description Create a one-hour appointment for the authenticated customer.
+ * @body CreateAppointment
+ * @response 201:AppointmentBookingConfirmation
+ * @openapi
+ */
+export async function POST(request: NextRequest) {
+  try {
+    const session = await authService.getSession();
+
+    if (!session?.user) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Authentication required' },
+        { status: 401 },
+      );
+    }
+
+    if (session.user.role !== 'USER') {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Customer access required' },
+        { status: 403 },
+      );
+    }
+
+    const body = await request.json();
+    const { success, data, error } = createAppointmentSchema.safeParse(body);
+
+    if (!success) {
+      return NextResponse.json<ErrorResponse>(
+        { error: 'Validation failed', details: z.flattenError(error) },
+        { status: 400 },
+      );
+    }
+
+    const appointment = await appointmentService.createBooking(
+      data,
+      session.user.id,
+    );
+
+    return NextResponse.json<AppointmentBookingConfirmation>(appointment, {
+      status: 201,
+    });
+  } catch (error) {
+    if (error instanceof AppointmentSlotUnavailableError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
+      );
+    }
+
+    console.error('Error booking therapeutic appointment:', error);
+    return NextResponse.json<ErrorResponse>(
+      { error: 'Failed to book therapeutic appointment' },
+      { status: 500 },
+    );
+  }
+}

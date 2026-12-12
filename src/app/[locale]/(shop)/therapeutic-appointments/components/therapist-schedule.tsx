@@ -1,29 +1,66 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { useEffect, useMemo, useState, useTransition } from 'react';
 import { Check, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import type { ScheduleSlot } from '@/features/appointments/types';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  addCalendarDays,
+  isFutureAppointment,
+} from '@/features/appointments/dates';
+import type {
+  AppointmentBookingConfirmation,
+  BookedAppointmentSlot,
+  ScheduleSlot,
+} from '@/features/appointments/types';
+import type { ErrorResponse } from '@/lib/types';
 
 interface TherapistScheduleProps {
+  therapistId: string;
+  therapistName: string;
   initialSchedule: ScheduleSlot[];
   isEditable: boolean;
+  isBookable: boolean;
+  customerName: string | null;
+  customerEmail: string | null;
+  initialWeekStart: string;
+  initialBookedSlots: BookedAppointmentSlot[];
 }
 
 const days = [1, 2, 3, 4, 5, 6];
 const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16];
 
 export function TherapistSchedule({
+  therapistId,
+  therapistName,
   initialSchedule,
   isEditable,
+  isBookable,
+  customerName,
+  customerEmail,
+  initialWeekStart,
+  initialBookedSlots,
 }: Readonly<TherapistScheduleProps>) {
   const t = useTranslations('TherapistSchedule');
   const locale = useLocale();
-  const [isPending, startTransition] = useTransition();
+  const [isSaving, startSaving] = useTransition();
+  const [isBooking, startBooking] = useTransition();
   const [weekOffset, setWeekOffset] = useState(0);
+  const [bookedSlots, setBookedSlots] = useState(initialBookedSlots);
+  const [isAvailabilityUnavailable, setIsAvailabilityUnavailable] =
+    useState(false);
+  const [selectedAppointment, setSelectedAppointment] =
+    useState<BookedAppointmentSlot | null>(null);
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(
     () =>
       new Set(
@@ -45,28 +82,85 @@ export function TherapistSchedule({
     [selectedSlots],
   );
 
+  const weekStart = useMemo(
+    () => addCalendarDays(initialWeekStart, weekOffset * 7),
+    [initialWeekStart, weekOffset],
+  );
+
   const weekDates = useMemo(() => {
-    const today = new Date();
-    const dayOfWeek = today.getDay();
-    const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
-    const monday = new Date(today);
-    monday.setHours(0, 0, 0, 0);
-    monday.setDate(today.getDate() - daysSinceMonday + weekOffset * 7);
+    return days.map((dayIndex) => addCalendarDays(weekStart, dayIndex - 1));
+  }, [weekStart]);
 
-    return days.map((dayIndex) => {
-      const date = new Date(monday);
-      date.setDate(monday.getDate() + dayIndex - 1);
-      return date;
-    });
-  }, [weekOffset]);
-
-  const formatDate = (date: Date) =>
+  const formatDate = (date: string) =>
     new Intl.DateTimeFormat(locale, {
       day: 'numeric',
       month: 'long',
       weekday: 'long',
       year: 'numeric',
-    }).format(date);
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
+
+  const formatDay = (date: string) =>
+    new Intl.DateTimeFormat(locale, {
+      weekday: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
+
+  const refreshBookedSlots = async () => {
+    try {
+      const response = await fetch(
+        `/api/therapeutic-appointments/availability?weekStart=${weekStart}`,
+        { cache: 'no-store' },
+      );
+      if (!response.ok) throw new Error('Failed to refresh availability');
+
+      const currentBookedSlots: BookedAppointmentSlot[] = await response.json();
+      setBookedSlots(currentBookedSlots);
+      setIsAvailabilityUnavailable(false);
+    } catch (error) {
+      console.error('Error refreshing appointment availability:', error);
+      setIsAvailabilityUnavailable(true);
+    }
+  };
+
+  useEffect(() => {
+    let isActive = true;
+    let latestRequest = 0;
+
+    const loadBookedSlots = async () => {
+      const requestNumber = ++latestRequest;
+
+      try {
+        const response = await fetch(
+          `/api/therapeutic-appointments/availability?weekStart=${weekStart}`,
+          { cache: 'no-store' },
+        );
+        if (!response.ok) throw new Error('Failed to refresh availability');
+
+        const currentBookedSlots: BookedAppointmentSlot[] =
+          await response.json();
+        if (isActive && requestNumber === latestRequest) {
+          setBookedSlots(currentBookedSlots);
+          setIsAvailabilityUnavailable(false);
+        }
+      } catch (error) {
+        if (isActive && requestNumber === latestRequest) {
+          console.error('Error refreshing appointment availability:', error);
+          setIsAvailabilityUnavailable(true);
+        }
+      }
+    };
+
+    void loadBookedSlots();
+    const intervalId = window.setInterval(() => {
+      void loadBookedSlots();
+    }, 30_000);
+
+    return () => {
+      isActive = false;
+      window.clearInterval(intervalId);
+    };
+  }, [weekStart]);
 
   const toggleSlot = (dayOfWeek: number, hour: number) => {
     setSelectedSlots((currentSlots) => {
@@ -82,7 +176,7 @@ export function TherapistSchedule({
   };
 
   const saveSchedule = () => {
-    startTransition(async () => {
+    startSaving(async () => {
       try {
         const response = await fetch('/api/therapeutic-appointments/schedule', {
           method: 'PUT',
@@ -103,8 +197,61 @@ export function TherapistSchedule({
     });
   };
 
+  const confirmAppointment = () => {
+    if (!selectedAppointment) return;
+
+    startBooking(async () => {
+      try {
+        const response = await fetch('/api/therapeutic-appointments/bookings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            therapistId,
+            appointmentDate: selectedAppointment.appointmentDate,
+            hour: selectedAppointment.hour,
+          }),
+        });
+
+        if (!response.ok) {
+          const errorResponse: ErrorResponse = await response.json();
+          if (errorResponse.errorCode === 'AppointmentSlotUnavailableError') {
+            await refreshBookedSlots();
+            throw new Error(t('slotUnavailable'));
+          }
+          throw new Error(t('bookingError'));
+        }
+
+        const confirmation: AppointmentBookingConfirmation =
+          await response.json();
+        setBookedSlots((currentSlots) => [
+          ...currentSlots,
+          {
+            therapistId,
+            appointmentDate: confirmation.appointmentDate,
+            hour: confirmation.hour,
+          },
+        ]);
+        setSelectedAppointment(null);
+        toast.success(t('bookingConfirmed'));
+      } catch (error) {
+        if (error instanceof Error && error.message === t('slotUnavailable')) {
+          toast.error(error.message);
+        } else {
+          console.error('Error booking therapeutic appointment:', error);
+          toast.error(t('bookingError'));
+        }
+      }
+    });
+  };
+
   return (
     <div className="space-y-6">
+      {isAvailabilityUnavailable && (
+        <p className="text-destructive text-sm" role="alert">
+          {t('availabilityError')}
+        </p>
+      )}
+      <p className="text-muted-foreground text-sm">{t('timezone')}</p>
       <div className="flex items-center justify-between gap-4">
         <Button
           variant="outline"
@@ -134,17 +281,9 @@ export function TherapistSchedule({
               key={day}
               className="bg-muted border-b border-l p-3 text-center font-medium"
             >
-              <span className="block">
-                {new Intl.DateTimeFormat(locale, {
-                  weekday: 'long',
-                }).format(weekDates[index])}
-              </span>
+              <span className="block">{formatDay(weekDates[index])}</span>
               <span className="text-muted-foreground text-sm">
-                {new Intl.DateTimeFormat(locale, {
-                  day: 'numeric',
-                  month: 'long',
-                  year: 'numeric',
-                }).format(weekDates[index])}
+                {formatDate(weekDates[index])}
               </span>
             </div>
           ))}
@@ -155,29 +294,80 @@ export function TherapistSchedule({
               </div>
               {days.map((day) => {
                 const isSelected = selectedSlots.has(`${day}-${hour}`);
-                const cellClassName = `border-b border-l p-3 text-center text-sm transition-colors ${
-                  isSelected ? 'bg-green-500/80 text-white' : 'bg-background'
-                }`;
+                const appointmentDate = weekDates[day - 1];
+                const isBooked = bookedSlots.some(
+                  (bookedSlot) =>
+                    bookedSlot.therapistId === therapistId &&
+                    bookedSlot.appointmentDate === appointmentDate &&
+                    bookedSlot.hour === hour,
+                );
+                const isFutureSlot = isFutureAppointment(appointmentDate, hour);
+                const isAvailable = isSelected && !isBooked && isFutureSlot;
+                const cellClassName =
+                  'border-b border-l p-3 text-center text-sm transition-colors';
 
-                if (!isEditable) {
+                if (isBooked) {
                   return (
-                    <div key={`${day}-${hour}`} className={cellClassName}>
-                      {isSelected ? t('available') : t('unavailable')}
+                    <div
+                      key={`${day}-${hour}`}
+                      className={`${cellClassName} bg-muted text-muted-foreground`}
+                    >
+                      {t('occupied')}
                     </div>
                   );
                 }
 
+                if (isEditable) {
+                  return (
+                    <button
+                      key={`${day}-${hour}`}
+                      type="button"
+                      aria-label={`${t(`days.${day}`)} ${hour}:00`}
+                      aria-pressed={isSelected}
+                      onClick={() => toggleSlot(day, hour)}
+                      className={`${cellClassName} ${
+                        isSelected
+                          ? 'bg-green-500/80 text-white'
+                          : 'bg-background hover:bg-muted'
+                      }`}
+                    >
+                      {isSelected && <Check className="mx-auto h-4 w-4" />}
+                    </button>
+                  );
+                }
+
+                if (isBookable && isAvailable) {
+                  return (
+                    <button
+                      key={`${day}-${hour}`}
+                      type="button"
+                      aria-label={`${t(`days.${day}`)} ${hour}:00, ${t('available')}`}
+                      disabled={isAvailabilityUnavailable}
+                      onClick={() =>
+                        setSelectedAppointment({
+                          therapistId,
+                          appointmentDate,
+                          hour,
+                        })
+                      }
+                      className={`${cellClassName} bg-green-500/80 text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50`}
+                    >
+                      {t('available')}
+                    </button>
+                  );
+                }
+
                 return (
-                  <button
+                  <div
                     key={`${day}-${hour}`}
-                    type="button"
-                    aria-label={`${t(`days.${day}`)} ${hour}:00`}
-                    aria-pressed={isSelected}
-                    onClick={() => toggleSlot(day, hour)}
-                    className={`${cellClassName} hover:bg-muted`}
+                    className={`${cellClassName} ${
+                      isAvailable
+                        ? 'bg-green-500/80 text-white'
+                        : 'bg-background'
+                    }`}
                   >
-                    {isSelected && <Check className="mx-auto h-4 w-4" />}
-                  </button>
+                    {isAvailable ? t('available') : t('unavailable')}
+                  </div>
                 );
               })}
             </div>
@@ -185,8 +375,8 @@ export function TherapistSchedule({
         </div>
       </div>
       {isEditable && (
-        <Button onClick={saveSchedule} disabled={isPending}>
-          {isPending ? (
+        <Button onClick={saveSchedule} disabled={isSaving}>
+          {isSaving ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               {t('saving')}
@@ -196,6 +386,53 @@ export function TherapistSchedule({
           )}
         </Button>
       )}
+      <Dialog
+        open={selectedAppointment !== null}
+        onOpenChange={(open) => {
+          if (!open && !isBooking) setSelectedAppointment(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('confirmTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('confirmDescription', { therapistName })}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedAppointment && (
+            <div className="space-y-2 text-sm">
+              <p>{formatDate(selectedAppointment.appointmentDate)}</p>
+              <p>{selectedAppointment.hour.toString().padStart(2, '0')}:00</p>
+              <p>{customerName}</p>
+              <p>{customerEmail}</p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isBooking}
+              onClick={() => setSelectedAppointment(null)}
+            >
+              {t('cancel')}
+            </Button>
+            <Button
+              type="button"
+              disabled={isBooking || isAvailabilityUnavailable}
+              onClick={confirmAppointment}
+            >
+              {isBooking ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  {t('confirming')}
+                </>
+              ) : (
+                t('confirm')
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

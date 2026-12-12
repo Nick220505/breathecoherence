@@ -1,8 +1,15 @@
 import 'server-only';
 
+import { addCalendarDays, getDayOfWeek, isFutureAppointment } from './dates';
+import { AppointmentSlotUnavailableError } from './errors';
 import { appointmentRepository } from './repository';
-import type { PublicTherapistSchedule, ScheduleSlot } from './types';
-import type { UpdateSchedule } from './validators';
+import type {
+  AppointmentBookingConfirmation,
+  BookedAppointmentSlot,
+  PublicTherapistSchedule,
+  ScheduleSlot,
+} from './types';
+import type { CreateAppointment, UpdateSchedule } from './validators';
 
 export const appointmentService = {
   async getSchedule(therapistId: string): Promise<ScheduleSlot[]> {
@@ -39,6 +46,45 @@ export const appointmentService = {
     }
 
     return [...schedulesByTherapist.values()];
+  },
+
+  async getBookedSlotsForWeek(
+    weekStart: string,
+  ): Promise<BookedAppointmentSlot[]> {
+    const bookedSlots = await appointmentRepository.findBookedSlotsForWeek({
+      weekStart,
+      weekEnd: addCalendarDays(weekStart, 5),
+    });
+    return bookedSlots;
+  },
+
+  async createBooking(
+    { therapistId, appointmentDate, hour }: CreateAppointment,
+    customerId: string,
+  ): Promise<AppointmentBookingConfirmation> {
+    const dayOfWeek = getDayOfWeek(appointmentDate);
+    if (
+      dayOfWeek < 1 ||
+      dayOfWeek > 6 ||
+      !isFutureAppointment(appointmentDate, hour)
+    ) {
+      throw new AppointmentSlotUnavailableError();
+    }
+
+    const appointment = await appointmentRepository.createBooking({
+      therapistId,
+      customerId,
+      appointmentDate,
+      dayOfWeek,
+      hour,
+    });
+    if (!appointment) throw new AppointmentSlotUnavailableError();
+
+    return {
+      appointmentDate: appointment.appointmentDate,
+      hour: appointment.hour,
+      status: appointment.status,
+    };
   },
 
   async updateSchedule(

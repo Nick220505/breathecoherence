@@ -784,7 +784,18 @@
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "available": "Available",
-    "unavailable": "Unavailable"
+    "unavailable": "Unavailable",
+    "occupied": "Occupied",
+    "timezone": "Appointment times use Eastern Time (Florida).",
+    "availabilityError": "Could not refresh availability. Booking is temporarily disabled.",
+    "confirmTitle": "Confirm your appointment",
+    "confirmDescription": "Review your appointment with {therapistName}.",
+    "confirming": "Confirming...",
+    "confirm": "Confirm appointment",
+    "cancel": "Cancel",
+    "bookingConfirmed": "Your appointment has been confirmed.",
+    "bookingError": "Could not book this appointment. Please try again.",
+    "slotUnavailable": "This time was just booked or is no longer available."
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",

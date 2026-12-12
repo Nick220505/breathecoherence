@@ -784,7 +784,18 @@
     "previousWeek": "Semana anterior",
     "nextWeek": "Siguiente semana",
     "available": "Disponible",
-    "unavailable": "No disponible"
+    "unavailable": "No disponible",
+    "occupied": "Ocupado",
+    "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
+    "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas.",
+    "confirmTitle": "Confirma tu cita",
+    "confirmDescription": "Revisa tu cita con {therapistName}.",
+    "confirming": "Confirmando...",
+    "confirm": "Confirmar cita",
+    "cancel": "Cancelar",
+    "bookingConfirmed": "Tu cita quedó confirmada.",
+    "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
+    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible."
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",
