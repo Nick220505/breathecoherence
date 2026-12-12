@@ -22,6 +22,7 @@ import type {
   AppointmentBookingConfirmation,
   BookedAppointmentSlot,
   ScheduleSlot,
+  TherapistAppointmentDetails,
 } from '@/features/appointments/types';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -35,6 +36,7 @@ interface TherapistScheduleProps {
   customerEmail: string | null;
   initialWeekStart: string;
   initialBookedSlots: BookedAppointmentSlot[];
+  initialTherapistAppointments: TherapistAppointmentDetails[];
 }
 
 const days = [1, 2, 3, 4, 5, 6];
@@ -50,6 +52,7 @@ export function TherapistSchedule({
   customerEmail,
   initialWeekStart,
   initialBookedSlots,
+  initialTherapistAppointments,
 }: Readonly<TherapistScheduleProps>) {
   const t = useTranslations('TherapistSchedule');
   const locale = useLocale();
@@ -57,10 +60,19 @@ export function TherapistSchedule({
   const [isBooking, startBooking] = useTransition();
   const [weekOffset, setWeekOffset] = useState(0);
   const [bookedSlots, setBookedSlots] = useState(initialBookedSlots);
+  const [therapistAppointments, setTherapistAppointments] = useState(
+    initialTherapistAppointments,
+  );
   const [isAvailabilityUnavailable, setIsAvailabilityUnavailable] =
     useState(false);
+  const [
+    areAppointmentDetailsUnavailable,
+    setAreAppointmentDetailsUnavailable,
+  ] = useState(false);
   const [selectedAppointment, setSelectedAppointment] =
     useState<BookedAppointmentSlot | null>(null);
+  const [selectedTherapistAppointment, setSelectedTherapistAppointment] =
+    useState<TherapistAppointmentDetails | null>(null);
   const [selectedSlots, setSelectedSlots] = useState<Set<string>>(
     () =>
       new Set(
@@ -149,6 +161,32 @@ export function TherapistSchedule({
           setIsAvailabilityUnavailable(true);
         }
       }
+
+      if (isEditable) {
+        try {
+          const response = await fetch(
+            `/api/therapeutic-appointments/therapist-details?weekStart=${weekStart}`,
+            { cache: 'no-store' },
+          );
+          if (!response.ok)
+            throw new Error('Failed to refresh therapist appointment details');
+
+          const currentAppointments: TherapistAppointmentDetails[] =
+            await response.json();
+          if (isActive && requestNumber === latestRequest) {
+            setTherapistAppointments(currentAppointments);
+            setAreAppointmentDetailsUnavailable(false);
+          }
+        } catch (error) {
+          if (isActive && requestNumber === latestRequest) {
+            console.error(
+              'Error refreshing therapist appointment details:',
+              error,
+            );
+            setAreAppointmentDetailsUnavailable(true);
+          }
+        }
+      }
     };
 
     void loadBookedSlots();
@@ -160,7 +198,7 @@ export function TherapistSchedule({
       isActive = false;
       window.clearInterval(intervalId);
     };
-  }, [weekStart]);
+  }, [isEditable, weekStart]);
 
   const toggleSlot = (dayOfWeek: number, hour: number) => {
     setSelectedSlots((currentSlots) => {
@@ -251,6 +289,11 @@ export function TherapistSchedule({
           {t('availabilityError')}
         </p>
       )}
+      {isEditable && areAppointmentDetailsUnavailable && (
+        <p className="text-destructive text-sm" role="alert">
+          {t('appointmentDetailsError')}
+        </p>
+      )}
       <p className="text-muted-foreground text-sm">{t('timezone')}</p>
       <div className="flex items-center justify-between gap-4">
         <Button
@@ -301,12 +344,33 @@ export function TherapistSchedule({
                     bookedSlot.appointmentDate === appointmentDate &&
                     bookedSlot.hour === hour,
                 );
+                const therapistAppointment = therapistAppointments.find(
+                  (appointment) =>
+                    appointment.appointmentDate === appointmentDate &&
+                    appointment.hour === hour,
+                );
                 const isFutureSlot = isFutureAppointment(appointmentDate, hour);
                 const isAvailable = isSelected && !isBooked && isFutureSlot;
                 const cellClassName =
                   'border-b border-l p-3 text-center text-sm transition-colors';
 
                 if (isBooked) {
+                  if (isEditable && therapistAppointment) {
+                    return (
+                      <button
+                        key={`${day}-${hour}`}
+                        type="button"
+                        aria-label={`${t(`days.${day}`)} ${hour}:00, ${t('occupied')}`}
+                        onClick={() =>
+                          setSelectedTherapistAppointment(therapistAppointment)
+                        }
+                        className={`${cellClassName} bg-muted text-muted-foreground hover:bg-accent`}
+                      >
+                        {t('occupied')}
+                      </button>
+                    );
+                  }
+
                   return (
                     <div
                       key={`${day}-${hour}`}
@@ -431,6 +495,60 @@ export function TherapistSchedule({
               )}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog
+        open={selectedTherapistAppointment !== null}
+        onOpenChange={(open) => {
+          if (!open) setSelectedTherapistAppointment(null);
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('appointmentDetailsTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('appointmentDetailsDescription')}
+            </DialogDescription>
+          </DialogHeader>
+          {selectedTherapistAppointment && (
+            <div className="space-y-3 text-sm">
+              <div>
+                <p className="text-muted-foreground">
+                  {t('appointmentDateLabel')}
+                </p>
+                <p>
+                  {formatDate(selectedTherapistAppointment.appointmentDate)}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">
+                  {t('appointmentTimeLabel')}
+                </p>
+                <p>
+                  {selectedTherapistAppointment.hour
+                    .toString()
+                    .padStart(2, '0')}
+                  :00
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">
+                  {t('customerNameLabel')}
+                </p>
+                <p>{selectedTherapistAppointment.customerName}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">
+                  {t('customerEmailLabel')}
+                </p>
+                <p>{selectedTherapistAppointment.customerEmail}</p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">{t('statusLabel')}</p>
+                <p>{t('occupied')}</p>
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
     </div>

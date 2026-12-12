@@ -10,6 +10,7 @@ vi.mock('./repository', () => ({
   appointmentRepository: {
     findSchedule: vi.fn(),
     findBookedSlotsForWeek: vi.fn(),
+    findTherapistAppointmentsForWeek: vi.fn(),
     createBooking: vi.fn(),
     findPublicSchedules: vi.fn(),
   },
@@ -84,6 +85,35 @@ describe('AppointmentService', () => {
       appointmentService.getBookedSlotsForWeek('2027-01-04'),
     ).resolves.toEqual(bookedSlots);
     expect(appointmentRepository.findBookedSlotsForWeek).toHaveBeenCalledWith({
+      weekStart: '2027-01-04',
+      weekEnd: '2027-01-09',
+    });
+  });
+
+  test('returns appointment details scoped to the requested therapist and week', async () => {
+    const appointments = [
+      {
+        appointmentDate: '2027-01-04',
+        hour: 9,
+        status: 'BOOKED' as const,
+        customerName: 'Casey Customer',
+        customerEmail: 'casey@example.com',
+      },
+    ];
+    vi.mocked(
+      appointmentRepository.findTherapistAppointmentsForWeek,
+    ).mockResolvedValue(appointments);
+
+    await expect(
+      appointmentService.getTherapistAppointmentsForWeek(
+        'therapist-1',
+        '2027-01-04',
+      ),
+    ).resolves.toEqual(appointments);
+    expect(
+      appointmentRepository.findTherapistAppointmentsForWeek,
+    ).toHaveBeenCalledWith({
+      therapistId: 'therapist-1',
       weekStart: '2027-01-04',
       weekEnd: '2027-01-09',
     });

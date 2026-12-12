@@ -788,6 +788,7 @@
     "occupied": "Occupied",
     "timezone": "Appointment times use Eastern Time (Florida).",
     "availabilityError": "Could not refresh availability. Booking is temporarily disabled.",
+    "appointmentDetailsError": "Could not refresh private appointment details.",
     "confirmTitle": "Confirm your appointment",
     "confirmDescription": "Review your appointment with {therapistName}.",
     "confirming": "Confirming...",
@@ -795,7 +796,14 @@
     "cancel": "Cancel",
     "bookingConfirmed": "Your appointment has been confirmed.",
     "bookingError": "Could not book this appointment. Please try again.",
-    "slotUnavailable": "This time was just booked or is no longer available."
+    "slotUnavailable": "This time was just booked or is no longer available.",
+    "appointmentDetailsTitle": "Appointment details",
+    "appointmentDetailsDescription": "These details are only visible to you as the therapist.",
+    "appointmentDateLabel": "Date",
+    "appointmentTimeLabel": "Time",
+    "customerNameLabel": "Customer",
+    "customerEmailLabel": "Customer email",
+    "statusLabel": "Status"
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",

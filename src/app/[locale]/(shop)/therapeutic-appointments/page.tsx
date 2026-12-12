@@ -2,7 +2,7 @@ import { getTranslations } from 'next-intl/server';
 
 import { getCurrentWeekStart } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
-import type { PublicTherapistSchedule } from '@/features/appointments/types';
+import type { TherapistAppointmentDetails } from '@/features/appointments/types';
 import { authService } from '@/features/auth/service';
 
 import { TherapistSchedule } from './components/therapist-schedule';
@@ -11,9 +11,18 @@ export default async function TherapeuticAppointmentsPage() {
   const session = await authService.getSession();
   const t = await getTranslations('TherapeuticAppointmentsPage');
   const weekStart = getCurrentWeekStart();
-  const schedules: PublicTherapistSchedule[] =
-    await appointmentService.getPublicSchedules();
-  const bookedSlots = await appointmentService.getBookedSlotsForWeek(weekStart);
+  const therapistAppointmentsPromise: Promise<TherapistAppointmentDetails[]> =
+    session?.user.role === 'THERAPIST'
+      ? appointmentService.getTherapistAppointmentsForWeek(
+          session.user.id,
+          weekStart,
+        )
+      : Promise.resolve([]);
+  const [schedules, bookedSlots, therapistAppointments] = await Promise.all([
+    appointmentService.getPublicSchedules(),
+    appointmentService.getBookedSlotsForWeek(weekStart),
+    therapistAppointmentsPromise,
+  ]);
 
   return (
     <main className="container mx-auto space-y-8 px-4 py-12">
@@ -28,7 +37,10 @@ export default async function TherapeuticAppointmentsPage() {
             therapistId={schedule.therapistId}
             therapistName={schedule.therapistName}
             initialSchedule={schedule.slots}
-            isEditable={session?.user.id === schedule.therapistId}
+            isEditable={
+              session?.user.role === 'THERAPIST' &&
+              session.user.id === schedule.therapistId
+            }
             isBookable={session?.user.role === 'USER'}
             customerName={
               session?.user.role === 'USER' ? session.user.name : null
@@ -38,6 +50,12 @@ export default async function TherapeuticAppointmentsPage() {
             }
             initialWeekStart={weekStart}
             initialBookedSlots={bookedSlots}
+            initialTherapistAppointments={
+              session?.user.role === 'THERAPIST' &&
+              session.user.id === schedule.therapistId
+                ? therapistAppointments
+                : []
+            }
           />
         </section>
       ))}

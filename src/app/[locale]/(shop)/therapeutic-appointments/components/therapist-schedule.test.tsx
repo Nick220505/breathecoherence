@@ -7,6 +7,7 @@ import {
   addCalendarDays,
   getCurrentWeekStart,
 } from '@/features/appointments/dates';
+import type { TherapistAppointmentDetails } from '@/features/appointments/types';
 
 import { TherapistSchedule } from './therapist-schedule';
 
@@ -44,6 +45,7 @@ interface ScheduleRenderProps {
     appointmentDate: string;
     hour: number;
   }>;
+  initialTherapistAppointments: TherapistAppointmentDetails[];
 }
 
 const defaultProps: ScheduleRenderProps = {
@@ -56,6 +58,7 @@ const defaultProps: ScheduleRenderProps = {
   customerEmail: null,
   initialWeekStart,
   initialBookedSlots: [],
+  initialTherapistAppointments: [],
 };
 
 const renderSchedule = (props: Partial<ScheduleRenderProps> = {}) =>
@@ -195,5 +198,50 @@ describe('TherapistSchedule', () => {
     expect(
       screen.queryByRole('button', { name: /days\.1 9:00/i }),
     ).not.toBeInTheDocument();
+  });
+
+  test('shows appointment details when the owning therapist selects an occupied slot', async () => {
+    const user = userEvent.setup();
+    const appointmentDetails: TherapistAppointmentDetails[] = [
+      {
+        appointmentDate: initialWeekStart,
+        hour: 9,
+        status: 'BOOKED',
+        customerName: 'Casey Customer',
+        customerEmail: 'casey@example.com',
+      },
+    ];
+    const bookedSlots = [
+      {
+        therapistId: 'therapist-1',
+        appointmentDate: initialWeekStart,
+        hour: 9,
+      },
+    ];
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementation(async (url: string) =>
+          url.includes('/therapist-details')
+            ? Response.json(appointmentDetails)
+            : Response.json(bookedSlots),
+        ),
+    );
+    renderSchedule({
+      isEditable: true,
+      initialBookedSlots: bookedSlots,
+      initialTherapistAppointments: appointmentDetails,
+    });
+
+    await user.click(
+      screen.getByRole('button', {
+        name: /days\.1 9:00, occupied/i,
+      }),
+    );
+
+    expect(screen.getByText('Casey Customer')).toBeInTheDocument();
+    expect(screen.getByText('casey@example.com')).toBeInTheDocument();
+    expect(screen.getByText('appointmentDetailsTitle')).toBeInTheDocument();
   });
 });

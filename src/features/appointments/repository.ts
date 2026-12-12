@@ -12,6 +12,7 @@ import {
   type TherapeuticAppointmentInsert,
   type TherapistSchedule,
 } from './schema';
+import type { TherapistAppointmentDetails } from './types';
 
 export const appointmentRepository = {
   async findSchedule(therapistId: string): Promise<TherapistSchedule[]> {
@@ -45,6 +46,40 @@ export const appointmentRepository = {
       .from(therapeuticAppointments)
       .where(
         and(
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          gte(therapeuticAppointments.appointmentDate, weekStart),
+          lte(therapeuticAppointments.appointmentDate, weekEnd),
+        ),
+      )
+      .orderBy(
+        asc(therapeuticAppointments.appointmentDate),
+        asc(therapeuticAppointments.hour),
+      );
+    return appointments;
+  },
+
+  async findTherapistAppointmentsForWeek({
+    therapistId,
+    weekStart,
+    weekEnd,
+  }: {
+    therapistId: string;
+    weekStart: string;
+    weekEnd: string;
+  }): Promise<TherapistAppointmentDetails[]> {
+    const appointments = await db
+      .select({
+        appointmentDate: therapeuticAppointments.appointmentDate,
+        hour: therapeuticAppointments.hour,
+        status: therapeuticAppointments.status,
+        customerName: users.name,
+        customerEmail: users.email,
+      })
+      .from(therapeuticAppointments)
+      .innerJoin(users, eq(therapeuticAppointments.customerId, users.id))
+      .where(
+        and(
+          eq(therapeuticAppointments.therapistId, therapistId),
           eq(therapeuticAppointments.status, 'BOOKED'),
           gte(therapeuticAppointments.appointmentDate, weekStart),
           lte(therapeuticAppointments.appointmentDate, weekEnd),

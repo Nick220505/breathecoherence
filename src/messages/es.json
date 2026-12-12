@@ -788,6 +788,7 @@
     "occupied": "Ocupado",
     "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
     "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas.",
+    "appointmentDetailsError": "No se pudieron actualizar los detalles privados de las citas.",
     "confirmTitle": "Confirma tu cita",
     "confirmDescription": "Revisa tu cita con {therapistName}.",
     "confirming": "Confirmando...",
@@ -795,7 +796,14 @@
     "cancel": "Cancelar",
     "bookingConfirmed": "Tu cita quedó confirmada.",
     "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
-    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible."
+    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
+    "appointmentDetailsTitle": "Detalles de la cita",
+    "appointmentDetailsDescription": "Solo tú, como terapeuta, puedes ver estos detalles.",
+    "appointmentDateLabel": "Fecha",
+    "appointmentTimeLabel": "Hora",
+    "customerNameLabel": "Cliente",
+    "customerEmailLabel": "Correo del cliente",
+    "statusLabel": "Estado"
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",

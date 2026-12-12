@@ -21,3 +21,11 @@ export type AppointmentBookingConfirmation = Pick<
   TherapeuticAppointment,
   'appointmentDate' | 'hour' | 'status'
 >;
+
+export type TherapistAppointmentDetails = Pick<
+  TherapeuticAppointment,
+  'appointmentDate' | 'hour' | 'status'
+> & {
+  customerName: string;
+  customerEmail: string;
+};

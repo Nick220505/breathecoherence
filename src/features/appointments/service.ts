@@ -8,6 +8,7 @@ import type {
   BookedAppointmentSlot,
   PublicTherapistSchedule,
   ScheduleSlot,
+  TherapistAppointmentDetails,
 } from './types';
 import type { CreateAppointment, UpdateSchedule } from './validators';
 
@@ -56,6 +57,19 @@ export const appointmentService = {
       weekEnd: addCalendarDays(weekStart, 5),
     });
     return bookedSlots;
+  },
+
+  async getTherapistAppointmentsForWeek(
+    therapistId: string,
+    weekStart: string,
+  ): Promise<TherapistAppointmentDetails[]> {
+    const appointments =
+      await appointmentRepository.findTherapistAppointmentsForWeek({
+        therapistId,
+        weekStart,
+        weekEnd: addCalendarDays(weekStart, 5),
+      });
+    return appointments;
   },
 
   async createBooking(
