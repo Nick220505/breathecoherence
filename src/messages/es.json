@@ -940,6 +940,7 @@
   },
   "UserMenu": {
     "signout": "Cerrar Sesión",
+    "account": "Mi cuenta",
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta"

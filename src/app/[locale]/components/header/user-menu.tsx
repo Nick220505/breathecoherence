@@ -59,9 +59,7 @@ export function UserMenu() {
                   className="flex items-center gap-2"
                 >
                   <User className="h-4 w-4" />
-                  <span className="font-medium">
-                    {session.user.name || session.user.email}
-                  </span>
+                  <span className="font-medium">{t('account')}</span>
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem>

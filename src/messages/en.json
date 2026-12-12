@@ -940,6 +940,7 @@
   },
   "UserMenu": {
     "signout": "Sign Out",
+    "account": "My account",
     "orders": "Orders",
     "login": "Sign In",
     "register": "Create Account"
