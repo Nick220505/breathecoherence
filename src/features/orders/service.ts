@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
+import { appointmentService } from '@/features/appointments/service';
 import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
@@ -60,11 +61,19 @@ export const orderService = {
     userId: string,
     role: UserRole,
   ): Promise<Notification[]> {
+    if (role === 'THERAPIST') {
+      const appointmentNotifications =
+        await appointmentService.getNotificationsForUser(userId);
+      return appointmentNotifications;
+    }
+
     if (role === 'USER') {
-      const [orders, returnRequests] = await Promise.all([
-        orderRepository.findMany({ userId, limit: 10 }),
-        orderRepository.findReturnRequestsForUser(userId),
-      ]);
+      const [orders, returnRequests, appointmentNotifications] =
+        await Promise.all([
+          orderRepository.findMany({ userId, limit: 10 }),
+          orderRepository.findReturnRequestsForUser(userId),
+          appointmentService.getNotificationsForUser(userId),
+        ]);
       const orderNotifications: Notification[] = orders.map((order) => ({
         id: order.id,
         type: 'ORDER',
@@ -85,7 +94,11 @@ export const orderService = {
         }),
       );
 
-      const notifications = [...orderNotifications, ...requestNotifications]
+      const notifications = [
+        ...orderNotifications,
+        ...requestNotifications,
+        ...appointmentNotifications,
+      ]
         .toSorted(
           (first, second) =>
             new Date(second.createdAt).getTime() -

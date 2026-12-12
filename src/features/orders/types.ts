@@ -1,3 +1,4 @@
+import type { AppointmentNotification } from '@/features/appointments/types';
 import type { Product } from '@/features/products/schema';
 
 import type {
@@ -96,7 +97,10 @@ export interface LowStockNotification {
 }
 
 export type Notification =
-  ReturnRequestNotification | OrderNotification | LowStockNotification;
+  | ReturnRequestNotification
+  | OrderNotification
+  | LowStockNotification
+  | AppointmentNotification;
 
 export type ReturnRequestWithCustomer = ReturnRequest & {
   customerName: string | null;

@@ -1,0 +1,77 @@
+import '@testing-library/jest-dom/vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { NotificationBell } from './notification-bell';
+
+const mockUseSession = vi.hoisted(() => vi.fn());
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { useSession: mockUseSession },
+}));
+
+vi.mock('next-intl', () => ({
+  useLocale: () => 'en-US',
+  useTranslations: () =>
+    Object.assign(
+      (key: string, values?: Record<string, string>) =>
+        values ? `${key}:${Object.values(values).join(',')}` : key,
+      { has: () => true },
+    ),
+}));
+
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children }: { href: string; children: string }) => (
+    <a href={href}>{children}</a>
+  ),
+}));
+
+const appointmentNotification = {
+  id: 'appointment-event-1',
+  type: 'APPOINTMENT',
+  event: 'RESCHEDULED',
+  appointmentDate: '2027-01-05',
+  hour: 10,
+  previousAppointmentDate: '2027-01-04',
+  previousHour: 9,
+  counterpartyName: 'Alex Therapist',
+  createdAt: '2026-12-12T12:00:00.000Z',
+};
+
+beforeEach(() => {
+  mockUseSession.mockReturnValue({
+    data: { user: { id: 'customer-1', role: 'USER' } },
+  });
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(Response.json([appointmentNotification])),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe('NotificationBell', () => {
+  test('shows appointment reschedule notifications in the panel', async () => {
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+    );
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    expect(
+      await screen.findByText('appointmentEvent.rescheduled:Alex Therapist'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('appointmentRescheduledFrom:Jan 4, 2027,09:00'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'viewAppointments' }),
+    ).toHaveAttribute('href', '/therapeutic-appointments');
+  });
+});

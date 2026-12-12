@@ -1,5 +1,23 @@
 export const APPOINTMENT_TIME_ZONE = 'America/New_York';
 
+export function getCurrentDateInFlorida(now = new Date()): string {
+  const dateParts = new Intl.DateTimeFormat('en-US', {
+    timeZone: APPOINTMENT_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  const year = dateParts.find((part) => part.type === 'year')?.value;
+  const month = dateParts.find((part) => part.type === 'month')?.value;
+  const day = dateParts.find((part) => part.type === 'day')?.value;
+
+  if (!year || !month || !day) {
+    throw new Error('Could not determine the current date in Florida');
+  }
+
+  return `${year}-${month}-${day}`;
+}
+
 export function addCalendarDays(date: string, days: number): string {
   const calendarDate = new Date(`${date}T00:00:00.000Z`);
   calendarDate.setUTCDate(calendarDate.getUTCDate() + days);

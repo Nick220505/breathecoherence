@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { appointmentService } from '@/features/appointments/service';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { sendEmail } from '@/lib/email';
@@ -36,6 +37,11 @@ vi.mock('./repository', () => ({
   },
 }));
 vi.mock('@/lib/email');
+vi.mock('@/features/appointments/service', () => ({
+  appointmentService: {
+    getNotificationsForUser: vi.fn(),
+  },
+}));
 vi.mock('@/features/products/service', () => ({
   productService: {
     getLowStock: vi.fn(),
@@ -111,6 +117,7 @@ describe('OrderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(productService.getLowStock).mockResolvedValue([]);
+    vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue([]);
   });
 
   describe('getAll', () => {
@@ -187,6 +194,37 @@ describe('OrderService', () => {
         userId: 'user-1',
         limit: 10,
       });
+      expect(appointmentService.getNotificationsForUser).toHaveBeenCalledWith(
+        'user-1',
+      );
+    });
+
+    test('returns only appointment notifications for therapists', async () => {
+      const appointmentNotifications = [
+        {
+          id: 'appointment-event-1',
+          type: 'APPOINTMENT' as const,
+          event: 'BOOKED' as const,
+          appointmentDate: '2027-01-04',
+          hour: 9,
+          previousAppointmentDate: null,
+          previousHour: null,
+          counterpartyName: 'Casey Customer',
+          createdAt: '2026-12-12T12:00:00.000Z',
+        },
+      ];
+      vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue(
+        appointmentNotifications,
+      );
+
+      await expect(
+        orderService.getNotifications('therapist-1', 'THERAPIST'),
+      ).resolves.toEqual(appointmentNotifications);
+      expect(appointmentService.getNotificationsForUser).toHaveBeenCalledWith(
+        'therapist-1',
+      );
+      expect(orderRepository.findPendingReturnRequests).not.toHaveBeenCalled();
+      expect(productService.getLowStock).not.toHaveBeenCalled();
     });
 
     test('includes low-stock alerts for staff', async () => {

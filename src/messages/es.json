@@ -947,7 +947,7 @@
   "NotificationBell": {
     "open": "Abrir notificaciones",
     "title": "Notificaciones",
-    "description": "Pedidos recientes, devoluciones y alertas de inventario",
+    "description": "Pedidos, citas, devoluciones y alertas de inventario recientes",
     "empty": "Todavía no hay notificaciones.",
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
@@ -968,12 +968,46 @@
       "approved": "Aprobada",
       "rejected": "Rechazada"
     },
+    "appointmentEvent": {
+      "booked": "Se agendó una cita con {person}.",
+      "cancelled": "Se canceló una cita con {person}.",
+      "rescheduled": "Se reprogramó una cita con {person}."
+    },
+    "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
+    "viewAppointments": "Ver citas",
     "approve": "Aprobar",
     "reject": "Rechazar",
     "processing": "Procesando...",
     "approvedToast": "Devolución aprobada y stock restituido.",
     "rejectedToast": "Solicitud de devolución rechazada.",
     "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
+  },
+  "CustomerAppointments": {
+    "title": "Mis citas",
+    "description": "Administra tus próximas citas terapéuticas.",
+    "empty": "No tienes próximas citas.",
+    "book": "Agendar una cita",
+    "reschedule": "Reprogramar",
+    "cancel": "Cancelar",
+    "cancelTitle": "Cancelar cita",
+    "cancelDescription": "¿Seguro que deseas cancelar esta cita?",
+    "keepAppointment": "Conservar cita",
+    "confirmCancel": "Confirmar cancelación",
+    "rescheduleTitle": "Reprogramar cita",
+    "rescheduleDescription": "Elige una fecha futura y un horario disponible.",
+    "date": "Fecha",
+    "time": "Horario disponible",
+    "invalidDate": "Selecciona una fecha válida para la cita.",
+    "noAvailableTimes": "No hay horarios disponibles para esta fecha.",
+    "loadingAvailability": "Consultando disponibilidad...",
+    "availabilityError": "No se pudo consultar la disponibilidad. Inténtalo de nuevo.",
+    "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
+    "confirmReschedule": "Confirmar nuevo horario",
+    "close": "Cerrar",
+    "saving": "Guardando...",
+    "cancelled": "Cita cancelada.",
+    "rescheduled": "Cita reprogramada.",
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
   },
   "AccountPage": {
     "title": "Datos de la cuenta",

@@ -2,6 +2,7 @@ import { relations, sql } from 'drizzle-orm';
 import {
   boolean,
   date,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -71,6 +72,11 @@ export const therapeuticAppointments = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    index('therapeutic_appointments_customer_status_date_idx').on(
+      table.customerId,
+      table.status,
+      table.appointmentDate,
+    ),
     uniqueIndex('therapeutic_appointments_active_slot_idx')
       .on(table.therapistId, table.appointmentDate, table.hour)
       .where(sql`${table.status} = 'BOOKED'`),
@@ -81,6 +87,49 @@ export type TherapeuticAppointment =
   typeof therapeuticAppointments.$inferSelect;
 export type TherapeuticAppointmentInsert =
   typeof therapeuticAppointments.$inferInsert;
+
+export const appointmentNotificationEventEnum = pgEnum(
+  'appointment_notification_event',
+  ['BOOKED', 'CANCELLED', 'RESCHEDULED'],
+);
+export type AppointmentNotificationEvent =
+  (typeof appointmentNotificationEventEnum.enumValues)[number];
+
+export const appointmentNotifications = pgTable(
+  'appointment_notifications',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    appointmentId: text('appointment_id')
+      .notNull()
+      .references(() => therapeuticAppointments.id, { onDelete: 'cascade' }),
+    recipientId: text('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    event: appointmentNotificationEventEnum('event').notNull(),
+    appointmentDate: date('appointment_date', { mode: 'string' }).notNull(),
+    hour: integer('hour').notNull(),
+    previousAppointmentDate: date('previous_appointment_date', {
+      mode: 'string',
+    }),
+    previousHour: integer('previous_hour'),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    index('appointment_notifications_recipient_created_idx').on(
+      table.recipientId,
+      table.createdAt,
+    ),
+  ],
+);
+
+export type AppointmentNotificationRecord =
+  typeof appointmentNotifications.$inferSelect;
 
 export const therapistSchedulesRelations = relations(
   therapistSchedules,

@@ -4,3 +4,10 @@ export class AppointmentSlotUnavailableError extends Error {
     this.name = 'AppointmentSlotUnavailableError';
   }
 }
+
+export class AppointmentNotFoundError extends Error {
+  constructor() {
+    super('Appointment not found');
+    this.name = 'AppointmentNotFoundError';
+  }
+}

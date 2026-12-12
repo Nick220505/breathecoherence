@@ -1,4 +1,8 @@
-import type { TherapeuticAppointment, TherapistSchedule } from './schema';
+import type {
+  AppointmentNotificationRecord,
+  TherapeuticAppointment,
+  TherapistSchedule,
+} from './schema';
 
 export type ScheduleSlot = Pick<
   TherapistSchedule,
@@ -29,3 +33,42 @@ export type TherapistAppointmentDetails = Pick<
   customerName: string;
   customerEmail: string;
 };
+
+export type CustomerAppointment = Pick<
+  TherapeuticAppointment,
+  'id' | 'therapistId' | 'appointmentDate' | 'hour' | 'status'
+> & {
+  therapistName: string;
+};
+
+export type AppointmentNotification = Pick<
+  AppointmentNotificationRecord,
+  | 'id'
+  | 'event'
+  | 'appointmentDate'
+  | 'hour'
+  | 'previousAppointmentDate'
+  | 'previousHour'
+> & {
+  type: 'APPOINTMENT';
+  counterpartyName: string;
+  createdAt: string;
+};
+
+export type ManageAppointmentResult =
+  | {
+      action: 'CANCELLED';
+      appointmentId: string;
+      appointmentDate: string;
+      hour: number;
+      status: 'CANCELLED';
+    }
+  | {
+      action: 'RESCHEDULED';
+      appointmentId: string;
+      appointmentDate: string;
+      hour: number;
+      status: 'BOOKED';
+      previousAppointmentDate: string;
+      previousHour: number;
+    };

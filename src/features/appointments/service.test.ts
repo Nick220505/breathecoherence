@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { addCalendarDays, getCurrentWeekStart } from './dates';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getCurrentWeekStart,
+} from './dates';
 import { AppointmentSlotUnavailableError } from './errors';
 import { appointmentRepository } from './repository';
 import { appointmentService } from './service';
@@ -11,7 +15,12 @@ vi.mock('./repository', () => ({
     findSchedule: vi.fn(),
     findBookedSlotsForWeek: vi.fn(),
     findTherapistAppointmentsForWeek: vi.fn(),
+    findUpcomingForCustomer: vi.fn(),
+    findBookingForCustomer: vi.fn(),
+    findNotificationsForUser: vi.fn(),
     createBooking: vi.fn(),
+    cancelBooking: vi.fn(),
+    rescheduleBooking: vi.fn(),
     findPublicSchedules: vi.fn(),
   },
 }));
@@ -116,6 +125,161 @@ describe('AppointmentService', () => {
       therapistId: 'therapist-1',
       weekStart: '2027-01-04',
       weekEnd: '2027-01-09',
+    });
+  });
+
+  test('returns only upcoming appointments for a customer', async () => {
+    const appointmentDate = addCalendarDays(getCurrentWeekStart(), 7);
+    vi.mocked(appointmentRepository.findUpcomingForCustomer).mockResolvedValue([
+      {
+        id: 'appointment-1',
+        therapistId: 'therapist-1',
+        appointmentDate,
+        hour: 9,
+        status: 'BOOKED',
+        therapistName: 'Alex Therapist',
+      },
+    ]);
+
+    await expect(
+      appointmentService.getUpcomingForCustomer('customer-1'),
+    ).resolves.toMatchObject([
+      { id: 'appointment-1', appointmentDate, hour: 9 },
+    ]);
+    expect(appointmentRepository.findUpcomingForCustomer).toHaveBeenCalledWith({
+      customerId: 'customer-1',
+      fromDate: getCurrentDateInFlorida(),
+    });
+  });
+
+  test('returns appointment notifications with the other participant name', async () => {
+    vi.mocked(appointmentRepository.findNotificationsForUser).mockResolvedValue(
+      [
+        {
+          id: 'notification-1',
+          event: 'RESCHEDULED',
+          appointmentDate: '2027-01-05',
+          hour: 10,
+          previousAppointmentDate: '2027-01-04',
+          previousHour: 9,
+          createdAt: new Date('2026-12-12T12:00:00.000Z'),
+          recipientId: 'therapist-1',
+          customerId: 'customer-1',
+          therapistId: 'therapist-1',
+          customerName: 'Casey Customer',
+          therapistName: 'Alex Therapist',
+        },
+      ],
+    );
+
+    await expect(
+      appointmentService.getNotificationsForUser('therapist-1'),
+    ).resolves.toEqual([
+      {
+        id: 'notification-1',
+        type: 'APPOINTMENT',
+        event: 'RESCHEDULED',
+        appointmentDate: '2027-01-05',
+        hour: 10,
+        previousAppointmentDate: '2027-01-04',
+        previousHour: 9,
+        counterpartyName: 'Casey Customer',
+        createdAt: '2026-12-12T12:00:00.000Z',
+      },
+    ]);
+  });
+
+  test('cancels the authenticated customer booking and returns its updated state', async () => {
+    const appointmentDate = addCalendarDays(getCurrentWeekStart(), 7);
+    vi.mocked(appointmentRepository.findBookingForCustomer).mockResolvedValue({
+      id: 'appointment-1',
+      therapistId: 'therapist-1',
+      customerId: 'customer-1',
+      appointmentDate,
+      hour: 9,
+      status: 'BOOKED',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    vi.mocked(appointmentRepository.cancelBooking).mockResolvedValue({
+      id: 'appointment-1',
+      therapistId: 'therapist-1',
+      customerId: 'customer-1',
+      appointmentDate,
+      hour: 9,
+      status: 'CANCELLED',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    await expect(
+      appointmentService.manageCustomerBooking({
+        appointmentId: 'appointment-1',
+        customerId: 'customer-1',
+        change: { action: 'cancel' },
+      }),
+    ).resolves.toEqual({
+      action: 'CANCELLED',
+      appointmentId: 'appointment-1',
+      appointmentDate,
+      hour: 9,
+      status: 'CANCELLED',
+    });
+  });
+
+  test('reschedules a booking to an available future slot', async () => {
+    const appointmentDate = addCalendarDays(getCurrentWeekStart(), 7);
+    const newAppointmentDate = addCalendarDays(appointmentDate, 1);
+    vi.mocked(appointmentRepository.findBookingForCustomer).mockResolvedValue({
+      id: 'appointment-1',
+      therapistId: 'therapist-1',
+      customerId: 'customer-1',
+      appointmentDate,
+      hour: 9,
+      status: 'BOOKED',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    vi.mocked(appointmentRepository.rescheduleBooking).mockResolvedValue({
+      appointment: {
+        id: 'appointment-2',
+        therapistId: 'therapist-1',
+        customerId: 'customer-1',
+        appointmentDate: newAppointmentDate,
+        hour: 10,
+        status: 'BOOKED',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+      previousAppointmentDate: appointmentDate,
+      previousHour: 9,
+    });
+
+    await expect(
+      appointmentService.manageCustomerBooking({
+        appointmentId: 'appointment-1',
+        customerId: 'customer-1',
+        change: {
+          action: 'reschedule',
+          appointmentDate: newAppointmentDate,
+          hour: 10,
+        },
+      }),
+    ).resolves.toEqual({
+      action: 'RESCHEDULED',
+      appointmentId: 'appointment-2',
+      appointmentDate: newAppointmentDate,
+      hour: 10,
+      status: 'BOOKED',
+      previousAppointmentDate: appointmentDate,
+      previousHour: 9,
+    });
+    expect(appointmentRepository.rescheduleBooking).toHaveBeenCalledWith({
+      appointmentId: 'appointment-1',
+      customerId: 'customer-1',
+      appointmentDate: newAppointmentDate,
+      dayOfWeek: 2,
+      hour: 10,
     });
   });
 

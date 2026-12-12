@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
   addCalendarDays,
+  getCurrentDateInFlorida,
   getCurrentWeekStart,
   getDayOfWeek,
   isFutureAppointment,
@@ -11,6 +12,12 @@ describe('Appointment date helpers', () => {
   test('calculates the current week in Florida time', () => {
     expect(getCurrentWeekStart(new Date('2026-12-13T04:30:00.000Z'))).toBe(
       '2026-12-07',
+    );
+  });
+
+  test('returns the current calendar date in Florida time', () => {
+    expect(getCurrentDateInFlorida(new Date('2026-12-13T04:30:00.000Z'))).toBe(
+      '2026-12-12',
     );
   });
 

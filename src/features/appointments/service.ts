@@ -1,16 +1,31 @@
 import 'server-only';
 
-import { addCalendarDays, getDayOfWeek, isFutureAppointment } from './dates';
-import { AppointmentSlotUnavailableError } from './errors';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getDayOfWeek,
+  isFutureAppointment,
+} from './dates';
+import {
+  AppointmentNotFoundError,
+  AppointmentSlotUnavailableError,
+} from './errors';
 import { appointmentRepository } from './repository';
 import type {
   AppointmentBookingConfirmation,
+  AppointmentNotification,
   BookedAppointmentSlot,
+  CustomerAppointment,
+  ManageAppointmentResult,
   PublicTherapistSchedule,
   ScheduleSlot,
   TherapistAppointmentDetails,
 } from './types';
-import type { CreateAppointment, UpdateSchedule } from './validators';
+import type {
+  CreateAppointment,
+  CustomerAppointmentChange,
+  UpdateSchedule,
+} from './validators';
 
 export const appointmentService = {
   async getSchedule(therapistId: string): Promise<ScheduleSlot[]> {
@@ -72,6 +87,41 @@ export const appointmentService = {
     return appointments;
   },
 
+  async getUpcomingForCustomer(
+    customerId: string,
+  ): Promise<CustomerAppointment[]> {
+    const appointments = await appointmentRepository.findUpcomingForCustomer({
+      customerId,
+      fromDate: getCurrentDateInFlorida(),
+    });
+    const upcomingAppointments = appointments.filter((appointment) =>
+      isFutureAppointment(appointment.appointmentDate, appointment.hour),
+    );
+    return upcomingAppointments;
+  },
+
+  async getNotificationsForUser(
+    recipientId: string,
+  ): Promise<AppointmentNotification[]> {
+    const notificationRecords =
+      await appointmentRepository.findNotificationsForUser(recipientId);
+    const notifications = notificationRecords.map((notification) => ({
+      id: notification.id,
+      type: 'APPOINTMENT' as const,
+      event: notification.event,
+      appointmentDate: notification.appointmentDate,
+      hour: notification.hour,
+      previousAppointmentDate: notification.previousAppointmentDate,
+      previousHour: notification.previousHour,
+      counterpartyName:
+        notification.recipientId === notification.therapistId
+          ? notification.customerName
+          : notification.therapistName,
+      createdAt: notification.createdAt.toISOString(),
+    }));
+    return notifications;
+  },
+
   async createBooking(
     { therapistId, appointmentDate, hour }: CreateAppointment,
     customerId: string,
@@ -98,6 +148,79 @@ export const appointmentService = {
       appointmentDate: appointment.appointmentDate,
       hour: appointment.hour,
       status: appointment.status,
+    };
+  },
+
+  async manageCustomerBooking({
+    appointmentId,
+    customerId,
+    change,
+  }: {
+    appointmentId: string;
+    customerId: string;
+    change: CustomerAppointmentChange;
+  }): Promise<ManageAppointmentResult> {
+    const currentAppointment =
+      await appointmentRepository.findBookingForCustomer({
+        appointmentId,
+        customerId,
+      });
+    if (!currentAppointment) throw new AppointmentNotFoundError();
+
+    if (
+      !isFutureAppointment(
+        currentAppointment.appointmentDate,
+        currentAppointment.hour,
+      )
+    ) {
+      throw new AppointmentSlotUnavailableError();
+    }
+
+    if (change.action === 'cancel') {
+      const cancelledAppointment = await appointmentRepository.cancelBooking({
+        appointmentId,
+        customerId,
+      });
+      if (!cancelledAppointment) throw new AppointmentSlotUnavailableError();
+
+      return {
+        action: 'CANCELLED',
+        appointmentId: cancelledAppointment.id,
+        appointmentDate: cancelledAppointment.appointmentDate,
+        hour: cancelledAppointment.hour,
+        status: 'CANCELLED',
+      };
+    }
+
+    const dayOfWeek = getDayOfWeek(change.appointmentDate);
+    if (
+      dayOfWeek < 1 ||
+      dayOfWeek > 6 ||
+      !isFutureAppointment(change.appointmentDate, change.hour) ||
+      (currentAppointment.appointmentDate === change.appointmentDate &&
+        currentAppointment.hour === change.hour)
+    ) {
+      throw new AppointmentSlotUnavailableError();
+    }
+
+    const rescheduledAppointment =
+      await appointmentRepository.rescheduleBooking({
+        appointmentId,
+        customerId,
+        appointmentDate: change.appointmentDate,
+        dayOfWeek,
+        hour: change.hour,
+      });
+    if (!rescheduledAppointment) throw new AppointmentSlotUnavailableError();
+
+    return {
+      action: 'RESCHEDULED',
+      appointmentId: rescheduledAppointment.appointment.id,
+      appointmentDate: rescheduledAppointment.appointment.appointmentDate,
+      hour: rescheduledAppointment.appointment.hour,
+      status: 'BOOKED',
+      previousAppointmentDate: rescheduledAppointment.previousAppointmentDate,
+      previousHour: rescheduledAppointment.previousHour,
     };
   },
 

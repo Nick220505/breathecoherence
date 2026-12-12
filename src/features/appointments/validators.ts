@@ -25,3 +25,23 @@ export const appointmentWeekQuerySchema = z.object({
 });
 
 export type AppointmentWeekQuery = z.infer<typeof appointmentWeekQuerySchema>;
+
+export const rescheduleAppointmentSchema = z.object({
+  appointmentDate: z.iso.date(),
+  hour: z.int().min(7).max(16),
+});
+
+export type RescheduleAppointment = z.infer<typeof rescheduleAppointmentSchema>;
+
+export const customerAppointmentChangeSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('cancel'),
+  }),
+  rescheduleAppointmentSchema.extend({
+    action: z.literal('reschedule'),
+  }),
+]);
+
+export type CustomerAppointmentChange = z.infer<
+  typeof customerAppointmentChangeSchema
+>;

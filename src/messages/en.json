@@ -947,7 +947,7 @@
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Recent orders, return requests, and inventory alerts",
+    "description": "Recent orders, appointments, return requests, and inventory alerts",
     "empty": "No notifications yet.",
     "orderTitle": "Order #{id}",
     "orderStatus": {
@@ -968,12 +968,46 @@
       "approved": "Approved",
       "rejected": "Declined"
     },
+    "appointmentEvent": {
+      "booked": "Appointment with {person} was booked.",
+      "cancelled": "Appointment with {person} was cancelled.",
+      "rescheduled": "Appointment with {person} was rescheduled."
+    },
+    "appointmentRescheduledFrom": "Previously: {date} at {time}",
+    "viewAppointments": "View appointments",
     "approve": "Approve",
     "reject": "Decline",
     "processing": "Processing...",
     "approvedToast": "Return approved and stock restored.",
     "rejectedToast": "Return request declined.",
     "error": "Could not update notifications. Please try again."
+  },
+  "CustomerAppointments": {
+    "title": "My appointments",
+    "description": "Manage your upcoming therapeutic appointments.",
+    "empty": "You do not have any upcoming appointments.",
+    "book": "Book an appointment",
+    "reschedule": "Reschedule",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel appointment",
+    "cancelDescription": "Are you sure you want to cancel this appointment?",
+    "keepAppointment": "Keep appointment",
+    "confirmCancel": "Confirm cancellation",
+    "rescheduleTitle": "Reschedule appointment",
+    "rescheduleDescription": "Choose a future available date and time.",
+    "date": "Date",
+    "time": "Available time",
+    "invalidDate": "Select a valid appointment date.",
+    "noAvailableTimes": "No available times for this date.",
+    "loadingAvailability": "Checking availability...",
+    "availabilityError": "Could not check availability. Try again.",
+    "slotUnavailable": "That time is no longer available. Choose another time.",
+    "confirmReschedule": "Confirm new time",
+    "close": "Close",
+    "saving": "Saving...",
+    "cancelled": "Appointment cancelled.",
+    "rescheduled": "Appointment rescheduled.",
+    "changeError": "Could not update the appointment. Please try again."
   },
   "AccountPage": {
     "title": "Account details",

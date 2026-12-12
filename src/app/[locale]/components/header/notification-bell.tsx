@@ -90,10 +90,16 @@ export function NotificationBell() {
       () => void loadNotifications(),
       30000,
     );
+    const handleNotificationRefresh = () => void loadNotifications();
+    window.addEventListener('notifications:refresh', handleNotificationRefresh);
 
     return () => {
       isActive = false;
       window.clearInterval(intervalId);
+      window.removeEventListener(
+        'notifications:refresh',
+        handleNotificationRefresh,
+      );
     };
   }, [userId]);
 
@@ -147,6 +153,12 @@ export function NotificationBell() {
       JSON.stringify(nextDismissedAlerts),
     );
   };
+
+  const formatAppointmentDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
 
   if (!session?.user) return null;
 
@@ -261,6 +273,46 @@ export function NotificationBell() {
                         <Check className="h-4 w-4" />
                       </Button>
                     </div>
+                  </>
+                ) : notification.type === 'APPOINTMENT' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {t(
+                          `appointmentEvent.${notification.event.toLowerCase()}`,
+                          { person: notification.counterpartyName },
+                        )}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {formatAppointmentDate(notification.appointmentDate)}
+                        {' · '}
+                        {notification.hour.toString().padStart(2, '0')}:00
+                        {' · '}
+                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                      {notification.event === 'RESCHEDULED' &&
+                        notification.previousAppointmentDate &&
+                        notification.previousHour !== null && (
+                          <p className="text-muted-foreground mt-1 text-xs">
+                            {t('appointmentRescheduledFrom', {
+                              date: formatAppointmentDate(
+                                notification.previousAppointmentDate,
+                              ),
+                              time: `${notification.previousHour
+                                .toString()
+                                .padStart(2, '0')}:00`,
+                            })}
+                          </p>
+                        )}
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href="/therapeutic-appointments"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewAppointments')}
+                      </Link>
+                    </Button>
                   </>
                 ) : (
                   <>

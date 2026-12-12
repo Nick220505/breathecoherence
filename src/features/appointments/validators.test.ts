@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 
 import {
   appointmentWeekQuerySchema,
+  customerAppointmentChangeSchema,
   createAppointmentSchema,
   updateScheduleSchema,
 } from './validators';
@@ -63,5 +64,28 @@ describe('Appointment validators', () => {
     });
 
     expect(result.success).toBe(true);
+  });
+
+  test('accepts a cancellation request and a valid rescheduling request', () => {
+    expect(
+      customerAppointmentChangeSchema.safeParse({ action: 'cancel' }).success,
+    ).toBe(true);
+    expect(
+      customerAppointmentChangeSchema.safeParse({
+        action: 'reschedule',
+        appointmentDate: '2027-01-05',
+        hour: 10,
+      }).success,
+    ).toBe(true);
+  });
+
+  test('rejects invalid rescheduling dates and hours', () => {
+    const result = customerAppointmentChangeSchema.safeParse({
+      action: 'reschedule',
+      appointmentDate: '2027-02-30',
+      hour: 17,
+    });
+
+    expect(result.success).toBe(false);
   });
 });

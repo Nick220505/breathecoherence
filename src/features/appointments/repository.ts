@@ -1,18 +1,63 @@
 import 'server-only';
 
-import { and, asc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 
 import { users } from '@/features/auth/schema';
 import { db } from '@/lib/drizzle';
 
 import {
+  appointmentNotifications,
   therapeuticAppointments,
   therapistSchedules,
+  type AppointmentNotificationEvent,
   type TherapeuticAppointment,
   type TherapeuticAppointmentInsert,
   type TherapistSchedule,
 } from './schema';
-import type { TherapistAppointmentDetails } from './types';
+import type { CustomerAppointment, TherapistAppointmentDetails } from './types';
+
+const appointmentCustomer = alias(users, 'appointment_customer');
+const appointmentTherapist = alias(users, 'appointment_therapist');
+
+const getNotificationEntries = ({
+  appointmentId,
+  customerId,
+  therapistId,
+  event,
+  appointmentDate,
+  hour,
+  previousAppointmentDate = null,
+  previousHour = null,
+}: {
+  appointmentId: string;
+  customerId: string;
+  therapistId: string;
+  event: AppointmentNotificationEvent;
+  appointmentDate: string;
+  hour: number;
+  previousAppointmentDate?: string | null;
+  previousHour?: number | null;
+}) => [
+  {
+    appointmentId,
+    recipientId: customerId,
+    event,
+    appointmentDate,
+    hour,
+    previousAppointmentDate,
+    previousHour,
+  },
+  {
+    appointmentId,
+    recipientId: therapistId,
+    event,
+    appointmentDate,
+    hour,
+    previousAppointmentDate,
+    previousHour,
+  },
+];
 
 export const appointmentRepository = {
   async findSchedule(therapistId: string): Promise<TherapistSchedule[]> {
@@ -92,6 +137,97 @@ export const appointmentRepository = {
     return appointments;
   },
 
+  async findUpcomingForCustomer({
+    customerId,
+    fromDate,
+  }: {
+    customerId: string;
+    fromDate: string;
+  }): Promise<CustomerAppointment[]> {
+    const appointments = await db
+      .select({
+        id: therapeuticAppointments.id,
+        therapistId: therapeuticAppointments.therapistId,
+        appointmentDate: therapeuticAppointments.appointmentDate,
+        hour: therapeuticAppointments.hour,
+        status: therapeuticAppointments.status,
+        therapistName: appointmentTherapist.name,
+      })
+      .from(therapeuticAppointments)
+      .innerJoin(
+        appointmentTherapist,
+        eq(therapeuticAppointments.therapistId, appointmentTherapist.id),
+      )
+      .where(
+        and(
+          eq(therapeuticAppointments.customerId, customerId),
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          gte(therapeuticAppointments.appointmentDate, fromDate),
+        ),
+      )
+      .orderBy(
+        asc(therapeuticAppointments.appointmentDate),
+        asc(therapeuticAppointments.hour),
+      );
+    return appointments;
+  },
+
+  async findBookingForCustomer({
+    appointmentId,
+    customerId,
+  }: {
+    appointmentId: string;
+    customerId: string;
+  }): Promise<TherapeuticAppointment | undefined> {
+    const [appointment] = await db
+      .select()
+      .from(therapeuticAppointments)
+      .where(
+        and(
+          eq(therapeuticAppointments.id, appointmentId),
+          eq(therapeuticAppointments.customerId, customerId),
+          eq(therapeuticAppointments.status, 'BOOKED'),
+        ),
+      );
+    return appointment;
+  },
+
+  async findNotificationsForUser(recipientId: string) {
+    const notifications = await db
+      .select({
+        id: appointmentNotifications.id,
+        event: appointmentNotifications.event,
+        appointmentDate: appointmentNotifications.appointmentDate,
+        hour: appointmentNotifications.hour,
+        previousAppointmentDate:
+          appointmentNotifications.previousAppointmentDate,
+        previousHour: appointmentNotifications.previousHour,
+        createdAt: appointmentNotifications.createdAt,
+        recipientId: appointmentNotifications.recipientId,
+        customerId: therapeuticAppointments.customerId,
+        therapistId: therapeuticAppointments.therapistId,
+        customerName: appointmentCustomer.name,
+        therapistName: appointmentTherapist.name,
+      })
+      .from(appointmentNotifications)
+      .innerJoin(
+        therapeuticAppointments,
+        eq(appointmentNotifications.appointmentId, therapeuticAppointments.id),
+      )
+      .innerJoin(
+        appointmentCustomer,
+        eq(therapeuticAppointments.customerId, appointmentCustomer.id),
+      )
+      .innerJoin(
+        appointmentTherapist,
+        eq(therapeuticAppointments.therapistId, appointmentTherapist.id),
+      )
+      .where(eq(appointmentNotifications.recipientId, recipientId))
+      .orderBy(desc(appointmentNotifications.createdAt))
+      .limit(20);
+    return notifications;
+  },
+
   async createBooking({
     therapistId,
     customerId,
@@ -122,9 +258,156 @@ export const appointmentRepository = {
         .values({ therapistId, customerId, appointmentDate, hour })
         .onConflictDoNothing()
         .returning();
+      if (createdAppointment) {
+        await transaction.insert(appointmentNotifications).values(
+          getNotificationEntries({
+            appointmentId: createdAppointment.id,
+            customerId,
+            therapistId,
+            event: 'BOOKED',
+            appointmentDate,
+            hour,
+          }),
+        );
+      }
       return createdAppointment;
     });
     return appointment;
+  },
+
+  async cancelBooking({
+    appointmentId,
+    customerId,
+  }: {
+    appointmentId: string;
+    customerId: string;
+  }): Promise<TherapeuticAppointment | undefined> {
+    const appointment = await db.transaction(async (transaction) => {
+      const [currentAppointment] = await transaction
+        .select()
+        .from(therapeuticAppointments)
+        .where(
+          and(
+            eq(therapeuticAppointments.id, appointmentId),
+            eq(therapeuticAppointments.customerId, customerId),
+            eq(therapeuticAppointments.status, 'BOOKED'),
+          ),
+        )
+        .for('update');
+
+      if (!currentAppointment) return undefined;
+
+      const [cancelledAppointment] = await transaction
+        .update(therapeuticAppointments)
+        .set({ status: 'CANCELLED' })
+        .where(eq(therapeuticAppointments.id, appointmentId))
+        .returning();
+
+      if (!cancelledAppointment) return undefined;
+
+      await transaction.insert(appointmentNotifications).values(
+        getNotificationEntries({
+          appointmentId: cancelledAppointment.id,
+          customerId,
+          therapistId: cancelledAppointment.therapistId,
+          event: 'CANCELLED',
+          appointmentDate: cancelledAppointment.appointmentDate,
+          hour: cancelledAppointment.hour,
+        }),
+      );
+
+      return cancelledAppointment;
+    });
+    return appointment;
+  },
+
+  async rescheduleBooking({
+    appointmentId,
+    customerId,
+    appointmentDate,
+    dayOfWeek,
+    hour,
+  }: {
+    appointmentId: string;
+    customerId: string;
+    appointmentDate: string;
+    dayOfWeek: number;
+    hour: number;
+  }): Promise<
+    | {
+        appointment: TherapeuticAppointment;
+        previousAppointmentDate: string;
+        previousHour: number;
+      }
+    | undefined
+  > {
+    const result = await db.transaction(async (transaction) => {
+      const [currentAppointment] = await transaction
+        .select()
+        .from(therapeuticAppointments)
+        .where(
+          and(
+            eq(therapeuticAppointments.id, appointmentId),
+            eq(therapeuticAppointments.customerId, customerId),
+            eq(therapeuticAppointments.status, 'BOOKED'),
+          ),
+        )
+        .for('update');
+
+      if (!currentAppointment) return undefined;
+
+      const [schedule] = await transaction
+        .select()
+        .from(therapistSchedules)
+        .where(
+          and(
+            eq(therapistSchedules.therapistId, currentAppointment.therapistId),
+            eq(therapistSchedules.dayOfWeek, dayOfWeek),
+            eq(therapistSchedules.hour, hour),
+          ),
+        )
+        .for('share');
+
+      if (!schedule?.isAvailable) return undefined;
+
+      const [newAppointment] = await transaction
+        .insert(therapeuticAppointments)
+        .values({
+          therapistId: currentAppointment.therapistId,
+          customerId,
+          appointmentDate,
+          hour,
+        })
+        .onConflictDoNothing()
+        .returning();
+
+      if (!newAppointment) return undefined;
+
+      await transaction
+        .update(therapeuticAppointments)
+        .set({ status: 'CANCELLED' })
+        .where(eq(therapeuticAppointments.id, currentAppointment.id));
+
+      await transaction.insert(appointmentNotifications).values(
+        getNotificationEntries({
+          appointmentId: newAppointment.id,
+          customerId,
+          therapistId: currentAppointment.therapistId,
+          event: 'RESCHEDULED',
+          appointmentDate,
+          hour,
+          previousAppointmentDate: currentAppointment.appointmentDate,
+          previousHour: currentAppointment.hour,
+        }),
+      );
+
+      return {
+        appointment: newAppointment,
+        previousAppointmentDate: currentAppointment.appointmentDate,
+        previousHour: currentAppointment.hour,
+      };
+    });
+    return result;
   },
 
   async findPublicSchedules(): Promise<

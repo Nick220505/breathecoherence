@@ -270,6 +270,7 @@ export function TherapistSchedule({
           },
         ]);
         setSelectedAppointment(null);
+        window.dispatchEvent(new Event('notifications:refresh'));
         toast.success(t('bookingConfirmed'));
       } catch (error) {
         if (error instanceof Error && error.message === t('slotUnavailable')) {
