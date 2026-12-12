@@ -972,7 +972,8 @@
     "appointmentEvent": {
       "booked": "Appointment with {person} was booked.",
       "cancelled": "Appointment with {person} was cancelled.",
-      "rescheduled": "Appointment with {person} was rescheduled."
+      "rescheduled": "Appointment with {person} was rescheduled.",
+      "reminder": "Your appointment with {person} is tomorrow."
     },
     "appointmentRescheduledFrom": "Previously: {date} at {time}",
     "viewAppointments": "View appointments",

@@ -99,6 +99,13 @@
       "when": 1797107618497,
       "tag": "0013_mysterious_doomsday",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797108777700,
+      "tag": "0014_wooden_sunspot",
+      "breakpoints": true
     }
   ]
 }

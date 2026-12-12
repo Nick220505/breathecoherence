@@ -65,6 +65,7 @@ export const therapeuticAppointments = pgTable(
     status: therapeuticAppointmentStatusEnum('status')
       .notNull()
       .default('BOOKED'),
+    reminderSentAt: timestamp('reminder_sent_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()
@@ -76,6 +77,11 @@ export const therapeuticAppointments = pgTable(
       table.customerId,
       table.status,
       table.appointmentDate,
+    ),
+    index('therapeutic_appointments_status_date_reminder_idx').on(
+      table.status,
+      table.appointmentDate,
+      table.reminderSentAt,
     ),
     uniqueIndex('therapeutic_appointments_active_slot_idx')
       .on(table.therapistId, table.appointmentDate, table.hour)
@@ -90,7 +96,7 @@ export type TherapeuticAppointmentInsert =
 
 export const appointmentNotificationEventEnum = pgEnum(
   'appointment_notification_event',
-  ['BOOKED', 'CANCELLED', 'RESCHEDULED'],
+  ['BOOKED', 'CANCELLED', 'RESCHEDULED', 'REMINDER'],
 );
 export type AppointmentNotificationEvent =
   (typeof appointmentNotificationEventEnum.enumValues)[number];

@@ -14,6 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { isFutureAppointment } from '@/features/appointments/dates';
 import type { Notification } from '@/features/orders/types';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -173,6 +174,9 @@ export function NotificationBell() {
   const pendingCount = visibleNotifications.filter(
     (notification) =>
       notification.type === 'LOW_STOCK' ||
+      (notification.type === 'APPOINTMENT' &&
+        notification.event === 'REMINDER' &&
+        isFutureAppointment(notification.appointmentDate, notification.hour)) ||
       (notification.type === 'RETURN_REQUEST' &&
         (isStaff
           ? notification.status === 'REQUESTED'

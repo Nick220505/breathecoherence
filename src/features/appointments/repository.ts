@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { users } from '@/features/auth/schema';
@@ -15,7 +15,11 @@ import {
   type TherapeuticAppointmentInsert,
   type TherapistSchedule,
 } from './schema';
-import type { CustomerAppointment, TherapistAppointmentDetails } from './types';
+import type {
+  AppointmentReminderCandidate,
+  CustomerAppointment,
+  TherapistAppointmentDetails,
+} from './types';
 
 const appointmentCustomer = alias(users, 'appointment_customer');
 const appointmentTherapist = alias(users, 'appointment_therapist');
@@ -170,6 +174,67 @@ export const appointmentRepository = {
         asc(therapeuticAppointments.hour),
       );
     return appointments;
+  },
+
+  async findAppointmentsForReminder(
+    appointmentDate: string,
+  ): Promise<AppointmentReminderCandidate[]> {
+    const appointments = await db
+      .select({
+        id: therapeuticAppointments.id,
+        customerId: therapeuticAppointments.customerId,
+        appointmentDate: therapeuticAppointments.appointmentDate,
+        hour: therapeuticAppointments.hour,
+      })
+      .from(therapeuticAppointments)
+      .where(
+        and(
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          eq(therapeuticAppointments.appointmentDate, appointmentDate),
+          isNull(therapeuticAppointments.reminderSentAt),
+        ),
+      )
+      .orderBy(
+        asc(therapeuticAppointments.appointmentDate),
+        asc(therapeuticAppointments.hour),
+      );
+    return appointments;
+  },
+
+  async createReminderNotification({
+    appointmentId,
+    appointmentDate,
+  }: {
+    appointmentId: string;
+    appointmentDate: string;
+  }): Promise<boolean> {
+    const notificationCreated = await db.transaction(async (transaction) => {
+      const [appointment] = await transaction
+        .update(therapeuticAppointments)
+        .set({ reminderSentAt: new Date() })
+        .where(
+          and(
+            eq(therapeuticAppointments.id, appointmentId),
+            eq(therapeuticAppointments.status, 'BOOKED'),
+            eq(therapeuticAppointments.appointmentDate, appointmentDate),
+            isNull(therapeuticAppointments.reminderSentAt),
+          ),
+        )
+        .returning();
+
+      if (!appointment) return false;
+
+      await transaction.insert(appointmentNotifications).values({
+        appointmentId: appointment.id,
+        recipientId: appointment.customerId,
+        event: 'REMINDER',
+        appointmentDate: appointment.appointmentDate,
+        hour: appointment.hour,
+      });
+
+      return true;
+    });
+    return notificationCreated;
   },
 
   async findBookingForCustomer({

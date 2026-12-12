@@ -41,6 +41,15 @@ export type CustomerAppointment = Pick<
   therapistName: string;
 };
 
+export type AppointmentReminderCandidate = Pick<
+  TherapeuticAppointment,
+  'id' | 'customerId' | 'appointmentDate' | 'hour'
+>;
+
+export interface AppointmentReminderRunResult {
+  remindersCreated: number;
+}
+
 export type AppointmentNotification = Pick<
   AppointmentNotificationRecord,
   | 'id'

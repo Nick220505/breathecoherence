@@ -14,6 +14,7 @@ import { appointmentRepository } from './repository';
 import type {
   AppointmentBookingConfirmation,
   AppointmentNotification,
+  AppointmentReminderRunResult,
   BookedAppointmentSlot,
   CustomerAppointment,
   ManageAppointmentResult,
@@ -98,6 +99,24 @@ export const appointmentService = {
       isFutureAppointment(appointment.appointmentDate, appointment.hour),
     );
     return upcomingAppointments;
+  },
+
+  async sendDailyReminders(): Promise<AppointmentReminderRunResult> {
+    const appointmentDate = addCalendarDays(getCurrentDateInFlorida(), 1);
+    const appointments =
+      await appointmentRepository.findAppointmentsForReminder(appointmentDate);
+    let remindersCreated = 0;
+
+    for (const appointment of appointments) {
+      const notificationCreated =
+        await appointmentRepository.createReminderNotification({
+          appointmentId: appointment.id,
+          appointmentDate,
+        });
+      if (notificationCreated) remindersCreated += 1;
+    }
+
+    return { remindersCreated };
   },
 
   async getNotificationsForUser(

@@ -3,6 +3,11 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+} from '@/features/appointments/dates';
+
 import { NotificationBell } from './notification-bell';
 
 const mockUseSession = vi.hoisted(() => vi.fn());
@@ -73,5 +78,32 @@ describe('NotificationBell', () => {
     expect(
       screen.getByRole('link', { name: 'viewAppointments' }),
     ).toHaveAttribute('href', '/therapeutic-appointments');
+  });
+
+  test('shows a badge and panel entry for an upcoming appointment reminder', async () => {
+    const reminderNotification = {
+      ...appointmentNotification,
+      id: 'appointment-reminder-1',
+      event: 'REMINDER',
+      appointmentDate: addCalendarDays(getCurrentDateInFlorida(), 1),
+      previousAppointmentDate: null,
+      previousHour: null,
+    };
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json([reminderNotification])),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+    );
+    expect(screen.getByText('1')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'open' }));
+    expect(
+      await screen.findByText('appointmentEvent.reminder:Alex Therapist'),
+    ).toBeInTheDocument();
   });
 });

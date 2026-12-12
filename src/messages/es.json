@@ -972,7 +972,8 @@
     "appointmentEvent": {
       "booked": "Se agendó una cita con {person}.",
       "cancelled": "Se canceló una cita con {person}.",
-      "rescheduled": "Se reprogramó una cita con {person}."
+      "rescheduled": "Se reprogramó una cita con {person}.",
+      "reminder": "Mañana tienes una cita con {person}."
     },
     "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
     "viewAppointments": "Ver citas",

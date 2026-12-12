@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   addCalendarDays,
@@ -16,6 +16,8 @@ vi.mock('./repository', () => ({
     findBookedSlotsForWeek: vi.fn(),
     findTherapistAppointmentsForWeek: vi.fn(),
     findUpcomingForCustomer: vi.fn(),
+    findAppointmentsForReminder: vi.fn(),
+    createReminderNotification: vi.fn(),
     findBookingForCustomer: vi.fn(),
     findNotificationsForUser: vi.fn(),
     createBooking: vi.fn(),
@@ -28,6 +30,10 @@ vi.mock('./repository', () => ({
 describe('AppointmentService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   test('returns only the schedule fields for a therapist', async () => {
@@ -152,6 +158,49 @@ describe('AppointmentService', () => {
     });
   });
 
+  test('creates one reminder notification per eligible appointment for tomorrow', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-12T13:00:00.000Z'));
+    vi.mocked(
+      appointmentRepository.findAppointmentsForReminder,
+    ).mockResolvedValue([
+      {
+        id: 'appointment-1',
+        customerId: 'customer-1',
+        appointmentDate: '2026-12-13',
+        hour: 9,
+      },
+      {
+        id: 'appointment-2',
+        customerId: 'customer-2',
+        appointmentDate: '2026-12-13',
+        hour: 10,
+      },
+    ]);
+    vi.mocked(appointmentRepository.createReminderNotification)
+      .mockResolvedValueOnce(true)
+      .mockResolvedValueOnce(false);
+
+    await expect(appointmentService.sendDailyReminders()).resolves.toEqual({
+      remindersCreated: 1,
+    });
+    expect(
+      appointmentRepository.findAppointmentsForReminder,
+    ).toHaveBeenCalledWith('2026-12-13');
+    expect(
+      appointmentRepository.createReminderNotification,
+    ).toHaveBeenNthCalledWith(1, {
+      appointmentId: 'appointment-1',
+      appointmentDate: '2026-12-13',
+    });
+    expect(
+      appointmentRepository.createReminderNotification,
+    ).toHaveBeenNthCalledWith(2, {
+      appointmentId: 'appointment-2',
+      appointmentDate: '2026-12-13',
+    });
+  });
+
   test('returns appointment notifications with the other participant name', async () => {
     vi.mocked(appointmentRepository.findNotificationsForUser).mockResolvedValue(
       [
@@ -198,6 +247,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'BOOKED',
+      reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -208,6 +258,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'CANCELLED',
+      reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -237,6 +288,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'BOOKED',
+      reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -248,6 +300,7 @@ describe('AppointmentService', () => {
         appointmentDate: newAppointmentDate,
         hour: 10,
         status: 'BOOKED',
+        reminderSentAt: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -292,6 +345,7 @@ describe('AppointmentService', () => {
       appointmentDate,
       hour: 9,
       status: 'BOOKED',
+      reminderSentAt: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
