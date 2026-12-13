@@ -110,4 +110,88 @@ describe('NotificationBell', () => {
       screen.getByText('appointmentCashPayment:$50.00 USD'),
     ).toBeInTheDocument();
   });
+
+  test.each([
+    {
+      role: 'USER',
+      id: 'customer-1',
+      counterpartyName: 'Alex Therapist',
+      priceCents: 5_000,
+      event: 'BOOKED',
+      expectedPrice: true,
+    },
+    {
+      role: 'THERAPIST',
+      id: 'therapist-1',
+      counterpartyName: 'Casey Customer',
+      priceCents: 5_000,
+      event: 'BOOKED',
+      expectedPrice: false,
+    },
+    {
+      role: 'USER',
+      id: 'customer-1',
+      counterpartyName: 'Alex Therapist',
+      priceCents: null,
+      event: 'CANCELLED',
+      expectedPrice: false,
+    },
+    {
+      role: 'THERAPIST',
+      id: 'therapist-1',
+      counterpartyName: 'Casey Customer',
+      priceCents: null,
+      event: 'CANCELLED',
+      expectedPrice: false,
+    },
+  ])(
+    'HU4.8 displays $event appointment notifications for $role',
+    async ({
+      role,
+      id,
+      counterpartyName,
+      priceCents,
+      event,
+      expectedPrice,
+    }) => {
+      const user = userEvent.setup();
+      mockUseSession.mockReturnValue({
+        data: { user: { id, role } },
+      });
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          Response.json([
+            {
+              ...appointmentNotification,
+              event,
+              counterpartyName,
+              priceCents,
+            },
+          ]),
+        ),
+      );
+      render(<NotificationBell />);
+
+      await waitFor(() =>
+        expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      );
+      await user.click(screen.getByRole('button', { name: 'open' }));
+
+      expect(
+        await screen.findByText(
+          `appointmentEvent.${event.toLowerCase()}:${counterpartyName}`,
+        ),
+      ).toBeInTheDocument();
+      if (expectedPrice) {
+        expect(
+          screen.getByText('appointmentCashPayment:$50.00 USD'),
+        ).toBeInTheDocument();
+      } else {
+        expect(
+          screen.queryByText('appointmentCashPayment:$50.00 USD'),
+        ).not.toBeInTheDocument();
+      }
+    },
+  );
 });

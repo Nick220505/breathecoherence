@@ -22,4 +22,20 @@ describe('createSystemPrompt', () => {
       'Do not invent additional services, appointment details, or business policies',
     );
   });
+
+  test('HU5.1 includes current catalog products and prices for recommendations', () => {
+    const systemPrompt = createSystemPrompt([
+      {
+        id: 'product-1',
+        name: 'Rose Quartz Pendant',
+        priceCents: 2_500,
+        imageBase64: null,
+        category: { name: 'Sacred Geometry' },
+      },
+    ]);
+
+    expect(systemPrompt).toContain('"name":"Rose Quartz Pendant"');
+    expect(systemPrompt).toContain('"price":"$25.00"');
+    expect(systemPrompt).toContain('"category":{"name":"Sacred Geometry"}');
+  });
 });

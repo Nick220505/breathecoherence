@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -74,6 +74,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe('TherapistSchedule', () => {
@@ -98,6 +99,25 @@ describe('TherapistSchedule', () => {
     await user.click(screen.getByRole('button', { name: 'nextWeek' }));
 
     expect(weekLabel.textContent).not.toBe(initialLabel);
+  });
+
+  test('HU4.6 refreshes occupied slots every thirty seconds', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(Response.json(defaultProps.initialBookedSlots));
+    vi.stubGlobal('fetch', fetchMock);
+    renderSchedule();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(30_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   test('toggles a slot and saves the therapist schedule', async () => {

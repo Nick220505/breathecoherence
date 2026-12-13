@@ -51,6 +51,41 @@ describe('Notifications API Route', () => {
     });
   });
 
+  test('HU4.8 returns appointment event notifications for the authenticated therapist', async () => {
+    const appointmentNotification = {
+      id: 'appointment-event-1',
+      type: 'APPOINTMENT' as const,
+      event: 'BOOKED' as const,
+      appointmentDate: '2027-01-04',
+      hour: 9,
+      previousAppointmentDate: null,
+      previousHour: null,
+      counterpartyName: 'Casey Customer',
+      priceCents: 5_000,
+      createdAt: '2026-12-12T12:00:00.000Z',
+    };
+    mockGetSession.mockResolvedValue({
+      user: { id: 'therapist-1', role: 'THERAPIST' },
+    });
+    vi.mocked(orderService.getNotifications).mockResolvedValue([
+      appointmentNotification,
+    ]);
+
+    await testApiHandler({
+      appHandler: { GET },
+      test: async ({ fetch }) => {
+        const response = await fetch();
+
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual([appointmentNotification]);
+        expect(orderService.getNotifications).toHaveBeenCalledWith(
+          'therapist-1',
+          'THERAPIST',
+        );
+      },
+    });
+  });
+
   test('requires authentication', async () => {
     mockGetSession.mockResolvedValue(null);
 

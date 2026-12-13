@@ -241,6 +241,58 @@ describe('AppointmentService', () => {
     ]);
   });
 
+  test.each([
+    {
+      recipientId: 'customer-1',
+      counterpartyName: 'Alex Therapist',
+    },
+    {
+      recipientId: 'therapist-1',
+      counterpartyName: 'Casey Customer',
+    },
+  ])(
+    'HU4.8 returns a reschedule notification to $recipientId without exposing the recipient',
+    async ({ recipientId, counterpartyName }) => {
+      vi.mocked(
+        appointmentRepository.findNotificationsForUser,
+      ).mockResolvedValue([
+        {
+          id: 'notification-rescheduled',
+          event: 'RESCHEDULED',
+          appointmentDate: '2027-01-05',
+          hour: 10,
+          status: 'BOOKED',
+          priceCents: 5_000,
+          previousAppointmentDate: '2027-01-04',
+          previousHour: 9,
+          createdAt: new Date('2026-12-12T12:00:00.000Z'),
+          recipientId,
+          customerId: 'customer-1',
+          therapistId: 'therapist-1',
+          customerName: 'Casey Customer',
+          therapistName: 'Alex Therapist',
+        },
+      ]);
+
+      await expect(
+        appointmentService.getNotificationsForUser(recipientId),
+      ).resolves.toEqual([
+        {
+          id: 'notification-rescheduled',
+          type: 'APPOINTMENT',
+          event: 'RESCHEDULED',
+          appointmentDate: '2027-01-05',
+          hour: 10,
+          priceCents: 5_000,
+          previousAppointmentDate: '2027-01-04',
+          previousHour: 9,
+          counterpartyName,
+          createdAt: '2026-12-12T12:00:00.000Z',
+        },
+      ]);
+    },
+  );
+
   test('does not show the fee on cancelled appointment notifications', async () => {
     vi.mocked(appointmentRepository.findNotificationsForUser).mockResolvedValue(
       [

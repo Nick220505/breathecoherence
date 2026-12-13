@@ -58,6 +58,26 @@ describe('Appointment validators', () => {
     expect(result.success).toBe(false);
   });
 
+  test.each([6, 17])(
+    'HU4.5 rejects appointment requests outside therapist hours at %i:00',
+    (hour) => {
+      expect(
+        createAppointmentSchema.safeParse({
+          therapistId: 'therapist-1',
+          appointmentDate: '2027-01-04',
+          hour,
+        }).success,
+      ).toBe(false);
+      expect(
+        customerAppointmentChangeSchema.safeParse({
+          action: 'reschedule',
+          appointmentDate: '2027-01-05',
+          hour,
+        }).success,
+      ).toBe(false);
+    },
+  );
+
   test('accepts a valid week query date', () => {
     const result = appointmentWeekQuerySchema.safeParse({
       weekStart: '2027-01-04',
