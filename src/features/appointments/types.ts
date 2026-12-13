@@ -21,6 +21,13 @@ export interface BookedAppointmentSlot {
   hour: number;
 }
 
+export interface AvailableAppointmentSlot {
+  therapistId: string;
+  therapistName: string;
+  appointmentDate: string;
+  hour: number;
+}
+
 export type AppointmentBookingConfirmation = Pick<
   TherapeuticAppointment,
   'appointmentDate' | 'hour' | 'priceCents' | 'status'

@@ -15,12 +15,44 @@ describe('createSystemPrompt', () => {
   test('instructs the assistant not to invent openings or undocumented services', () => {
     const systemPrompt = createSystemPrompt([]);
 
-    expect(systemPrompt).toContain(
-      'Do not claim that a specific slot is available',
-    );
+    expect(systemPrompt).toContain('Availability is a snapshot');
     expect(systemPrompt).toContain(
       'Do not invent additional services, appointment details, or business policies',
     );
+  });
+
+  test('includes live appointment openings and authenticated customer orders', () => {
+    const systemPrompt = createSystemPrompt([], 'en', {
+      availableAppointments: [
+        {
+          therapistId: 'therapist-1',
+          therapistName: 'Alex',
+          appointmentDate: '2026-12-21',
+          hour: 10,
+        },
+      ],
+      customerOrders: [
+        {
+          id: 'order-1',
+          status: 'SHIPPED',
+          createdAt: '2026-12-01T12:00:00.000Z',
+        },
+      ],
+      isAuthenticatedCustomer: true,
+    });
+
+    expect(systemPrompt).toContain('2026-12-21');
+    expect(systemPrompt).toContain('order-1');
+    expect(systemPrompt).toContain('SHIPPED');
+    expect(systemPrompt).toContain(
+      'Only disclose these statuses to that signed-in customer',
+    );
+  });
+
+  test('asks anonymous visitors to sign in before looking up order status', () => {
+    const systemPrompt = createSystemPrompt([]);
+
+    expect(systemPrompt).toContain('Ask them to sign in');
   });
 
   test('HU5.1 includes current catalog products and prices for recommendations', () => {

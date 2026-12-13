@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { authService } from '@/features/auth/service';
 import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
 import {
@@ -14,7 +15,7 @@ export const maxDuration = 60;
 
 /**
  * AI chat endpoint
- * @description Process chat messages with AI for product recommendations and support. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
+ * @description Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`).
  * @body ChatRequest
  * @response ChatResponse
  * @responseDescription AI response with message and updated chat history
@@ -33,19 +34,26 @@ export async function POST(request: NextRequest) {
     }
 
     const locale = getRequestLocale(request);
-    const chatResponse = await chatService.processChat(data, locale);
+    const session = await authService.getSession();
+    const customerId =
+      session?.user.role === 'USER' ? session.user.id : undefined;
+    const chatResponse = await chatService.processChat(
+      data,
+      locale,
+      customerId,
+    );
 
     return NextResponse.json<ChatResponse>(chatResponse);
   } catch (error) {
     if (error instanceof ProductFetchError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message },
+        { error: error.message, errorCode: error.name },
         { status: 503 },
       );
     }
     if (error instanceof ChatProcessingError) {
       return NextResponse.json<ErrorResponse>(
-        { error: error.message },
+        { error: error.message, errorCode: error.name },
         { status: 500 },
       );
     }

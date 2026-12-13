@@ -1,6 +1,7 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { authService } from '@/features/auth/service';
 import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
 
@@ -13,6 +14,9 @@ vi.mock('@/i18n/routing', () => ({
     locales: ['en', 'es'],
   },
 }));
+vi.mock('@/features/auth/service', () => ({
+  authService: { getSession: vi.fn() },
+}));
 
 vi.mock('@/features/chat/service', () => ({
   chatService: { processChat: vi.fn() },
@@ -21,6 +25,7 @@ vi.mock('@/features/chat/service', () => ({
 describe('Chat API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(authService.getSession).mockResolvedValue(null);
     vi.mocked(chatService.processChat).mockResolvedValue({
       response: 'Here are some product recommendations',
       recommendedProducts: [
@@ -55,6 +60,7 @@ describe('Chat API Route', () => {
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Show me some products' }),
           'es',
+          undefined,
         );
       },
     });
@@ -76,6 +82,58 @@ describe('Chat API Route', () => {
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Show me some products' }),
           'en',
+          undefined,
+        );
+      },
+    });
+  });
+
+  test('passes the authenticated customer ID for private order context', async () => {
+    vi.mocked(authService.getSession).mockResolvedValue({
+      user: { id: 'customer-1', role: 'USER' },
+    } as never);
+
+    await testApiHandler({
+      appHandler: { POST },
+      url: '/api/chat',
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            message: 'My order status?',
+            chatHistory: [],
+          }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(chatService.processChat).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'My order status?' }),
+          'en',
+          'customer-1',
+        );
+      },
+    });
+  });
+
+  test('does not pass personal order context for non-customer roles', async () => {
+    vi.mocked(authService.getSession).mockResolvedValue({
+      user: { id: 'admin-1', role: 'ADMIN' },
+    } as never);
+
+    await testApiHandler({
+      appHandler: { POST },
+      url: '/api/chat',
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ message: 'Hello', chatHistory: [] }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(chatService.processChat).toHaveBeenCalledWith(
+          expect.objectContaining({ message: 'Hello' }),
+          'en',
+          undefined,
         );
       },
     });
@@ -170,6 +228,7 @@ describe('Chat API Route', () => {
         expect(response.status).toBe(503);
         const json = await response.json();
         expect(json).toHaveProperty('error');
+        expect(json.errorCode).toBe('ProductFetchError');
       },
     });
   });
@@ -193,6 +252,7 @@ describe('Chat API Route', () => {
         expect(response.status).toBe(500);
         const json = await response.json();
         expect(json).toHaveProperty('error');
+        expect(json.errorCode).toBe('ChatProcessingError');
       },
     });
   });

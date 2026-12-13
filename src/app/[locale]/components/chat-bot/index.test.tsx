@@ -9,7 +9,8 @@ import type { ChatMessageForm } from '@/features/chat/validators';
 import { ChatBot } from './index';
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () =>
+    Object.assign((key: string) => key, { has: () => true }),
   useLocale: () => 'en',
 }));
 
@@ -25,14 +26,23 @@ vi.mock('./chat-window', () => ({
   ChatWindow: ({
     form,
     onSubmit,
+    messages,
   }: {
     form: UseFormReturn<ChatMessageForm>;
     onSubmit: (values: ChatMessageForm) => Promise<void>;
+    messages: { id: string; content: string }[];
   }) => (
-    <form onSubmit={form.handleSubmit(onSubmit)}>
-      <input placeholder="chat-message" {...form.register('message')} />
-      <button type="submit">Send</button>
-    </form>
+    <>
+      <div>
+        {messages.map((message) => (
+          <p key={message.id}>{message.content}</p>
+        ))}
+      </div>
+      <form onSubmit={form.handleSubmit(onSubmit)}>
+        <input placeholder="chat-message" {...form.register('message')} />
+        <button type="submit">Send</button>
+      </form>
+    </>
   ),
 }));
 
@@ -88,5 +98,22 @@ describe('ChatBot', () => {
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
     expect(input).toHaveValue('');
+  });
+
+  test('shows the localized controlled error when the AI provider fails', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      json: async () => ({ errorCode: 'ChatProcessingError' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+
+    render(<ChatBot />);
+    await user.click(screen.getByTestId('chat-button'));
+    await user.type(screen.getByPlaceholderText('chat-message'), 'Hello');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(await screen.findByText('ChatProcessingError')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
   });
 });

@@ -105,6 +105,54 @@ describe('AppointmentService', () => {
     });
   });
 
+  test('returns only future available slots that are not booked', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-13T15:00:00.000Z'));
+    vi.mocked(appointmentRepository.findPublicSchedules).mockResolvedValue([
+      {
+        therapistId: 'therapist-1',
+        therapistName: 'Alex',
+        dayOfWeek: 1,
+        hour: 9,
+        isAvailable: true,
+      },
+      {
+        therapistId: 'therapist-1',
+        therapistName: 'Alex',
+        dayOfWeek: 1,
+        hour: 10,
+        isAvailable: true,
+      },
+    ]);
+    vi.mocked(appointmentRepository.findBookedSlotsForWeek).mockImplementation(
+      async ({ weekStart }) =>
+        weekStart === '2026-12-14'
+          ? [
+              {
+                therapistId: 'therapist-1',
+                appointmentDate: '2026-12-14',
+                hour: 9,
+              },
+            ]
+          : [],
+    );
+
+    const availableSlots = await appointmentService.getUpcomingAvailability();
+
+    expect(availableSlots).toContainEqual({
+      therapistId: 'therapist-1',
+      therapistName: 'Alex',
+      appointmentDate: '2026-12-14',
+      hour: 10,
+    });
+    expect(availableSlots).not.toContainEqual(
+      expect.objectContaining({ appointmentDate: '2026-12-14', hour: 9 }),
+    );
+    expect(availableSlots).not.toContainEqual(
+      expect.objectContaining({ appointmentDate: '2027-01-11' }),
+    );
+  });
+
   test('returns appointment details scoped to the requested therapist and week', async () => {
     const appointments = [
       {

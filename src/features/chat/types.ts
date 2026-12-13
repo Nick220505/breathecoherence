@@ -1,3 +1,5 @@
+import type { AvailableAppointmentSlot } from '@/features/appointments/types';
+import type { OrderStatus } from '@/features/orders/schema';
 import type { ProductSummary } from '@/features/products/validators';
 
 export interface Message {
@@ -5,4 +7,16 @@ export interface Message {
   content: string;
   id: string;
   products?: ProductSummary[];
+}
+
+export interface ChatOrderSummary {
+  id: string;
+  status: OrderStatus;
+  createdAt: string;
+}
+
+export interface ChatContext {
+  availableAppointments: AvailableAppointmentSlot[] | null;
+  customerOrders: ChatOrderSummary[] | null;
+  isAuthenticatedCustomer: boolean;
 }
