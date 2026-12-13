@@ -975,7 +975,7 @@
       "booked": "Se agendó una cita con {person}.",
       "cancelled": "Se canceló una cita con {person}.",
       "rescheduled": "Se reprogramó una cita con {person}.",
-      "reminder": "Mañana tienes una cita con {person}."
+      "reminder": "Mañana tienes una cita con {person} a las {time}."
     },
     "appointmentCashPayment": "Precio de la cita: {price}. Paga en efectivo el día de la cita.",
     "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",

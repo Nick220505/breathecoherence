@@ -104,11 +104,49 @@ describe('NotificationBell', () => {
 
     await user.click(screen.getByRole('button', { name: 'open' }));
     expect(
-      await screen.findByText('appointmentEvent.reminder:Alex Therapist'),
+      await screen.findByText('appointmentEvent.reminder:Alex Therapist,10:00'),
     ).toBeInTheDocument();
     expect(
       screen.getByText('appointmentCashPayment:$50.00 USD'),
     ).toBeInTheDocument();
+  });
+
+  test('shows the customer name and time to the therapist for a reminder', async () => {
+    mockUseSession.mockReturnValue({
+      data: { user: { id: 'therapist-1', role: 'THERAPIST' } },
+    });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json([
+          {
+            ...appointmentNotification,
+            id: 'therapist-reminder-1',
+            event: 'REMINDER',
+            appointmentDate: addCalendarDays(getCurrentDateInFlorida(), 1),
+            hour: 9,
+            counterpartyName: 'Casey Customer',
+            previousAppointmentDate: null,
+            previousHour: null,
+            priceCents: null,
+          },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    await waitFor(() =>
+      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+    );
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    expect(
+      await screen.findByText('appointmentEvent.reminder:Casey Customer,09:00'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText('appointmentCashPayment:$50.00 USD'),
+    ).not.toBeInTheDocument();
   });
 
   test.each([

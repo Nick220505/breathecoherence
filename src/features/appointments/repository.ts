@@ -229,13 +229,16 @@ export const appointmentRepository = {
 
       if (!appointment) return false;
 
-      await transaction.insert(appointmentNotifications).values({
-        appointmentId: appointment.id,
-        recipientId: appointment.customerId,
-        event: 'REMINDER',
-        appointmentDate: appointment.appointmentDate,
-        hour: appointment.hour,
-      });
+      await transaction.insert(appointmentNotifications).values(
+        getNotificationEntries({
+          appointmentId: appointment.id,
+          customerId: appointment.customerId,
+          therapistId: appointment.therapistId,
+          event: 'REMINDER',
+          appointmentDate: appointment.appointmentDate,
+          hour: appointment.hour,
+        }),
+      );
 
       return true;
     });

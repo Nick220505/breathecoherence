@@ -283,10 +283,17 @@ export function NotificationBell() {
                   <>
                     <div>
                       <p className="text-sm font-medium">
-                        {t(
-                          `appointmentEvent.${notification.event.toLowerCase()}`,
-                          { person: notification.counterpartyName },
-                        )}
+                        {notification.event === 'REMINDER'
+                          ? t('appointmentEvent.reminder', {
+                              person: notification.counterpartyName,
+                              time: `${notification.hour
+                                .toString()
+                                .padStart(2, '0')}:00`,
+                            })
+                          : t(
+                              `appointmentEvent.${notification.event.toLowerCase()}`,
+                              { person: notification.counterpartyName },
+                            )}
                       </p>
                       {session.user.role === 'USER' &&
                         notification.priceCents !== null && (

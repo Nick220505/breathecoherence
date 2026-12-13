@@ -975,7 +975,7 @@
       "booked": "Appointment with {person} was booked.",
       "cancelled": "Appointment with {person} was cancelled.",
       "rescheduled": "Appointment with {person} was rescheduled.",
-      "reminder": "Your appointment with {person} is tomorrow."
+      "reminder": "Your appointment with {person} is tomorrow at {time}."
     },
     "appointmentCashPayment": "Appointment fee: {price}. Pay in cash at the appointment.",
     "appointmentRescheduledFrom": "Previously: {date} at {time}",
