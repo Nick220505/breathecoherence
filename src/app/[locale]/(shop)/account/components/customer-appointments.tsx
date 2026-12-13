@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
+import { CalendarDays } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -264,8 +265,20 @@ export function CustomerAppointments({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('title')}</CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+              <CalendarDays className="h-5 w-5" />
+            </span>
+            <div className="space-y-1">
+              <CardTitle>{t('title')}</CardTitle>
+              <CardDescription>{t('description')}</CardDescription>
+            </div>
+          </div>
+          <span className="bg-muted text-muted-foreground rounded-full px-3 py-1 text-xs font-medium">
+            {t('appointmentCount', { count: appointments.length })}
+          </span>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {appointments.length === 0 ? (
@@ -279,14 +292,19 @@ export function CustomerAppointments({
           appointments.map((appointment) => (
             <article
               key={appointment.id}
-              className="flex flex-col justify-between gap-4 rounded-md border p-4 sm:flex-row sm:items-center"
+              className="bg-card hover:bg-muted/30 flex flex-col justify-between gap-4 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center"
             >
-              <div>
-                <h3 className="font-medium">{appointment.therapistName}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {formatAppointmentDate(appointment.appointmentDate)} ·{' '}
-                  {appointment.hour.toString().padStart(2, '0')}:00
-                </p>
+              <div className="flex items-center gap-3">
+                <span className="bg-primary/10 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-lg">
+                  <CalendarDays className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="font-medium">{appointment.therapistName}</h3>
+                  <p className="text-muted-foreground text-sm">
+                    {formatAppointmentDate(appointment.appointmentDate)} ·{' '}
+                    {appointment.hour.toString().padStart(2, '0')}:00
+                  </p>
+                </div>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button
