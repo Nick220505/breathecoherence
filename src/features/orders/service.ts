@@ -27,6 +27,7 @@ import type {
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
+  SalesReportRow,
 } from './types';
 import type {
   CreateReturnRequest,
@@ -35,6 +36,11 @@ import type {
 } from './validators';
 
 export const orderService = {
+  async getSalesReport(dateRange: OrderDateRange): Promise<SalesReportRow[]> {
+    const sales = await orderRepository.findSalesReportRows(dateRange);
+    return sales;
+  },
+
   async getAll(filters?: OrderFilters): Promise<OrderWithUser[]> {
     const orders = await orderRepository.findMany(filters);
     return orders;

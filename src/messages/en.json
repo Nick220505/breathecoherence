@@ -349,6 +349,39 @@
     "title": "Admin Dashboard",
     "metadataDescription": "Manage your products and inventory"
   },
+  "ReportsPage": {
+    "title": "Financial Reports",
+    "metadataDescription": "Revenue, tax and sales reports",
+    "totalRevenue": "Total Revenue",
+    "totalTax": "Tax Collected",
+    "revenueByCategory": "Revenue by Category and Month",
+    "salesHistory": "Sales History"
+  },
+  "RevenueChart": {
+    "essences": "Flower Essences",
+    "geometry": "Sacred Geometry",
+    "appointments": "Therapeutic Appointments",
+    "period": "Report period",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "noRevenue": "No revenue in this period"
+  },
+  "SalesHistoryTable": {
+    "date": "Date",
+    "sale": "Sale",
+    "category": "Category",
+    "subtotal": "Subtotal",
+    "tax": "Tax",
+    "total": "Total",
+    "essences": "Flower Essences",
+    "geometry": "Sacred Geometry",
+    "appointments": "Therapeutic Appointments",
+    "appointmentCount": "{count} therapeutic appointments"
+  },
+  "AppointmentsCard": {
+    "appointmentsLabel": "Booked Appointments"
+  },
   "DashboardLayout": {
     "openNavigation": "Open navigation menu",
     "navigationTitle": "Navigation Menu",
@@ -630,7 +663,6 @@
     "statusLabel": "Status",
     "statusPlaceholder": "Select status",
     "status": {
-      "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
       "returned": "Returned"
@@ -935,6 +967,7 @@
     "products": "Products",
     "categories": "Categories",
     "orders": "Orders",
+    "reports": "Reports",
     "users": "Users"
   },
   "SidebarHeader": {
@@ -1100,9 +1133,15 @@
     }
   },
   "SalesOverviewChart": {
-    "title": "Sales Overview",
+    "title": "Sales Overview"
+  },
+  "SalesOverviewBarChart": {
     "totalRevenue": "Total Revenue",
-    "last7Days": "Last 7 Days"
+    "period": "Sales period",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "noSales": "No sales in this period"
   },
   "SalesOverviewTooltip": {
     "revenue": "Revenue",

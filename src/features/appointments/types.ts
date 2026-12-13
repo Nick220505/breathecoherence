@@ -85,3 +85,9 @@ export type ManageAppointmentResult =
       previousAppointmentDate: string;
       previousHour: number;
     };
+
+export interface DailyAppointmentDemand {
+  date: string;
+  appointments: number;
+  revenueCents: number;
+}

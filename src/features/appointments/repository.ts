@@ -1,6 +1,17 @@
 import 'server-only';
 
-import { and, asc, desc, eq, gte, isNull, lte } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gte,
+  isNull,
+  lte,
+  sql,
+  sum,
+} from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
 import { users } from '@/features/auth/schema';
@@ -18,6 +29,7 @@ import {
 import type {
   AppointmentReminderCandidate,
   CustomerAppointment,
+  DailyAppointmentDemand,
   TherapistAppointmentDetails,
 } from './types';
 
@@ -64,6 +76,40 @@ const getNotificationEntries = ({
 ];
 
 export const appointmentRepository = {
+  countBooked(): Promise<number> {
+    return db.$count(
+      therapeuticAppointments,
+      eq(therapeuticAppointments.status, 'BOOKED'),
+    );
+  },
+
+  findDailyDemand({
+    startDate,
+    endDate,
+  }: {
+    startDate: string;
+    endDate: string;
+  }): Promise<DailyAppointmentDemand[]> {
+    const appointmentDate = sql<string>`${therapeuticAppointments.appointmentDate}`;
+
+    return db
+      .select({
+        date: appointmentDate,
+        appointments: count(),
+        revenueCents: sum(therapeuticAppointments.priceCents).mapWith(Number),
+      })
+      .from(therapeuticAppointments)
+      .where(
+        and(
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          gte(therapeuticAppointments.appointmentDate, startDate),
+          lte(therapeuticAppointments.appointmentDate, endDate),
+        ),
+      )
+      .groupBy(appointmentDate)
+      .orderBy(appointmentDate);
+  },
+
   async findSchedule(therapistId: string): Promise<TherapistSchedule[]> {
     const schedules = await db
       .select()

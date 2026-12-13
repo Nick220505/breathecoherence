@@ -5,6 +5,7 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 
+import { AppointmentsCard } from './components/appointments-card';
 import { CategoriesCard } from './components/categories-card';
 import { ChartSkeleton } from './components/chart-skeleton';
 import { DashboardCardSkeleton } from './components/dashboard-card-skeleton';
@@ -56,6 +57,10 @@ export default async function DashboardPage() {
 
         <Suspense fallback={<DashboardCardSkeleton />}>
           <UsersCard />
+        </Suspense>
+
+        <Suspense fallback={<DashboardCardSkeleton />}>
+          <AppointmentsCard />
         </Suspense>
       </div>
 

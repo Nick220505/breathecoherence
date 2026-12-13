@@ -349,6 +349,39 @@
     "title": "Panel de Control de Administrador",
     "metadataDescription": "Administra tus productos e inventario"
   },
+  "ReportsPage": {
+    "title": "Reportes Financieros",
+    "metadataDescription": "Ingresos, impuestos e historial de ventas",
+    "totalRevenue": "Ingresos Totales",
+    "totalTax": "Impuesto Recaudado",
+    "revenueByCategory": "Ingresos por Categoría y Mes",
+    "salesHistory": "Historial de Ventas"
+  },
+  "RevenueChart": {
+    "essences": "Esencias Florales",
+    "geometry": "Geometría Sagrada",
+    "appointments": "Citas Terapéuticas",
+    "period": "Período del reporte",
+    "week": "Semana",
+    "month": "Mes",
+    "year": "Año",
+    "noRevenue": "No hay ingresos en este período"
+  },
+  "SalesHistoryTable": {
+    "date": "Fecha",
+    "sale": "Venta",
+    "category": "Categoría",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto",
+    "total": "Total",
+    "essences": "Esencias Florales",
+    "geometry": "Geometría Sagrada",
+    "appointments": "Citas Terapéuticas",
+    "appointmentCount": "{count} citas terapéuticas"
+  },
+  "AppointmentsCard": {
+    "appointmentsLabel": "Citas Reservadas"
+  },
   "DashboardLayout": {
     "openNavigation": "Abrir menú de navegación",
     "navigationTitle": "Menú de navegación",
@@ -630,7 +663,6 @@
     "statusLabel": "Estado",
     "statusPlaceholder": "Seleccionar estado",
     "status": {
-      "pending": "Pendiente",
       "paid": "Pagado",
       "shipped": "Enviado",
       "returned": "Devuelto"
@@ -935,6 +967,7 @@
     "products": "Productos",
     "categories": "Categorías",
     "orders": "Pedidos",
+    "reports": "Reportes",
     "users": "Usuarios"
   },
   "SidebarHeader": {
@@ -1100,9 +1133,15 @@
     }
   },
   "SalesOverviewChart": {
-    "title": "Resumen de Ventas",
+    "title": "Resumen de Ventas"
+  },
+  "SalesOverviewBarChart": {
     "totalRevenue": "Ingresos Totales",
-    "last7Days": "Últimos 7 Días"
+    "period": "Período de ventas",
+    "week": "Semana",
+    "month": "Mes",
+    "year": "Año",
+    "noSales": "No hay ventas en este período"
   },
   "SalesOverviewTooltip": {
     "revenue": "Ingresos",

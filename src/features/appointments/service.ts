@@ -19,6 +19,7 @@ import type {
   AvailableAppointmentSlot,
   BookedAppointmentSlot,
   CustomerAppointment,
+  DailyAppointmentDemand,
   ManageAppointmentResult,
   PublicTherapistSchedule,
   ScheduleSlot,
@@ -31,6 +32,22 @@ import type {
 } from './validators';
 
 export const appointmentService = {
+  async getBookedCount(): Promise<number> {
+    const appointmentCount = await appointmentRepository.countBooked();
+    return appointmentCount;
+  },
+
+  async getDailyDemand(
+    startDate: string,
+    endDate: string,
+  ): Promise<DailyAppointmentDemand[]> {
+    const demand = await appointmentRepository.findDailyDemand({
+      startDate,
+      endDate,
+    });
+    return demand;
+  },
+
   async getSchedule(therapistId: string): Promise<ScheduleSlot[]> {
     const schedules = await appointmentRepository.findSchedule(therapistId);
     return schedules.map(({ dayOfWeek, hour, isAvailable }) => ({

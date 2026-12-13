@@ -65,6 +65,18 @@ export interface DailyOrderTotal {
   orders: number;
 }
 
+export interface SalesReportRow {
+  orderId: string;
+  createdAt: Date;
+  customerEmail: string | null;
+  productName: string;
+  categoryName: string | null;
+  quantity: number;
+  priceCents: number;
+  subtotalCents: number;
+  customBlendEssenceIds: string[] | null;
+}
+
 export type PaymentTransactionResult =
   'paid' | 'already-processed' | 'insufficient-stock';
 
