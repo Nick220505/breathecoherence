@@ -176,9 +176,13 @@ export const appointmentRepository = {
     return appointments;
   },
 
-  async findAppointmentsForReminder(
-    appointmentDate: string,
-  ): Promise<AppointmentReminderCandidate[]> {
+  async findAppointmentsForReminder({
+    appointmentDate,
+    customerId,
+  }: {
+    appointmentDate: string;
+    customerId: string;
+  }): Promise<AppointmentReminderCandidate[]> {
     const appointments = await db
       .select({
         id: therapeuticAppointments.id,
@@ -191,6 +195,7 @@ export const appointmentRepository = {
         and(
           eq(therapeuticAppointments.status, 'BOOKED'),
           eq(therapeuticAppointments.appointmentDate, appointmentDate),
+          eq(therapeuticAppointments.customerId, customerId),
           isNull(therapeuticAppointments.reminderSentAt),
         ),
       )

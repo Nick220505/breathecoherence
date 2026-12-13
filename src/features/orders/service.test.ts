@@ -39,6 +39,7 @@ vi.mock('./repository', () => ({
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: {
+    createReminderNotificationsForCustomer: vi.fn(),
     getNotificationsForUser: vi.fn(),
   },
 }));
@@ -116,6 +117,9 @@ const returnRequest: {
 describe('OrderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(
+      appointmentService.createReminderNotificationsForCustomer,
+    ).mockResolvedValue(undefined);
     vi.mocked(productService.getLowStock).mockResolvedValue([]);
     vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue([]);
   });
@@ -190,6 +194,9 @@ describe('OrderService', () => {
 
       await orderService.getNotifications('user-1', 'USER');
 
+      expect(
+        appointmentService.createReminderNotificationsForCustomer,
+      ).toHaveBeenCalledWith('user-1');
       expect(orderRepository.findMany).toHaveBeenCalledWith({
         userId: 'user-1',
         limit: 10,
@@ -224,6 +231,9 @@ describe('OrderService', () => {
       expect(appointmentService.getNotificationsForUser).toHaveBeenCalledWith(
         'therapist-1',
       );
+      expect(
+        appointmentService.createReminderNotificationsForCustomer,
+      ).not.toHaveBeenCalled();
       expect(orderRepository.findPendingReturnRequests).not.toHaveBeenCalled();
       expect(productService.getLowStock).not.toHaveBeenCalled();
     });
@@ -256,6 +266,9 @@ describe('OrderService', () => {
           createdAt: '2026-01-03T00:00:00.000Z',
         },
       ]);
+      expect(
+        appointmentService.createReminderNotificationsForCustomer,
+      ).not.toHaveBeenCalled();
     });
   });
 

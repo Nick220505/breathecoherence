@@ -68,6 +68,8 @@ export const orderService = {
     }
 
     if (role === 'USER') {
+      await appointmentService.createReminderNotificationsForCustomer(userId);
+
       const [orders, returnRequests, appointmentNotifications] =
         await Promise.all([
           orderRepository.findMany({ userId, limit: 10 }),

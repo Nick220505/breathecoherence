@@ -206,7 +206,7 @@ describe('AppointmentService', () => {
     });
   });
 
-  test('creates one reminder notification per eligible appointment for tomorrow', async () => {
+  test('creates tomorrow reminders only for the customer checking notifications', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-12T13:00:00.000Z'));
     vi.mocked(
@@ -218,33 +218,25 @@ describe('AppointmentService', () => {
         appointmentDate: '2026-12-13',
         hour: 9,
       },
-      {
-        id: 'appointment-2',
-        customerId: 'customer-2',
-        appointmentDate: '2026-12-13',
-        hour: 10,
-      },
     ]);
-    vi.mocked(appointmentRepository.createReminderNotification)
-      .mockResolvedValueOnce(true)
-      .mockResolvedValueOnce(false);
+    vi.mocked(
+      appointmentRepository.createReminderNotification,
+    ).mockResolvedValue(true);
 
-    await expect(appointmentService.sendDailyReminders()).resolves.toEqual({
-      remindersCreated: 1,
-    });
+    await appointmentService.createReminderNotificationsForCustomer(
+      'customer-1',
+    );
+
     expect(
       appointmentRepository.findAppointmentsForReminder,
-    ).toHaveBeenCalledWith('2026-12-13');
-    expect(
-      appointmentRepository.createReminderNotification,
-    ).toHaveBeenNthCalledWith(1, {
-      appointmentId: 'appointment-1',
+    ).toHaveBeenCalledWith({
       appointmentDate: '2026-12-13',
+      customerId: 'customer-1',
     });
     expect(
       appointmentRepository.createReminderNotification,
-    ).toHaveBeenNthCalledWith(2, {
-      appointmentId: 'appointment-2',
+    ).toHaveBeenCalledWith({
+      appointmentId: 'appointment-1',
       appointmentDate: '2026-12-13',
     });
   });

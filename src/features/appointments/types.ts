@@ -53,10 +53,6 @@ export type AppointmentReminderCandidate = Pick<
   'id' | 'customerId' | 'appointmentDate' | 'hour'
 >;
 
-export interface AppointmentReminderRunResult {
-  remindersCreated: number;
-}
-
 export type AppointmentNotification = Pick<
   AppointmentNotificationRecord,
   | 'id'
