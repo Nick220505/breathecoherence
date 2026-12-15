@@ -323,6 +323,7 @@
     "updatedAt": "Actualizado en",
     "actions": "Acciones",
     "outOfStock": "Sin stock",
+    "sortStock": "Ordenar por stock",
     "editTooltip": "Editar producto",
     "deleteTooltip": "Eliminar producto"
   },
