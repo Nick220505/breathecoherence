@@ -51,7 +51,7 @@ export default async function AccountPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-8">
-      <header className="from-primary/10 via-background relative overflow-hidden rounded-2xl border bg-gradient-to-br to-violet-500/10 p-6 shadow-sm sm:p-8">
+      <header className="from-primary/10 via-background relative overflow-hidden rounded-2xl border bg-linear-to-br to-violet-500/10 p-6 shadow-sm sm:p-8">
         <div className="relative flex items-start gap-4">
           <div className="bg-primary/10 text-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
             <UserRound className="h-6 w-6" />

@@ -1,4 +1,4 @@
-import * as deepl from 'deepl-node';
+import { DeepLClient, type TargetLanguageCode } from 'deepl-node';
 import { hasLocale, type Locale } from 'next-intl';
 
 import { routing } from '@/i18n/routing';
@@ -9,22 +9,22 @@ if (!deeplApiKey) {
   throw new Error('DEEPL_API_KEY is not set in the environment variables');
 }
 
-const translator = new deepl.DeepLClient(deeplApiKey);
+const translator = new DeepLClient(deeplApiKey);
 
-const deepLTargetLanguages: Record<Locale, deepl.TargetLanguageCode> = {
+const deepLTargetLanguages: Record<Locale, TargetLanguageCode> = {
   en: 'en-US',
   es: 'es',
 };
 
 export async function translate(
-  text: string,
+  texts: string[],
   targetLocale: string,
-): Promise<string> {
+): Promise<string[]> {
   if (!hasLocale(routing.locales, targetLocale)) {
     throw new Error(`Unsupported translation locale: ${targetLocale}`);
   }
 
   const deepLTargetLang = deepLTargetLanguages[targetLocale];
-  const result = await translator.translateText(text, null, deepLTargetLang);
-  return result.text;
+  const results = await translator.translateText(texts, null, deepLTargetLang);
+  return results.map((result) => result.text);
 }

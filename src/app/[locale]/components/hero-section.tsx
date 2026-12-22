@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { motion } from 'motion/react';
+import { motion, stagger } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -16,7 +16,7 @@ const fadeInUp = {
 const staggerContainer = {
   animate: {
     transition: {
-      staggerChildren: 0.2,
+      delayChildren: stagger(0.2),
     },
   },
 };
@@ -39,7 +39,7 @@ export function HeroSection() {
             width={120}
             height={120}
             className="h-[200px] w-[200px] dark:invert"
-            priority
+            preload
           />
         </motion.div>
         <motion.div

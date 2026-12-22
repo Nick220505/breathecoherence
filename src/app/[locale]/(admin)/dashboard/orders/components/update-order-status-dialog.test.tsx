@@ -1,10 +1,12 @@
-import '@testing-library/jest-dom/vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import type { OrderWithUser } from '@/features/orders/types';
 
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
+
+const { mockRefresh } = vi.hoisted(() => ({ mockRefresh: vi.fn() }));
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -15,6 +17,12 @@ vi.mock('sonner', () => ({
     success: vi.fn(),
   },
 }));
+
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
+}));
+
+global.fetch = vi.fn();
 
 afterEach(() => {
   cleanup();
@@ -55,5 +63,27 @@ describe('UpdateOrderStatusDialog', () => {
 
     expect(screen.getByText('cancel')).toBeInTheDocument();
     expect(screen.getByText('update')).toBeInTheDocument();
+  });
+
+  test('saves the status, closes the dialog and refreshes the table', async () => {
+    const user = userEvent.setup();
+    const onOpenChange = vi.fn();
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json(mockOrder));
+    render(
+      <UpdateOrderStatusDialog
+        order={mockOrder}
+        open
+        onOpenChange={onOpenChange}
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'update' }));
+
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(fetch).toHaveBeenCalledWith(
+      '/api/orders/order-1',
+      expect.objectContaining({ method: 'PATCH' }),
+    );
   });
 });

@@ -1,7 +1,7 @@
 import { Send } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { useFormContext } from 'react-hook-form';
+import { useFormContext, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
@@ -16,7 +16,7 @@ interface ChatInputProps {
 export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
   const t = useTranslations('ChatInput');
   const form = useFormContext<ChatMessageForm>();
-  const message = form.watch('message');
+  const message = useWatch({ control: form.control, name: 'message' });
   const remaining = 1000 - message.length;
   const isNearLimit = remaining <= 100;
 

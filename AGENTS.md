@@ -799,8 +799,8 @@ Stripe and PayPal integration for payment processing:
 - **PayPal capture:** `paymentService.capturePayPalOrder` verifies ownership through `customId`, captures with an idempotency key, then calls `orderService.processPayment`.
 - **PayPal routes:** `/api/paypal/create-order` and `/api/paypal/capture`. Both require a session.
 - **No PayPal webhook:** capture is client-initiated and verified server-side by re-fetching the order.
-- **PayPal UI:** `src/components/providers/paypal-provider.tsx` and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
-- **PayPal env vars:** `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENV`. `live` selects the production API; unset or any other value uses the sandbox.
+- **PayPal UI:** `src/components/providers/paypal-provider.tsx` (JavaScript SDK v6, mounted only by the checkout page so other pages never load the PayPal script) and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
+- **PayPal env vars:** `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENV`. `live` selects production; unset or any other value uses the sandbox. `src/lib/paypal/environment.ts` resolves it once for both the REST API and the browser SDK, so the client ID must belong to the same environment.
 
 ---
 

@@ -251,9 +251,7 @@ describe('TranslationService', () => {
     test('translates data to default locale for non-default source', async () => {
       const data = { name: 'Producto', description: 'Descripción' };
 
-      vi.mocked(translate)
-        .mockResolvedValueOnce('Product')
-        .mockResolvedValueOnce('Description');
+      vi.mocked(translate).mockResolvedValueOnce(['Product', 'Description']);
 
       const result = await translationService.getDefaultLocaleData(
         data,
@@ -263,47 +261,50 @@ describe('TranslationService', () => {
 
       expect(result.name).toBe('Product');
       expect(result.description).toBe('Description');
-      expect(translate).toHaveBeenCalledTimes(2);
+      expect(translate).toHaveBeenCalledExactlyOnceWith(
+        ['Producto', 'Descripción'],
+        'en',
+      );
     });
   });
 
-  describe('getTranslatedValue', () => {
-    test('returns value unchanged when locales match', async () => {
-      const result = await translationService.getTranslatedValue(
-        'Hello',
+  describe('getTranslatedValues', () => {
+    test('returns values unchanged when locales match', async () => {
+      const result = await translationService.getTranslatedValues(
+        ['Hello'],
         'en',
         'en',
       );
 
-      expect(result).toBe('Hello');
+      expect(result).toEqual(['Hello']);
       expect(translate).not.toHaveBeenCalled();
     });
 
     test('translates from source to target locale', async () => {
       vi.mocked(translate)
-        .mockResolvedValueOnce('Hello')
-        .mockResolvedValueOnce('Bonjour');
+        .mockResolvedValueOnce(['Hello'])
+        .mockResolvedValueOnce(['Bonjour']);
 
-      const result = await translationService.getTranslatedValue(
-        'Hola',
+      const result = await translationService.getTranslatedValues(
+        ['Hola'],
         'es',
         'fr',
       );
 
-      expect(result).toBe('Bonjour');
+      expect(result).toEqual(['Bonjour']);
       expect(translate).toHaveBeenCalledTimes(2);
     });
 
     test('translates directly from default locale', async () => {
-      vi.mocked(translate).mockResolvedValueOnce('Hola');
+      vi.mocked(translate).mockResolvedValueOnce(['Hola']);
 
-      const result = await translationService.getTranslatedValue(
-        'Hello',
+      const result = await translationService.getTranslatedValues(
+        ['Hello'],
         'en',
         'es',
       );
 
-      expect(result).toBe('Hola');
+      expect(result).toEqual(['Hola']);
       expect(translate).toHaveBeenCalledTimes(1);
     });
   });
@@ -313,10 +314,8 @@ describe('TranslationService', () => {
       const data = { name: 'Product', description: 'Description' };
 
       vi.mocked(translate)
-        .mockResolvedValue('Producto')
-        .mockResolvedValue('Descripción')
-        .mockResolvedValue('Produit')
-        .mockResolvedValue('Description');
+        .mockResolvedValueOnce(['Producto', 'Descripción'])
+        .mockResolvedValueOnce(['Produit', 'La description']);
 
       await translationService.createTranslations(
         'entity-1',
@@ -325,7 +324,29 @@ describe('TranslationService', () => {
         mockConfig,
       );
 
-      expect(translationRepository.createMany).toHaveBeenCalled();
+      expect(translate).toHaveBeenCalledTimes(2);
+      expect(translationRepository.createMany).toHaveBeenCalledWith([
+        expect.objectContaining({
+          locale: 'es',
+          field: 'name',
+          value: 'Producto',
+        }),
+        expect.objectContaining({
+          locale: 'es',
+          field: 'description',
+          value: 'Descripción',
+        }),
+        expect.objectContaining({
+          locale: 'fr',
+          field: 'name',
+          value: 'Produit',
+        }),
+        expect.objectContaining({
+          locale: 'fr',
+          field: 'description',
+          value: 'La description',
+        }),
+      ]);
     });
 
     test('skips creation when no translatable data', async () => {
@@ -347,8 +368,8 @@ describe('TranslationService', () => {
       const data = { name: 'Updated Product' };
 
       vi.mocked(translate)
-        .mockResolvedValue('Producto Actualizado')
-        .mockResolvedValue('Produit Mis à Jour');
+        .mockResolvedValueOnce(['Producto Actualizado'])
+        .mockResolvedValueOnce(['Produit Mis à Jour']);
 
       await translationService.updateTranslations(
         'entity-1',
