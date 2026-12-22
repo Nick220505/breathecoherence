@@ -67,3 +67,29 @@ export const productSummarySchema = z.object({
 });
 
 export type ProductSummary = z.infer<typeof productSummarySchema>;
+
+export const storedCartSchema = z.object({
+  items: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      description: z.string(),
+      priceCents: z.number().int().min(0),
+      stock: z.number().int().min(0),
+      imageBase64: z.string().nullable(),
+      categoryId: z.string(),
+      createdAt: z.coerce.date(),
+      updatedAt: z.coerce.date(),
+      quantity: z.number().int().min(1),
+      customBlend: z
+        .object({
+          base: customBlendBaseEnum,
+          essenceIds: z.array(z.string()),
+        })
+        .optional(),
+    }),
+  ),
+  completedCheckoutId: z.string().nullable(),
+});
+
+export type StoredCart = z.infer<typeof storedCartSchema>;

@@ -1526,6 +1526,87 @@
         },
         "required": ["dayOfWeek", "hour", "isAvailable"]
       },
+      "storedCartSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "priceCents": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "stock": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "imageBase64": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "categoryId": {
+                  "type": "string"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "updatedAt": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "customBlend": {
+                  "type": "object",
+                  "properties": {
+                    "base": {
+                      "$ref": "#/components/schemas/customBlendBaseEnum"
+                    },
+                    "essenceIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  "required": ["base", "essenceIds"]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "description",
+                "priceCents",
+                "stock",
+                "imageBase64",
+                "categoryId",
+                "createdAt",
+                "updatedAt",
+                "quantity"
+              ]
+            }
+          },
+          "completedCheckoutId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["items", "completedCheckoutId"]
+      },
       "TherapistAppointmentDetails": {
         "type": "object",
         "properties": {

@@ -39,7 +39,7 @@ export function CheckoutSuccess() {
   const [stripeStatus, setStripeStatus] = useState<string>();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const { cart, removeFromCart } = useCart();
+  const { completeCheckout } = useCart();
   const isConfirmingPayment = Boolean(paymentIntentId) && isLoading;
   const isPaymentProcessing = stripeStatus === 'processing';
   const isPaymentIncomplete =
@@ -50,10 +50,17 @@ export function CheckoutSuccess() {
     !isPhysicalPayment && (paymentIntentId ? Boolean(error) : !orderId);
 
   useEffect(() => {
-    if ((paymentIntentId || orderId) && cart.length > 0) {
-      cart.forEach((item) => removeFromCart(item.id));
-    }
-  }, [paymentIntentId, orderId, cart, removeFromCart]);
+    const checkoutId = paymentIntentId ?? orderId;
+    if (!checkoutId || isConfirmingPayment || isPaymentIncomplete) return;
+
+    completeCheckout(checkoutId);
+  }, [
+    paymentIntentId,
+    orderId,
+    isConfirmingPayment,
+    isPaymentIncomplete,
+    completeCheckout,
+  ]);
 
   useEffect(() => {
     const fetchOrderFromPayment = async () => {

@@ -3,7 +3,8 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CheckoutSuccess } from './checkout-success';
 
-const { mockFetch, searchParams } = vi.hoisted(() => ({
+const { mockCompleteCheckout, mockFetch, searchParams } = vi.hoisted(() => ({
+  mockCompleteCheckout: vi.fn(),
   mockFetch: vi.fn(),
   searchParams: new URLSearchParams(),
 }));
@@ -21,7 +22,7 @@ vi.mock('next/navigation', () => ({
 }));
 
 vi.mock('@/components/providers/cart-provider', () => ({
-  useCart: () => ({ cart: [], removeFromCart: vi.fn() }),
+  useCart: () => ({ completeCheckout: mockCompleteCheckout }),
 }));
 
 vi.mock('@/i18n/navigation', () => ({
@@ -37,6 +38,7 @@ describe('CheckoutSuccess', () => {
     cleanup();
     vi.unstubAllGlobals();
     mockFetch.mockReset();
+    mockCompleteCheckout.mockReset();
     for (const key of [...searchParams.keys()]) searchParams.delete(key);
   });
 
@@ -45,6 +47,7 @@ describe('CheckoutSuccess', () => {
 
     expect(screen.getByText('unverifiedTitle')).toBeInTheDocument();
     expect(screen.queryByText('title')).not.toBeInTheDocument();
+    expect(mockCompleteCheckout).not.toHaveBeenCalled();
   });
 
   test.each([
@@ -98,6 +101,7 @@ describe('CheckoutSuccess', () => {
         await screen.findByText(`status.${status.toLowerCase()}`),
       ).toBeInTheDocument();
       expect(screen.getByText('physicalTitle')).toBeInTheDocument();
+      expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
     },
   );
 
@@ -148,6 +152,7 @@ describe('CheckoutSuccess', () => {
     expect(screen.queryByText('confirmationSent')).not.toBeInTheDocument();
     expect(screen.queryByText('status.pending')).not.toBeInTheDocument();
     expect(screen.getByText('backToStore')).toBeInTheDocument();
+    expect(mockCompleteCheckout).not.toHaveBeenCalled();
   });
 
   test('waits for the payment before saying that it is complete', async () => {
@@ -158,6 +163,7 @@ describe('CheckoutSuccess', () => {
     render(<CheckoutSuccess />);
 
     expect(screen.getByText('confirmingTitle')).toBeInTheDocument();
+    expect(mockCompleteCheckout).not.toHaveBeenCalled();
     expect(screen.queryByText('title')).not.toBeInTheDocument();
 
     paymentRequest.resolve(
@@ -170,6 +176,7 @@ describe('CheckoutSuccess', () => {
     );
     expect(await screen.findByText('title')).toBeInTheDocument();
     expect(screen.getByText('confirmationSent')).toBeInTheDocument();
+    expect(mockCompleteCheckout).toHaveBeenCalledWith('pi_1');
   });
 
   test('explains that the bank is still confirming the payment', async () => {

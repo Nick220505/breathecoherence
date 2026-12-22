@@ -23,7 +23,7 @@ const { cartState, mockFetch, mockPush, translate } = vi.hoisted(() => {
   const errorCodes = ['InsufficientStockError', 'ProductNotFoundError'];
 
   return {
-    cartState: { cart: [{}], total: 0 },
+    cartState: { cart: [{}], isCartReady: true, total: 0 },
     mockFetch: vi.fn(),
     mockPush: vi.fn(),
     translate: Object.assign((key: string) => key, {
@@ -35,6 +35,7 @@ const { cartState, mockFetch, mockPush, translate } = vi.hoisted(() => {
 vi.mock('next-intl', () => ({ useTranslations: () => translate }));
 
 vi.mock('@/i18n/navigation', () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   useRouter: () => ({ push: mockPush }),
 }));
 
@@ -117,6 +118,21 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+describe('Checkout cart', () => {
+  test('does not say that the cart is empty before it is loaded', () => {
+    cartState.cart = [];
+    cartState.isCartReady = false;
+    const { rerender } = render(<Checkout />);
+
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(screen.queryByText('emptyCart')).not.toBeInTheDocument();
+
+    cartState.isCartReady = true;
+    rerender(<Checkout />);
+    expect(screen.getByText('emptyCart')).toBeInTheDocument();
+  });
 });
 
 describe('Checkout card payment', () => {
