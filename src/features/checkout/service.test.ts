@@ -96,6 +96,7 @@ describe('checkoutService', () => {
       });
       expect(orderService.create).toHaveBeenCalledWith({
         userId: 'user-1',
+        status: 'PAID',
         totalCents: 2119,
         items: [
           {
@@ -183,6 +184,16 @@ describe('checkoutService', () => {
       );
     });
 
+    test('keeps the order pending until the payment is confirmed', async () => {
+      mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
+
+      await checkoutService.createCardPayment('user-1', paymentIntentRequest);
+
+      expect(orderService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'PENDING' }),
+      );
+    });
+
     test('throws when Stripe returns no client secret', async () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: null });
 
@@ -225,6 +236,16 @@ describe('checkoutService', () => {
         customerState: 'FL',
         customerZipCode: '33101',
       });
+    });
+
+    test('keeps the order pending until the payment is captured', async () => {
+      mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
+
+      await checkoutService.createPayPalPayment('user-1', paymentIntentRequest);
+
+      expect(orderService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'PENDING' }),
+      );
     });
 
     test('ignores the client-supplied amount and charges the server-side total', async () => {

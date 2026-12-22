@@ -2,6 +2,7 @@ import 'server-only';
 
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
+import type { CreateOrderInput } from '@/features/orders/types';
 import type {
   PaymentIntentRequest,
   PhysicalOrderRequest,
@@ -25,9 +26,10 @@ import type {
 } from './types';
 
 export const checkoutService = {
-  async createPaidOrder(
+  async createOrder(
     userId: string,
     items: CartItemInput[],
+    status: CreateOrderInput['status'],
   ): Promise<CheckoutOrder> {
     const validatedItems = await productService.validateCartItems(items);
     const subtotalCents = validatedItems.reduce(
@@ -38,6 +40,7 @@ export const checkoutService = {
 
     const order = await orderService.create({
       userId,
+      status,
       totalCents,
       items: validatedItems.map((item) => ({
         productId: item.productId,
@@ -57,9 +60,10 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PhysicalOrderRequest,
   ): Promise<CheckoutConfirmation> {
-    const { order, validatedItems, totalCents } = await this.createPaidOrder(
+    const { order, validatedItems, totalCents } = await this.createOrder(
       userId,
       items,
+      'PAID',
     );
 
     try {
@@ -97,7 +101,11 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
   ): Promise<PaymentIntentResponse> {
-    const { order, totalCents } = await this.createPaidOrder(userId, items);
+    const { order, totalCents } = await this.createOrder(
+      userId,
+      items,
+      'PENDING',
+    );
 
     const paymentIntent = await stripe.paymentIntents.create(
       {
@@ -130,7 +138,11 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
   ): Promise<PayPalOrderResponse> {
-    const { order, totalCents } = await this.createPaidOrder(userId, items);
+    const { order, totalCents } = await this.createOrder(
+      userId,
+      items,
+      'PENDING',
+    );
 
     try {
       const paypalOrderId = await paypal.createOrder({

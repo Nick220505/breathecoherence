@@ -40,6 +40,7 @@ export interface CreateOrderItem {
 
 export interface CreateOrderInput {
   userId: string;
+  status: Extract<OrderStatus, 'PENDING' | 'PAID'>;
   totalCents: number;
   items: CreateOrderItem[];
 }

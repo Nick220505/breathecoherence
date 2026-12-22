@@ -198,10 +198,8 @@ export const orderService = {
     id: string,
     { status }: OrderStatusUpdate,
   ): Promise<OrderWithItemsAndProducts> {
-    if (status === 'PAID') {
-      const paidOrder = await this.processPayment(id);
-      return paidOrder;
-    }
+    const paidOrder = await this.processPayment(id);
+    if (status === 'PAID') return paidOrder;
 
     const updatedOrder = await orderRepository.updateStatus({ id, status });
     if (!updatedOrder) throw new OrderNotFoundError();
