@@ -33,10 +33,12 @@ const TestCheckoutPaymentMethod = () => {
   return (
     <CheckoutPaymentMethod
       clientSecret={undefined}
+      cardPaymentError={null}
       form={form}
       items={[]}
       paymentMethod="card"
       onPaymentMethodChange={onPaymentMethodChange}
+      onRetryCardPayment={vi.fn()}
       physicalOrderError={null}
       onPlacePhysicalOrder={vi.fn()}
     />

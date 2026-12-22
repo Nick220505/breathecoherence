@@ -31,20 +31,24 @@ const stripePromise = loadStripe(stripePublishableKey);
 
 interface CheckoutPaymentMethodProps {
   clientSecret: string | undefined;
+  cardPaymentError: string | null;
   form: UseFormReturn<Checkout>;
   items: PaymentIntentRequest['items'];
   paymentMethod: string;
   onPaymentMethodChange: (value: string) => void;
+  onRetryCardPayment: () => void;
   physicalOrderError: string | null;
   onPlacePhysicalOrder: () => void;
 }
 
 export function CheckoutPaymentMethod({
   clientSecret,
+  cardPaymentError,
   form,
   items,
   paymentMethod,
   onPaymentMethodChange,
+  onRetryCardPayment,
   physicalOrderError,
   onPlacePhysicalOrder,
 }: Readonly<CheckoutPaymentMethodProps>) {
@@ -88,8 +92,23 @@ export function CheckoutPaymentMethod({
 
       {paymentMethod === 'card' && (
         <div className="mt-6">
-          {clientSecret && isValid ? (
-            <Elements stripe={stripePromise} options={{ clientSecret }}>
+          {cardPaymentError && isValid ? (
+            <div className="flex min-h-[100px] flex-col items-center justify-center gap-4 text-center">
+              <p className="text-sm text-red-500">{cardPaymentError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onRetryCardPayment}
+              >
+                {t('retryCardPayment')}
+              </Button>
+            </div>
+          ) : clientSecret && isValid ? (
+            <Elements
+              key={clientSecret}
+              stripe={stripePromise}
+              options={{ clientSecret }}
+            >
               <StripePaymentForm />
             </Elements>
           ) : isValid ? (
