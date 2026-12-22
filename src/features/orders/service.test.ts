@@ -15,6 +15,7 @@ import { orderRepository } from './repository';
 import type { Order } from './schema';
 import { orderService } from './service';
 import type {
+  CreateOrderInput,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
@@ -312,8 +313,9 @@ describe('OrderService', () => {
     test('delegates the complete order to the repository', async () => {
       const created = buildOrder();
       vi.mocked(orderRepository.create).mockResolvedValue(created);
-      const newOrder = {
+      const newOrder: CreateOrderInput = {
         userId: 'user-1',
+        status: 'PENDING',
         totalCents: 1000,
         items: [
           {
@@ -409,13 +411,70 @@ describe('OrderService', () => {
       });
     });
 
+    test('processes the payment when marking a pending order as paid', async () => {
+      const paidOrder = buildOrderWithItems({ status: 'PAID' });
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
+        .mockResolvedValueOnce(paidOrder);
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'paid',
+      );
+
+      const result = await orderService.updateStatus('order-1', {
+        status: 'PAID',
+      });
+
+      expect(result).toEqual(paidOrder);
+      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
+        'order-1',
+      );
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+    });
+
+    test('takes the items out of stock before shipping a pending order', async () => {
+      const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
+        .mockResolvedValueOnce(shippedOrder);
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'paid',
+      );
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(
+        buildOrder({ status: 'SHIPPED' }),
+      );
+
+      const result = await orderService.updateStatus('order-1', {
+        status: 'SHIPPED',
+      });
+
+      expect(result).toEqual(shippedOrder);
+      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
+        'order-1',
+      );
+    });
+
+    test('does not ship a pending order that is out of stock', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PENDING' }),
+      );
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'insufficient-stock',
+      );
+
+      await expect(
+        orderService.updateStatus('order-1', { status: 'SHIPPED' }),
+      ).rejects.toThrow(InsufficientStockError);
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+    });
+
     test('throws OrderNotFoundError when the order does not exist', async () => {
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
 
       await expect(
         orderService.updateStatus('missing', { status: 'SHIPPED' }),
       ).rejects.toThrow(OrderNotFoundError);
-      expect(orderRepository.findWithItems).not.toHaveBeenCalled();
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });
   });
 

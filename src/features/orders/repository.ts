@@ -243,16 +243,23 @@ export const orderRepository = {
     return request;
   },
 
-  create({ userId, totalCents, items }: CreateOrderInput): Promise<Order> {
+  create({
+    userId,
+    status,
+    totalCents,
+    items,
+  }: CreateOrderInput): Promise<Order> {
     return db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
-        .values({ userId, status: 'PAID', totalCents })
+        .values({ userId, status, totalCents })
         .returning();
 
       await tx
         .insert(orderItems)
         .values(items.map((item) => ({ ...item, orderId: order.id })));
+
+      if (status === 'PENDING') return order;
 
       for (const item of items) {
         const productIds = item.productId
