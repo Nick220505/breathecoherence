@@ -426,6 +426,9 @@
     "emptyCartMessage": "You have no items in your cart. Let's find something for you.",
     "continueShopping": "Continue Shopping"
   },
+  "CheckoutLoading": {
+    "title": "Secure Checkout"
+  },
   "CheckoutOrderSummary": {
     "orderSummary": "Order Summary",
     "subtotal": "Subtotal",
