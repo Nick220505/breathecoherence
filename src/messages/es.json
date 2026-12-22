@@ -323,6 +323,7 @@
     "updatedAt": "Actualizado en",
     "actions": "Acciones",
     "outOfStock": "Sin stock",
+    "sortStock": "Ordenar por stock",
     "editTooltip": "Editar producto",
     "deleteTooltip": "Eliminar producto"
   },
@@ -348,6 +349,39 @@
   "DashboardPage": {
     "title": "Panel de Control de Administrador",
     "metadataDescription": "Administra tus productos e inventario"
+  },
+  "ReportsPage": {
+    "title": "Reportes Financieros",
+    "metadataDescription": "Ingresos, impuestos e historial de ventas",
+    "totalRevenue": "Ingresos Totales",
+    "totalTax": "Impuesto Recaudado",
+    "revenueByCategory": "Ingresos por Categoría y Mes",
+    "salesHistory": "Historial de Ventas"
+  },
+  "RevenueChart": {
+    "essences": "Esencias Florales",
+    "geometry": "Geometría Sagrada",
+    "appointments": "Citas Terapéuticas",
+    "period": "Período del reporte",
+    "week": "Semana",
+    "month": "Mes",
+    "year": "Año",
+    "noRevenue": "No hay ingresos en este período"
+  },
+  "SalesHistoryTable": {
+    "date": "Fecha",
+    "sale": "Venta",
+    "category": "Categoría",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto",
+    "total": "Total",
+    "essences": "Esencias Florales",
+    "geometry": "Geometría Sagrada",
+    "appointments": "Citas Terapéuticas",
+    "appointmentCount": "{count} citas terapéuticas"
+  },
+  "AppointmentsCard": {
+    "appointmentsLabel": "Citas Reservadas"
   },
   "DashboardLayout": {
     "openNavigation": "Abrir menú de navegación",
@@ -405,10 +439,10 @@
     "placingPhysicalOrder": "Realizando pedido..."
   },
   "ChatBot": {
-    "welcome": "¡Bienvenido a nuestro Asistente de Compras! 👋\n\nPuedo ayudarte con:\n\n**Productos de Geometría Sagrada**\n- Información sobre nuestros Sólidos Platónicos\n- Sus asociaciones elementales\n- Propiedades metafísicas\n- Precios y disponibilidad\n\n**Remedios Florales de Bach**\n- Información sobre cada esencia\n- Beneficios emocionales\n- Recomendaciones personalizadas\n\n¿En qué puedo ayudarte hoy?",
+    "welcome": "¡Bienvenido al asistente de Breathe Coherence! 👋\n\nPuedo ayudarte con:\n\n**Productos**\n- Productos de Geometría Sagrada y remedios florales de Bach\n- Información, precios y recomendaciones\n\n**Citas terapéuticas**\n- Cómo agendar y consultar los horarios disponibles en el calendario\n- Las citas cuestan $50 USD y se pagan en efectivo el día de la cita\n\n**Punto físico**\n- Horario de atención: 7:00–18:00, hora del Este de Florida\n\n¿En qué puedo ayudarte?",
     "error": "Lo siento, tengo problemas para conectarme ahora. Por favor intenta más tarde.",
     "validationError": "Tu mensaje es muy largo o el historial está lleno. Por favor acorta tu mensaje o inicia una nueva conversación.",
-    "ChatProcessingError": "Error al procesar el mensaje del chat",
+    "ChatProcessingError": "El asistente no está disponible temporalmente. Inténtalo de nuevo en unos momentos.",
     "ProductFetchError": "Error al obtener información de productos para el contexto del chat"
   },
   "ChatHeader": {
@@ -630,7 +664,6 @@
     "statusLabel": "Estado",
     "statusPlaceholder": "Seleccionar estado",
     "status": {
-      "pending": "Pendiente",
       "paid": "Pagado",
       "shipped": "Enviado",
       "returned": "Devuelto"
@@ -784,7 +817,28 @@
     "previousWeek": "Semana anterior",
     "nextWeek": "Siguiente semana",
     "available": "Disponible",
-    "unavailable": "No disponible"
+    "unavailable": "No disponible",
+    "occupied": "Ocupado",
+    "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
+    "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas.",
+    "appointmentDetailsError": "No se pudieron actualizar los detalles privados de las citas.",
+    "confirmTitle": "Confirma tu cita",
+    "confirmDescription": "Revisa tu cita con {therapistName}.",
+    "cashAppointmentFee": "Precio de la cita: {price}",
+    "cashPaymentOnly": "Paga en efectivo el día de la cita. No necesitas pagar por internet.",
+    "confirming": "Confirmando...",
+    "confirm": "Confirmar cita",
+    "cancel": "Cancelar",
+    "bookingConfirmed": "Tu cita quedó confirmada.",
+    "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
+    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
+    "appointmentDetailsTitle": "Detalles de la cita",
+    "appointmentDetailsDescription": "Solo tú, como terapeuta, puedes ver estos detalles.",
+    "appointmentDateLabel": "Fecha",
+    "appointmentTimeLabel": "Hora",
+    "customerNameLabel": "Cliente",
+    "customerEmailLabel": "Correo del cliente",
+    "statusLabel": "Estado"
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",
@@ -914,6 +968,7 @@
     "products": "Productos",
     "categories": "Categorías",
     "orders": "Pedidos",
+    "reports": "Reportes",
     "users": "Usuarios"
   },
   "SidebarHeader": {
@@ -921,6 +976,7 @@
   },
   "UserMenu": {
     "signout": "Cerrar Sesión",
+    "account": "Mi cuenta",
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta"
@@ -928,7 +984,7 @@
   "NotificationBell": {
     "open": "Abrir notificaciones",
     "title": "Notificaciones",
-    "description": "Pedidos recientes, devoluciones y alertas de inventario",
+    "description": "Pedidos, citas, devoluciones y alertas de inventario recientes",
     "empty": "Todavía no hay notificaciones.",
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
@@ -949,6 +1005,15 @@
       "approved": "Aprobada",
       "rejected": "Rechazada"
     },
+    "appointmentEvent": {
+      "booked": "Se agendó una cita con {person}.",
+      "cancelled": "Se canceló una cita con {person}.",
+      "rescheduled": "Se reprogramó una cita con {person}.",
+      "reminder": "Mañana tienes una cita con {person} a las {time}."
+    },
+    "appointmentCashPayment": "Precio de la cita: {price}. Paga en efectivo el día de la cita.",
+    "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
+    "viewAppointments": "Ver citas",
     "approve": "Aprobar",
     "reject": "Rechazar",
     "processing": "Procesando...",
@@ -956,9 +1021,49 @@
     "rejectedToast": "Solicitud de devolución rechazada.",
     "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
   },
+  "CustomerAppointments": {
+    "title": "Mis citas",
+    "description": "Administra tus próximas citas terapéuticas.",
+    "appointmentCount": "{count, plural, one {# cita próxima} other {# citas próximas}}",
+    "empty": "No tienes próximas citas.",
+    "book": "Agendar una cita",
+    "reschedule": "Reprogramar",
+    "cancel": "Cancelar",
+    "cancelTitle": "Cancelar cita",
+    "cancelDescription": "¿Seguro que deseas cancelar esta cita?",
+    "keepAppointment": "Conservar cita",
+    "confirmCancel": "Confirmar cancelación",
+    "rescheduleTitle": "Reprogramar cita",
+    "rescheduleDescription": "Elige una fecha futura y un horario disponible.",
+    "date": "Fecha",
+    "time": "Horario disponible",
+    "invalidDate": "Selecciona una fecha válida para la cita.",
+    "noAvailableTimes": "No hay horarios disponibles para esta fecha.",
+    "loadingAvailability": "Consultando disponibilidad...",
+    "availabilityError": "No se pudo consultar la disponibilidad. Inténtalo de nuevo.",
+    "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
+    "confirmReschedule": "Confirmar nuevo horario",
+    "close": "Cerrar",
+    "saving": "Guardando...",
+    "cancelled": "Cita cancelada.",
+    "rescheduled": "Cita reprogramada.",
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
+  },
   "AccountPage": {
-    "title": "Datos de la cuenta",
-    "description": "Actualiza el nombre asociado a tu cuenta.",
+    "title": "Mi cuenta",
+    "welcome": "Te damos la bienvenida, {name}",
+    "description": "Administra tus citas, tus datos personales y la seguridad de tu cuenta desde un solo lugar.",
+    "quickLinks": "Secciones de la cuenta",
+    "appointmentsLink": "Mis citas",
+    "appointmentsHint": "Consulta o cambia tus próximas citas",
+    "profileLink": "Datos personales",
+    "profileHint": "Mantén tu perfil actualizado",
+    "emailLink": "Correo electrónico",
+    "emailHint": "Administra el correo para iniciar sesión",
+    "securityLink": "Contraseña y seguridad",
+    "securityHint": "Protege tu cuenta",
+    "profileTitle": "Datos personales",
+    "profileDescription": "Actualiza el nombre asociado a tu cuenta.",
     "emailTitle": "Correo electrónico",
     "emailDescription": "Cambia el correo electrónico que usas para iniciar sesión.",
     "passwordTitle": "Contraseña",
@@ -1042,9 +1147,15 @@
     }
   },
   "SalesOverviewChart": {
-    "title": "Resumen de Ventas",
+    "title": "Resumen de Ventas"
+  },
+  "SalesOverviewBarChart": {
     "totalRevenue": "Ingresos Totales",
-    "last7Days": "Últimos 7 Días"
+    "period": "Período de ventas",
+    "week": "Semana",
+    "month": "Mes",
+    "year": "Año",
+    "noSales": "No hay ventas en este período"
   },
   "SalesOverviewTooltip": {
     "revenue": "Ingresos",

@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { SalesOverviewBarChart } from './sales-overview-bar-chart';
@@ -26,6 +26,7 @@ vi.mock('recharts', () => ({
   XAxis: () => <div data-testid="x-axis" />,
   YAxis: () => <div data-testid="y-axis" />,
   Tooltip: () => <div data-testid="tooltip" />,
+  Legend: () => <div data-testid="legend" />,
 }));
 
 vi.mock('./sales-overview-tooltip', () => ({
@@ -53,6 +54,20 @@ describe('SalesOverviewBarChart', () => {
   test('renders empty chart with no data', () => {
     render(<SalesOverviewBarChart data={[]} />);
 
-    expect(screen.getAllByTestId('bar-chart')).toHaveLength(1);
+    expect(screen.getByText('noSales')).toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(3);
+  });
+
+  test('changes the selected sales period', () => {
+    render(<SalesOverviewBarChart data={mockData} />);
+
+    const monthButton = screen.getByRole('button', { name: 'month' });
+    fireEvent.click(monthButton);
+
+    expect(monthButton).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'week' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 });

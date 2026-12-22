@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { appointmentService } from '@/features/appointments/service';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { sendEmail } from '@/lib/email';
@@ -14,6 +15,7 @@ import { orderRepository } from './repository';
 import type { Order } from './schema';
 import { orderService } from './service';
 import type {
+  CreateOrderInput,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
@@ -36,6 +38,12 @@ vi.mock('./repository', () => ({
   },
 }));
 vi.mock('@/lib/email');
+vi.mock('@/features/appointments/service', () => ({
+  appointmentService: {
+    createReminderNotificationsForCustomer: vi.fn(),
+    getNotificationsForUser: vi.fn(),
+  },
+}));
 vi.mock('@/features/products/service', () => ({
   productService: {
     getLowStock: vi.fn(),
@@ -110,7 +118,11 @@ const returnRequest: {
 describe('OrderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(
+      appointmentService.createReminderNotificationsForCustomer,
+    ).mockResolvedValue(undefined);
     vi.mocked(productService.getLowStock).mockResolvedValue([]);
+    vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue([]);
   });
 
   describe('getAll', () => {
@@ -183,10 +195,48 @@ describe('OrderService', () => {
 
       await orderService.getNotifications('user-1', 'USER');
 
+      expect(
+        appointmentService.createReminderNotificationsForCustomer,
+      ).toHaveBeenCalledWith('user-1');
       expect(orderRepository.findMany).toHaveBeenCalledWith({
         userId: 'user-1',
         limit: 10,
       });
+      expect(appointmentService.getNotificationsForUser).toHaveBeenCalledWith(
+        'user-1',
+      );
+    });
+
+    test('returns only appointment notifications for therapists', async () => {
+      const appointmentNotifications = [
+        {
+          id: 'appointment-event-1',
+          type: 'APPOINTMENT' as const,
+          event: 'BOOKED' as const,
+          appointmentDate: '2027-01-04',
+          hour: 9,
+          previousAppointmentDate: null,
+          previousHour: null,
+          counterpartyName: 'Casey Customer',
+          priceCents: 5_000,
+          createdAt: '2026-12-12T12:00:00.000Z',
+        },
+      ];
+      vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue(
+        appointmentNotifications,
+      );
+
+      await expect(
+        orderService.getNotifications('therapist-1', 'THERAPIST'),
+      ).resolves.toEqual(appointmentNotifications);
+      expect(appointmentService.getNotificationsForUser).toHaveBeenCalledWith(
+        'therapist-1',
+      );
+      expect(
+        appointmentService.createReminderNotificationsForCustomer,
+      ).not.toHaveBeenCalled();
+      expect(orderRepository.findPendingReturnRequests).not.toHaveBeenCalled();
+      expect(productService.getLowStock).not.toHaveBeenCalled();
     });
 
     test('includes low-stock alerts for staff', async () => {
@@ -217,6 +267,9 @@ describe('OrderService', () => {
           createdAt: '2026-01-03T00:00:00.000Z',
         },
       ]);
+      expect(
+        appointmentService.createReminderNotificationsForCustomer,
+      ).not.toHaveBeenCalled();
     });
   });
 
@@ -260,8 +313,9 @@ describe('OrderService', () => {
     test('delegates the complete order to the repository', async () => {
       const created = buildOrder();
       vi.mocked(orderRepository.create).mockResolvedValue(created);
-      const newOrder = {
+      const newOrder: CreateOrderInput = {
         userId: 'user-1',
+        status: 'PENDING',
         totalCents: 1000,
         items: [
           {
@@ -357,13 +411,70 @@ describe('OrderService', () => {
       });
     });
 
+    test('processes the payment when marking a pending order as paid', async () => {
+      const paidOrder = buildOrderWithItems({ status: 'PAID' });
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
+        .mockResolvedValueOnce(paidOrder);
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'paid',
+      );
+
+      const result = await orderService.updateStatus('order-1', {
+        status: 'PAID',
+      });
+
+      expect(result).toEqual(paidOrder);
+      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
+        'order-1',
+      );
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+    });
+
+    test('takes the items out of stock before shipping a pending order', async () => {
+      const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
+        .mockResolvedValueOnce(shippedOrder);
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'paid',
+      );
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(
+        buildOrder({ status: 'SHIPPED' }),
+      );
+
+      const result = await orderService.updateStatus('order-1', {
+        status: 'SHIPPED',
+      });
+
+      expect(result).toEqual(shippedOrder);
+      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
+        'order-1',
+      );
+    });
+
+    test('does not ship a pending order that is out of stock', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PENDING' }),
+      );
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'insufficient-stock',
+      );
+
+      await expect(
+        orderService.updateStatus('order-1', { status: 'SHIPPED' }),
+      ).rejects.toThrow(InsufficientStockError);
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+    });
+
     test('throws OrderNotFoundError when the order does not exist', async () => {
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
 
       await expect(
         orderService.updateStatus('missing', { status: 'SHIPPED' }),
       ).rejects.toThrow(OrderNotFoundError);
-      expect(orderRepository.findWithItems).not.toHaveBeenCalled();
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });
   });
 

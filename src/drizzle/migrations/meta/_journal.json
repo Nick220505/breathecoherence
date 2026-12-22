@@ -85,6 +85,34 @@
       "when": 1793148938458,
       "tag": "0011_chubby_robbie_robertson",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797103799669,
+      "tag": "0012_material_electro",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797107618497,
+      "tag": "0013_mysterious_doomsday",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797108777700,
+      "tag": "0014_wooden_sunspot",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797109636017,
+      "tag": "0015_bored_silver_samurai",
+      "breakpoints": true
     }
   ]
 }

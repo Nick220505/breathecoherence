@@ -2,7 +2,12 @@
 
 import Image from 'next/image';
 import { useState } from 'react';
-import { Edit, Trash2 } from 'lucide-react';
+import {
+  ArrowDownNarrowWide,
+  ArrowUpNarrowWide,
+  Edit,
+  Trash2,
+} from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +36,8 @@ interface ProductTableProps {
   products: ProductWithCategory[];
 }
 
+type StockSortDirection = 'ascending' | 'descending';
+
 export function ProductTable({ products }: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
@@ -38,6 +45,19 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
     useState<ProductWithCategory | null>(null);
   const [deletingProduct, setDeletingProduct] =
     useState<ProductWithCategory | null>(null);
+  const [stockSortDirection, setStockSortDirection] =
+    useState<StockSortDirection>('ascending');
+  const orderedProducts = products.toSorted((first, second) =>
+    stockSortDirection === 'ascending'
+      ? first.stock - second.stock
+      : second.stock - first.stock,
+  );
+
+  const toggleStockSort = () => {
+    setStockSortDirection((currentDirection) =>
+      currentDirection === 'ascending' ? 'descending' : 'ascending',
+    );
+  };
 
   return (
     <>
@@ -48,14 +68,32 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
             <TableHead>{t('name')}</TableHead>
             <TableHead>{t('category')}</TableHead>
             <TableHead>{t('price')}</TableHead>
-            <TableHead>{t('stock')}</TableHead>
+            <TableHead>
+              <div className="flex items-center gap-1">
+                {t('stock')}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-7 w-7"
+                  onClick={toggleStockSort}
+                  aria-label={t('sortStock')}
+                  title={t('sortStock')}
+                >
+                  {stockSortDirection === 'ascending' ? (
+                    <ArrowUpNarrowWide />
+                  ) : (
+                    <ArrowDownNarrowWide />
+                  )}
+                </Button>
+              </div>
+            </TableHead>
             <TableHead>{t('createdAt')}</TableHead>
             <TableHead>{t('updatedAt')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {products.map((product) => {
+          {orderedProducts.map((product) => {
             let imageToDisplay: string;
             const actualImageValue = product.imageBase64;
             if (actualImageValue && actualImageValue.trim() !== '') {
@@ -124,6 +162,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                         <Button
                           size="icon"
                           onClick={() => setEditingProduct(product)}
+                          aria-label={t('editTooltip')}
                         >
                           <Edit className="h-4 w-4" />
                         </Button>
@@ -138,6 +177,7 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                           variant="destructive"
                           size="icon"
                           onClick={() => setDeletingProduct(product)}
+                          aria-label={t('deleteTooltip')}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>

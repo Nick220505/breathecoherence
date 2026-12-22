@@ -14,6 +14,7 @@ import {
 } from 'drizzle-orm';
 
 import { users } from '@/features/auth/schema';
+import { categories } from '@/features/categories/schema';
 import { products } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
 
@@ -34,6 +35,7 @@ import type {
   OrderWithUser,
   PaymentTransactionResult,
   ReturnRequestWithCustomer,
+  SalesReportRow,
 } from './types';
 import type { OrderEditableStatus } from './validators';
 
@@ -61,6 +63,40 @@ const returnRequestWithCustomerColumns = {
 };
 
 export const orderRepository = {
+  findSalesReportRows({
+    startDate,
+    endDate,
+  }: OrderDateRange): Promise<SalesReportRow[]> {
+    return db
+      .select({
+        orderId: orders.id,
+        createdAt: orders.createdAt,
+        customerEmail: users.email,
+        productName: orderItems.productName,
+        categoryName: categories.name,
+        quantity: orderItems.quantity,
+        priceCents: orderItems.priceCents,
+        subtotalCents:
+          sql<number>`${orderItems.priceCents} * ${orderItems.quantity}`.mapWith(
+            Number,
+          ),
+        customBlendEssenceIds: orderItems.customBlendEssenceIds,
+      })
+      .from(orders)
+      .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+      .leftJoin(users, eq(orders.userId, users.id))
+      .leftJoin(products, eq(orderItems.productId, products.id))
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(
+        and(
+          gte(orders.createdAt, startDate),
+          lte(orders.createdAt, endDate),
+          inArray(orders.status, ['PAID', 'SHIPPED']),
+        ),
+      )
+      .orderBy(desc(orders.createdAt));
+  },
+
   findMany({ userId, limit }: OrderFilters = {}): Promise<OrderWithUser[]> {
     const query = db
       .select(orderWithUserColumns)
@@ -207,16 +243,23 @@ export const orderRepository = {
     return request;
   },
 
-  create({ userId, totalCents, items }: CreateOrderInput): Promise<Order> {
+  create({
+    userId,
+    status,
+    totalCents,
+    items,
+  }: CreateOrderInput): Promise<Order> {
     return db.transaction(async (tx) => {
       const [order] = await tx
         .insert(orders)
-        .values({ userId, status: 'PAID', totalCents })
+        .values({ userId, status, totalCents })
         .returning();
 
       await tx
         .insert(orderItems)
         .values(items.map((item) => ({ ...item, orderId: order.id })));
+
+      if (status === 'PENDING') return order;
 
       for (const item of items) {
         const productIds = item.productId

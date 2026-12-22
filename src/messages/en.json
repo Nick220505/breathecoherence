@@ -323,6 +323,7 @@
     "updatedAt": "Updated At",
     "actions": "Actions",
     "outOfStock": "Out of stock",
+    "sortStock": "Sort by stock",
     "editTooltip": "Edit product",
     "deleteTooltip": "Delete product"
   },
@@ -348,6 +349,39 @@
   "DashboardPage": {
     "title": "Admin Dashboard",
     "metadataDescription": "Manage your products and inventory"
+  },
+  "ReportsPage": {
+    "title": "Financial Reports",
+    "metadataDescription": "Revenue, tax and sales reports",
+    "totalRevenue": "Total Revenue",
+    "totalTax": "Tax Collected",
+    "revenueByCategory": "Revenue by Category and Month",
+    "salesHistory": "Sales History"
+  },
+  "RevenueChart": {
+    "essences": "Flower Essences",
+    "geometry": "Sacred Geometry",
+    "appointments": "Therapeutic Appointments",
+    "period": "Report period",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "noRevenue": "No revenue in this period"
+  },
+  "SalesHistoryTable": {
+    "date": "Date",
+    "sale": "Sale",
+    "category": "Category",
+    "subtotal": "Subtotal",
+    "tax": "Tax",
+    "total": "Total",
+    "essences": "Flower Essences",
+    "geometry": "Sacred Geometry",
+    "appointments": "Therapeutic Appointments",
+    "appointmentCount": "{count} therapeutic appointments"
+  },
+  "AppointmentsCard": {
+    "appointmentsLabel": "Booked Appointments"
   },
   "DashboardLayout": {
     "openNavigation": "Open navigation menu",
@@ -405,10 +439,10 @@
     "placingPhysicalOrder": "Placing order..."
   },
   "ChatBot": {
-    "welcome": "Welcome to our Shopping Assistant! 👋\n\nI can help you with:\n\n**Sacred Geometry Products**\n- Information about our Platonic Solids\n- Their elemental associations\n- Metaphysical properties\n- Prices and availability\n\n**Bach Flower Remedies**\n- Information about each essence\n- Emotional benefits\n- Personalized recommendations\n\nHow can I help you today?",
+    "welcome": "Welcome to the Breathe Coherence assistant! 👋\n\nI can help you with:\n\n**Products**\n- Sacred Geometry products and Bach Flower Remedies\n- Product information, prices, and recommendations\n\n**Therapeutic appointments**\n- How to book and check open time slots in the appointment calendar\n- Appointments cost $50 USD and are paid in cash at the appointment\n\n**Physical location**\n- Customer service hours: 7:00–18:00 Eastern Time (Florida)\n\nHow can I help you today?",
     "error": "I'm sorry, I'm having trouble connecting right now. Please try again later.",
     "validationError": "Your message is too long or chat history is full. Please shorten your message or start a new conversation.",
-    "ChatProcessingError": "Failed to process chat message",
+    "ChatProcessingError": "The assistant is temporarily unavailable. Please try again shortly.",
     "ProductFetchError": "Failed to fetch product information for chat context"
   },
   "ChatHeader": {
@@ -630,7 +664,6 @@
     "statusLabel": "Status",
     "statusPlaceholder": "Select status",
     "status": {
-      "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
       "returned": "Returned"
@@ -784,7 +817,28 @@
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "available": "Available",
-    "unavailable": "Unavailable"
+    "unavailable": "Unavailable",
+    "occupied": "Occupied",
+    "timezone": "Appointment times use Eastern Time (Florida).",
+    "availabilityError": "Could not refresh availability. Booking is temporarily disabled.",
+    "appointmentDetailsError": "Could not refresh private appointment details.",
+    "confirmTitle": "Confirm your appointment",
+    "confirmDescription": "Review your appointment with {therapistName}.",
+    "cashAppointmentFee": "Appointment fee: {price}",
+    "cashPaymentOnly": "Pay in cash at the appointment. No online payment is needed.",
+    "confirming": "Confirming...",
+    "confirm": "Confirm appointment",
+    "cancel": "Cancel",
+    "bookingConfirmed": "Your appointment has been confirmed.",
+    "bookingError": "Could not book this appointment. Please try again.",
+    "slotUnavailable": "This time was just booked or is no longer available.",
+    "appointmentDetailsTitle": "Appointment details",
+    "appointmentDetailsDescription": "These details are only visible to you as the therapist.",
+    "appointmentDateLabel": "Date",
+    "appointmentTimeLabel": "Time",
+    "customerNameLabel": "Customer",
+    "customerEmailLabel": "Customer email",
+    "statusLabel": "Status"
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",
@@ -914,6 +968,7 @@
     "products": "Products",
     "categories": "Categories",
     "orders": "Orders",
+    "reports": "Reports",
     "users": "Users"
   },
   "SidebarHeader": {
@@ -921,6 +976,7 @@
   },
   "UserMenu": {
     "signout": "Sign Out",
+    "account": "My account",
     "orders": "Orders",
     "login": "Sign In",
     "register": "Create Account"
@@ -928,7 +984,7 @@
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Recent orders, return requests, and inventory alerts",
+    "description": "Recent orders, appointments, return requests, and inventory alerts",
     "empty": "No notifications yet.",
     "orderTitle": "Order #{id}",
     "orderStatus": {
@@ -949,6 +1005,15 @@
       "approved": "Approved",
       "rejected": "Declined"
     },
+    "appointmentEvent": {
+      "booked": "Appointment with {person} was booked.",
+      "cancelled": "Appointment with {person} was cancelled.",
+      "rescheduled": "Appointment with {person} was rescheduled.",
+      "reminder": "Your appointment with {person} is tomorrow at {time}."
+    },
+    "appointmentCashPayment": "Appointment fee: {price}. Pay in cash at the appointment.",
+    "appointmentRescheduledFrom": "Previously: {date} at {time}",
+    "viewAppointments": "View appointments",
     "approve": "Approve",
     "reject": "Decline",
     "processing": "Processing...",
@@ -956,9 +1021,49 @@
     "rejectedToast": "Return request declined.",
     "error": "Could not update notifications. Please try again."
   },
+  "CustomerAppointments": {
+    "title": "My appointments",
+    "description": "Manage your upcoming therapeutic appointments.",
+    "appointmentCount": "{count, plural, one {# upcoming appointment} other {# upcoming appointments}}",
+    "empty": "You do not have any upcoming appointments.",
+    "book": "Book an appointment",
+    "reschedule": "Reschedule",
+    "cancel": "Cancel",
+    "cancelTitle": "Cancel appointment",
+    "cancelDescription": "Are you sure you want to cancel this appointment?",
+    "keepAppointment": "Keep appointment",
+    "confirmCancel": "Confirm cancellation",
+    "rescheduleTitle": "Reschedule appointment",
+    "rescheduleDescription": "Choose a future available date and time.",
+    "date": "Date",
+    "time": "Available time",
+    "invalidDate": "Select a valid appointment date.",
+    "noAvailableTimes": "No available times for this date.",
+    "loadingAvailability": "Checking availability...",
+    "availabilityError": "Could not check availability. Try again.",
+    "slotUnavailable": "That time is no longer available. Choose another time.",
+    "confirmReschedule": "Confirm new time",
+    "close": "Close",
+    "saving": "Saving...",
+    "cancelled": "Appointment cancelled.",
+    "rescheduled": "Appointment rescheduled.",
+    "changeError": "Could not update the appointment. Please try again."
+  },
   "AccountPage": {
-    "title": "Account details",
-    "description": "Update the name associated with your account.",
+    "title": "My account",
+    "welcome": "Welcome back, {name}",
+    "description": "Manage your appointments, personal details, and account security in one place.",
+    "quickLinks": "Account sections",
+    "appointmentsLink": "Appointments",
+    "appointmentsHint": "View or change upcoming visits",
+    "profileLink": "Personal details",
+    "profileHint": "Keep your profile up to date",
+    "emailLink": "Email address",
+    "emailHint": "Manage your sign-in email",
+    "securityLink": "Password & security",
+    "securityHint": "Keep your account protected",
+    "profileTitle": "Personal details",
+    "profileDescription": "Update the name associated with your account.",
     "emailTitle": "Email address",
     "emailDescription": "Change the email address you use to sign in.",
     "passwordTitle": "Password",
@@ -1042,9 +1147,15 @@
     }
   },
   "SalesOverviewChart": {
-    "title": "Sales Overview",
+    "title": "Sales Overview"
+  },
+  "SalesOverviewBarChart": {
     "totalRevenue": "Total Revenue",
-    "last7Days": "Last 7 Days"
+    "period": "Sales period",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "noSales": "No sales in this period"
   },
   "SalesOverviewTooltip": {
     "revenue": "Revenue",

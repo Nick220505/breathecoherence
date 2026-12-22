@@ -1,6 +1,13 @@
 'use client';
 
-import { Folder, Home, Package, ShoppingCart, Users } from 'lucide-react';
+import {
+  BarChart3,
+  Folder,
+  Home,
+  Package,
+  ShoppingCart,
+  Users,
+} from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Link, usePathname } from '@/i18n/navigation';
@@ -25,6 +32,7 @@ export function SidebarNav() {
     { href: '/dashboard/products', label: t('products'), icon: Package },
     { href: '/dashboard/categories', label: t('categories'), icon: Folder },
     { href: '/dashboard/orders', label: t('orders'), icon: ShoppingCart },
+    { href: '/dashboard/reports', label: t('reports'), icon: BarChart3 },
   ];
 
   if (isManager) {

@@ -62,6 +62,10 @@ export const routing = defineRouting({
       en: '/dashboard/orders',
       es: '/dashboard/ordenes',
     },
+    '/dashboard/reports': {
+      en: '/dashboard/reports',
+      es: '/dashboard/reportes',
+    },
     '/dashboard/users': {
       en: '/dashboard/users',
       es: '/dashboard/usuarios',

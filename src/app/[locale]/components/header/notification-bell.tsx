@@ -14,10 +14,12 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { isFutureAppointment } from '@/features/appointments/dates';
 import type { Notification } from '@/features/orders/types';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { formatDate } from '@/lib/format-date';
+import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
 export function NotificationBell() {
@@ -90,10 +92,16 @@ export function NotificationBell() {
       () => void loadNotifications(),
       30000,
     );
+    const handleNotificationRefresh = () => void loadNotifications();
+    window.addEventListener('notifications:refresh', handleNotificationRefresh);
 
     return () => {
       isActive = false;
       window.clearInterval(intervalId);
+      window.removeEventListener(
+        'notifications:refresh',
+        handleNotificationRefresh,
+      );
     };
   }, [userId]);
 
@@ -148,6 +156,12 @@ export function NotificationBell() {
     );
   };
 
+  const formatAppointmentDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
+
   if (!session?.user) return null;
 
   const visibleNotifications = notifications.filter(
@@ -161,6 +175,9 @@ export function NotificationBell() {
   const pendingCount = visibleNotifications.filter(
     (notification) =>
       notification.type === 'LOW_STOCK' ||
+      (notification.type === 'APPOINTMENT' &&
+        notification.event === 'REMINDER' &&
+        isFutureAppointment(notification.appointmentDate, notification.hour)) ||
       (notification.type === 'RETURN_REQUEST' &&
         (isStaff
           ? notification.status === 'REQUESTED'
@@ -261,6 +278,61 @@ export function NotificationBell() {
                         <Check className="h-4 w-4" />
                       </Button>
                     </div>
+                  </>
+                ) : notification.type === 'APPOINTMENT' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {notification.event === 'REMINDER'
+                          ? t('appointmentEvent.reminder', {
+                              person: notification.counterpartyName,
+                              time: `${notification.hour
+                                .toString()
+                                .padStart(2, '0')}:00`,
+                            })
+                          : t(
+                              `appointmentEvent.${notification.event.toLowerCase()}`,
+                              { person: notification.counterpartyName },
+                            )}
+                      </p>
+                      {session.user.role === 'USER' &&
+                        notification.priceCents !== null && (
+                          <p className="border-primary bg-primary/10 text-primary mt-2 rounded-md border-2 px-3 py-2 text-sm font-bold">
+                            {t('appointmentCashPayment', {
+                              price: `${formatMoney(notification.priceCents, 'en-US')} USD`,
+                            })}
+                          </p>
+                        )}
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {formatAppointmentDate(notification.appointmentDate)}
+                        {' · '}
+                        {notification.hour.toString().padStart(2, '0')}:00
+                        {' · '}
+                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                      {notification.event === 'RESCHEDULED' &&
+                        notification.previousAppointmentDate &&
+                        notification.previousHour !== null && (
+                          <p className="text-muted-foreground mt-1 text-xs">
+                            {t('appointmentRescheduledFrom', {
+                              date: formatAppointmentDate(
+                                notification.previousAppointmentDate,
+                              ),
+                              time: `${notification.previousHour
+                                .toString()
+                                .padStart(2, '0')}:00`,
+                            })}
+                          </p>
+                        )}
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href="/therapeutic-appointments"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewAppointments')}
+                      </Link>
+                    </Button>
                   </>
                 ) : (
                   <>

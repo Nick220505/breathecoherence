@@ -116,22 +116,38 @@ describe('ProductTable', () => {
     expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });
 
+  test('toggles stock order between lowest and highest first', async () => {
+    const user = userEvent.setup();
+    render(<ProductTable products={mockProducts} />);
+
+    let cells = screen.getAllByRole('cell');
+
+    expect(cells[1]).toHaveTextContent('Product B');
+    expect(cells[9]).toHaveTextContent('Product A');
+
+    await user.click(screen.getByRole('button', { name: 'sortStock' }));
+
+    cells = screen.getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent('Product A');
+    expect(cells[9]).toHaveTextContent('Product B');
+  });
+
   test('opens edit dialog when edit button is clicked', async () => {
     const user = userEvent.setup();
     render(<ProductTable products={mockProducts} />);
 
-    const editButtons = screen.getAllByRole('button');
-    await user.click(editButtons[0]);
+    await user.click(screen.getAllByRole('button', { name: 'editTooltip' })[0]);
 
-    expect(editButtons.length).toBeGreaterThan(0);
+    expect(screen.getByTestId('edit-product-dialog')).toBeInTheDocument();
   });
 
   test('opens delete dialog when delete button is clicked', async () => {
     const user = userEvent.setup();
     render(<ProductTable products={mockProducts} />);
 
-    const deleteButtons = screen.getAllByRole('button');
-    await user.click(deleteButtons[1]);
+    await user.click(
+      screen.getAllByRole('button', { name: 'deleteTooltip' })[0],
+    );
 
     expect(screen.getByTestId('delete-product-dialog')).toBeInTheDocument();
   });

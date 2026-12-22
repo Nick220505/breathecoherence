@@ -41,6 +41,10 @@ export const paymentService = {
     const orderId = paymentIntent.metadata?.orderId;
     if (!orderId) throw new PaymentOrderNotFoundError();
 
+    if (paymentIntent.status === 'succeeded') {
+      await orderService.processPayment(orderId);
+    }
+
     const paymentDetails: PaymentDetails = {
       paymentIntentId,
       orderId,
@@ -76,7 +80,7 @@ export const paymentService = {
     }
 
     try {
-      const paidOrder = await orderService.getById(order.id);
+      const paidOrder = await orderService.processPayment(order.id);
 
       if (wasCaptured) {
         await this.sendPayPalConfirmationEmail(
@@ -95,7 +99,7 @@ export const paymentService = {
     } catch (error) {
       if (error instanceof InsufficientStockError) {
         console.error(
-          `Insufficient stock for paid PayPal capture on order ${order.id}; manual refund review required.`,
+          `Insufficient stock for paid PayPal capture on order ${order.id}; Manual refund review required.`,
         );
       }
       throw error;
@@ -171,7 +175,7 @@ export const paymentService = {
     }
 
     try {
-      const order = await orderService.getById(metadata.orderId);
+      const order = await orderService.processPayment(metadata.orderId);
 
       const { customerAddress, customerCity, customerState, customerZipCode } =
         metadata;

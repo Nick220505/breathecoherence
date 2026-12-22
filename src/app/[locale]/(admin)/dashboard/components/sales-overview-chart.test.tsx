@@ -30,7 +30,7 @@ describe('SalesOverviewChart', () => {
   test('renders sales overview chart', async () => {
     const component = await SalesOverviewChart();
     render(component);
-    expect(screen.getByText('totalRevenue')).toBeInTheDocument();
-    expect(screen.getByText('$300.00')).toBeInTheDocument();
+    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
   });
 });

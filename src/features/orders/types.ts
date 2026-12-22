@@ -1,3 +1,4 @@
+import type { AppointmentNotification } from '@/features/appointments/types';
 import type { Product } from '@/features/products/schema';
 
 import type {
@@ -39,6 +40,7 @@ export interface CreateOrderItem {
 
 export interface CreateOrderInput {
   userId: string;
+  status: Extract<OrderStatus, 'PENDING' | 'PAID'>;
   totalCents: number;
   items: CreateOrderItem[];
 }
@@ -62,6 +64,18 @@ export interface DailyOrderTotal {
   date: string;
   revenueCents: number;
   orders: number;
+}
+
+export interface SalesReportRow {
+  orderId: string;
+  createdAt: Date;
+  customerEmail: string | null;
+  productName: string;
+  categoryName: string | null;
+  quantity: number;
+  priceCents: number;
+  subtotalCents: number;
+  customBlendEssenceIds: string[] | null;
 }
 
 export type PaymentTransactionResult =
@@ -96,7 +110,10 @@ export interface LowStockNotification {
 }
 
 export type Notification =
-  ReturnRequestNotification | OrderNotification | LowStockNotification;
+  | ReturnRequestNotification
+  | OrderNotification
+  | LowStockNotification
+  | AppointmentNotification;
 
 export type ReturnRequestWithCustomer = ReturnRequest & {
   customerName: string | null;

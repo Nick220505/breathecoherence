@@ -1,0 +1,2 @@
+ALTER TABLE "therapeutic_appointments" ADD COLUMN "price_cents" integer DEFAULT 5000 NOT NULL;--> statement-breakpoint
+ALTER TABLE "therapeutic_appointments" ADD CONSTRAINT "therapeutic_appointments_price_cents_non_negative" CHECK ("therapeutic_appointments"."price_cents" >= 0);
