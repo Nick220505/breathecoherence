@@ -28,7 +28,10 @@ export default async function ProductsPage() {
         </div>
       </CardHeader>
       <CardContent>
-        <ProductTable products={products} />
+        <ProductTable
+          products={products}
+          canDeleteProducts={session.user.role === 'ADMIN'}
+        />
       </CardContent>
     </Card>
   );

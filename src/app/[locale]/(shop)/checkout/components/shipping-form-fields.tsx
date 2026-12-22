@@ -276,9 +276,20 @@ export function ShippingFormFields({
         <Textarea
           id="orderNotes"
           {...register('orderNotes')}
-          className="min-h-[100px]"
+          className={cn('min-h-[100px]', errors.orderNotes && 'border-red-500')}
+          maxLength={1000}
           placeholder={t('placeholder.orderNotes')}
         />
+        {errors.orderNotes && (
+          <motion.p
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="flex items-center gap-1 text-sm text-red-500"
+          >
+            <AlertCircle className="h-4 w-4" />
+            {errors.orderNotes.message}
+          </motion.p>
+        )}
       </div>
     </div>
   );

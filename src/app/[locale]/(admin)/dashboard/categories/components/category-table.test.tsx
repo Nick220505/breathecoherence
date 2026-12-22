@@ -69,7 +69,7 @@ describe('CategoryTable', () => {
   ];
 
   test('renders table with categories', () => {
-    render(<CategoryTable categories={mockCategories} />);
+    render(<CategoryTable categories={mockCategories} canManageCategories />);
 
     expect(screen.getByText('Category A')).toBeInTheDocument();
     expect(screen.getByText('Category B')).toBeInTheDocument();
@@ -79,11 +79,21 @@ describe('CategoryTable', () => {
 
   test('opens delete dialog when delete button is clicked', async () => {
     const user = userEvent.setup();
-    render(<CategoryTable categories={mockCategories} />);
+    render(<CategoryTable categories={mockCategories} canManageCategories />);
 
     const deleteButtons = screen.getAllByRole('button');
     await user.click(deleteButtons[1]);
 
-    expect(deleteButtons.length).toBeGreaterThan(0);
+    expect(screen.getByTestId('delete-category-dialog')).toBeInTheDocument();
+  });
+
+  test('hides the actions from staff who cannot manage categories', () => {
+    render(
+      <CategoryTable categories={mockCategories} canManageCategories={false} />,
+    );
+
+    expect(screen.getByText('Category A')).toBeInTheDocument();
+    expect(screen.queryByText('actions')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

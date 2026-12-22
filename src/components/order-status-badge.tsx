@@ -9,6 +9,7 @@ const statusClassNames: Record<OrderStatus, string> = {
   PAID: 'bg-status-paid text-status-paid-foreground',
   SHIPPED: 'bg-status-shipped text-status-shipped-foreground',
   RETURNED: 'bg-status-returned text-status-returned-foreground',
+  CANCELLED: 'bg-status-cancelled text-status-cancelled-foreground',
 };
 
 interface OrderStatusBadgeProps {

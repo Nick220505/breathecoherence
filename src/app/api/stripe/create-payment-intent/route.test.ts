@@ -28,6 +28,7 @@ describe('Stripe Create Payment Intent API Route', () => {
     });
     vi.mocked(checkoutService.createCardPayment).mockResolvedValue({
       clientSecret: 'pi_test_secret',
+      orderId: 'order-1',
     });
   });
 

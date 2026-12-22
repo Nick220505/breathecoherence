@@ -23,12 +23,16 @@ import {
   orders,
   returnRequests,
   type Order,
+  type OrderItem,
+  type OrderStatus,
   type ReturnRequest,
 } from './schema';
 import type {
   CreateOrderInput,
   DailyOrderTotal,
+  DeliveryDetails,
   OrderDateRange,
+  OrderDelivery,
   OrderFilters,
   OrderStatusCount,
   OrderWithItemsAndProducts,
@@ -39,10 +43,17 @@ import type {
 } from './types';
 import type { OrderEditableStatus } from './validators';
 
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+type StockItem = Pick<
+  OrderItem,
+  'productId' | 'customBlendEssenceIds' | 'quantity'
+>;
+
 const orderWithUserColumns = {
   id: orders.id,
   totalCents: orders.totalCents,
   status: orders.status,
+  paymentMethod: orders.paymentMethod,
   createdAt: orders.createdAt,
   user: users.email,
   itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
@@ -60,6 +71,60 @@ const returnRequestWithCustomerColumns = {
   updatedAt: returnRequests.updatedAt,
   customerName: users.name,
   customerEmail: users.email,
+};
+
+const orderDeliveryColumns = {
+  id: orders.id,
+  paymentMethod: orders.paymentMethod,
+  customerName: orders.customerName,
+  customerEmail: orders.customerEmail,
+  shippingAddress: orders.shippingAddress,
+  shippingCity: orders.shippingCity,
+  shippingState: orders.shippingState,
+  shippingZipCode: orders.shippingZipCode,
+  notes: orders.notes,
+};
+
+const getProductQuantities = (items: StockItem[]): [string, number][] => {
+  const quantities = new Map<string, number>();
+
+  for (const { productId, customBlendEssenceIds, quantity } of items) {
+    const productIds = productId ? [productId] : (customBlendEssenceIds ?? []);
+    for (const id of productIds) {
+      quantities.set(id, (quantities.get(id) ?? 0) + quantity);
+    }
+  }
+
+  return [...quantities].toSorted(([firstId], [secondId]) =>
+    firstId.localeCompare(secondId),
+  );
+};
+
+const takeFromStock = async (
+  tx: Transaction,
+  items: StockItem[],
+): Promise<void> => {
+  for (const [productId, quantity] of getProductQuantities(items)) {
+    const [updatedProduct] = await tx
+      .update(products)
+      .set({ stock: sql`${products.stock} - ${quantity}` })
+      .where(and(eq(products.id, productId), gte(products.stock, quantity)))
+      .returning({ id: products.id });
+
+    if (!updatedProduct) tx.rollback();
+  }
+};
+
+const returnToStock = async (
+  tx: Transaction,
+  items: StockItem[],
+): Promise<void> => {
+  for (const [productId, quantity] of getProductQuantities(items)) {
+    await tx
+      .update(products)
+      .set({ stock: sql`${products.stock} + ${quantity}` })
+      .where(eq(products.id, productId));
+  }
 };
 
 export const orderRepository = {
@@ -214,6 +279,14 @@ export const orderRepository = {
     return { ...order, items };
   },
 
+  async findDelivery(id: string): Promise<OrderDelivery | undefined> {
+    const [delivery] = await db
+      .select(orderDeliveryColumns)
+      .from(orders)
+      .where(eq(orders.id, id));
+    return delivery;
+  },
+
   async findReturnRequestById(id: string): Promise<ReturnRequest | undefined> {
     const [request] = await db
       .select()
@@ -243,47 +316,32 @@ export const orderRepository = {
     return request;
   },
 
-  create({
-    userId,
-    status,
-    totalCents,
+  async create({
     items,
-  }: CreateOrderInput): Promise<Order> {
-    return db.transaction(async (tx) => {
-      const [order] = await tx
-        .insert(orders)
-        .values({ userId, status, totalCents })
-        .returning();
+    ...order
+  }: CreateOrderInput): Promise<Order | undefined> {
+    try {
+      const createdOrder = await db.transaction(async (tx) => {
+        const [insertedOrder] = await tx
+          .insert(orders)
+          .values({ ...order, status: 'PENDING' })
+          .returning();
 
-      await tx
-        .insert(orderItems)
-        .values(items.map((item) => ({ ...item, orderId: order.id })));
+        await tx
+          .insert(orderItems)
+          .values(
+            items.map((item) => ({ ...item, orderId: insertedOrder.id })),
+          );
 
-      if (status === 'PENDING') return order;
+        if (order.paymentMethod === 'PHYSICAL') await takeFromStock(tx, items);
 
-      for (const item of items) {
-        const productIds = item.productId
-          ? [item.productId]
-          : (item.customBlendEssenceIds ?? []);
-
-        for (const productId of productIds) {
-          const [updatedProduct] = await tx
-            .update(products)
-            .set({ stock: sql`${products.stock} - ${item.quantity}` })
-            .where(
-              and(
-                eq(products.id, productId),
-                gte(products.stock, item.quantity),
-              ),
-            )
-            .returning({ id: products.id });
-
-          if (!updatedProduct) tx.rollback();
-        }
-      }
-
-      return order;
-    });
+        return insertedOrder;
+      });
+      return createdOrder;
+    } catch (error) {
+      if (error instanceof TransactionRollbackError) return undefined;
+      throw error;
+    }
   },
 
   async createReturnRequest(data: {
@@ -301,17 +359,69 @@ export const orderRepository = {
 
   async updateStatus({
     id,
+    currentStatus,
     status,
   }: {
     id: string;
+    currentStatus: OrderStatus;
     status: OrderEditableStatus;
   }): Promise<Order | undefined> {
     const [updated] = await db
       .update(orders)
       .set({ status })
-      .where(eq(orders.id, id))
+      .where(and(eq(orders.id, id), eq(orders.status, currentStatus)))
       .returning();
     return updated;
+  },
+
+  async updateCardDelivery({
+    id,
+    userId,
+    deliveryDetails,
+  }: {
+    id: string;
+    userId: string;
+    deliveryDetails: DeliveryDetails;
+  }): Promise<OrderDelivery | undefined> {
+    const [updated] = await db
+      .update(orders)
+      .set(deliveryDetails)
+      .where(
+        and(
+          eq(orders.id, id),
+          eq(orders.userId, userId),
+          eq(orders.status, 'PENDING'),
+          eq(orders.paymentMethod, 'CARD'),
+        ),
+      )
+      .returning(orderDeliveryColumns);
+    return updated;
+  },
+
+  cancelReservation(id: string): Promise<Order | undefined> {
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .update(orders)
+        .set({ status: 'CANCELLED' })
+        .where(
+          and(
+            eq(orders.id, id),
+            eq(orders.status, 'PENDING'),
+            eq(orders.paymentMethod, 'PHYSICAL'),
+          ),
+        )
+        .returning();
+
+      if (!order) return undefined;
+
+      const items = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, id));
+      await returnToStock(tx, items);
+
+      return order;
+    });
   },
 
   resolveReturnRequest({
@@ -347,19 +457,7 @@ export const orderRepository = {
           .select()
           .from(orderItems)
           .where(eq(orderItems.orderId, request.orderId));
-
-        for (const item of items) {
-          const productIds = item.productId
-            ? [item.productId]
-            : (item.customBlendEssenceIds ?? []);
-
-          for (const productId of productIds) {
-            await tx
-              .update(products)
-              .set({ stock: sql`${products.stock} + ${item.quantity}` })
-              .where(eq(products.id, productId));
-          }
-        }
+        await returnToStock(tx, items);
 
         await tx
           .update(orders)
@@ -394,32 +492,13 @@ export const orderRepository = {
             .returning();
 
           if (!order) return 'already-processed';
+          if (order.paymentMethod === 'PHYSICAL') return 'paid';
 
           const items = await tx
             .select()
             .from(orderItems)
             .where(eq(orderItems.orderId, orderId));
-
-          for (const item of items) {
-            const productIds = item.productId
-              ? [item.productId]
-              : (item.customBlendEssenceIds ?? []);
-
-            for (const productId of productIds) {
-              const [updated] = await tx
-                .update(products)
-                .set({ stock: sql`${products.stock} - ${item.quantity}` })
-                .where(
-                  and(
-                    eq(products.id, productId),
-                    gte(products.stock, item.quantity),
-                  ),
-                )
-                .returning({ id: products.id });
-
-              if (!updated) tx.rollback();
-            }
-          }
+          await takeFromStock(tx, items);
 
           return 'paid';
         },

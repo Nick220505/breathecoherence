@@ -7,6 +7,7 @@ import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
 } from '@/features/orders/errors';
+import { toShippingAddress } from '@/features/orders/mappers';
 import { orderService } from '@/features/orders/service';
 import type {
   OrderWithItemsAndProducts,
@@ -24,7 +25,11 @@ import {
   PayPalCaptureFailedError,
   StripeWebhookSecretMissingError,
 } from './errors';
-import type { PaymentDetails, PaymentRequester } from './types';
+import type {
+  OrderEmailRecipient,
+  PaymentDetails,
+  PaymentRequester,
+} from './types';
 import { paymentIntentMetadataSchema } from './validators';
 
 export const paymentService = {
@@ -67,7 +72,7 @@ export const paymentService = {
 
     let wasCaptured = false;
     if (paypalOrder.status !== 'COMPLETED') {
-      if (paypalOrder.status !== 'APPROVED')
+      if (paypalOrder.status !== 'APPROVED' || order.status !== 'PENDING')
         throw new PayPalCaptureFailedError();
 
       const capturedOrder = await paypal.captureOrder(
@@ -111,9 +116,15 @@ export const paymentService = {
     order: OrderWithItemsAndProducts,
     payerInfo: PayPalOrder,
   ): Promise<void> {
-    if (!payerInfo.payerEmail) {
+    const recipient = getEmailRecipient(order, {
+      customerName: payerInfo.payerName,
+      customerEmail: payerInfo.payerEmail,
+      shippingAddress: buildPayerShippingAddress(payerInfo),
+    });
+
+    if (!recipient.customerEmail) {
       console.error(
-        `No payer information available for PayPal order ${payerInfo.id}; confirmation email for order ${orderId} was skipped. Manual review required.`,
+        `No customer email available for PayPal order ${payerInfo.id}; confirmation email for order ${orderId} was skipped. Manual review required.`,
       );
       return;
     }
@@ -121,15 +132,15 @@ export const paymentService = {
     try {
       await orderService.sendOrderConfirmationEmail({
         orderId,
-        customerName: payerInfo.payerName ?? 'Valued Customer',
-        customerEmail: payerInfo.payerEmail,
+        customerName: recipient.customerName || 'Valued Customer',
+        customerEmail: recipient.customerEmail,
         items: order.items.map((item) => ({
           name: item.productName,
           priceCents: item.priceCents,
           quantity: item.quantity,
         })),
         totalCents: order.totalCents,
-        shippingAddress: buildPayerShippingAddress(payerInfo),
+        shippingAddress: recipient.shippingAddress,
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
@@ -180,7 +191,7 @@ export const paymentService = {
       const { customerAddress, customerCity, customerState, customerZipCode } =
         metadata;
 
-      const shippingAddress: ShippingAddress | undefined =
+      const metadataAddress: ShippingAddress | undefined =
         customerAddress && customerCity && customerState && customerZipCode
           ? {
               address: customerAddress,
@@ -190,18 +201,24 @@ export const paymentService = {
             }
           : undefined;
 
-      if (metadata.customerEmail) {
+      const recipient = getEmailRecipient(order, {
+        customerName: metadata.customerName,
+        customerEmail: metadata.customerEmail,
+        shippingAddress: metadataAddress,
+      });
+
+      if (recipient.customerEmail) {
         await orderService.sendOrderConfirmationEmail({
           orderId: metadata.orderId,
-          customerName: metadata.customerName || 'Valued Customer',
-          customerEmail: metadata.customerEmail,
+          customerName: recipient.customerName || 'Valued Customer',
+          customerEmail: recipient.customerEmail,
           items: order.items.map((item) => ({
             name: item.productName,
             priceCents: item.priceCents,
             quantity: item.quantity,
           })),
           totalCents: order.totalCents,
-          shippingAddress,
+          shippingAddress: recipient.shippingAddress,
         });
       }
     } catch (error) {
@@ -232,6 +249,34 @@ export const paymentService = {
       console.error('Invalid metadata on payment intent', paymentIntent.id);
     }
   },
+};
+
+const getEmailRecipient = (
+  {
+    customerName,
+    customerEmail,
+    shippingAddress,
+    shippingCity,
+    shippingState,
+    shippingZipCode,
+  }: OrderWithItemsAndProducts,
+  paymentRecipient: OrderEmailRecipient,
+): OrderEmailRecipient => {
+  if (!customerEmail) return paymentRecipient;
+
+  return {
+    customerName: customerName ?? undefined,
+    customerEmail,
+    shippingAddress:
+      shippingAddress && shippingCity && shippingState && shippingZipCode
+        ? toShippingAddress({
+            shippingAddress,
+            shippingCity,
+            shippingState,
+            shippingZipCode,
+          })
+        : undefined,
+  };
 };
 
 const buildPayerShippingAddress = (

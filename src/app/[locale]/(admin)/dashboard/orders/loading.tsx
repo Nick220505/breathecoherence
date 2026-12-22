@@ -26,10 +26,11 @@ export default async function OrdersLoading() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>{t('id')}</TableHead>
-              <TableHead>{t('user')}</TableHead>
+              <TableHead>{t('customerEmail')}</TableHead>
               <TableHead>{t('total')}</TableHead>
+              <TableHead>{t('paymentMethod')}</TableHead>
               <TableHead>{t('status')}</TableHead>
+              <TableHead>{t('itemCount')}</TableHead>
               <TableHead>{t('createdAt')}</TableHead>
               <TableHead className="text-right">{t('actions')}</TableHead>
             </TableRow>
@@ -40,9 +41,6 @@ export default async function OrdersLoading() {
               .map(({ id }) => (
                 <TableRow key={id}>
                   <TableCell>
-                    <div className="bg-muted h-4 w-32 animate-pulse rounded" />
-                  </TableCell>
-                  <TableCell>
                     <div className="bg-muted h-4 w-48 animate-pulse rounded" />
                   </TableCell>
                   <TableCell>
@@ -50,6 +48,12 @@ export default async function OrdersLoading() {
                   </TableCell>
                   <TableCell>
                     <div className="bg-muted h-4 w-24 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <div className="bg-muted h-4 w-24 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <div className="bg-muted h-4 w-8 animate-pulse rounded" />
                   </TableCell>
                   <TableCell>
                     <div className="bg-muted h-4 w-32 animate-pulse rounded" />

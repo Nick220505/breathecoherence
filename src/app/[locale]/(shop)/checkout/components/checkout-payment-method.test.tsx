@@ -32,7 +32,7 @@ const TestCheckoutPaymentMethod = () => {
 
   return (
     <CheckoutPaymentMethod
-      clientSecret={undefined}
+      cardPayment={undefined}
       cardPaymentError={null}
       form={form}
       items={[]}

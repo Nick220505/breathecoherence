@@ -163,6 +163,7 @@ describe('DashboardService', () => {
         { status: 'PAID', count: 3 },
         { status: 'SHIPPED', count: 0 },
         { status: 'RETURNED', count: 1 },
+        { status: 'CANCELLED', count: 0 },
       ]);
       expect(orderService.getAll).not.toHaveBeenCalled();
     });

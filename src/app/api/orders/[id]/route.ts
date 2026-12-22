@@ -2,10 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  OrderNotFoundError,
+  OrderStatusTransitionError,
+} from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
+import { InsufficientStockError } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -55,7 +59,7 @@ export async function GET(
 
 /**
  * Update order status
- * @description Update the status of an order (admin only)
+ * @description Update the status of an order (admin and employee only)
  * @pathParams id
  * @body OrderStatusUpdate
  * @response OrderWithItemsAndProducts
@@ -102,6 +106,15 @@ export async function PATCH(
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 404 },
+      );
+    }
+    if (
+      error instanceof OrderStatusTransitionError ||
+      error instanceof InsufficientStockError
+    ) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 409 },
       );
     }
     console.error('Error updating order:', error);

@@ -3,6 +3,7 @@ import { ArrowLeft, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { authService } from '@/features/auth/service';
@@ -175,6 +176,38 @@ export default async function OrderDetailPage({
               <span>{formatMoney(order.totalCents, locale)}</span>
             </div>
           </div>
+
+          <Separator className="my-6" />
+
+          <dl className="space-y-4 text-sm">
+            <div>
+              <dt className="text-muted-foreground">{t('paymentMethod')}</dt>
+              <dd>
+                <PaymentMethodLabel paymentMethod={order.paymentMethod} />
+              </dd>
+            </div>
+            {order.shippingAddress && (
+              <div>
+                <dt className="text-muted-foreground">
+                  {t('deliveryDetails')}
+                </dt>
+                <dd className="wrap-anywhere">{order.customerName}</dd>
+                <dd className="wrap-anywhere">{order.shippingAddress}</dd>
+                <dd className="wrap-anywhere">
+                  {order.shippingCity}, {order.shippingState}{' '}
+                  {order.shippingZipCode}
+                </dd>
+              </div>
+            )}
+            {order.notes && (
+              <div>
+                <dt className="text-muted-foreground">{t('notes')}</dt>
+                <dd className="wrap-anywhere whitespace-pre-wrap">
+                  {order.notes}
+                </dd>
+              </div>
+            )}
+          </dl>
         </Card>
       </div>
     </div>

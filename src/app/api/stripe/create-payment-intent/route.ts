@@ -17,7 +17,7 @@ import type { ErrorResponse } from '@/lib/types';
  * @description Create a pending order and a Stripe payment intent for checkout
  * @body PaymentIntentRequest
  * @response PaymentIntentResponse
- * @responseDescription Payment intent client secret
+ * @responseDescription Payment intent client secret and pending order id
  * @openapi
  */
 export async function POST(request: NextRequest) {

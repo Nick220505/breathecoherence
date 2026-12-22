@@ -11,7 +11,7 @@ const customBlendSelectionSchema = z.object({
     .refine((essenceIds) => new Set(essenceIds).size === essenceIds.length),
 });
 
-export const orderEditableStatusEnum = z.enum(['PAID', 'SHIPPED']);
+export const orderEditableStatusEnum = z.enum(['PAID', 'SHIPPED', 'CANCELLED']);
 export type OrderEditableStatus = z.infer<typeof orderEditableStatusEnum>;
 
 export const orderStatusUpdateSchema = z.object({
@@ -33,13 +33,13 @@ export const decideReturnRequestSchema = z.object({
 export type DecideReturnRequest = z.infer<typeof decideReturnRequestSchema>;
 
 export const checkoutSchema = z.object({
-  name: z.string().min(2),
-  email: z.email(),
-  address: z.string().min(5),
-  city: z.string().min(2),
-  state: z.string().min(2),
+  name: z.string().min(2).max(255),
+  email: z.email().max(255),
+  address: z.string().min(5).max(500),
+  city: z.string().min(2).max(255),
+  state: z.string().min(2).max(255),
   postalCode: z.string().regex(/^\d{5}(-\d{4})?$/),
-  orderNotes: z.string().optional(),
+  orderNotes: z.string().max(1000).optional(),
 });
 
 export type Checkout = z.infer<typeof checkoutSchema>;
@@ -58,12 +58,13 @@ export const paymentIntentRequestSchema = z.object({
     )
     .min(1),
   shippingDetails: z.object({
-    name: z.string(),
-    email: z.email(),
-    address: z.string(),
-    city: z.string(),
-    state: z.string(),
-    zipCode: z.string(),
+    name: z.string().max(255),
+    email: z.email().max(255),
+    address: z.string().max(500),
+    city: z.string().max(255),
+    state: z.string().max(255),
+    zipCode: z.string().max(20),
+    orderNotes: z.string().max(1000).optional(),
   }),
 });
 

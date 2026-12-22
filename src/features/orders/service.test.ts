@@ -6,20 +6,24 @@ import { productService } from '@/features/products/service';
 import { sendEmail } from '@/lib/email';
 
 import {
+  OrderAlreadyProcessedError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
+  OrderStatusTransitionError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
 } from './errors';
 import { orderRepository } from './repository';
-import type { Order } from './schema';
+import type { Order, OrderStatus, PaymentMethod } from './schema';
 import { orderService } from './service';
 import type {
   CreateOrderInput,
+  OrderDelivery,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
 } from './types';
+import type { Checkout, OrderEditableStatus } from './validators';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
@@ -31,9 +35,12 @@ vi.mock('./repository', () => ({
     findReturnRequestsForUser: vi.fn(),
     findPendingReturnRequests: vi.fn(),
     findWithItems: vi.fn(),
+    findDelivery: vi.fn(),
     create: vi.fn(),
     createReturnRequest: vi.fn(),
     updateStatus: vi.fn(),
+    updateCardDelivery: vi.fn(),
+    cancelReservation: vi.fn(),
     executePaymentTransaction: vi.fn(),
   },
 }));
@@ -58,6 +65,14 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   userId: 'user-1',
   status: 'PENDING',
   totalCents: 4250,
+  paymentMethod: null,
+  customerName: null,
+  customerEmail: null,
+  shippingAddress: null,
+  shippingCity: null,
+  shippingState: null,
+  shippingZipCode: null,
+  notes: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,
@@ -132,6 +147,7 @@ describe('OrderService', () => {
           id: 'order-1',
           totalCents: 4250,
           status: 'PAID',
+          paymentMethod: 'CARD',
           createdAt: new Date(),
           user: 'john@example.com',
           itemCount: 2,
@@ -315,7 +331,14 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.create).mockResolvedValue(created);
       const newOrder: CreateOrderInput = {
         userId: 'user-1',
-        status: 'PENDING',
+        paymentMethod: 'CARD',
+        customerName: 'Customer',
+        customerEmail: 'customer@example.com',
+        shippingAddress: '1 Main Street',
+        shippingCity: 'Miami',
+        shippingState: 'FL',
+        shippingZipCode: '33101',
+        notes: null,
         totalCents: 1000,
         items: [
           {
@@ -334,6 +357,112 @@ describe('OrderService', () => {
 
       expect(result).toEqual(created);
       expect(orderRepository.create).toHaveBeenCalledWith(newOrder);
+    });
+  });
+
+  describe('getDelivery', () => {
+    test('returns the delivery details of the order', async () => {
+      const delivery: OrderDelivery = {
+        id: 'order-1',
+        paymentMethod: 'PHYSICAL',
+        customerName: 'Customer',
+        customerEmail: 'customer@example.com',
+        shippingAddress: '1 Main Street',
+        shippingCity: 'Miami',
+        shippingState: 'FL',
+        shippingZipCode: '33101',
+        notes: 'Ring twice',
+      };
+      vi.mocked(orderRepository.findDelivery).mockResolvedValue(delivery);
+
+      expect(await orderService.getDelivery('order-1')).toEqual(delivery);
+    });
+
+    test('throws OrderNotFoundError when the order does not exist', async () => {
+      vi.mocked(orderRepository.findDelivery).mockResolvedValue(undefined);
+
+      await expect(orderService.getDelivery('missing')).rejects.toThrow(
+        OrderNotFoundError,
+      );
+    });
+  });
+
+  describe('updateCardDelivery', () => {
+    const checkout: Checkout = {
+      name: 'Customer',
+      email: 'customer@example.com',
+      address: '2 Second Street',
+      city: 'Austin',
+      state: 'TX',
+      postalCode: '78701',
+      orderNotes: '  Leave it at the door  ',
+    };
+
+    test('saves the latest details of the own order', async () => {
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue({
+        ...buildOrder(),
+      });
+
+      await orderService.updateCardDelivery('order-1', 'user-1', checkout);
+
+      expect(orderRepository.updateCardDelivery).toHaveBeenCalledWith({
+        id: 'order-1',
+        userId: 'user-1',
+        deliveryDetails: {
+          customerName: 'Customer',
+          customerEmail: 'customer@example.com',
+          shippingAddress: '2 Second Street',
+          shippingCity: 'Austin',
+          shippingState: 'TX',
+          shippingZipCode: '78701',
+          notes: 'Leave it at the door',
+        },
+      });
+    });
+
+    test('stores blank notes as no notes', async () => {
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue({
+        ...buildOrder(),
+      });
+
+      await orderService.updateCardDelivery('order-1', 'user-1', {
+        ...checkout,
+        orderNotes: '   ',
+      });
+
+      expect(orderRepository.updateCardDelivery).toHaveBeenCalledWith(
+        expect.objectContaining({
+          deliveryDetails: expect.objectContaining({ notes: null }),
+        }),
+      );
+    });
+
+    test('hides the order of another customer', async () => {
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue(
+        undefined,
+      );
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
+
+      await expect(
+        orderService.updateCardDelivery('order-1', 'user-2', checkout),
+      ).rejects.toThrow(OrderNotFoundError);
+      expect(orderRepository.findWithItems).toHaveBeenCalledWith({
+        id: 'order-1',
+        userId: 'user-2',
+      });
+    });
+
+    test('rejects an order that is no longer waiting for its payment', async () => {
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue(
+        undefined,
+      );
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PAID' }),
+      );
+
+      await expect(
+        orderService.updateCardDelivery('order-1', 'user-1', checkout),
+      ).rejects.toThrow(OrderAlreadyProcessedError);
     });
   });
 
@@ -393,12 +522,14 @@ describe('OrderService', () => {
   });
 
   describe('updateStatus', () => {
-    test('updates the status and returns the refreshed order', async () => {
+    test('ships a paid order', async () => {
       const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(
         buildOrder({ status: 'SHIPPED' }),
       );
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(shippedOrder);
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
+        .mockResolvedValueOnce(shippedOrder);
 
       const result = await orderService.updateStatus('order-1', {
         status: 'SHIPPED',
@@ -407,54 +538,141 @@ describe('OrderService', () => {
       expect(result).toEqual(shippedOrder);
       expect(orderRepository.updateStatus).toHaveBeenCalledWith({
         id: 'order-1',
+        currentStatus: 'PAID',
         status: 'SHIPPED',
       });
+      expect(orderRepository.executePaymentTransaction).not.toHaveBeenCalled();
     });
 
-    test('processes the payment when marking a pending order as paid', async () => {
-      const paidOrder = buildOrderWithItems({ status: 'PAID' });
+    test.each<PaymentMethod | null>(['CARD', 'PAYPAL', 'PHYSICAL', null])(
+      'processes the payment when marking a pending order paid by %s',
+      async (paymentMethod) => {
+        const paidOrder = buildOrderWithItems({ status: 'PAID' });
+        vi.mocked(orderRepository.findWithItems)
+          .mockResolvedValueOnce(buildOrderWithItems({ paymentMethod }))
+          .mockResolvedValueOnce(buildOrderWithItems({ paymentMethod }))
+          .mockResolvedValueOnce(paidOrder);
+        vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+          'paid',
+        );
+
+        const result = await orderService.updateStatus('order-1', {
+          status: 'PAID',
+        });
+
+        expect(result).toEqual(paidOrder);
+        expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
+          'order-1',
+        );
+        expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+      },
+    );
+
+    test('cancels a pending order reserved for a physical payment', async () => {
+      const cancelledOrder = buildOrderWithItems({ status: 'CANCELLED' });
       vi.mocked(orderRepository.findWithItems)
-        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
-        .mockResolvedValueOnce(paidOrder);
-      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
-        'paid',
+        .mockResolvedValueOnce(
+          buildOrderWithItems({ paymentMethod: 'PHYSICAL' }),
+        )
+        .mockResolvedValueOnce(cancelledOrder);
+      vi.mocked(orderRepository.cancelReservation).mockResolvedValue(
+        buildOrder({ status: 'CANCELLED' }),
       );
 
       const result = await orderService.updateStatus('order-1', {
-        status: 'PAID',
+        status: 'CANCELLED',
       });
 
-      expect(result).toEqual(paidOrder);
-      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
-        'order-1',
-      );
+      expect(result).toEqual(cancelledOrder);
+      expect(orderRepository.cancelReservation).toHaveBeenCalledWith('order-1');
       expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });
 
-    test('takes the items out of stock before shipping a pending order', async () => {
+    test.each<{
+      from: OrderStatus;
+      paymentMethod: PaymentMethod | null;
+      to: OrderEditableStatus;
+    }>([
+      { from: 'PENDING', paymentMethod: 'CARD', to: 'SHIPPED' },
+      { from: 'PENDING', paymentMethod: 'PHYSICAL', to: 'SHIPPED' },
+      { from: 'PENDING', paymentMethod: 'CARD', to: 'CANCELLED' },
+      { from: 'PENDING', paymentMethod: 'PAYPAL', to: 'CANCELLED' },
+      { from: 'PENDING', paymentMethod: null, to: 'CANCELLED' },
+      { from: 'PAID', paymentMethod: 'PHYSICAL', to: 'CANCELLED' },
+      { from: 'SHIPPED', paymentMethod: 'CARD', to: 'PAID' },
+      { from: 'RETURNED', paymentMethod: 'CARD', to: 'PAID' },
+      { from: 'CANCELLED', paymentMethod: 'PHYSICAL', to: 'PAID' },
+    ])(
+      'rejects moving a $paymentMethod order from $from to $to',
+      async ({ from, paymentMethod, to }) => {
+        vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+          buildOrderWithItems({ status: from, paymentMethod }),
+        );
+
+        await expect(
+          orderService.updateStatus('order-1', { status: to }),
+        ).rejects.toThrow(OrderStatusTransitionError);
+        expect(
+          orderRepository.executePaymentTransaction,
+        ).not.toHaveBeenCalled();
+        expect(orderRepository.updateStatus).not.toHaveBeenCalled();
+        expect(orderRepository.cancelReservation).not.toHaveBeenCalled();
+      },
+    );
+
+    test('changes nothing when the order already has the status', async () => {
       const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
-      vi.mocked(orderRepository.findWithItems)
-        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PENDING' }))
-        .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
-        .mockResolvedValueOnce(shippedOrder);
-      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
-        'paid',
-      );
-      vi.mocked(orderRepository.updateStatus).mockResolvedValue(
-        buildOrder({ status: 'SHIPPED' }),
-      );
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(shippedOrder);
 
       const result = await orderService.updateStatus('order-1', {
         status: 'SHIPPED',
       });
 
       expect(result).toEqual(shippedOrder);
-      expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
-        'order-1',
-      );
+      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });
 
-    test('does not ship a pending order that is out of stock', async () => {
+    test('reports that a colleague cancelled the order while it was marked paid', async () => {
+      vi.mocked(orderRepository.findWithItems)
+        .mockResolvedValueOnce(
+          buildOrderWithItems({ paymentMethod: 'PHYSICAL' }),
+        )
+        .mockResolvedValueOnce(
+          buildOrderWithItems({ paymentMethod: 'PHYSICAL' }),
+        )
+        .mockResolvedValueOnce(buildOrderWithItems({ status: 'CANCELLED' }));
+      vi.mocked(orderRepository.executePaymentTransaction).mockResolvedValue(
+        'already-processed',
+      );
+
+      await expect(
+        orderService.updateStatus('order-1', { status: 'PAID' }),
+      ).rejects.toThrow(OrderStatusTransitionError);
+    });
+
+    test('reports that a colleague marked the order paid while it was cancelled', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ paymentMethod: 'PHYSICAL' }),
+      );
+      vi.mocked(orderRepository.cancelReservation).mockResolvedValue(undefined);
+
+      await expect(
+        orderService.updateStatus('order-1', { status: 'CANCELLED' }),
+      ).rejects.toThrow(OrderStatusTransitionError);
+    });
+
+    test('reports that the order was returned while it was marked shipped', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'PAID' }),
+      );
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
+
+      await expect(
+        orderService.updateStatus('order-1', { status: 'SHIPPED' }),
+      ).rejects.toThrow(OrderStatusTransitionError);
+    });
+
+    test('does not mark a pending order paid when it is out of stock', async () => {
       vi.mocked(orderRepository.findWithItems).mockResolvedValue(
         buildOrderWithItems({ status: 'PENDING' }),
       );
@@ -463,9 +681,8 @@ describe('OrderService', () => {
       );
 
       await expect(
-        orderService.updateStatus('order-1', { status: 'SHIPPED' }),
+        orderService.updateStatus('order-1', { status: 'PAID' }),
       ).rejects.toThrow(InsufficientStockError);
-      expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });
 
     test('throws OrderNotFoundError when the order does not exist', async () => {

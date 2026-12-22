@@ -27,7 +27,10 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
-import type { ReturnRequestStatus } from '@/features/orders/schema';
+import type {
+  OrderStatus,
+  ReturnRequestStatus,
+} from '@/features/orders/schema';
 import {
   createReturnRequestSchema,
   type CreateReturnRequest,
@@ -36,7 +39,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 interface RequestReturnButtonProps {
   orderId: string;
-  orderStatus: 'PENDING' | 'PAID' | 'SHIPPED' | 'RETURNED';
+  orderStatus: OrderStatus;
   requestStatus: ReturnRequestStatus | null;
 }
 

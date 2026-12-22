@@ -5,13 +5,14 @@ import type {
   Order,
   OrderItem,
   OrderStatus,
+  PaymentMethod,
   ReturnRequest,
   ReturnRequestStatus,
 } from './schema';
 
 export type OrderWithUser = Pick<
   Order,
-  'id' | 'totalCents' | 'status' | 'createdAt'
+  'id' | 'totalCents' | 'status' | 'paymentMethod' | 'createdAt'
 > & {
   user: string | null;
   itemCount: number;
@@ -38,9 +39,32 @@ export interface CreateOrderItem {
   priceCents: number;
 }
 
-export interface CreateOrderInput {
+export type OrderDelivery = Pick<
+  Order,
+  | 'id'
+  | 'paymentMethod'
+  | 'customerName'
+  | 'customerEmail'
+  | 'shippingAddress'
+  | 'shippingCity'
+  | 'shippingState'
+  | 'shippingZipCode'
+  | 'notes'
+>;
+
+export interface DeliveryDetails {
+  customerName: string;
+  customerEmail: string;
+  shippingAddress: string;
+  shippingCity: string;
+  shippingState: string;
+  shippingZipCode: string;
+  notes: string | null;
+}
+
+export interface CreateOrderInput extends DeliveryDetails {
   userId: string;
-  status: Extract<OrderStatus, 'PENDING' | 'PAID'>;
+  paymentMethod: PaymentMethod;
   totalCents: number;
   items: CreateOrderItem[];
 }
@@ -138,5 +162,6 @@ export type OrderConfirmationEmailData = {
   customerEmail: string;
   items: EmailOrderItem[];
   totalCents: number;
+  paymentMethod?: PaymentMethod | null;
   shippingAddress?: ShippingAddress;
 };

@@ -1,3 +1,4 @@
+import type { OrderConfirmationEmailData } from '@/features/orders/types';
 import type { UserSummary } from '@/features/users/types';
 
 export interface PaymentDetails {
@@ -10,5 +11,12 @@ export interface PaymentDetails {
 export interface WebhookResponse {
   received: boolean;
 }
+
+export type OrderEmailRecipient = Partial<
+  Pick<
+    OrderConfirmationEmailData,
+    'customerName' | 'customerEmail' | 'shippingAddress'
+  >
+>;
 
 export type PaymentRequester = Pick<UserSummary, 'id' | 'role'>;

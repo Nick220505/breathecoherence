@@ -34,11 +34,15 @@ import { EditProductDialog } from './edit-product-dialog';
 
 interface ProductTableProps {
   products: ProductWithCategory[];
+  canDeleteProducts: boolean;
 }
 
 type StockSortDirection = 'ascending' | 'descending';
 
-export function ProductTable({ products }: Readonly<ProductTableProps>) {
+export function ProductTable({
+  products,
+  canDeleteProducts,
+}: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
   const [editingProduct, setEditingProduct] =
@@ -171,21 +175,23 @@ export function ProductTable({ products }: Readonly<ProductTableProps>) {
                         <p>{t('editTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="destructive"
-                          size="icon"
-                          onClick={() => setDeletingProduct(product)}
-                          aria-label={t('deleteTooltip')}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>{t('deleteTooltip')}</p>
-                      </TooltipContent>
-                    </Tooltip>
+                    {canDeleteProducts && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="destructive"
+                            size="icon"
+                            onClick={() => setDeletingProduct(product)}
+                            aria-label={t('deleteTooltip')}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>{t('deleteTooltip')}</p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
                   </div>
                 </TableCell>
               </TableRow>

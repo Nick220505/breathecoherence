@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -23,7 +23,7 @@ import { CheckoutOrderSummary } from './checkout-order-summary';
 import { CheckoutPaymentMethod } from './checkout-payment-method';
 import { ShippingFormFields } from './shipping-form-fields';
 
-type CardPaymentSetup = { clientSecret: string } | { error: string };
+type CardPaymentSetup = PaymentIntentResponse | { error: string };
 
 export function Checkout() {
   const t = useTranslations('Checkout');
@@ -31,7 +31,7 @@ export function Checkout() {
   const cart = useCart();
   const { total, cart: cartItems = [] } = cart;
   const [paymentMethod, setPaymentMethod] = useState('card');
-  const [clientSecret, setClientSecret] = useState<string>();
+  const [cardPayment, setCardPayment] = useState<PaymentIntentResponse>();
   const [cardPaymentError, setCardPaymentError] = useState<string | null>(null);
   const [cardPaymentRetries, setCardPaymentRetries] = useState(0);
   const [physicalOrderError, setPhysicalOrderError] = useState<string | null>(
@@ -60,6 +60,9 @@ export function Checkout() {
         }
         if (path === 'postalCode' && issue.code === 'invalid_format') {
           return t('validation.zipInvalid');
+        }
+        if (issue.code === 'too_big') {
+          return t('validation.tooLong');
         }
       },
     }),
@@ -95,11 +98,23 @@ export function Checkout() {
     [cartItems],
   );
 
-  const requestedClientSecretsRef = useRef(new Map<string, string>());
-  const inFlightClientSecretsRef = useRef(
+  const requestedCardPaymentsRef = useRef(
+    new Map<string, PaymentIntentResponse>(),
+  );
+  const inFlightCardPaymentsRef = useRef(
     new Map<string, Promise<CardPaymentSetup>>(),
   );
   const latestCheckoutFingerprintRef = useRef('');
+
+  const getResponseError = useCallback(
+    async (response: Response, fallbackMessage: string): Promise<string> => {
+      if (response.status === 401) return t('signInRequired');
+      const { errorCode }: ErrorResponse = await response.json();
+      if (errorCode && t.has(errorCode)) return t(errorCode);
+      return fallbackMessage;
+    },
+    [t],
+  );
 
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
@@ -119,7 +134,7 @@ export function Checkout() {
 
     if (!isValid) {
       const timer = setTimeout(() => {
-        setClientSecret(undefined);
+        setCardPayment(undefined);
       }, 0);
       return () => clearTimeout(timer);
     }
@@ -130,16 +145,16 @@ export function Checkout() {
     ].join('|');
     latestCheckoutFingerprintRef.current = checkoutFingerprint;
 
-    const cachedClientSecret =
-      requestedClientSecretsRef.current.get(checkoutFingerprint);
-    if (cachedClientSecret) {
+    const cachedCardPayment =
+      requestedCardPaymentsRef.current.get(checkoutFingerprint);
+    if (cachedCardPayment) {
       setCardPaymentError(null);
-      setClientSecret(cachedClientSecret);
+      setCardPayment(cachedCardPayment);
       return;
     }
 
     const formData = getValues();
-    const requestClientSecret = async (): Promise<CardPaymentSetup> => {
+    const requestCardPayment = async (): Promise<CardPaymentSetup> => {
       try {
         const response = await fetch('/api/stripe/create-payment-intent', {
           method: 'POST',
@@ -154,19 +169,19 @@ export function Checkout() {
               city: formData.city || '',
               state: formData.state || '',
               zipCode: formData.postalCode || '',
+              orderNotes: formData.orderNotes,
             },
           }),
         });
-        if (response.status === 401) return { error: t('signInRequired') };
         if (!response.ok) {
-          const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            return { error: t(errorCode) };
-          }
-          return { error: t('cardPaymentError') };
+          const errorMessage = await getResponseError(
+            response,
+            t('cardPaymentError'),
+          );
+          return { error: errorMessage };
         }
         const paymentIntent: PaymentIntentResponse = await response.json();
-        return { clientSecret: paymentIntent.clientSecret };
+        return paymentIntent;
       } catch (error) {
         console.error('Error creating payment intent:', error);
         return { error: t('cardPaymentError') };
@@ -174,33 +189,34 @@ export function Checkout() {
     };
 
     let requestPromise =
-      inFlightClientSecretsRef.current.get(checkoutFingerprint);
+      inFlightCardPaymentsRef.current.get(checkoutFingerprint);
     if (!requestPromise) {
-      requestPromise = requestClientSecret();
-      inFlightClientSecretsRef.current.set(checkoutFingerprint, requestPromise);
+      requestPromise = requestCardPayment();
+      inFlightCardPaymentsRef.current.set(checkoutFingerprint, requestPromise);
     }
 
-    const applyClientSecret = async () => {
+    const applyCardPayment = async () => {
+      setCardPayment(undefined);
       setCardPaymentError(null);
       const cardPaymentSetup = await requestPromise;
-      inFlightClientSecretsRef.current.delete(checkoutFingerprint);
+      inFlightCardPaymentsRef.current.delete(checkoutFingerprint);
 
       if (latestCheckoutFingerprintRef.current !== checkoutFingerprint) return;
 
       if ('error' in cardPaymentSetup) {
-        setClientSecret(undefined);
+        setCardPayment(undefined);
         setCardPaymentError(cardPaymentSetup.error);
         return;
       }
 
-      requestedClientSecretsRef.current.set(
+      requestedCardPaymentsRef.current.set(
         checkoutFingerprint,
-        cardPaymentSetup.clientSecret,
+        cardPaymentSetup,
       );
-      setClientSecret(cardPaymentSetup.clientSecret);
+      setCardPayment(cardPaymentSetup);
     };
 
-    void applyClientSecret();
+    void applyCardPayment();
   }, [
     paymentMethod,
     isValid,
@@ -208,6 +224,7 @@ export function Checkout() {
     checkoutTotals.subtotalCents,
     cardPaymentRetries,
     getValues,
+    getResponseError,
     t,
   ]);
 
@@ -229,8 +246,11 @@ export function Checkout() {
       });
 
       if (!response.ok) {
-        const errorResponse: ErrorResponse = await response.json();
-        setPhysicalOrderError(errorResponse.error || t('physicalOrderError'));
+        const errorMessage = await getResponseError(
+          response,
+          t('physicalOrderError'),
+        );
+        setPhysicalOrderError(errorMessage);
         return;
       }
 
@@ -279,7 +299,7 @@ export function Checkout() {
             </Card>
 
             <CheckoutPaymentMethod
-              clientSecret={clientSecret}
+              cardPayment={cardPayment}
               cardPaymentError={cardPaymentError}
               form={form}
               items={checkoutItems}
