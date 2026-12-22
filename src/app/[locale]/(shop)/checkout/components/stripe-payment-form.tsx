@@ -9,15 +9,39 @@ import {
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import type { Checkout } from '@/features/orders/validators';
 import { getPathname } from '@/i18n/navigation';
+import type { ErrorResponse } from '@/lib/types';
 
-export function StripePaymentForm() {
+interface StripePaymentFormProps {
+  orderId: string;
+  getValues: () => Checkout;
+}
+
+export function StripePaymentForm({
+  orderId,
+  getValues,
+}: Readonly<StripePaymentFormProps>) {
   const t = useTranslations('StripePaymentForm');
   const stripe = useStripe();
   const elements = useElements();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const locale = useLocale();
+
+  const saveDeliveryDetails = async (): Promise<string | null> => {
+    const response = await fetch(`/api/orders/${orderId}/shipping`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(getValues()),
+    });
+    if (response.ok) return null;
+    if (response.status === 401) return t('error.signInRequired');
+
+    const { errorCode }: ErrorResponse = await response.json();
+    if (errorCode && t.has(errorCode)) return t(errorCode);
+    return t('error.saveDeliveryDetails');
+  };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -30,6 +54,20 @@ export function StripePaymentForm() {
     setError(null);
 
     try {
+      const { error: validationError } = await elements.submit();
+      if (validationError) {
+        setError(validationError.message ?? t('error.unknown'));
+        setIsLoading(false);
+        return;
+      }
+
+      const deliveryDetailsError = await saveDeliveryDetails();
+      if (deliveryDetailsError) {
+        setError(deliveryDetailsError);
+        setIsLoading(false);
+        return;
+      }
+
       const { error: submitError } = await stripe.confirmPayment({
         elements,
         confirmParams: {

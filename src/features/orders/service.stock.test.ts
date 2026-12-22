@@ -1,15 +1,36 @@
+import { TransactionRollbackError, type SQL } from 'drizzle-orm';
+import { PgDialect } from 'drizzle-orm/pg-core';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { InsufficientStockError } from '@/features/products/errors';
 import { products } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
 
+import { OrderStatusTransitionError } from './errors';
+import {
+  orderItems,
+  orders,
+  returnRequests,
+  type OrderStatus,
+  type PaymentMethod,
+} from './schema';
 import { orderService } from './service';
-import type { CreateOrderInput } from './types';
+import type { CreateOrderInput, OrderWithItemsAndProducts } from './types';
 
-const { insertValues, updateTable } = vi.hoisted(() => ({
-  insertValues: vi.fn(),
-  updateTable: vi.fn(),
-}));
+interface TableUpdate {
+  table: object;
+  values: Record<string, unknown>;
+  condition: SQL;
+}
+
+const { insertValues, updateTable, updateReturning, updates, selectedRows } =
+  vi.hoisted(() => ({
+    insertValues: vi.fn(),
+    updateTable: vi.fn(),
+    updateReturning: vi.fn(),
+    updates: new Array<TableUpdate>(),
+    selectedRows: new Map<object, object[]>(),
+  }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email');
@@ -19,15 +40,24 @@ vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   OrderConfirmationEmail: vi.fn(() => null),
 }));
 vi.mock('@/lib/drizzle', () => ({
-  db: { $count: vi.fn(), transaction: vi.fn() },
+  db: { $count: vi.fn(), transaction: vi.fn(), update: updateTable },
 }));
 
-const buildOrderInput = (
-  status: CreateOrderInput['status'],
-): CreateOrderInput => ({
+const orderDetails = {
   userId: 'user-1',
-  status,
   totalCents: 2119,
+  customerName: 'Customer',
+  customerEmail: 'customer@example.com',
+  shippingAddress: '1 Main Street',
+  shippingCity: 'Miami',
+  shippingState: 'FL',
+  shippingZipCode: '33101',
+  notes: 'Ring twice',
+};
+
+const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
+  ...orderDetails,
+  paymentMethod,
   items: [
     {
       productId: 'product-1',
@@ -41,47 +71,299 @@ const buildOrderInput = (
   ],
 });
 
-describe('orderService.create stock handling', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    insertValues.mockReturnValue({
-      returning: vi.fn().mockResolvedValue([{ id: 'order-1' }]),
+const buildOrder = (
+  paymentMethod: PaymentMethod | null,
+  status: OrderStatus = 'PENDING',
+): OrderWithItemsAndProducts => ({
+  ...orderDetails,
+  id: 'order-1',
+  status,
+  paymentMethod,
+  createdAt: new Date('2026-12-01T00:00:00Z'),
+  updatedAt: new Date('2026-12-01T00:00:00Z'),
+  items: [],
+});
+
+const dialect = new PgDialect();
+
+const getStockChanges = () =>
+  updates
+    .filter(({ table }) => table === products)
+    .map(({ values, condition }) => {
+      const stock = dialect.sqlToQuery(values.stock as never);
+      return {
+        productId: dialect.sqlToQuery(condition).params[0],
+        operation: stock.sql,
+        quantity: stock.params[0],
+      };
     });
-    updateTable.mockReturnValue({
-      set: vi.fn().mockReturnValue({
-        where: vi.fn().mockReturnValue({
-          returning: vi.fn().mockResolvedValue([{ id: 'product-1' }]),
+
+const getOrderUpdate = () => {
+  const orderUpdates = updates.filter(({ table }) => table === orders);
+  expect(orderUpdates).toHaveLength(1);
+  const [{ values, condition }] = orderUpdates;
+  return { values, condition: dialect.sqlToQuery(condition) };
+};
+
+const taken = (productId: string, quantity: number) => ({
+  productId,
+  operation: '"products"."stock" - $1',
+  quantity,
+});
+
+const returned = (productId: string, quantity: number) => ({
+  productId,
+  operation: '"products"."stock" + $1',
+  quantity,
+});
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  vi.clearAllMocks();
+  updates.length = 0;
+  selectedRows.clear();
+  selectedRows.set(orderItems, [
+    { productId: 'product-1', customBlendEssenceIds: null, quantity: 1 },
+    {
+      productId: null,
+      customBlendEssenceIds: ['product-1', 'product-2'],
+      quantity: 2,
+    },
+  ]);
+  insertValues.mockReturnValue({
+    returning: vi.fn().mockResolvedValue([{ id: 'order-1' }]),
+  });
+  updateReturning.mockResolvedValue([{ id: 'product-1' }]);
+  updateTable.mockImplementation((table: object) => ({
+    set: (values: TableUpdate['values']) => ({
+      where: (condition: SQL) => {
+        updates.push({ table, values, condition });
+        return { returning: updateReturning };
+      },
+    }),
+  }));
+  vi.mocked(db.transaction).mockImplementation((callback) =>
+    callback({
+      insert: () => ({ values: insertValues }),
+      update: updateTable,
+      select: () => ({
+        from: (table: object) => ({
+          where: () => {
+            const rows = Promise.resolve(selectedRows.get(table) ?? []);
+            return Object.assign(rows, { for: () => rows });
+          },
         }),
       }),
-    });
-    vi.mocked(db.transaction).mockImplementation((callback) =>
-      callback({
-        insert: () => ({ values: insertValues }),
-        update: updateTable,
-        rollback: vi.fn(),
-      } as never),
-    );
-  });
+      rollback: () => {
+        throw new TransactionRollbackError();
+      },
+    } as never),
+  );
+});
 
-  test('saves a pending order without taking its items out of stock', async () => {
-    await orderService.create(buildOrderInput('PENDING'));
+describe('orderService.create stock handling', () => {
+  test.each<PaymentMethod>(['CARD', 'PAYPAL'])(
+    'saves a pending %s order without taking its items out of stock',
+    async (paymentMethod) => {
+      await orderService.create(buildOrderInput(paymentMethod));
+
+      expect(insertValues).toHaveBeenCalledWith({
+        ...orderDetails,
+        paymentMethod,
+        status: 'PENDING',
+      });
+      expect(updateTable).not.toHaveBeenCalled();
+    },
+  );
+
+  test('reserves the items of an order paid at a physical location', async () => {
+    const orderInput = buildOrderInput('PHYSICAL');
+    const [item] = orderInput.items;
+
+    await orderService.create({
+      ...orderInput,
+      items: [
+        { ...item, quantity: 3 },
+        {
+          ...item,
+          productId: null,
+          customBlendEssenceIds: ['product-1', 'product-2'],
+          quantity: 2,
+        },
+      ],
+    });
 
     expect(insertValues).toHaveBeenCalledWith({
-      userId: 'user-1',
+      ...orderDetails,
+      paymentMethod: 'PHYSICAL',
       status: 'PENDING',
-      totalCents: 2119,
     });
-    expect(updateTable).not.toHaveBeenCalled();
+    expect(getStockChanges()).toEqual([
+      taken('product-1', 5),
+      taken('product-2', 2),
+    ]);
   });
 
-  test('takes the items of a paid order out of stock', async () => {
-    await orderService.create(buildOrderInput('PAID'));
+  test('only takes stock that is still available', async () => {
+    await orderService.create(buildOrderInput('PHYSICAL'));
 
-    expect(insertValues).toHaveBeenCalledWith({
-      userId: 'user-1',
-      status: 'PAID',
-      totalCents: 2119,
+    const [{ condition }] = updates;
+    expect(dialect.sqlToQuery(condition)).toMatchObject({
+      sql: '("products"."id" = $1 and "products"."stock" >= $2)',
+      params: ['product-1', 1],
     });
-    expect(updateTable).toHaveBeenCalledExactlyOnceWith(products);
+  });
+
+  test('reports insufficient stock when another customer takes the last item', async () => {
+    updateReturning.mockResolvedValue([]);
+
+    await expect(
+      orderService.create(buildOrderInput('PHYSICAL')),
+    ).rejects.toThrow(InsufficientStockError);
+  });
+
+  test('does not hide other database errors', async () => {
+    vi.mocked(db.transaction).mockRejectedValue(new Error('Connection lost'));
+
+    await expect(
+      orderService.create(buildOrderInput('PHYSICAL')),
+    ).rejects.toThrow('Connection lost');
+  });
+});
+
+describe('orderService.processPayment stock handling', () => {
+  test.each<PaymentMethod | null>(['CARD', 'PAYPAL', null])(
+    'takes the items of a %s order out of stock once per product',
+    async (paymentMethod) => {
+      vi.spyOn(orderService, 'getById').mockResolvedValue(
+        buildOrder(paymentMethod),
+      );
+      updateReturning.mockResolvedValue([{ id: 'order-1', paymentMethod }]);
+
+      await orderService.processPayment('order-1');
+
+      expect(getOrderUpdate()).toMatchObject({
+        values: { status: 'PAID' },
+        condition: {
+          sql: '("orders"."id" = $1 and "orders"."status" = $2)',
+          params: ['order-1', 'PENDING'],
+        },
+      });
+      expect(getStockChanges()).toEqual([
+        taken('product-1', 3),
+        taken('product-2', 2),
+      ]);
+    },
+  );
+
+  test('does not take the reserved items of a physical order again', async () => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue(buildOrder('PHYSICAL'));
+    updateReturning.mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'PHYSICAL' },
+    ]);
+
+    await orderService.processPayment('order-1');
+
+    expect(getOrderUpdate().values).toEqual({ status: 'PAID' });
+    expect(getStockChanges()).toEqual([]);
+  });
+});
+
+describe('orderService.updateStatus conditions', () => {
+  test('puts the items of a cancelled reservation back in stock', async () => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue(buildOrder('PHYSICAL'));
+    updateReturning.mockResolvedValue([{ id: 'order-1' }]);
+
+    await orderService.updateStatus('order-1', { status: 'CANCELLED' });
+
+    expect(getOrderUpdate()).toMatchObject({
+      values: { status: 'CANCELLED' },
+      condition: {
+        sql: '("orders"."id" = $1 and "orders"."status" = $2 and "orders"."payment_method" = $3)',
+        params: ['order-1', 'PENDING', 'PHYSICAL'],
+      },
+    });
+    expect(getStockChanges()).toEqual([
+      returned('product-1', 3),
+      returned('product-2', 2),
+    ]);
+  });
+
+  test('leaves the stock alone when the reservation was already resolved', async () => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue(buildOrder('PHYSICAL'));
+    updateReturning.mockResolvedValue([]);
+
+    await expect(
+      orderService.updateStatus('order-1', { status: 'CANCELLED' }),
+    ).rejects.toThrow(OrderStatusTransitionError);
+    expect(getStockChanges()).toEqual([]);
+  });
+
+  test('ships only an order that is still paid', async () => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue(
+      buildOrder('CARD', 'PAID'),
+    );
+
+    await orderService.updateStatus('order-1', { status: 'SHIPPED' });
+
+    expect(getOrderUpdate()).toMatchObject({
+      values: { status: 'SHIPPED' },
+      condition: {
+        sql: '("orders"."id" = $1 and "orders"."status" = $2)',
+        params: ['order-1', 'PAID'],
+      },
+    });
+    expect(getStockChanges()).toEqual([]);
+  });
+});
+
+describe('orderService.updateCardDelivery conditions', () => {
+  test('changes only the own card order that is waiting for its payment', async () => {
+    await orderService.updateCardDelivery('order-1', 'user-1', {
+      name: 'Customer',
+      email: 'customer@example.com',
+      address: '2 Second Street',
+      city: 'Austin',
+      state: 'TX',
+      postalCode: '78701',
+    });
+
+    expect(getOrderUpdate()).toMatchObject({
+      values: { shippingAddress: '2 Second Street', notes: null },
+      condition: {
+        sql: '("orders"."id" = $1 and "orders"."user_id" = $2 and "orders"."status" = $3 and "orders"."payment_method" = $4)',
+        params: ['order-1', 'user-1', 'PENDING', 'CARD'],
+      },
+    });
+  });
+});
+
+describe('orderService.resolveReturnRequest stock handling', () => {
+  beforeEach(() => {
+    selectedRows.set(returnRequests, [
+      { id: 'return-1', orderId: 'order-1', status: 'REQUESTED' },
+    ]);
+    selectedRows.set(orders, [{ id: 'order-1', status: 'SHIPPED' }]);
+    updateReturning.mockResolvedValue([{ id: 'return-1' }]);
+  });
+
+  test('puts the items of an approved return back in stock', async () => {
+    await orderService.resolveReturnRequest('return-1', 'admin-1', {
+      status: 'APPROVED',
+    });
+
+    expect(getOrderUpdate().values).toEqual({ status: 'RETURNED' });
+    expect(getStockChanges()).toEqual([
+      returned('product-1', 3),
+      returned('product-2', 2),
+    ]);
+  });
+
+  test('leaves the stock alone when the return is rejected', async () => {
+    await orderService.resolveReturnRequest('return-1', 'admin-1', {
+      status: 'REJECTED',
+    });
+
+    expect(getStockChanges()).toEqual([]);
   });
 });

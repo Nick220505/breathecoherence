@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Loader2, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -33,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type {
   OrderWithItemsAndProducts,
   OrderWithUser,
@@ -61,13 +62,8 @@ export function UpdateOrderStatusDialog({
 
   const form = useForm<OrderStatusUpdate>({
     resolver: zodResolver(orderStatusUpdateSchema),
-    defaultValues: {
-      status:
-        order.status === 'RETURNED' || order.status === 'PENDING'
-          ? 'PAID'
-          : order.status,
-    },
   });
+  const selectedStatus = useWatch({ control: form.control, name: 'status' });
 
   const handleSubmit = async (values: OrderStatusUpdate) => {
     form.clearErrors('root');
@@ -99,24 +95,43 @@ export function UpdateOrderStatusDialog({
     });
   };
 
-  const statusOptions = [
-    { value: 'PAID', label: t('status.paid') },
-    { value: 'SHIPPED', label: t('status.shipped') },
-    { value: 'RETURNED', label: t('status.returned') },
-  ] as const;
+  const handleOpenChange = (open: boolean) => {
+    if (!isPending) onOpenChange?.(open);
+  };
+
+  const getPaymentWarning = () => {
+    if (order.status === 'PENDING') {
+      return order.paymentMethod === 'PHYSICAL'
+        ? t('reservedWarning')
+        : t('unconfirmedPaymentWarning');
+    }
+    if (order.status === 'PAID' && !order.paymentMethod) {
+      return t('unrecordedPaymentWarning');
+    }
+    return null;
+  };
+
+  const paymentWarning = getPaymentWarning();
 
   return (
-    <Dialog onOpenChange={onOpenChange} {...props}>
+    <Dialog onOpenChange={handleOpenChange} {...props}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>
+          <DialogDescription className="wrap-anywhere">
             {t('description', { id: order.id })}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-4">
+              {paymentWarning && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{paymentWarning}</AlertDescription>
+                </Alert>
+              )}
+
               <FormField
                 control={form.control}
                 name="status"
@@ -126,19 +141,16 @@ export function UpdateOrderStatusDialog({
                       <Package className="h-4 w-4" />
                       {t('statusLabel')}
                     </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
+                    <Select onValueChange={field.onChange}>
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('statusPlaceholder')} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {statusOptions.map((option) => (
-                          <SelectItem key={option.value} value={option.value}>
-                            {option.label}
+                        {getNextOrderStatuses(order).map((status) => (
+                          <SelectItem key={status} value={status}>
+                            {t(`status.${status.toLowerCase()}`)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -159,11 +171,11 @@ export function UpdateOrderStatusDialog({
 
               <DialogFooter>
                 <DialogClose asChild>
-                  <Button variant="outline" type="button">
+                  <Button variant="outline" type="button" disabled={isPending}>
                     {t('cancel')}
                   </Button>
                 </DialogClose>
-                <Button type="submit" disabled={isPending}>
+                <Button type="submit" disabled={isPending || !selectedStatus}>
                   {isPending ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

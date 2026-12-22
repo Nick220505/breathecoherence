@@ -2,6 +2,7 @@ import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -78,6 +79,7 @@ export default async function OrderHistoryPage({
               <TableRow>
                 <TableHead>{t('orderId')}</TableHead>
                 <TableHead>{t('date')}</TableHead>
+                <TableHead>{t('paymentMethod')}</TableHead>
                 <TableHead>{t('status')}</TableHead>
                 <TableHead className="text-right">{t('total')}</TableHead>
                 <TableHead className="text-right">{t('actions')}</TableHead>
@@ -91,6 +93,9 @@ export default async function OrderHistoryPage({
                   </TableCell>
                   <TableCell>
                     {formatDate(order.createdAt, locale, { withTime: false })}
+                  </TableCell>
+                  <TableCell>
+                    <PaymentMethodLabel paymentMethod={order.paymentMethod} />
                   </TableCell>
                   <TableCell>
                     <OrderStatusBadge status={order.status} />

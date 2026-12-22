@@ -19,8 +19,16 @@ export const orderStatusEnum = pgEnum('order_status', [
   'PAID',
   'SHIPPED',
   'RETURNED',
+  'CANCELLED',
 ]);
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
+
+export const paymentMethodEnum = pgEnum('payment_method', [
+  'CARD',
+  'PAYPAL',
+  'PHYSICAL',
+]);
+export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
 
 export const orders = pgTable(
   'orders',
@@ -31,8 +39,16 @@ export const orders = pgTable(
     userId: varchar('user_id', { length: 255 })
       .notNull()
       .references(() => users.id),
-    status: orderStatusEnum('status').notNull().default('PAID'),
+    status: orderStatusEnum('status').notNull().default('PENDING'),
+    paymentMethod: paymentMethodEnum('payment_method'),
     totalCents: integer('total_cents').notNull(),
+    customerName: text('customer_name'),
+    customerEmail: text('customer_email'),
+    shippingAddress: text('shipping_address'),
+    shippingCity: text('shipping_city'),
+    shippingState: text('shipping_state'),
+    shippingZipCode: text('shipping_zip_code'),
+    notes: text('notes'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()

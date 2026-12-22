@@ -1,14 +1,16 @@
 import 'server-only';
 
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
+import {
+  toDeliveryDetails,
+  toShippingAddress,
+} from '@/features/orders/mappers';
 import { orderService } from '@/features/orders/service';
-import type { CreateOrderInput } from '@/features/orders/types';
 import type {
   PaymentIntentRequest,
   PhysicalOrderRequest,
 } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
-import type { CartItemInput } from '@/features/products/types';
 import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
@@ -21,16 +23,16 @@ import { calculateCheckoutTotals } from './pricing';
 import type {
   CheckoutConfirmation,
   CheckoutOrder,
+  CheckoutOrderInput,
   PayPalOrderResponse,
   PaymentIntentResponse,
 } from './types';
 
 export const checkoutService = {
-  async createOrder(
-    userId: string,
-    items: CartItemInput[],
-    status: CreateOrderInput['status'],
-  ): Promise<CheckoutOrder> {
+  async createOrder({
+    items,
+    ...orderDetails
+  }: CheckoutOrderInput): Promise<CheckoutOrder> {
     const validatedItems = await productService.validateCartItems(items);
     const subtotalCents = validatedItems.reduce(
       (sum, item) => sum + item.priceCents * item.quantity,
@@ -39,8 +41,7 @@ export const checkoutService = {
     const { totalCents } = calculateCheckoutTotals(subtotalCents);
 
     const order = await orderService.create({
-      userId,
-      status,
+      ...orderDetails,
       totalCents,
       items: validatedItems.map((item) => ({
         productId: item.productId,
@@ -60,29 +61,27 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PhysicalOrderRequest,
   ): Promise<CheckoutConfirmation> {
-    const { order, validatedItems, totalCents } = await this.createOrder(
+    const deliveryDetails = toDeliveryDetails(shippingDetails);
+    const { order, validatedItems, totalCents } = await this.createOrder({
       userId,
       items,
-      'PAID',
-    );
+      paymentMethod: 'PHYSICAL',
+      ...deliveryDetails,
+    });
 
     try {
       await orderService.sendOrderConfirmationEmail({
         orderId: order.id,
-        customerName: shippingDetails.name,
-        customerEmail: shippingDetails.email,
+        customerName: deliveryDetails.customerName,
+        customerEmail: deliveryDetails.customerEmail,
         items: validatedItems.map((item) => ({
           name: item.name,
           priceCents: item.priceCents,
           quantity: item.quantity,
         })),
         totalCents,
-        shippingAddress: {
-          address: shippingDetails.address,
-          city: shippingDetails.city,
-          state: shippingDetails.state,
-          zipCode: shippingDetails.postalCode,
-        },
+        paymentMethod: 'PHYSICAL',
+        shippingAddress: toShippingAddress(deliveryDetails),
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
@@ -101,11 +100,15 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
   ): Promise<PaymentIntentResponse> {
-    const { order, totalCents } = await this.createOrder(
+    const { order, totalCents } = await this.createOrder({
       userId,
       items,
-      'PENDING',
-    );
+      paymentMethod: 'CARD',
+      ...toDeliveryDetails({
+        ...shippingDetails,
+        postalCode: shippingDetails.zipCode,
+      }),
+    });
 
     const paymentIntent = await stripe.paymentIntents.create(
       {
@@ -130,6 +133,7 @@ export const checkoutService = {
 
     const paymentIntentResponse: PaymentIntentResponse = {
       clientSecret: paymentIntent.client_secret,
+      orderId: order.id,
     };
     return paymentIntentResponse;
   },
@@ -138,11 +142,15 @@ export const checkoutService = {
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
   ): Promise<PayPalOrderResponse> {
-    const { order, totalCents } = await this.createOrder(
+    const { order, totalCents } = await this.createOrder({
       userId,
       items,
-      'PENDING',
-    );
+      paymentMethod: 'PAYPAL',
+      ...toDeliveryDetails({
+        ...shippingDetails,
+        postalCode: shippingDetails.zipCode,
+      }),
+    });
 
     try {
       const paypalOrderId = await paypal.createOrder({

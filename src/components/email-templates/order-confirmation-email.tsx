@@ -1,5 +1,6 @@
 import { Heading, Section, Text } from 'react-email';
 
+import type { PaymentMethod } from '@/features/orders/schema';
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
 import { formatMoney } from '@/lib/money';
 
@@ -10,6 +11,7 @@ interface OrderConfirmationEmailProps {
   customerName: string;
   items: EmailOrderItem[];
   totalCents: number;
+  paymentMethod?: PaymentMethod | null;
   shippingAddress?: ShippingAddress;
 }
 
@@ -18,8 +20,11 @@ export function OrderConfirmationEmail({
   customerName,
   items,
   totalCents,
+  paymentMethod,
   shippingAddress,
 }: Readonly<OrderConfirmationEmailProps>) {
+  const isPaidOnCollection = paymentMethod === 'PHYSICAL';
+
   return (
     <EmailLayout preview={`Your order #${orderId} is confirmed`}>
       <Heading className="text-center text-gray-800">
@@ -27,8 +32,9 @@ export function OrderConfirmationEmail({
       </Heading>
       <Text className="text-base text-gray-600">Dear {customerName},</Text>
       <Text className="text-base text-gray-600">
-        Thank you for your order! We&apos;re pleased to confirm that your order
-        has been received and is being processed.
+        {isPaidOnCollection
+          ? 'Thank you for your order! Your items are reserved. Please pay for them when you collect them at our physical location.'
+          : "Thank you for your order! We're pleased to confirm that your order has been received and is being processed."}
       </Text>
 
       <Section className="my-6 rounded-lg bg-gray-100 p-6">
@@ -80,7 +86,7 @@ export function OrderConfirmationEmail({
         {shippingAddress && (
           <div className="mt-6">
             <Heading as="h3" className="mb-2 text-base text-gray-800">
-              Shipping Address:
+              {isPaidOnCollection ? 'Contact Address:' : 'Shipping Address:'}
             </Heading>
             <Text className="m-0 text-base text-gray-600">
               {shippingAddress.address}

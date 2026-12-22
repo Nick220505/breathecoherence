@@ -1,7 +1,5 @@
-import { Plus } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Table,
@@ -18,13 +16,7 @@ export default async function CategoriesLoading() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>{t('title')}</CardTitle>
-          <Button disabled>
-            <Plus className="mr-2 h-4 w-4" />
-            {t('addCategory')}
-          </Button>
-        </div>
+        <CardTitle>{t('title')}</CardTitle>
       </CardHeader>
       <CardContent>
         <Table>
@@ -34,7 +26,6 @@ export default async function CategoriesLoading() {
               <TableHead>{t('description')}</TableHead>
               <TableHead>{t('createdAt')}</TableHead>
               <TableHead>{t('updatedAt')}</TableHead>
-              <TableHead className="text-right">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -53,12 +44,6 @@ export default async function CategoriesLoading() {
                   </TableCell>
                   <TableCell>
                     <div className="bg-muted h-4 w-24 animate-pulse rounded" />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <div className="bg-muted h-8 w-8 animate-pulse rounded" />
-                      <div className="bg-muted h-8 w-8 animate-pulse rounded" />
-                    </div>
                   </TableCell>
                 </TableRow>
               ))}

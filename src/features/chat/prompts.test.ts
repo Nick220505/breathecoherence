@@ -35,6 +35,7 @@ describe('createSystemPrompt', () => {
         {
           id: 'order-1',
           status: 'SHIPPED',
+          paymentMethod: 'CARD',
           createdAt: '2026-12-01T12:00:00.000Z',
         },
       ],

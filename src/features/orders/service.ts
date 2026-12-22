@@ -8,21 +8,26 @@ import { productService } from '@/features/products/service';
 import { sendEmail } from '@/lib/email';
 
 import {
+  OrderAlreadyProcessedError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
+  OrderStatusTransitionError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotAllowedError,
   ReturnRequestNotFoundError,
 } from './errors';
+import { toDeliveryDetails } from './mappers';
 import { orderRepository } from './repository';
 import type { Order, ReturnRequest } from './schema';
+import { getNextOrderStatuses } from './status-transitions';
 import type {
   CreateOrderInput,
   DailyOrderTotal,
   Notification,
   OrderConfirmationEmailData,
   OrderDateRange,
+  OrderDelivery,
   OrderFilters,
   OrderStatusCount,
   OrderWithItemsAndProducts,
@@ -30,6 +35,7 @@ import type {
   SalesReportRow,
 } from './types';
 import type {
+  Checkout,
   CreateReturnRequest,
   DecideReturnRequest,
   OrderStatusUpdate,
@@ -157,6 +163,12 @@ export const orderService = {
     return order;
   },
 
+  async getDelivery(id: string): Promise<OrderDelivery> {
+    const delivery = await orderRepository.findDelivery(id);
+    if (!delivery) throw new OrderNotFoundError();
+    return delivery;
+  },
+
   async getReturnRequestByOrder(
     orderId: string,
     requesterId?: string,
@@ -170,6 +182,7 @@ export const orderService = {
 
   async create(data: CreateOrderInput): Promise<Order> {
     const order = await orderRepository.create(data);
+    if (!order) throw new InsufficientStockError();
     return order;
   },
 
@@ -198,14 +211,45 @@ export const orderService = {
     id: string,
     { status }: OrderStatusUpdate,
   ): Promise<OrderWithItemsAndProducts> {
-    const paidOrder = await this.processPayment(id);
-    if (status === 'PAID') return paidOrder;
-
-    const updatedOrder = await orderRepository.updateStatus({ id, status });
-    if (!updatedOrder) throw new OrderNotFoundError();
-
     const order = await this.getById(id);
-    return order;
+    if (order.status === status) return order;
+    if (!getNextOrderStatuses(order).includes(status))
+      throw new OrderStatusTransitionError();
+
+    if (status === 'PAID') {
+      const paidOrder = await this.processPayment(id);
+      if (paidOrder.status !== status) throw new OrderStatusTransitionError();
+      return paidOrder;
+    }
+
+    const changedOrder =
+      status === 'CANCELLED'
+        ? await orderRepository.cancelReservation(id)
+        : await orderRepository.updateStatus({
+            id,
+            currentStatus: order.status,
+            status,
+          });
+    if (!changedOrder) throw new OrderStatusTransitionError();
+
+    const updatedOrder = await this.getById(id);
+    return updatedOrder;
+  },
+
+  async updateCardDelivery(
+    id: string,
+    userId: string,
+    data: Checkout,
+  ): Promise<void> {
+    const updatedDelivery = await orderRepository.updateCardDelivery({
+      id,
+      userId,
+      deliveryDetails: toDeliveryDetails(data),
+    });
+    if (updatedDelivery) return;
+
+    await this.getById(id, userId);
+    throw new OrderAlreadyProcessedError();
   },
 
   async processPayment(orderId: string): Promise<OrderWithItemsAndProducts> {
@@ -244,6 +288,7 @@ export const orderService = {
     customerEmail,
     items,
     totalCents,
+    paymentMethod,
     shippingAddress,
   }: OrderConfirmationEmailData): Promise<void> {
     try {
@@ -255,6 +300,7 @@ export const orderService = {
           customerName,
           items,
           totalCents,
+          paymentMethod,
           shippingAddress,
         }),
         idempotencyKey: `order-confirmation/${orderId}`,

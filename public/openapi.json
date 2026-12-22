@@ -15,6 +15,54 @@
       }
     },
     "schemas": {
+      "AppointmentBookingConfirmation": {
+        "type": "object"
+      },
+      "AppointmentNotification": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["APPOINTMENT"]
+          },
+          "counterpartyName": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "number",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "counterpartyName", "priceCents", "createdAt"]
+      },
+      "appointmentWeekQuerySchema": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
+      },
+      "BookedAppointmentSlot": {
+        "type": "object",
+        "properties": {
+          "therapistId": {
+            "type": "string"
+          },
+          "appointmentDate": {
+            "type": "string"
+          },
+          "hour": {
+            "type": "number"
+          }
+        },
+        "required": ["therapistId", "appointmentDate", "hour"]
+      },
       "CapturePayPalOrderRequest": {
         "type": "object",
         "properties": {
@@ -155,6 +203,45 @@
         },
         "required": ["response", "recommendedProducts"]
       },
+      "Checkout": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "maxLength": 255
+          },
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "state": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "postalCode": {
+            "type": "string",
+            "pattern": "^\\d{5}(-\\d{4})?$"
+          },
+          "orderNotes": {
+            "type": "string",
+            "maxLength": 1000
+          }
+        },
+        "required": ["name", "email", "address", "city", "state", "postalCode"]
+      },
       "CheckoutConfirmation": {
         "type": "object",
         "properties": {
@@ -178,30 +265,36 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 2
+            "minLength": 2,
+            "maxLength": 255
           },
           "email": {
             "type": "string",
-            "format": "email"
+            "format": "email",
+            "maxLength": 255
           },
           "address": {
             "type": "string",
-            "minLength": 5
+            "minLength": 5,
+            "maxLength": 500
           },
           "city": {
             "type": "string",
-            "minLength": 2
+            "minLength": 2,
+            "maxLength": 255
           },
           "state": {
             "type": "string",
-            "minLength": 2
+            "minLength": 2,
+            "maxLength": 255
           },
           "postalCode": {
             "type": "string",
             "pattern": "^\\d{5}(-\\d{4})?$"
           },
           "orderNotes": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 1000
           }
         },
         "required": ["name", "email", "address", "city", "state", "postalCode"]
@@ -218,6 +311,44 @@
           }
         },
         "required": ["newEmail", "code"]
+      },
+      "CreateAppointment": {
+        "type": "object",
+        "properties": {
+          "therapistId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "appointmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 16
+          }
+        },
+        "required": ["therapistId", "appointmentDate", "hour"]
+      },
+      "createAppointmentSchema": {
+        "type": "object",
+        "properties": {
+          "therapistId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "appointmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 16
+          }
+        },
+        "required": ["therapistId", "appointmentDate", "hour"]
       },
       "CreateCategory": {
         "type": "object",
@@ -260,8 +391,7 @@
           },
           "stock": {
             "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+            "minimum": 0
           },
           "imageBase64": {
             "anyOf": [
@@ -311,8 +441,7 @@
           },
           "stock": {
             "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+            "minimum": 0
           },
           "imageBase64": {
             "anyOf": [
@@ -439,6 +568,80 @@
         },
         "required": ["base", "essenceIds"]
       },
+      "CustomerAppointmentChange": {
+        "type": "object",
+        "discriminator": {
+          "propertyName": "action"
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["cancel"]
+              }
+            },
+            "required": ["action"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "appointmentDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "hour": {
+                "type": "integer",
+                "minimum": 7,
+                "maximum": 16
+              },
+              "action": {
+                "type": "string",
+                "enum": ["reschedule"]
+              }
+            },
+            "required": ["appointmentDate", "hour", "action"]
+          }
+        ]
+      },
+      "customerAppointmentChangeSchema": {
+        "type": "object",
+        "discriminator": {
+          "propertyName": "action"
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["cancel"]
+              }
+            },
+            "required": ["action"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "appointmentDate": {
+                "type": "string",
+                "format": "date"
+              },
+              "hour": {
+                "type": "integer",
+                "minimum": 7,
+                "maximum": 16
+              },
+              "action": {
+                "type": "string",
+                "enum": ["reschedule"]
+              }
+            },
+            "required": ["appointmentDate", "hour", "action"]
+          }
+        ]
+      },
       "DecideReturnRequest": {
         "type": "object",
         "properties": {
@@ -514,6 +717,76 @@
           "productName",
           "stock",
           "createdAt"
+        ]
+      },
+      "ManageAppointmentResult": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["CANCELLED"]
+              },
+              "appointmentId": {
+                "type": "string"
+              },
+              "appointmentDate": {
+                "type": "string"
+              },
+              "hour": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["CANCELLED"]
+              }
+            },
+            "required": [
+              "action",
+              "appointmentId",
+              "appointmentDate",
+              "hour",
+              "status"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "action": {
+                "type": "string",
+                "enum": ["RESCHEDULED"]
+              },
+              "appointmentId": {
+                "type": "string"
+              },
+              "appointmentDate": {
+                "type": "string"
+              },
+              "hour": {
+                "type": "number"
+              },
+              "status": {
+                "type": "string",
+                "enum": ["BOOKED"]
+              },
+              "previousAppointmentDate": {
+                "type": "string"
+              },
+              "previousHour": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "action",
+              "appointmentId",
+              "appointmentDate",
+              "hour",
+              "status",
+              "previousAppointmentDate",
+              "previousHour"
+            ]
+          }
         ]
       },
       "Notification": {
@@ -612,15 +885,38 @@
               "stock",
               "createdAt"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["APPOINTMENT"]
+              },
+              "counterpartyName": {
+                "type": "string"
+              },
+              "priceCents": {
+                "type": "number",
+                "nullable": true
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": ["type", "counterpartyName", "priceCents", "createdAt"]
           }
         ]
       },
       "Order": {
         "type": "object"
       },
+      "OrderDelivery": {
+        "type": "object"
+      },
       "orderEditableStatusEnum": {
         "type": "string",
-        "enum": ["PAID", "SHIPPED"]
+        "enum": ["PAID", "SHIPPED", "CANCELLED"]
       },
       "OrderItem": {
         "type": "object"
@@ -776,15 +1072,10 @@
                 "quantity": {
                   "type": "integer",
                   "exclusiveMinimum": true,
-                  "maximum": 9007199254740991,
                   "minimum": 0
                 },
                 "customBlend": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/customBlendSelectionSchema"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/customBlendSelectionSchema"
                 }
               },
               "required": ["id", "name", "priceCents", "quantity"]
@@ -795,23 +1086,33 @@
             "type": "object",
             "properties": {
               "name": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               "email": {
                 "type": "string",
-                "format": "email"
+                "format": "email",
+                "maxLength": 255
               },
               "address": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 500
               },
               "city": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               "state": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               "zipCode": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20
+              },
+              "orderNotes": {
+                "type": "string",
+                "maxLength": 1000
               }
             },
             "required": ["name", "email", "address", "city", "state", "zipCode"]
@@ -845,15 +1146,10 @@
                 "quantity": {
                   "type": "integer",
                   "exclusiveMinimum": true,
-                  "maximum": 9007199254740991,
                   "minimum": 0
                 },
                 "customBlend": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/customBlendSelectionSchema"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/customBlendSelectionSchema"
                 }
               },
               "required": ["id", "name", "priceCents", "quantity"]
@@ -864,23 +1160,33 @@
             "type": "object",
             "properties": {
               "name": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               "email": {
                 "type": "string",
-                "format": "email"
+                "format": "email",
+                "maxLength": 255
               },
               "address": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 500
               },
               "city": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               "state": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 255
               },
               "zipCode": {
-                "type": "string"
+                "type": "string",
+                "maxLength": 20
+              },
+              "orderNotes": {
+                "type": "string",
+                "maxLength": 1000
               }
             },
             "required": ["name", "email", "address", "city", "state", "zipCode"]
@@ -893,9 +1199,12 @@
         "properties": {
           "clientSecret": {
             "type": "string"
+          },
+          "orderId": {
+            "type": "string"
           }
         },
-        "required": ["clientSecret"]
+        "required": ["clientSecret", "orderId"]
       },
       "PayPalOrderResponse": {
         "type": "object",
@@ -921,15 +1230,10 @@
                 "quantity": {
                   "type": "integer",
                   "exclusiveMinimum": true,
-                  "maximum": 9007199254740991,
                   "minimum": 0
                 },
                 "customBlend": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/customBlendSelectionSchema"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/customBlendSelectionSchema"
                 }
               },
               "required": ["id", "quantity"]
@@ -957,15 +1261,10 @@
                 "quantity": {
                   "type": "integer",
                   "exclusiveMinimum": true,
-                  "maximum": 9007199254740991,
                   "minimum": 0
                 },
                 "customBlend": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/customBlendSelectionSchema"
-                    }
-                  ]
+                  "$ref": "#/components/schemas/customBlendSelectionSchema"
                 }
               },
               "required": ["id", "quantity"]
@@ -991,8 +1290,7 @@
           },
           "stock": {
             "type": "integer",
-            "minimum": 0,
-            "maximum": 9007199254740991
+            "minimum": 0
           },
           "imageBase64": {
             "anyOf": [
@@ -1105,6 +1403,21 @@
         },
         "required": ["userId"]
       },
+      "rescheduleAppointmentSchema": {
+        "type": "object",
+        "properties": {
+          "appointmentDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hour": {
+            "type": "integer",
+            "minimum": 7,
+            "maximum": 16
+          }
+        },
+        "required": ["appointmentDate", "hour"]
+      },
       "resetPasswordSchema": {
         "type": "object",
         "properties": {
@@ -1212,6 +1525,18 @@
           }
         },
         "required": ["dayOfWeek", "hour", "isAvailable"]
+      },
+      "TherapistAppointmentDetails": {
+        "type": "object",
+        "properties": {
+          "customerName": {
+            "type": "string"
+          },
+          "customerEmail": {
+            "type": "string"
+          }
+        },
+        "required": ["customerName", "customerEmail"]
       },
       "UpdateCategory": {
         "$ref": "#/components/schemas/createCategorySchema"
@@ -1382,8 +1707,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "responses": {
@@ -1412,8 +1737,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "requestBody": {
@@ -1451,8 +1776,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "responses": {
@@ -1466,7 +1791,7 @@
       "post": {
         "operationId": "post-chat",
         "summary": "AI chat endpoint",
-        "description": "Process chat messages with AI for product recommendations and support. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Chat"],
         "parameters": [],
         "requestBody": {
@@ -1530,8 +1855,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "responses": {
@@ -1550,7 +1875,7 @@
       "patch": {
         "operationId": "patch-orders-{id}",
         "summary": "Update order status",
-        "description": "Update the status of an order (admin only)",
+        "description": "Update the status of an order (admin and employee only)",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -1560,8 +1885,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "requestBody": {
@@ -1591,7 +1916,7 @@
       "post": {
         "operationId": "post-orders-physical-payment",
         "summary": "Create an order for payment at a physical location",
-        "description": "Create a paid order for a purchase completed at a physical location",
+        "description": "Create a pending order that reserves its items until the customer pays for them at a physical location",
         "tags": ["Orders"],
         "parameters": [],
         "requestBody": {
@@ -1605,7 +1930,7 @@
         },
         "responses": {
           "201": {
-            "description": "Paid order confirmation",
+            "description": "Pending order confirmation",
             "content": {
               "application/json": {
                 "schema": {
@@ -1631,8 +1956,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "requestBody": {
@@ -1658,6 +1983,70 @@
         }
       }
     },
+    "/orders/{id}/shipping": {
+      "get": {
+        "operationId": "get-orders-{id}-shipping",
+        "summary": "Get the delivery details of an order",
+        "description": "Retrieve the customer, address, notes and payment method of an order (admin and employee only)",
+        "tags": ["Orders"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Delivery details, null for orders created before they were stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDelivery"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "put-orders-{id}-shipping",
+        "summary": "Update the delivery details of an order",
+        "description": "Replace the delivery details of the customer's own card order while its payment is pending",
+        "tags": ["Orders"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Checkout"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Delivery details updated"
+          }
+        }
+      }
+    },
     "/payments/{id}": {
       "get": {
         "operationId": "get-payments-{id}",
@@ -1672,8 +2061,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "responses": {
@@ -1816,8 +2205,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "responses": {
@@ -1846,8 +2235,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "requestBody": {
@@ -1885,8 +2274,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "responses": {
@@ -1910,8 +2299,8 @@
             "schema": {
               "type": "string"
             },
-            "example": "123",
-            "description": "Path parameter: id"
+            "description": "Path parameter: id",
+            "example": "123"
           }
         ],
         "requestBody": {
@@ -1955,7 +2344,7 @@
         },
         "responses": {
           "200": {
-            "description": "Payment intent client secret",
+            "description": "Payment intent client secret and pending order id",
             "content": {
               "application/json": {
                 "schema": {
@@ -1981,6 +2370,71 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WebhookResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/availability": {
+      "get": {
+        "operationId": "get-therapeutic-appointments-availability",
+        "summary": "Get occupied appointment slots for a week",
+        "description": "Retrieve occupied therapist slots without customer information. Public endpoint.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "weekStart",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2023-01-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BookedAppointmentSlot"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/bookings": {
+      "post": {
+        "operationId": "post-therapeutic-appointments-bookings",
+        "summary": "Book a therapeutic appointment",
+        "description": "Create a one-hour appointment for the authenticated customer.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAppointment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentBookingConfirmation"
                 }
               }
             }
@@ -2036,6 +2490,82 @@
                   "items": {
                     "$ref": "#/components/schemas/ScheduleSlot"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/therapist-details": {
+      "get": {
+        "operationId": "get-therapeutic-appointments-therapist-details",
+        "summary": "Get the authenticated therapist's appointment details",
+        "description": "Retrieve customer names and emails for the authenticated therapist's own appointments.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "weekStart",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "example": "2023-01-01"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TherapistAppointmentDetails"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/bookings/{id}": {
+      "patch": {
+        "operationId": "patch-therapeutic-appointments-bookings-{id}",
+        "summary": "Cancel or reschedule a customer appointment",
+        "description": "Update an appointment owned by the authenticated customer.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerAppointmentChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManageAppointmentResult"
                 }
               }
             }

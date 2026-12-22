@@ -28,10 +28,13 @@ describe('Order Validators', () => {
       }
     });
 
-    test.each(['PAID', 'SHIPPED'])('accepts %s status', (status) => {
-      const result = orderStatusUpdateSchema.safeParse({ status });
-      expect(result.success).toBe(true);
-    });
+    test.each(['PAID', 'SHIPPED', 'CANCELLED'])(
+      'accepts %s status',
+      (status) => {
+        const result = orderStatusUpdateSchema.safeParse({ status });
+        expect(result.success).toBe(true);
+      },
+    );
 
     test('rejects PENDING status', () => {
       const result = orderStatusUpdateSchema.safeParse({ status: 'PENDING' });
@@ -227,6 +230,28 @@ describe('Order Validators', () => {
         zipCode: '10001',
       },
     };
+
+    test('keeps the order notes', () => {
+      const result = paymentIntentRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: {
+          ...validData.shippingDetails,
+          orderNotes: 'Ring twice',
+        },
+      });
+      expect(result.data?.shippingDetails.orderNotes).toBe('Ring twice');
+    });
+
+    test('rejects order notes over the limit', () => {
+      const result = paymentIntentRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: {
+          ...validData.shippingDetails,
+          orderNotes: 'x'.repeat(1001),
+        },
+      });
+      expect(result.success).toBe(false);
+    });
 
     test('accepts valid payment intent request', () => {
       const result = paymentIntentRequestSchema.safeParse(validData);

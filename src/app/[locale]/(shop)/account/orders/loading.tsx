@@ -29,6 +29,7 @@ export default async function OrderHistoryLoading() {
               <TableRow>
                 <TableHead>{t('orderId')}</TableHead>
                 <TableHead>{t('date')}</TableHead>
+                <TableHead>{t('paymentMethod')}</TableHead>
                 <TableHead>{t('status')}</TableHead>
                 <TableHead className="text-right">{t('total')}</TableHead>
                 <TableHead className="text-right">{t('actions')}</TableHead>
@@ -44,6 +45,9 @@ export default async function OrderHistoryLoading() {
                     </TableCell>
                     <TableCell>
                       <div className="bg-muted h-4 w-32 animate-pulse rounded" />
+                    </TableCell>
+                    <TableCell>
+                      <div className="bg-muted h-4 w-24 animate-pulse rounded" />
                     </TableCell>
                     <TableCell>
                       <div className="bg-muted h-6 w-16 animate-pulse rounded-full" />

@@ -62,6 +62,7 @@ describe('ChatService', () => {
         id: 'order-1',
         totalCents: 5_000,
         status: 'SHIPPED',
+        paymentMethod: 'CARD',
         createdAt: new Date('2026-12-01T12:00:00.000Z'),
         user: 'customer@example.com',
         itemCount: 1,

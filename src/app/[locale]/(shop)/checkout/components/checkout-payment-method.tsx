@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import type { PaymentIntentResponse } from '@/features/checkout/types';
 import type {
   Checkout,
   PaymentIntentRequest,
@@ -30,7 +31,7 @@ if (!stripePublishableKey) {
 const stripePromise = loadStripe(stripePublishableKey);
 
 interface CheckoutPaymentMethodProps {
-  clientSecret: string | undefined;
+  cardPayment: PaymentIntentResponse | undefined;
   cardPaymentError: string | null;
   form: UseFormReturn<Checkout>;
   items: PaymentIntentRequest['items'];
@@ -42,7 +43,7 @@ interface CheckoutPaymentMethodProps {
 }
 
 export function CheckoutPaymentMethod({
-  clientSecret,
+  cardPayment,
   cardPaymentError,
   form,
   items,
@@ -103,13 +104,16 @@ export function CheckoutPaymentMethod({
                 {t('retryCardPayment')}
               </Button>
             </div>
-          ) : clientSecret && isValid ? (
+          ) : cardPayment && isValid ? (
             <Elements
-              key={clientSecret}
+              key={cardPayment.clientSecret}
               stripe={stripePromise}
-              options={{ clientSecret }}
+              options={{ clientSecret: cardPayment.clientSecret }}
             >
-              <StripePaymentForm />
+              <StripePaymentForm
+                orderId={cardPayment.orderId}
+                getValues={getValues}
+              />
             </Elements>
           ) : isValid ? (
             <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">

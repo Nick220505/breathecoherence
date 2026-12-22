@@ -115,33 +115,38 @@ describe('Products API Route', () => {
       });
     });
 
-    test('creates a product with admin role', async () => {
-      await testApiHandler({
-        appHandler: { POST },
-        url: '/api/products?locale=es',
-        test: async ({ fetch }) => {
-          const response = await fetch({
-            method: 'POST',
-            body: JSON.stringify({
-              name: 'Product 2',
-              description: 'Product 2 description',
-              priceCents: 20_000,
-              stock: 20,
-              categoryId: 'cat-1',
-              imageBase64: null,
-            }),
-          });
+    test.each(['ADMIN', 'EMPLOYEE'])(
+      'creates a product as %s',
+      async (role) => {
+        mockGetSession.mockResolvedValue({ user: { id: 'staff-1', role } });
 
-          expect(response.status).toBe(201);
-          const json = await response.json();
-          expect(json.name).toBe('Product 2');
-          expect(productService.create).toHaveBeenCalledWith(
-            expect.objectContaining({ name: 'Product 2' }),
-            'es',
-          );
-        },
-      });
-    });
+        await testApiHandler({
+          appHandler: { POST },
+          url: '/api/products?locale=es',
+          test: async ({ fetch }) => {
+            const response = await fetch({
+              method: 'POST',
+              body: JSON.stringify({
+                name: 'Product 2',
+                description: 'Product 2 description',
+                priceCents: 20_000,
+                stock: 20,
+                categoryId: 'cat-1',
+                imageBase64: null,
+              }),
+            });
+
+            expect(response.status).toBe(201);
+            const json = await response.json();
+            expect(json.name).toBe('Product 2');
+            expect(productService.create).toHaveBeenCalledWith(
+              expect.objectContaining({ name: 'Product 2' }),
+              'es',
+            );
+          },
+        });
+      },
+    );
 
     test('returns 409 when the product name already exists', async () => {
       vi.mocked(productService.create).mockRejectedValue(
@@ -194,9 +199,9 @@ describe('Products API Route', () => {
       });
     });
 
-    test('requires admin role', async () => {
+    test('requires staff role', async () => {
       mockGetSession.mockResolvedValue({
-        user: { id: 'user-1', role: 'CUSTOMER' },
+        user: { id: 'user-1', role: 'USER' },
       });
 
       await testApiHandler({
