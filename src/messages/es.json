@@ -485,12 +485,10 @@
   },
   "CategoriesLoading": {
     "title": "Gestión de Categorías",
-    "addCategory": "Agregar Categoría",
     "name": "Nombre",
     "description": "Descripción",
     "createdAt": "Creado en",
-    "updatedAt": "Actualizado en",
-    "actions": "Acciones"
+    "updatedAt": "Actualizado en"
   },
   "CreateCategoryDialog": {
     "addCategory": "Agregar Categoría",

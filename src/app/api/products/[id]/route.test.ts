@@ -141,35 +141,40 @@ describe('Products [id] API Route', () => {
       });
     });
 
-    test('updates product with admin role', async () => {
-      await testApiHandler({
-        appHandler: { PUT },
-        params: { id: 'prod-1' },
-        url: '/api/products/prod-1?locale=es',
-        test: async ({ fetch }) => {
-          const response = await fetch({
-            method: 'PUT',
-            body: JSON.stringify({
-              name: 'Updated Product',
-              description: 'Updated description',
-              priceCents: 15_000,
-              stock: 15,
-              categoryId: 'cat-1',
-              imageBase64: null,
-            }),
-          });
+    test.each(['ADMIN', 'EMPLOYEE'])(
+      'updates a product as %s',
+      async (role) => {
+        mockGetSession.mockResolvedValue({ user: { id: 'staff-1', role } });
 
-          expect(response.status).toBe(200);
-          const json = await response.json();
-          expect(json.name).toBe('Updated Product');
-          expect(productService.update).toHaveBeenCalledWith(
-            'prod-1',
-            expect.objectContaining({ name: 'Updated Product' }),
-            'es',
-          );
-        },
-      });
-    });
+        await testApiHandler({
+          appHandler: { PUT },
+          params: { id: 'prod-1' },
+          url: '/api/products/prod-1?locale=es',
+          test: async ({ fetch }) => {
+            const response = await fetch({
+              method: 'PUT',
+              body: JSON.stringify({
+                name: 'Updated Product',
+                description: 'Updated description',
+                priceCents: 15_000,
+                stock: 15,
+                categoryId: 'cat-1',
+                imageBase64: null,
+              }),
+            });
+
+            expect(response.status).toBe(200);
+            const json = await response.json();
+            expect(json.name).toBe('Updated Product');
+            expect(productService.update).toHaveBeenCalledWith(
+              'prod-1',
+              expect.objectContaining({ name: 'Updated Product' }),
+              'es',
+            );
+          },
+        });
+      },
+    );
 
     test('requires authentication', async () => {
       mockGetSession.mockResolvedValue(null);
@@ -196,9 +201,9 @@ describe('Products [id] API Route', () => {
       });
     });
 
-    test('requires admin role', async () => {
+    test('requires staff role', async () => {
       mockGetSession.mockResolvedValue({
-        user: { id: 'user-1', role: 'CUSTOMER' },
+        user: { id: 'user-1', role: 'USER' },
       });
 
       await testApiHandler({
@@ -382,7 +387,7 @@ describe('Products [id] API Route', () => {
 
     test('requires admin role', async () => {
       mockGetSession.mockResolvedValue({
-        user: { id: 'user-1', role: 'CUSTOMER' },
+        user: { id: 'user-1', role: 'EMPLOYEE' },
       });
 
       await testApiHandler({

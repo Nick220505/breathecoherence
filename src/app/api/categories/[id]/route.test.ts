@@ -175,7 +175,7 @@ describe('Categories [id] API Route', () => {
 
     test('requires admin role', async () => {
       mockGetSession.mockResolvedValue({
-        user: { id: 'user-1', role: 'CUSTOMER' },
+        user: { id: 'user-1', role: 'EMPLOYEE' },
       });
 
       await testApiHandler({
@@ -337,7 +337,7 @@ describe('Categories [id] API Route', () => {
 
     test('requires admin role', async () => {
       mockGetSession.mockResolvedValue({
-        user: { id: 'user-1', role: 'CUSTOMER' },
+        user: { id: 'user-1', role: 'EMPLOYEE' },
       });
 
       await testApiHandler({
