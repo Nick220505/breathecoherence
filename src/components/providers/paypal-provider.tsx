@@ -1,6 +1,6 @@
 'use client';
 
-import { PayPalScriptProvider } from '@paypal/react-paypal-js';
+import { PayPalScriptProvider } from '@paypal/react-paypal-js/sdk-v5';
 
 interface PayPalProviderProps {
   children: React.ReactNode;
