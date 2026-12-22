@@ -24,7 +24,13 @@ if (!databaseUrl) {
   throw new Error('Missing DATABASE_URL environment variable');
 }
 
-const client = postgres(databaseUrl);
+const IDLE_TIMEOUT_SECONDS = 20;
+const MAX_LIFETIME_SECONDS = 30 * 60;
+
+const client = postgres(databaseUrl, {
+  idle_timeout: IDLE_TIMEOUT_SECONDS,
+  max_lifetime: MAX_LIFETIME_SECONDS,
+});
 
 export const db = drizzle(client, {
   schema: {

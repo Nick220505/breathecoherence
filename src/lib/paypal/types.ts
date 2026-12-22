@@ -1,3 +1,5 @@
+export type PayPalEnvironment = 'production' | 'sandbox';
+
 export interface PayPalOrderInput {
   amountCents: number;
   orderId: string;

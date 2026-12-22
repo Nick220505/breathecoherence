@@ -1,7 +1,15 @@
 'use client';
 
 import { useState } from 'react';
-import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
+import {
+  INSTANCE_LOADING_STATE,
+  PayLaterOneTimePaymentButton,
+  PayPalGuestPaymentButton,
+  PayPalOneTimePaymentButton,
+  useEligibleMethods,
+  usePayPal,
+  VenmoOneTimePaymentButton,
+} from '@paypal/react-paypal-js/sdk-v6';
 import { useTranslations } from 'next-intl';
 
 import type {
@@ -13,22 +21,26 @@ import {
   type PaymentIntentRequest,
 } from '@/features/orders/validators';
 import { useRouter } from '@/i18n/navigation';
+import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 
 interface PayPalPaymentButtonProps {
   items: PaymentIntentRequest['items'];
-  watch: () => Checkout;
+  getValues: () => Checkout;
   isFormValid: boolean;
 }
 
 export function PayPalPaymentButton({
   items,
-  watch,
+  getValues,
   isFormValid,
 }: Readonly<PayPalPaymentButtonProps>) {
-  const [{ isPending }] = usePayPalScriptReducer();
+  const { loadingStatus } = usePayPal();
+  const { eligiblePaymentMethods, isLoading: isLoadingEligibility } =
+    useEligibleMethods({ payload: { currencyCode: PAYPAL_CURRENCY } });
   const t = useTranslations('PayPalPaymentButton');
   const router = useRouter();
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [failedAttempts, setFailedAttempts] = useState(0);
 
   const buildShippingDetails = (formData: Checkout) => ({
     name: formData.name,
@@ -39,11 +51,17 @@ export function PayPalPaymentButton({
     zipCode: formData.postalCode,
   });
 
-  const createOrder = async (): Promise<string> => {
+  const handleError = (error: unknown) => {
+    console.error('PayPal payment error:', error);
+    setCaptureError(t('error.paymentFailed'));
+    setFailedAttempts((attempts) => attempts + 1);
+  };
+
+  const createOrder = async () => {
     setCaptureError(null);
 
     try {
-      const formData = watch();
+      const formData = getValues();
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -53,30 +71,24 @@ export function PayPalPaymentButton({
           shippingDetails: buildShippingDetails(formData),
         }),
       });
+      if (!response.ok) throw new Error('Failed to create PayPal order');
 
-      if (!response.ok) {
-        setCaptureError(t('error.paymentFailed'));
-        console.error('Failed to create PayPal order');
-        return '';
-      }
-
-      const payPalOrder: PayPalOrderResponse = await response.json();
-      return payPalOrder.paypalOrderId;
+      const { paypalOrderId }: PayPalOrderResponse = await response.json();
+      return { orderId: paypalOrderId };
     } catch (error) {
-      console.error('Error creating PayPal order:', error);
-      setCaptureError(t('error.unexpected'));
-      return '';
+      handleError(error);
+      throw error;
     }
   };
 
-  const onApprove = async (data: { orderID: string }): Promise<void> => {
+  const onApprove = async ({ orderId }: { orderId: string }) => {
     setCaptureError(null);
 
     try {
       const response = await fetch('/api/paypal/capture', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ paypalOrderId: data.orderID }),
+        body: JSON.stringify({ paypalOrderId: orderId }),
       });
 
       if (!response.ok) {
@@ -107,7 +119,14 @@ export function PayPalPaymentButton({
     );
   }
 
-  if (isPending) {
+  if (loadingStatus === INSTANCE_LOADING_STATE.REJECTED) {
+    return <p className="text-sm text-red-500">{t('error.unavailable')}</p>;
+  }
+
+  if (
+    loadingStatus === INSTANCE_LOADING_STATE.PENDING ||
+    isLoadingEligibility
+  ) {
     return (
       <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
         {t('loading')}
@@ -115,21 +134,18 @@ export function PayPalPaymentButton({
     );
   }
 
+  const paymentCallbacks = { createOrder, onApprove, onError: handleError };
+
   return (
-    <div className="space-y-3">
-      <div className="flex min-h-[100px] items-center justify-center">
-        <PayPalButtons
-          style={{
-            layout: 'vertical',
-            shape: 'rect',
-          }}
-          createOrder={() => createOrder()}
-          onApprove={(data) => onApprove(data)}
-          onError={(error) => {
-            console.error('PayPal buttons error:', error);
-          }}
-        />
-      </div>
+    <div className="flex flex-col gap-3 *:w-full [&_paypal-basic-card-button]:block [&_paypal-basic-card-button]:w-full">
+      <PayPalOneTimePaymentButton {...paymentCallbacks} />
+      {eligiblePaymentMethods?.isEligible('paylater') && (
+        <PayLaterOneTimePaymentButton {...paymentCallbacks} />
+      )}
+      {eligiblePaymentMethods?.isEligible('venmo') && (
+        <VenmoOneTimePaymentButton {...paymentCallbacks} />
+      )}
+      <PayPalGuestPaymentButton key={failedAttempts} {...paymentCallbacks} />
       {captureError && <p className="text-sm text-red-500">{captureError}</p>}
     </div>
   );

@@ -11,7 +11,7 @@
     <img src="https://img.shields.io/badge/React-19.3.1-blue?logo=react" alt="React">
   </a>
   <a href="https://www.typescriptlang.org/">
-    <img src="https://img.shields.io/badge/TypeScript-6-blue?logo=typescript" alt="TypeScript">
+    <img src="https://img.shields.io/badge/TypeScript-7-blue?logo=typescript" alt="TypeScript">
   </a>
   <a href="https://orm.drizzle.team/">
     <img src="https://img.shields.io/badge/Drizzle-0.45.4-c5f74f" alt="Drizzle ORM">

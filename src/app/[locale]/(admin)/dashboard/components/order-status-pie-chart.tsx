@@ -1,14 +1,7 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  Cell,
-  Label,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+import { Label, Pie, PieChart, Tooltip } from 'recharts';
 
 import type { OrderStatusData } from '@/features/dashboard/types';
 import { ORDER_STATUS_COLORS } from '@/features/orders/constants';
@@ -46,57 +39,52 @@ export function OrderStatusPieChart({
       : null;
 
   return (
-    <ResponsiveContainer width="100%" height={300}>
-      <PieChart>
-        <Pie
-          data={chartData}
-          cx="50%"
-          cy="50%"
-          innerRadius={60}
-          outerRadius={120}
-          paddingAngle={2}
-          dataKey="count"
-        >
-          {chartData.map((entry) => (
-            <Cell key={`cell-${entry.status}`} fill={entry.fill} />
-          ))}
-          {dominantStatus && (
-            <Label
-              content={({ viewBox }) => {
-                if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
-                  return (
-                    <text
+    <PieChart responsive style={{ width: '100%', height: 300 }}>
+      <Pie
+        data={chartData}
+        cx="50%"
+        cy="50%"
+        innerRadius={60}
+        outerRadius={120}
+        paddingAngle={2}
+        dataKey="count"
+      >
+        {dominantStatus && (
+          <Label
+            content={({ viewBox }) => {
+              if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                return (
+                  <text
+                    x={viewBox.cx}
+                    y={viewBox.cy}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                  >
+                    <tspan
                       x={viewBox.cx}
-                      y={viewBox.cy}
-                      textAnchor="middle"
-                      dominantBaseline="middle"
+                      y={(viewBox.cy || 0) - 10}
+                      className="fill-foreground text-lg font-bold"
                     >
-                      <tspan
-                        x={viewBox.cx}
-                        y={(viewBox.cy || 0) - 10}
-                        className="fill-foreground text-lg font-bold"
-                      >
-                        {dominantStatus.translatedStatus}
-                      </tspan>
-                      <tspan
-                        x={viewBox.cx}
-                        y={(viewBox.cy || 0) + 15}
-                        className="fill-muted-foreground text-sm"
-                      >
-                        {t('orderCount', {
-                          count: dominantStatus.count,
-                          percentage: dominantStatus.percentage,
-                        })}
-                      </tspan>
-                    </text>
-                  );
-                }
-              }}
-            />
-          )}
-        </Pie>
-        <Tooltip content={<OrderStatusTooltip />} />
-      </PieChart>
-    </ResponsiveContainer>
+                      {dominantStatus.translatedStatus}
+                    </tspan>
+                    <tspan
+                      x={viewBox.cx}
+                      y={(viewBox.cy || 0) + 15}
+                      className="fill-muted-foreground text-sm"
+                    >
+                      {t('orderCount', {
+                        count: dominantStatus.count,
+                        percentage: dominantStatus.percentage,
+                      })}
+                    </tspan>
+                  </text>
+                );
+              }
+            }}
+          />
+        )}
+      </Pie>
+      <Tooltip content={<OrderStatusTooltip />} />
+    </PieChart>
   );
 }

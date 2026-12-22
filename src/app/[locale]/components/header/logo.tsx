@@ -12,7 +12,7 @@ export function Logo() {
           width={120}
           height={40}
           className="transition-transform duration-300 dark:invert"
-          priority
+          loading="eager"
         />
       </Link>
     </div>

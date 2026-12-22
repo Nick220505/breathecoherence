@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
@@ -30,26 +31,31 @@ const stripePromise = loadStripe(stripePublishableKey);
 
 interface CheckoutPaymentMethodProps {
   clientSecret: string | undefined;
+  cardPaymentError: string | null;
   form: UseFormReturn<Checkout>;
   items: PaymentIntentRequest['items'];
   paymentMethod: string;
   onPaymentMethodChange: (value: string) => void;
+  onRetryCardPayment: () => void;
   physicalOrderError: string | null;
   onPlacePhysicalOrder: () => void;
 }
 
 export function CheckoutPaymentMethod({
   clientSecret,
+  cardPaymentError,
   form,
   items,
   paymentMethod,
   onPaymentMethodChange,
+  onRetryCardPayment,
   physicalOrderError,
   onPlacePhysicalOrder,
 }: Readonly<CheckoutPaymentMethodProps>) {
   const t = useTranslations('CheckoutPaymentMethod');
+  const id = useId();
   const {
-    watch,
+    getValues,
     formState: { isValid, isSubmitting },
   } = form;
 
@@ -62,22 +68,22 @@ export function CheckoutPaymentMethod({
         className="space-y-4"
       >
         <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
-          <RadioGroupItem value="card" id="card" />
-          <Label htmlFor="card" className="flex items-center gap-2">
+          <RadioGroupItem value="card" id={`${id}-card`} />
+          <Label htmlFor={`${id}-card`} className="flex items-center gap-2">
             <CreditCard className="h-4 w-4" />
             {t('cardPayment')}
           </Label>
         </div>
         <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
-          <RadioGroupItem value="paypal" id="paypal" />
-          <Label htmlFor="paypal" className="flex items-center gap-2">
+          <RadioGroupItem value="paypal" id={`${id}-paypal`} />
+          <Label htmlFor={`${id}-paypal`} className="flex items-center gap-2">
             <Wallet2 className="h-4 w-4" />
             {t('paypal')}
           </Label>
         </div>
         <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
-          <RadioGroupItem value="physical" id="physical" />
-          <Label htmlFor="physical" className="flex items-center gap-2">
+          <RadioGroupItem value="physical" id={`${id}-physical`} />
+          <Label htmlFor={`${id}-physical`} className="flex items-center gap-2">
             <Banknote className="h-4 w-4" />
             {t('physicalPayment')}
           </Label>
@@ -86,8 +92,23 @@ export function CheckoutPaymentMethod({
 
       {paymentMethod === 'card' && (
         <div className="mt-6">
-          {clientSecret && isValid ? (
-            <Elements stripe={stripePromise} options={{ clientSecret }}>
+          {cardPaymentError && isValid ? (
+            <div className="flex min-h-[100px] flex-col items-center justify-center gap-4 text-center">
+              <p className="text-sm text-red-500">{cardPaymentError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onRetryCardPayment}
+              >
+                {t('retryCardPayment')}
+              </Button>
+            </div>
+          ) : clientSecret && isValid ? (
+            <Elements
+              key={clientSecret}
+              stripe={stripePromise}
+              options={{ clientSecret }}
+            >
               <StripePaymentForm />
             </Elements>
           ) : isValid ? (
@@ -106,7 +127,7 @@ export function CheckoutPaymentMethod({
         <div className="mt-6">
           <PayPalPaymentButton
             items={items}
-            watch={watch}
+            getValues={getValues}
             isFormValid={isValid}
           />
         </div>

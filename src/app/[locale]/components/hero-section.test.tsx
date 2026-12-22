@@ -1,4 +1,3 @@
-import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, test, afterEach, vi } from 'vitest';
 
@@ -21,6 +20,7 @@ vi.mock('next/image', () => ({
 }));
 
 vi.mock('motion/react', () => ({
+  stagger: () => 0,
   motion: {
     div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     h1: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,

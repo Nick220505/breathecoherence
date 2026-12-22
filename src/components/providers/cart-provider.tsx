@@ -148,9 +148,7 @@ export function CartProvider({ children }: CartProviderProps) {
     ],
   );
 
-  return (
-    <CartContext.Provider value={contextValue}>{children}</CartContext.Provider>
-  );
+  return <CartContext value={contextValue}>{children}</CartContext>;
 }
 
 export function useCart() {

@@ -33,6 +33,7 @@ import {
   updateCategorySchema,
   type UpdateCategory,
 } from '@/features/categories/validators';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 interface EditCategoryDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -46,6 +47,7 @@ export function EditCategoryDialog({
 }: Readonly<EditCategoryDialogProps>) {
   const t = useTranslations('EditCategoryDialog');
   const locale = useLocale();
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<UpdateCategory>({
@@ -91,6 +93,7 @@ export function EditCategoryDialog({
           description: t('updatedDescription', { name: updatedCategory.name }),
         });
         onOpenChange?.(false);
+        router.refresh();
       } catch (error) {
         form.setError('root', {
           message: error instanceof Error ? error.message : t('error'),

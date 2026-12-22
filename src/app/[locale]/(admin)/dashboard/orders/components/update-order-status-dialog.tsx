@@ -41,6 +41,7 @@ import {
   orderStatusUpdateSchema,
   type OrderStatusUpdate,
 } from '@/features/orders/validators';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 interface UpdateOrderStatusDialogProps extends React.ComponentProps<
@@ -55,6 +56,7 @@ export function UpdateOrderStatusDialog({
   ...props
 }: Readonly<UpdateOrderStatusDialogProps>) {
   const t = useTranslations('UpdateOrderStatusDialog');
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<OrderStatusUpdate>({
@@ -88,6 +90,7 @@ export function UpdateOrderStatusDialog({
           description: t('updatedDescription', { id: updatedOrder.id }),
         });
         onOpenChange?.(false);
+        router.refresh();
       } catch (error) {
         form.setError('root', {
           message: error instanceof Error ? error.message : t('error'),

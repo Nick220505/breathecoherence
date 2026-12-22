@@ -1,4 +1,3 @@
-import '@testing-library/jest-dom/vitest';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { render, screen, cleanup } from '@testing-library/react';
 import { useForm } from 'react-hook-form';

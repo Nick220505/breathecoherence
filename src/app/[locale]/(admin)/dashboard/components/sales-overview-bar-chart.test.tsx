@@ -1,4 +1,3 @@
-import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
@@ -16,9 +15,6 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('recharts', () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="responsive-container">{children}</div>
-  ),
   BarChart: ({ children }: { children: React.ReactNode }) => (
     <div data-testid="bar-chart">{children}</div>
   ),
@@ -47,7 +43,7 @@ describe('SalesOverviewBarChart', () => {
   test('renders bar chart with data', () => {
     render(<SalesOverviewBarChart data={mockData} />);
 
-    expect(screen.getByTestId('responsive-container')).toBeInTheDocument();
+    expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
     expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
   });
 

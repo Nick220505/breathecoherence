@@ -18,6 +18,8 @@ import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';
 
+const EAGER_IMAGE_COUNT = 3;
+
 interface ProductCardProps {
   product: Product;
   index: number;
@@ -85,7 +87,7 @@ export function ProductCard({
                 'aspect-square w-full transform rounded-lg object-cover transition-transform duration-300 group-hover:scale-105',
                 isOutOfStock && 'opacity-60 grayscale',
               )}
-              priority
+              loading={index < EAGER_IMAGE_COUNT ? 'eager' : 'lazy'}
               sizes="(max-width: 768px) 100vw, 400px"
             />
             <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

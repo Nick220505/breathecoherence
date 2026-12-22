@@ -34,7 +34,7 @@ export default function RegisterError({
                 fill
                 sizes="(max-width: 288px) 100vw, 288px"
                 className="object-contain transition-all duration-300 hover:scale-105 dark:invert"
-                priority
+                loading="eager"
               />
             </div>
           </Link>

@@ -102,7 +102,7 @@ export function CustomBlendForm({
                 alt={t('imageAlt')}
                 fill
                 className="transform object-cover transition-transform duration-500 group-hover:scale-105"
-                priority
+                preload
                 sizes="(max-width: 768px) 100vw, 50vw"
               />
               <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />

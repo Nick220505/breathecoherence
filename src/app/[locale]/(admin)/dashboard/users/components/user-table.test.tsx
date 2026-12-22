@@ -1,4 +1,3 @@
-import '@testing-library/jest-dom/vitest';
 import { render, screen, within, cleanup } from '@testing-library/react';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 

@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Loader2 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { motion, stagger } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -116,7 +116,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
       <motion.div
         initial="initial"
         animate="animate"
-        variants={{ animate: { transition: { staggerChildren: 0.1 } } }}
+        variants={{ animate: { transition: { delayChildren: stagger(0.1) } } }}
         className="w-full max-w-[450px]"
       >
         <motion.div
@@ -134,7 +134,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                 fill
                 sizes="(max-width: 192px) 100vw, 192px"
                 className="object-contain transition-all duration-300 dark:invert"
-                priority
+                loading="eager"
               />
             </div>
           </Link>

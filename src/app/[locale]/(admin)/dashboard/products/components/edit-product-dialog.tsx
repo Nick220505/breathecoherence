@@ -55,6 +55,7 @@ import {
   type ProductForm,
   type ProductFormInput,
 } from '@/features/products/validators';
+import { useRouter } from '@/i18n/navigation';
 import { fromCents, toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -69,6 +70,7 @@ export function EditProductDialog({
 }: Readonly<EditProductDialogProps>) {
   const t = useTranslations('EditProductDialog');
   const locale = useLocale();
+  const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -150,6 +152,7 @@ export function EditProductDialog({
           description: t('updatedDescription', { name: updatedProduct.name }),
         });
         onOpenChange?.(false);
+        router.refresh();
       } catch (error) {
         form.setError('root', {
           message: error instanceof Error ? error.message : t('error'),

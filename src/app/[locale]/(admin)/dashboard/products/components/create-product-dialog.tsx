@@ -54,6 +54,7 @@ import {
   type ProductForm,
   type ProductFormInput,
 } from '@/features/products/validators';
+import { useRouter } from '@/i18n/navigation';
 import { toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -67,6 +68,7 @@ export function CreateProductDialog({
 }: Readonly<CreateProductDialogProps>) {
   const t = useTranslations('CreateProductDialog');
   const locale = useLocale();
+  const router = useRouter();
   const [categories, setCategories] = useState<Category[]>([]);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -143,6 +145,7 @@ export function CreateProductDialog({
         });
         onOpenChange?.(false);
         form.reset();
+        router.refresh();
       } catch (error) {
         form.setError('root', {
           message: error instanceof Error ? error.message : t('error'),
