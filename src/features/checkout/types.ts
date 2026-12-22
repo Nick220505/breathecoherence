@@ -1,5 +1,9 @@
 import type { Order, OrderStatus } from '@/features/orders/schema';
-import type { ValidatedCartItem } from '@/features/products/types';
+import type { CreateOrderInput } from '@/features/orders/types';
+import type {
+  CartItemInput,
+  ValidatedCartItem,
+} from '@/features/products/types';
 
 export interface CheckoutTotals {
   subtotalCents: number;
@@ -7,6 +11,13 @@ export interface CheckoutTotals {
   totalCents: number;
   isTaxApplicable: boolean;
 }
+
+export type CheckoutOrderInput = Omit<
+  CreateOrderInput,
+  'items' | 'totalCents'
+> & {
+  items: CartItemInput[];
+};
 
 export interface CheckoutOrder {
   order: Order;
@@ -23,6 +34,7 @@ export interface CheckoutConfirmation {
 
 export interface PaymentIntentResponse {
   clientSecret: string;
+  orderId: string;
 }
 
 export interface PayPalOrderResponse {

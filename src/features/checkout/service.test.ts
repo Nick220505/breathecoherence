@@ -64,6 +64,14 @@ describe('checkoutService', () => {
       userId: 'user-1',
       status: 'PENDING',
       totalCents: 2119,
+      paymentMethod: null,
+      customerName: null,
+      customerEmail: null,
+      shippingAddress: null,
+      shippingCity: null,
+      shippingState: null,
+      shippingZipCode: null,
+      notes: null,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
     });
@@ -80,6 +88,7 @@ describe('checkoutService', () => {
         city: 'Miami',
         state: 'FL',
         postalCode: '33101',
+        orderNotes: 'I will collect it on Friday',
       },
     };
 
@@ -96,7 +105,14 @@ describe('checkoutService', () => {
       });
       expect(orderService.create).toHaveBeenCalledWith({
         userId: 'user-1',
-        status: 'PAID',
+        paymentMethod: 'PHYSICAL',
+        customerName: 'Customer',
+        customerEmail: 'customer@example.com',
+        shippingAddress: '1 Main Street',
+        shippingCity: 'Miami',
+        shippingState: 'FL',
+        shippingZipCode: '33101',
+        notes: 'I will collect it on Friday',
         totalCents: 2119,
         items: [
           {
@@ -120,6 +136,7 @@ describe('checkoutService', () => {
               quantity: 1,
             },
           ],
+          paymentMethod: 'PHYSICAL',
           shippingAddress: {
             address: '1 Main Street',
             city: 'Miami',
@@ -159,6 +176,7 @@ describe('checkoutService', () => {
         city: 'Miami',
         state: 'FL',
         zipCode: '33101',
+        orderNotes: 'Ring twice',
       },
     };
 
@@ -170,7 +188,10 @@ describe('checkoutService', () => {
         paymentIntentRequest,
       );
 
-      expect(paymentIntent).toEqual({ clientSecret: 'secret_1' });
+      expect(paymentIntent).toEqual({
+        clientSecret: 'secret_1',
+        orderId: 'order-1',
+      });
       expect(mockCreatePaymentIntent).toHaveBeenCalledWith(
         expect.objectContaining({
           amount: 2119,
@@ -184,13 +205,22 @@ describe('checkoutService', () => {
       );
     });
 
-    test('keeps the order pending until the payment is confirmed', async () => {
+    test('stores the payment method, delivery details and notes on the order', async () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
 
       await checkoutService.createCardPayment('user-1', paymentIntentRequest);
 
       expect(orderService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'PENDING' }),
+        expect.objectContaining({
+          paymentMethod: 'CARD',
+          customerName: 'Customer',
+          customerEmail: 'customer@example.com',
+          shippingAddress: '1 Main Street',
+          shippingCity: 'Miami',
+          shippingState: 'FL',
+          shippingZipCode: '33101',
+          notes: 'Ring twice',
+        }),
       );
     });
 
@@ -214,6 +244,7 @@ describe('checkoutService', () => {
         city: 'Miami',
         state: 'FL',
         zipCode: '33101',
+        orderNotes: 'Ring twice',
       },
     };
 
@@ -238,13 +269,22 @@ describe('checkoutService', () => {
       });
     });
 
-    test('keeps the order pending until the payment is captured', async () => {
+    test('stores the payment method, delivery details and notes on the order', async () => {
       mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
 
       await checkoutService.createPayPalPayment('user-1', paymentIntentRequest);
 
       expect(orderService.create).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'PENDING' }),
+        expect.objectContaining({
+          paymentMethod: 'PAYPAL',
+          customerName: 'Customer',
+          customerEmail: 'customer@example.com',
+          shippingAddress: '1 Main Street',
+          shippingCity: 'Miami',
+          shippingState: 'FL',
+          shippingZipCode: '33101',
+          notes: 'Ring twice',
+        }),
       );
     });
 

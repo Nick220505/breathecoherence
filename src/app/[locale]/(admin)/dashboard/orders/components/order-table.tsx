@@ -1,10 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { Edit } from 'lucide-react';
+import { Edit, MapPin } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderStatusBadge } from '@/components/order-status-badge';
+import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -19,10 +20,12 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type { OrderWithUser } from '@/features/orders/types';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
+import { DeliveryDetailsDialog } from './delivery-details-dialog';
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 
 interface OrderTableProps {
@@ -35,6 +38,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
   const [updatingOrder, setUpdatingOrder] = useState<OrderWithUser | null>(
     null,
   );
+  const [viewingOrderId, setViewingOrderId] = useState<string | null>(null);
 
   return (
     <>
@@ -43,6 +47,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
           <TableRow>
             <TableHead>{t('customerEmail')}</TableHead>
             <TableHead>{t('total')}</TableHead>
+            <TableHead>{t('paymentMethod')}</TableHead>
             <TableHead>{t('statusLabel')}</TableHead>
             <TableHead>{t('itemCount')}</TableHead>
             <TableHead>{t('createdAt')}</TableHead>
@@ -52,10 +57,16 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
         <TableBody>
           {orders.map((order) => (
             <TableRow key={order.id}>
-              <TableCell className="font-medium">
-                {order.user || t('guest')}
+              <TableCell>
+                <p className="font-medium">{order.user || t('guest')}</p>
+                <p className="text-muted-foreground font-mono text-xs">
+                  #{order.id.slice(0, 8)}
+                </p>
               </TableCell>
               <TableCell>{formatMoney(order.totalCents, locale)}</TableCell>
+              <TableCell>
+                <PaymentMethodLabel paymentMethod={order.paymentMethod} />
+              </TableCell>
               <TableCell>
                 <OrderStatusBadge status={order.status} />
               </TableCell>
@@ -67,7 +78,23 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                     <TooltipTrigger asChild>
                       <Button
                         size="icon"
-                        disabled={order.status === 'RETURNED'}
+                        variant="outline"
+                        aria-label={t('deliveryTooltip')}
+                        onClick={() => setViewingOrderId(order.id)}
+                      >
+                        <MapPin className="h-4 w-4" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>{t('deliveryTooltip')}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="icon"
+                        aria-label={t('editTooltip')}
+                        disabled={getNextOrderStatuses(order).length === 0}
                         onClick={() => setUpdatingOrder(order)}
                       >
                         <Edit className="h-4 w-4" />
@@ -83,6 +110,14 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
           ))}
         </TableBody>
       </Table>
+
+      {viewingOrderId && (
+        <DeliveryDetailsDialog
+          orderId={viewingOrderId}
+          open={!!viewingOrderId}
+          onOpenChange={(open) => !open && setViewingOrderId(null)}
+        />
+      )}
 
       {updatingOrder && (
         <UpdateOrderStatusDialog

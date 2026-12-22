@@ -113,6 +113,13 @@
       "when": 1797109636017,
       "tag": "0015_bored_silver_samurai",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797960516716,
+      "tag": "0016_smooth_centennial",
+      "breakpoints": true
     }
   ]
 }

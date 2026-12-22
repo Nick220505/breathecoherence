@@ -4,6 +4,9 @@ import path from 'node:path';
 import ts from 'typescript';
 import { describe, expect, test } from 'vitest';
 
+import { ORDER_STATUSES } from '@/features/orders/constants';
+import { paymentMethodEnum } from '@/features/orders/schema';
+
 import en from './en.json';
 import es from './es.json';
 
@@ -249,6 +252,25 @@ describe('Translation messages', () => {
 
   test('translation keys used in code are string literals, templates or checked error codes', () => {
     expect(translationUsage.unsupportedKeys).toEqual([]);
+  });
+
+  test('every order status and payment method has a label', () => {
+    const labelKeys = [
+      ...['OrderStatusBadge', 'OrderStatusPieChart'].flatMap((namespace) =>
+        ORDER_STATUSES.map(
+          (status) => `${namespace}.status.${status.toLowerCase()}`,
+        ),
+      ),
+      ...ORDER_STATUSES.map(
+        (status) => `NotificationBell.orderStatus.${status.toLowerCase()}`,
+      ),
+      ...paymentMethodEnum.enumValues.map(
+        (method) => `PaymentMethodLabel.method.${method.toLowerCase()}`,
+      ),
+    ];
+
+    expect(labelKeys.filter((key) => !enMessages.has(key))).toEqual([]);
+    expect(labelKeys.filter((key) => !esMessages.has(key))).toEqual([]);
   });
 
   test('every literal translation key used in code exists in en.json', () => {

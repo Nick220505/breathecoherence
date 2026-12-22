@@ -42,9 +42,10 @@ export const chatService = {
         ? orderService
             .getAll({ userId: customerId, limit: 10 })
             .then((orders) =>
-              orders.map(({ id, status, createdAt }) => ({
+              orders.map(({ id, status, paymentMethod, createdAt }) => ({
                 id,
                 status,
+                paymentMethod,
                 createdAt: createdAt.toISOString(),
               })),
             )

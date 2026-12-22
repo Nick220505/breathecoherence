@@ -10,8 +10,10 @@ import {
   usePayPal,
   VenmoOneTimePaymentButton,
 } from '@paypal/react-paypal-js/sdk-v6';
+import { AlertCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import type {
   CheckoutConfirmation,
   PayPalOrderResponse,
@@ -22,6 +24,7 @@ import {
 } from '@/features/orders/validators';
 import { useRouter } from '@/i18n/navigation';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
+import type { ErrorResponse } from '@/lib/types';
 
 interface PayPalPaymentButtonProps {
   items: PaymentIntentRequest['items'];
@@ -40,6 +43,9 @@ export function PayPalPaymentButton({
   const t = useTranslations('PayPalPaymentButton');
   const router = useRouter();
   const [captureError, setCaptureError] = useState<string | null>(null);
+  const [unresolvedPayment, setUnresolvedPayment] = useState<string | null>(
+    null,
+  );
   const [failedAttempts, setFailedAttempts] = useState(0);
 
   const buildShippingDetails = (formData: Checkout) => ({
@@ -49,6 +55,7 @@ export function PayPalPaymentButton({
     city: formData.city,
     state: formData.state,
     zipCode: formData.postalCode,
+    orderNotes: formData.orderNotes,
   });
 
   const handleError = (error: unknown) => {
@@ -92,8 +99,14 @@ export function PayPalPaymentButton({
       });
 
       if (!response.ok) {
+        const { error, errorCode }: ErrorResponse = await response.json();
+        if (errorCode && t.has(errorCode)) {
+          setUnresolvedPayment(t(errorCode));
+          return;
+        }
+        if (response.status === 500) throw new Error(error);
+
         setCaptureError(t('error.paymentFailed'));
-        console.error('Failed to capture PayPal payment');
         return;
       }
 
@@ -107,9 +120,18 @@ export function PayPalPaymentButton({
       });
     } catch (error) {
       console.error('Error capturing PayPal payment:', error);
-      setCaptureError(t('error.unexpected'));
+      setUnresolvedPayment(t('error.unverified'));
     }
   };
+
+  if (unresolvedPayment) {
+    return (
+      <Alert variant="destructive">
+        <AlertCircle className="h-4 w-4" />
+        <AlertDescription>{unresolvedPayment}</AlertDescription>
+      </Alert>
+    );
+  }
 
   if (!isFormValid) {
     return (

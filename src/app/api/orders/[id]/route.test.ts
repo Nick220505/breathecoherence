@@ -1,9 +1,13 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  OrderNotFoundError,
+  OrderStatusTransitionError,
+} from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
+import { InsufficientStockError } from '@/features/products/errors';
 
 import { GET, PATCH } from './route';
 
@@ -34,6 +38,14 @@ const buildOrder = (
   userId: 'user-1',
   status: 'PENDING',
   totalCents: 2125,
+  paymentMethod: null,
+  customerName: null,
+  customerEmail: null,
+  shippingAddress: null,
+  shippingCity: null,
+  shippingState: null,
+  shippingZipCode: null,
+  notes: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   items: [
@@ -237,6 +249,30 @@ describe('Orders [id] API Route', () => {
         },
       });
     });
+
+    test.each([new OrderStatusTransitionError(), new InsufficientStockError()])(
+      'returns 409 with the error code for $name',
+      async (error) => {
+        vi.mocked(orderService.updateStatus).mockRejectedValue(error);
+
+        await testApiHandler({
+          appHandler: { PATCH },
+          params: { id: 'order-1' },
+          test: async ({ fetch }) => {
+            const response = await fetch({
+              method: 'PATCH',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ status: 'PAID' }),
+            });
+            expect(response.status).toBe(409);
+            expect(await response.json()).toEqual({
+              error: error.message,
+              errorCode: error.name,
+            });
+          },
+        });
+      },
+    );
 
     test('returns 403 for a non-admin', async () => {
       asUser();

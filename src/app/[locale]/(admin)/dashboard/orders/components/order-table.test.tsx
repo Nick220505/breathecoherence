@@ -1,7 +1,7 @@
 import { render, screen, cleanup } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
-import type { OrderStatus } from '@/features/orders/schema';
 import type { OrderWithUser } from '@/features/orders/types';
 
 import { OrderTable } from './order-table';
@@ -33,24 +33,24 @@ vi.mock('./update-order-status-dialog', () => ({
   ),
 }));
 
+vi.mock('./delivery-details-dialog', () => ({
+  DeliveryDetailsDialog: ({ orderId }: { orderId: string }) => (
+    <div data-testid="delivery-details-dialog">{orderId}</div>
+  ),
+}));
+
 afterEach(() => {
   cleanup();
 });
 
 describe('OrderTable', () => {
-  const mockOrders: Array<{
-    id: string;
-    user: string;
-    totalCents: number;
-    status: OrderStatus;
-    itemCount: number;
-    createdAt: Date;
-  }> = [
+  const mockOrders: OrderWithUser[] = [
     {
       id: '1',
       user: 'test@example.com',
       totalCents: 10_000,
       status: 'PAID',
+      paymentMethod: 'CARD',
       itemCount: 2,
       createdAt: new Date('2024-01-01'),
     },
@@ -59,6 +59,7 @@ describe('OrderTable', () => {
       user: 'guest',
       totalCents: 5_000,
       status: 'PENDING',
+      paymentMethod: 'PHYSICAL',
       itemCount: 1,
       createdAt: new Date('2024-01-02'),
     },
@@ -69,6 +70,8 @@ describe('OrderTable', () => {
 
     expect(screen.getByText('test@example.com')).toBeInTheDocument();
     expect(screen.getByText('guest')).toBeInTheDocument();
+    expect(screen.getByText('#1')).toBeInTheDocument();
+    expect(screen.getByText('#2')).toBeInTheDocument();
     expect(screen.getByText('$100.00')).toBeInTheDocument();
     expect(screen.getByText('$50.00')).toBeInTheDocument();
   });
@@ -79,6 +82,7 @@ describe('OrderTable', () => {
       user: null,
       totalCents: 7_500,
       status: 'PENDING',
+      paymentMethod: null,
       itemCount: 1,
       createdAt: new Date('2024-01-03'),
     };
@@ -88,26 +92,51 @@ describe('OrderTable', () => {
     expect(screen.getByText('guest')).toBeInTheDocument();
   });
 
-  test('disables edit button for returned orders', () => {
-    const returnedOrder: {
-      id: string;
-      user: string;
-      totalCents: number;
-      status: OrderStatus;
-      itemCount: number;
-      createdAt: Date;
-    } = {
-      id: '1',
-      user: 'test@example.com',
-      totalCents: 10_000,
-      status: 'RETURNED',
-      itemCount: 2,
-      createdAt: new Date('2024-01-01'),
-    };
+  test('shows how each order is paid', () => {
+    render(
+      <OrderTable
+        orders={[
+          ...mockOrders,
+          { ...mockOrders[0], id: '3', paymentMethod: null },
+        ]}
+      />,
+    );
 
-    render(<OrderTable orders={[returnedOrder]} />);
-
-    const editButton = screen.getByRole('button');
-    expect(editButton).toBeDisabled();
+    expect(screen.getByText('method.card')).toBeInTheDocument();
+    expect(screen.getByText('method.physical')).toBeInTheDocument();
+    expect(screen.getByText('notRecorded')).toBeInTheDocument();
   });
+
+  test('opens the delivery details of an order', async () => {
+    const user = userEvent.setup();
+    render(<OrderTable orders={mockOrders} />);
+
+    await user.click(
+      screen.getAllByRole('button', { name: 'deliveryTooltip' })[1],
+    );
+
+    expect(screen.getByTestId('delivery-details-dialog')).toHaveTextContent(
+      '2',
+    );
+  });
+
+  test.each(['PENDING', 'PAID'] as const)(
+    'lets staff update a %s order',
+    (status) => {
+      render(<OrderTable orders={[{ ...mockOrders[0], status }]} />);
+
+      expect(screen.getByRole('button', { name: 'editTooltip' })).toBeEnabled();
+    },
+  );
+
+  test.each(['SHIPPED', 'RETURNED', 'CANCELLED'] as const)(
+    'disables the update of a %s order',
+    (status) => {
+      render(<OrderTable orders={[{ ...mockOrders[0], status }]} />);
+
+      expect(
+        screen.getByRole('button', { name: 'editTooltip' }),
+      ).toBeDisabled();
+    },
+  );
 });

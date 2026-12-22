@@ -1,7 +1,9 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { authService } from '@/features/auth/service';
 import { dashboardService } from '@/features/dashboard/service';
+import { redirect } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
 import { RevenueChart } from './components/revenue-chart';
@@ -18,6 +20,12 @@ export async function generateMetadata() {
 
 export default async function ReportsPage() {
   const locale = await getLocale();
+  const session = await authService.getSession();
+
+  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+    return redirect({ href: '/', locale });
+  }
+
   const t = await getTranslations('ReportsPage');
   const report = await dashboardService.getReportData();
 

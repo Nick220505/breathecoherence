@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { ORDER_STATUSES } from '@/features/orders/constants';
+
 import { OrderStatusBadge } from './order-status-badge';
 
 vi.mock('next-intl', () => ({
@@ -12,16 +14,13 @@ describe('OrderStatusBadge', () => {
     cleanup();
   });
 
-  test.each(['PENDING', 'PAID', 'SHIPPED', 'RETURNED'] as const)(
-    'renders the label for the %s status',
-    (status) => {
-      render(<OrderStatusBadge status={status} />);
+  test.each(ORDER_STATUSES)('renders the label for the %s status', (status) => {
+    render(<OrderStatusBadge status={status} />);
 
-      expect(
-        screen.getByText(`status.${status.toLowerCase()}`),
-      ).toBeInTheDocument();
-    },
-  );
+    expect(
+      screen.getByText(`status.${status.toLowerCase()}`),
+    ).toBeInTheDocument();
+  });
 
   test('applies the paid color', () => {
     render(<OrderStatusBadge status="PAID" />);

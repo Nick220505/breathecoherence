@@ -45,6 +45,14 @@ const buildOrder = (
   userId: 'user-1',
   status: 'PAID',
   totalCents: 2125,
+  paymentMethod: null,
+  customerName: null,
+  customerEmail: null,
+  shippingAddress: null,
+  shippingCity: null,
+  shippingState: null,
+  shippingZipCode: null,
+  notes: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   items: [
@@ -72,6 +80,26 @@ const buildOrder = (
   ],
   ...overrides,
 });
+
+const storedDeliveryDetails = {
+  customerName: 'Stored Customer',
+  customerEmail: 'stored@example.com',
+  shippingAddress: '9 Updated Avenue',
+  shippingCity: 'Austin',
+  shippingState: 'TX',
+  shippingZipCode: '78701',
+};
+
+const storedRecipient = {
+  customerName: 'Stored Customer',
+  customerEmail: 'stored@example.com',
+  shippingAddress: {
+    address: '9 Updated Avenue',
+    city: 'Austin',
+    state: 'TX',
+    zipCode: '78701',
+  },
+};
 
 const buildPaymentIntent = (
   metadata: Record<string, string> = {},
@@ -176,6 +204,28 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
         items: [{ name: 'Tourmaline Pendant', priceCents: 2125, quantity: 1 }],
         totalCents: 2125,
       }),
+    );
+  });
+
+  test('emails the details stored on the order instead of the first ones sent to Stripe', async () => {
+    vi.mocked(orderService.processPayment).mockResolvedValue(
+      buildOrder(storedDeliveryDetails),
+    );
+
+    await paymentService.handlePaymentIntentSucceeded(
+      buildPaymentIntent({
+        orderId: 'order-1',
+        customerEmail: 'john@example.com',
+        customerName: 'John Doe',
+        customerAddress: '1 Main St',
+        customerCity: 'Springfield',
+        customerState: 'IL',
+        customerZipCode: '62701',
+      }),
+    );
+
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
+      expect.objectContaining(storedRecipient),
     );
   });
 
@@ -561,6 +611,38 @@ describe('paymentService.capturePayPalOrder', () => {
         },
       }),
     );
+  });
+
+  test('emails the details stored on the order even without payer information', async () => {
+    vi.mocked(orderService.processPayment).mockResolvedValue(
+      buildOrder(storedDeliveryDetails),
+    );
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({ payerEmail: undefined, payerName: undefined }),
+    );
+
+    await paymentService.capturePayPalOrder('paypal-order-1', {
+      id: 'user-1',
+      role: 'USER',
+    });
+
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
+      expect.objectContaining(storedRecipient),
+    );
+  });
+
+  test('does not charge the buyer when the order was already paid another way', async () => {
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ userId: 'user-1', status: 'PAID' }),
+    );
+
+    await expect(
+      paymentService.capturePayPalOrder('paypal-order-1', {
+        id: 'user-1',
+        role: 'USER',
+      }),
+    ).rejects.toThrow(PayPalCaptureFailedError);
+    expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
   });
 
   test('skips capturing and the email when PayPal already captured the order', async () => {

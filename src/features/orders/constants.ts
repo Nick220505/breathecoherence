@@ -7,4 +7,5 @@ export const ORDER_STATUS_COLORS: Record<OrderStatus, string> = {
   PAID: 'var(--status-paid-accent)',
   SHIPPED: 'var(--status-shipped-accent)',
   RETURNED: 'var(--status-returned-accent)',
+  CANCELLED: 'var(--status-cancelled-accent)',
 };

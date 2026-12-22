@@ -408,7 +408,7 @@
     "title": "Secure Checkout",
     "physicalOrderError": "We could not create your order. Please try again.",
     "cardPaymentError": "We could not load the card payment form. Please try again or choose another payment method.",
-    "signInRequired": "Please sign in to your account to pay by card.",
+    "signInRequired": "Please sign in to your account to place your order.",
     "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
     "validation": {
@@ -417,7 +417,8 @@
       "addressMin": "Address must be at least 5 characters",
       "cityMin": "City must be at least 2 characters",
       "stateMin": "State must be at least 2 characters",
-      "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)"
+      "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)",
+      "tooLong": "This text is too long"
     }
   },
   "CheckoutEmptyCart": {
@@ -656,22 +657,27 @@
   "OrderTable": {
     "customerEmail": "Customer Email",
     "total": "Total",
+    "paymentMethod": "Payment Method",
     "statusLabel": "Status",
     "itemCount": "Item Count",
     "createdAt": "Created At",
     "actions": "Actions",
     "editTooltip": "Update order status",
-    "guest": "Guest"
+    "guest": "Guest",
+    "deliveryTooltip": "View delivery details"
   },
   "UpdateOrderStatusDialog": {
     "title": "Update Order Status",
-    "description": "Change the status of this order",
+    "description": "Change the status of order #{id}",
     "statusLabel": "Status",
     "statusPlaceholder": "Select status",
+    "reservedWarning": "The items of this order are reserved. Mark it as paid only after you receive the money. Cancelling puts the items back in stock and cannot be undone.",
+    "unconfirmedPaymentWarning": "The online payment of this order was not confirmed. It may be an abandoned checkout. Look for the order number in Stripe or PayPal before marking it as paid.",
+    "unrecordedPaymentWarning": "The payment method of this order was not recorded. Check that it was paid before shipping it.",
     "status": {
       "paid": "Paid",
       "shipped": "Shipped",
-      "returned": "Returned"
+      "cancelled": "Cancelled"
     },
     "cancel": "Cancel",
     "update": "Update Status",
@@ -679,19 +685,22 @@
     "updatedTitle": "Order Status Updated",
     "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
-    "OrderNotFoundError": "Order not found. It may have been deleted."
+    "OrderNotFoundError": "Order not found. It may have been deleted.",
+    "OrderStatusTransitionError": "This order can no longer be changed to that status. Reload the page to see its current status.",
+    "InsufficientStockError": "There is not enough stock for this order. Add stock and then mark it as paid."
   },
   "OrdersPage": {
     "title": "Order Management"
   },
   "OrdersLoading": {
     "title": "Order Management",
-    "id": "ID",
-    "user": "User",
+    "customerEmail": "Customer Email",
     "total": "Total",
     "status": "Status",
     "createdAt": "Created At",
-    "actions": "Actions"
+    "actions": "Actions",
+    "paymentMethod": "Payment Method",
+    "itemCount": "Item Count"
   },
   "AdminDashboardLink": {
     "dashboard": "Dashboard"
@@ -709,6 +718,15 @@
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
     "physicalTitle": "Order Confirmed!",
     "physicalSubtitle": "Your order is reserved. Pay when you collect it at our physical location.",
+    "confirmingTitle": "Checking your payment",
+    "confirmingSubtitle": "This only takes a moment.",
+    "processingTitle": "Payment in Progress",
+    "processingSubtitle": "Your bank is still confirming the payment. We will email you when it is complete.",
+    "incompleteTitle": "Payment Not Completed",
+    "incompleteSubtitle": "The payment was not completed and you have not been charged. Please place your order again from the store.",
+    "unverifiedTitle": "We Could Not Confirm Your Order",
+    "unverifiedSubtitle": "Your payment may have gone through. Check your orders before you pay again.",
+    "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
     "backToStore": "Back to Store",
     "orderDetails": "Order Details",
     "orderId": "Order ID",
@@ -721,9 +739,7 @@
     "errorFetchingOrder": "Error fetching order details",
     "tryViewOrders": "Try viewing your orders in the account section.",
     "totalAmount": "Total Amount",
-    "status": "Status",
-    "succeeded": "Succeeded",
-    "pending": "Pending"
+    "status": "Status"
   },
   "CheckoutSuccessPage": {
     "loading": "Loading..."
@@ -853,7 +869,10 @@
     "quantity": "Quantity",
     "subtotal": "Subtotal",
     "tax": "Sales Tax (6%)",
-    "total": "Total"
+    "total": "Total",
+    "paymentMethod": "Payment Method",
+    "deliveryDetails": "Delivery Details",
+    "notes": "Order Notes"
   },
   "RequestReturnButton": {
     "request": "Request a return",
@@ -899,13 +918,15 @@
     "status": "Status",
     "total": "Total",
     "actions": "Actions",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "paymentMethod": "Payment Method"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
     "subtitle": "View and track your orders",
     "orderId": "Order ID",
     "date": "Date",
+    "paymentMethod": "Payment Method",
     "status": "Status",
     "total": "Total",
     "actions": "Actions"
@@ -913,9 +934,10 @@
   "PayPalPaymentButton": {
     "completeForm": "Please complete the form to proceed with payment",
     "loading": "Loading PayPal...",
+    "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
     "error": {
       "paymentFailed": "Your PayPal payment could not be processed. Please try again.",
-      "unexpected": "An unexpected error occurred. Please try again.",
+      "unverified": "We could not confirm your order, but you may have been charged. Check your PayPal or card activity before you pay again.",
       "unavailable": "PayPal is unavailable right now. Please choose another payment method."
     }
   },
@@ -997,7 +1019,8 @@
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
-      "returned": "Returned"
+      "returned": "Returned",
+      "cancelled": "Cancelled"
     },
     "viewOrder": "View order",
     "viewProducts": "View products",
@@ -1149,8 +1172,11 @@
     "processing": "Processing...",
     "error": {
       "unknown": "An unknown error occurred",
-      "unexpected": "An unexpected error occurred"
-    }
+      "unexpected": "An unexpected error occurred",
+      "signInRequired": "Your session has expired. Please sign in again to pay.",
+      "saveDeliveryDetails": "We could not save your delivery details, so your card was not charged. Please try again."
+    },
+    "OrderAlreadyProcessedError": "This order has already been processed. Check your orders before paying again."
   },
   "SalesOverviewChart": {
     "title": "Sales Overview"
@@ -1172,7 +1198,8 @@
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
-      "returned": "Returned"
+      "returned": "Returned",
+      "cancelled": "Cancelled"
     }
   },
   "OrderStatusChart": {
@@ -1183,7 +1210,8 @@
       "pending": "Pending",
       "paid": "Paid",
       "shipped": "Shipped",
-      "returned": "Returned"
+      "returned": "Returned",
+      "cancelled": "Cancelled"
     },
     "orderCount": "{count} orders ({percentage})"
   },
@@ -1228,5 +1256,25 @@
     "errorCode": "Error code",
     "tryAgain": "Try Again",
     "backToStore": "Back to Store"
+  },
+  "PaymentMethodLabel": {
+    "method": {
+      "card": "Card",
+      "paypal": "PayPal",
+      "physical": "Physical location"
+    },
+    "notRecorded": "Not recorded"
+  },
+  "DeliveryDetailsDialog": {
+    "title": "Delivery Details",
+    "description": "Order #{orderId}",
+    "loading": "Loading delivery details...",
+    "error": "Failed to load the delivery details. Please try again.",
+    "paymentMethod": "Payment Method",
+    "customer": "Customer",
+    "address": "Address",
+    "notes": "Order Notes",
+    "noNotes": "No notes",
+    "notRecorded": "This order was created before delivery details were saved."
   }
 }

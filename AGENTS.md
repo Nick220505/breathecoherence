@@ -33,6 +33,7 @@ src/
     service.ts       ← Business logic, orchestrates repository (import 'server-only') - always present
     types.ts         ← Enriched/derived types only (Pick/Omit/Partial, response shapes, interfaces, unions); imports base types type-only from ./schema - only when derived types exist
     errors.ts        ← Custom error classes for this module - only when the module throws errors of its own
+    mappers.ts       ← Pure functions that convert one data shape into another - only when more than one file needs the same conversion
 
   app/api/[module]/
     route.ts         ← API Route Handler: authService.getSession() (unless intentionally public), parse body, call service, return NextResponse
@@ -55,10 +56,11 @@ A module includes only the files its domain requires, and a file with nothing to
 - **`validators.ts`** - only when the module validates input of its own. `checkout` has none because the route that drives it validates with `orders/validators`; `dashboard` and `translations` validate nothing.
 - **`types.ts`** - only when enriched/derived types exist. `categories` works directly with its base `Category` type and has none.
 - **`errors.ts`** - only when the module throws error classes of its own. `translations` and `dashboard` have none.
+- **`mappers.ts`** - only when more than one file needs the same conversion between data shapes (see [Mappers](#mappers)). `orders` has one because the `orders` and `checkout` services both turn the checkout form into delivery details.
 
 When a module doesn't own a table, its base entity types live in the owning module's `schema.ts`, and its `types.ts` imports them **type-only** from there (e.g. `users/types.ts` imports `User` from `auth/schema.ts`; `checkout/types.ts` imports `Order` from `orders/schema.ts`).
 
-Beyond the layered set, a module may carry domain-specific support files (e.g. `orders/constants.ts`, `chat/prompts.ts`, `checkout/pricing.ts`).
+Beyond the layered set, a module may carry domain-specific support files (e.g. `orders/constants.ts`, `orders/status-transitions.ts`, `chat/prompts.ts`, `checkout/pricing.ts`).
 
 ### Schema, Validators & Types (MANDATORY file split)
 
@@ -121,7 +123,39 @@ Each module separates its **base entity types**, its **validation contract**, an
 
 **Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
 
-The layering chain is: `schema.ts → validators.ts → types.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)).
+The layering chain is: `schema.ts → validators.ts → types.ts → mappers.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)).
+
+### Mappers
+
+Functions that convert one data shape into another (e.g. a validated form into the columns of a table) and are needed by more than one file live in the module's `mappers.ts`. Never create a file named after the data it converts (e.g. `delivery-details.ts`).
+
+- **Location:** the module that owns the target type. Services of other modules may import the mapper from there.
+- **Naming:** `to[Target]`, after the type it returns, with an explicit return type (`toDeliveryDetails(...): DeliveryDetails`).
+- **Pure:** no database access, no service or repository calls, no logging and no thrown errors. A mapper may rename, pick and normalize fields (trim text, turn blank text into `null`). Business rules stay in the service or in their own support file (e.g. `orders/status-transitions.ts`).
+- **Imports:** only types, from `schema.ts`, `validators.ts` and `types.ts`.
+- **Single use:** a conversion used by one file stays in that file as a private function (e.g. `buildPayerShippingAddress` in `payments/service.ts`).
+
+```typescript
+// src/features/orders/mappers.ts
+import type { DeliveryDetails, ShippingAddress } from './types';
+
+export function toShippingAddress({
+  shippingAddress,
+  shippingCity,
+  shippingState,
+  shippingZipCode,
+}: Pick<
+  DeliveryDetails,
+  'shippingAddress' | 'shippingCity' | 'shippingState' | 'shippingZipCode'
+>): ShippingAddress {
+  return {
+    address: shippingAddress,
+    city: shippingCity,
+    state: shippingState,
+    zipCode: shippingZipCode,
+  };
+}
+```
 
 ### Request Flow (all modules follow this pattern)
 
@@ -175,7 +209,7 @@ import { userService } from '@/features/users/service';
 
 **Cross-module table access:** A repository reads and writes only the tables its own module owns. Three exceptions are sanctioned:
 
-- **Atomicity:** a write that must commit or roll back together with the transaction the repository already owns. `orderRepository.executePaymentTransaction` decrements `products.stock` and rolls back when stock ran out; `orderRepository.resolveReturnRequest` restores it when a return is approved. Both run inside their own `db.transaction()`, and a service call cannot join a transaction, so moving these writes behind `productService` would break atomicity.
+- **Atomicity:** a write that must commit or roll back together with the transaction the repository already owns. `orderRepository.create` decrements `products.stock` for orders paid at a physical location and `orderRepository.executePaymentTransaction` for every other order, and both roll back when stock ran out; `orderRepository.resolveReturnRequest` restores it when a return is approved and `orderRepository.cancelReservation` when a reserved order is cancelled. All of them run inside their own `db.transaction()`, and a service call cannot join a transaction, so moving these writes behind `productService` would break atomicity.
 - **Existence guards:** a single index-backed `$count` against another module's table that answers a boolean and returns no entity data. `userRepository.hasOrders`, `productRepository.hasOrders` and `categoryRepository.hasProducts` guard deletions this way. Routing them through the owning service would add indirection without changing the query, and moving the `categories` guard into `productService` would also create a service dependency cycle (`products` already calls `categories`).
 - **Read-model joins:** read-only joined columns for display inside a single listing or detail query. `orderRepository` joins `users` for customer name/email and `products` for order item details, and `productRepository` joins `categories`. Through services these would need a second query plus an app-side merge, or an N+1 fetch.
 
@@ -281,7 +315,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Custom Error Messages:** Define the complete error message inside the custom error class constructor. In route handlers, return `{ error: error.message }` instead of hardcoding error strings in the catch block.
 - **Single-line Exception Throws:** Use single-line statements without curly braces when throwing exceptions after simple condition checks (e.g., `if (!resource) throw new ResourceNotFoundError();`)
 - **No underscore prefix on used variables:** Never prefix a variable or parameter with an underscore (`_`) if it is actually referenced in the code. Only use `_` prefix for truly unused destructured bindings or parameters.
-- **Never throw in repository:** Repository methods must NEVER create or throw errors of their own. If a query might return nothing, return `undefined` or `null`. Errors from the database driver propagate untouched to the caller - never catch, wrap or swallow them. The only sanctioned try/catch is the one inside `orderRepository.executePaymentTransaction`, which converts the driver's `TransactionRollbackError` into the `'insufficient-stock'` return value (the method resolves to `'paid' | 'already-processed' | 'insufficient-stock'`) and rethrows every other error with a bare `throw error`. Custom error classes are thrown by the service layer only.
+- **Never throw in repository:** Repository methods must NEVER create or throw errors of their own. If a query might return nothing, return `undefined` or `null`. Errors from the database driver propagate untouched to the caller - never catch, wrap or swallow them. The only sanctioned try/catch blocks are the ones inside `orderRepository.executePaymentTransaction` and `orderRepository.create`, which convert the driver's `TransactionRollbackError` into a return value (`'insufficient-stock'` and `undefined`) and rethrow every other error with a bare `throw error`. Custom error classes are thrown by the service layer only.
 - **Always top-level imports:** Never use dynamic `await import()` inside methods, hooks, or components. All imports must be at the top of the file as static ES module imports.
 - **Never namespace-import React:** Never use `import * as React from 'react'`. Always destructure specific hooks and APIs directly.
 - **React utility types:** When extending or referencing React utility types, use the `React.` namespace type directly instead of importing the utility type from `react`.
@@ -481,7 +515,7 @@ Every example in this section follows the conventions above. If an example and a
 
 ### Creating a New Module
 
-Create only the files the module needs (see [Module File Sets](#module-file-sets)), in layering order: `schema.ts → validators.ts → types.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
+Create only the files the module needs (see [Module File Sets](#module-file-sets)), in layering order: `schema.ts → validators.ts → types.ts → mappers.ts → errors.ts → repository.ts → service.ts → route.ts`. The examples for `schema.ts`, `validators.ts`, and `types.ts` are in [Schema, Validators & Types](#schema-validators--types-mandatory-file-split). The remaining files look like this:
 
 1. **Errors** (`src/features/[module]/errors.ts`): the complete message lives in the constructor, and `name` is set explicitly:
 
@@ -790,13 +824,17 @@ Stripe and PayPal integration for payment processing:
 
 - **Stripe client:** `src/lib/stripe.ts` (the only place that instantiates Stripe)
 - **Checkout service:** `src/features/checkout/service.ts` (cart validation, pending order creation, payment intent creation)
+- **Order creation:** every order starts as `PENDING` and stores its payment method, delivery details and notes. Card and PayPal orders leave stock when their payment is confirmed. Orders paid at a physical location reserve their items when they are created, and staff mark them paid or cancel them. `paymentMethod` and the delivery details are `null` for orders created before they were stored.
+- **Order status changes:** `getNextOrderStatuses` in `src/features/orders/status-transitions.ts` is the single definition of the statuses staff can choose. The service and the staff dialog both use it. `RETURNED` is only set by approving a return request.
+- **Card delivery details:** the pending order is created before the customer finishes the form, so `StripePaymentForm` saves the latest details with `PUT /api/orders/[id]/shipping` and confirms the payment only when they were saved.
+- **Confirmation emails:** use the details stored on the order and fall back to the Stripe metadata or PayPal payer for orders without them.
 - **Payment service:** `src/features/payments/service.ts` (payment details, PayPal capture, webhook verification and event handling)
 - **Checkout totals:** `src/features/checkout/pricing.ts` (shared by server and client)
 - **Webhook route:** `src/app/api/stripe/webhooks/route.ts`
 - **Payment intent route:** `src/app/api/stripe/create-payment-intent/route.ts`
 - **PayPal client:** `src/lib/paypal/index.ts` is the only place that calls the PayPal REST API. It is a small `fetch` client with its own `constants`, `errors`, `types` and `validators`. It is an external-API client, so it lives in `lib/`, not `features/`.
 - **PayPal checkout:** `checkoutService.createPayPalPayment` creates the pending order and the PayPal order.
-- **PayPal capture:** `paymentService.capturePayPalOrder` verifies ownership through `customId`, captures with an idempotency key, then calls `orderService.processPayment`.
+- **PayPal capture:** `paymentService.capturePayPalOrder` verifies ownership through `customId`, refuses to capture an order that is no longer pending, captures with an idempotency key, then calls `orderService.processPayment`. `PayPalPaymentButton` offers another attempt only when the server confirms that nothing was captured. After any other failure it hides the buttons, because the customer may already have been charged.
 - **PayPal routes:** `/api/paypal/create-order` and `/api/paypal/capture`. Both require a session.
 - **No PayPal webhook:** capture is client-initiated and verified server-side by re-fetching the order.
 - **PayPal UI:** `src/components/providers/paypal-provider.tsx` (JavaScript SDK v6, mounted only by the checkout page so other pages never load the PayPal script) and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
@@ -824,3 +862,11 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

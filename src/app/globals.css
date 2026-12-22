@@ -67,6 +67,10 @@
   --color-status-returned: var(--status-returned);
   --color-status-returned-foreground: var(--status-returned-foreground);
   --color-status-returned-accent: var(--status-returned-accent);
+
+  --color-status-cancelled: var(--status-cancelled);
+  --color-status-cancelled-foreground: var(--status-cancelled-foreground);
+  --color-status-cancelled-accent: var(--status-cancelled-accent);
 }
 
 /*
@@ -148,6 +152,10 @@
     --status-returned: oklch(93.6% 0.032 17.717);
     --status-returned-foreground: oklch(44.4% 0.177 26.899);
     --status-returned-accent: oklch(63.7% 0.237 25.331);
+
+    --status-cancelled: oklch(92.9% 0.013 255.508);
+    --status-cancelled-foreground: oklch(37.2% 0.044 257.287);
+    --status-cancelled-accent: oklch(70.4% 0.04 256.788);
   }
   .dark {
     --background: 240 10% 3.9%;
@@ -186,6 +194,9 @@
 
     --status-returned: oklch(39.6% 0.141 25.723 / 0.3);
     --status-returned-foreground: oklch(80.8% 0.114 19.571);
+
+    --status-cancelled: oklch(44.6% 0.043 257.281 / 0.3);
+    --status-cancelled-foreground: oklch(86.9% 0.022 252.894);
   }
 }
 

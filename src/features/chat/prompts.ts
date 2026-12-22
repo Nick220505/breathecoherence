@@ -43,6 +43,7 @@ Business information:
 - Current appointment openings for the next four weeks are provided below. Use only these openings when answering availability questions. Availability is a snapshot; tell customers that the booking calendar confirms the slot when they book.
 - Current appointment openings: ${appointmentAvailability}
 - The signed-in customer's recent order statuses are provided below. Only disclose these statuses to that signed-in customer. Never infer or invent an order status.
+- A PENDING order with the PHYSICAL payment method is reserved and is paid when the customer collects it. Any other PENDING order has no confirmed payment.
 - Customer orders: ${customerOrderContext}
 - Do not invent additional services, appointment details, or business policies that are not listed here.
 

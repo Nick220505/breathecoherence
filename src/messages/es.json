@@ -408,7 +408,7 @@
     "title": "Pago Seguro",
     "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
     "cardPaymentError": "No pudimos cargar el formulario de pago con tarjeta. Inténtalo de nuevo o elige otro método de pago.",
-    "signInRequired": "Inicia sesión en tu cuenta para pagar con tarjeta.",
+    "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido.",
     "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
     "validation": {
@@ -417,7 +417,8 @@
       "addressMin": "La dirección debe tener al menos 5 caracteres",
       "cityMin": "La ciudad debe tener al menos 2 caracteres",
       "stateMin": "El estado debe tener al menos 2 caracteres",
-      "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)"
+      "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)",
+      "tooLong": "Este texto es demasiado largo"
     }
   },
   "CheckoutEmptyCart": {
@@ -656,22 +657,27 @@
   "OrderTable": {
     "customerEmail": "Correo del Cliente",
     "total": "Total",
+    "paymentMethod": "Método de Pago",
     "statusLabel": "Estado",
     "itemCount": "Cantidad de Artículos",
     "createdAt": "Creado en",
     "actions": "Acciones",
     "editTooltip": "Actualizar estado del pedido",
-    "guest": "Invitado"
+    "guest": "Invitado",
+    "deliveryTooltip": "Ver detalles de entrega"
   },
   "UpdateOrderStatusDialog": {
     "title": "Actualizar Estado del Pedido",
-    "description": "Cambiar el estado de este pedido",
+    "description": "Cambiar el estado del pedido #{id}",
     "statusLabel": "Estado",
     "statusPlaceholder": "Seleccionar estado",
+    "reservedWarning": "Los artículos de este pedido están reservados. Márcalo como pagado solo después de recibir el dinero. Al cancelarlo, los artículos vuelven al inventario y no se puede deshacer.",
+    "unconfirmedPaymentWarning": "El pago en línea de este pedido no fue confirmado. Puede ser una compra abandonada. Busca el número del pedido en Stripe o PayPal antes de marcarlo como pagado.",
+    "unrecordedPaymentWarning": "El método de pago de este pedido no quedó registrado. Verifica que se haya pagado antes de enviarlo.",
     "status": {
       "paid": "Pagado",
       "shipped": "Enviado",
-      "returned": "Devuelto"
+      "cancelled": "Cancelado"
     },
     "cancel": "Cancelar",
     "update": "Actualizar Estado",
@@ -679,19 +685,22 @@
     "updatedTitle": "Estado del Pedido Actualizado",
     "updatedDescription": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
-    "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado."
+    "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado.",
+    "OrderStatusTransitionError": "Este pedido ya no se puede cambiar a ese estado. Recarga la página para ver su estado actual.",
+    "InsufficientStockError": "No hay suficiente stock para este pedido. Agrega stock y luego márcalo como pagado."
   },
   "OrdersPage": {
     "title": "Gestión de Pedidos"
   },
   "OrdersLoading": {
     "title": "Gestión de Pedidos",
-    "id": "ID",
-    "user": "Usuario",
+    "customerEmail": "Correo del Cliente",
     "total": "Total",
     "status": "Estado",
     "createdAt": "Creado en",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "paymentMethod": "Método de Pago",
+    "itemCount": "Cantidad de Artículos"
   },
   "AdminDashboardLink": {
     "dashboard": "Panel de Control"
@@ -709,6 +718,15 @@
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
     "physicalTitle": "¡Pedido Confirmado!",
     "physicalSubtitle": "Tu pedido está reservado. Paga cuando lo recojas en nuestro punto físico.",
+    "confirmingTitle": "Comprobando tu pago",
+    "confirmingSubtitle": "Solo tomará un momento.",
+    "processingTitle": "Pago en Proceso",
+    "processingSubtitle": "Tu banco aún está confirmando el pago. Te enviaremos un correo cuando se complete.",
+    "incompleteTitle": "Pago No Completado",
+    "incompleteSubtitle": "El pago no se completó y no se te ha cobrado nada. Vuelve a hacer tu pedido desde la tienda.",
+    "unverifiedTitle": "No Pudimos Confirmar tu Pedido",
+    "unverifiedSubtitle": "Es posible que tu pago se haya realizado. Revisa tus pedidos antes de volver a pagar.",
+    "InsufficientStockError": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
     "backToStore": "Volver a la Tienda",
     "orderDetails": "Detalles del Pedido",
     "orderId": "ID del Pedido",
@@ -721,9 +739,7 @@
     "errorFetchingOrder": "Error al obtener los detalles del pedido",
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
     "totalAmount": "Monto Total",
-    "status": "Estado",
-    "succeeded": "Exitoso",
-    "pending": "Pendiente"
+    "status": "Estado"
   },
   "CheckoutSuccessPage": {
     "loading": "Cargando..."
@@ -853,7 +869,10 @@
     "quantity": "Cantidad",
     "subtotal": "Subtotal",
     "tax": "Impuesto (6%)",
-    "total": "Total"
+    "total": "Total",
+    "paymentMethod": "Método de Pago",
+    "deliveryDetails": "Detalles de Entrega",
+    "notes": "Notas del Pedido"
   },
   "RequestReturnButton": {
     "request": "Solicitar devolución",
@@ -899,13 +918,15 @@
     "status": "Estado",
     "total": "Total",
     "actions": "Acciones",
-    "viewDetails": "Ver Detalles"
+    "viewDetails": "Ver Detalles",
+    "paymentMethod": "Método de Pago"
   },
   "OrderHistoryLoading": {
     "title": "Historial de Pedidos",
     "subtitle": "Ver y rastrear tus pedidos",
     "orderId": "ID del Pedido",
     "date": "Fecha",
+    "paymentMethod": "Método de Pago",
     "status": "Estado",
     "total": "Total",
     "actions": "Acciones"
@@ -913,9 +934,10 @@
   "PayPalPaymentButton": {
     "completeForm": "Por favor completa el formulario para proceder con el pago",
     "loading": "Cargando PayPal...",
+    "InsufficientStockError": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
-      "unexpected": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
+      "unverified": "No pudimos confirmar tu pedido, pero es posible que se te haya cobrado. Revisa los movimientos de PayPal o de tu tarjeta antes de volver a pagar.",
       "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago."
     }
   },
@@ -997,7 +1019,8 @@
       "pending": "Pendiente",
       "paid": "Pagado",
       "shipped": "Enviado",
-      "returned": "Devuelto"
+      "returned": "Devuelto",
+      "cancelled": "Cancelado"
     },
     "viewOrder": "Ver pedido",
     "viewProducts": "Ver productos",
@@ -1149,8 +1172,11 @@
     "processing": "Procesando...",
     "error": {
       "unknown": "Ocurrió un error desconocido",
-      "unexpected": "Ocurrió un error inesperado"
-    }
+      "unexpected": "Ocurrió un error inesperado",
+      "signInRequired": "Tu sesión ha expirado. Inicia sesión de nuevo para pagar.",
+      "saveDeliveryDetails": "No pudimos guardar tus detalles de entrega, por lo que no se realizó ningún cargo a tu tarjeta. Inténtalo de nuevo."
+    },
+    "OrderAlreadyProcessedError": "Este pedido ya fue procesado. Revisa tus pedidos antes de pagar de nuevo."
   },
   "SalesOverviewChart": {
     "title": "Resumen de Ventas"
@@ -1172,7 +1198,8 @@
       "pending": "Pendiente",
       "paid": "Pagado",
       "shipped": "Enviado",
-      "returned": "Devuelto"
+      "returned": "Devuelto",
+      "cancelled": "Cancelado"
     }
   },
   "OrderStatusChart": {
@@ -1183,7 +1210,8 @@
       "pending": "Pendiente",
       "paid": "Pagado",
       "shipped": "Enviado",
-      "returned": "Devuelto"
+      "returned": "Devuelto",
+      "cancelled": "Cancelado"
     },
     "orderCount": "{count} pedidos ({percentage})"
   },
@@ -1228,5 +1256,25 @@
     "errorCode": "Código de error",
     "tryAgain": "Intentar de Nuevo",
     "backToStore": "Volver a la Tienda"
+  },
+  "PaymentMethodLabel": {
+    "method": {
+      "card": "Tarjeta",
+      "paypal": "PayPal",
+      "physical": "Punto físico"
+    },
+    "notRecorded": "No registrado"
+  },
+  "DeliveryDetailsDialog": {
+    "title": "Detalles de Entrega",
+    "description": "Pedido #{orderId}",
+    "loading": "Cargando detalles de entrega...",
+    "error": "Error al cargar los detalles de entrega. Por favor, inténtalo de nuevo.",
+    "paymentMethod": "Método de Pago",
+    "customer": "Cliente",
+    "address": "Dirección",
+    "notes": "Notas del Pedido",
+    "noNotes": "Sin notas",
+    "notRecorded": "Este pedido se creó antes de que se guardaran los detalles de entrega."
   }
 }

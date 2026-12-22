@@ -20,7 +20,10 @@ interface PayPalButtonHandlers {
 let capturedHandlers: PayPalButtonHandlers = {};
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () =>
+    Object.assign((key: string) => key, {
+      has: (key: string) => key === 'InsufficientStockError',
+    }),
 }));
 
 vi.mock('@paypal/react-paypal-js/sdk-v6', () => ({
@@ -65,6 +68,7 @@ const renderButton = (isFormValid: boolean) => {
         city: 'City',
         state: 'CA',
         postalCode: '12345',
+        orderNotes: 'Ring twice',
       })}
       isFormValid={isFormValid}
     />,
@@ -141,6 +145,7 @@ describe('PayPalPaymentButton', () => {
         city: 'City',
         state: 'CA',
         zipCode: '12345',
+        orderNotes: 'Ring twice',
       },
     });
   });
@@ -223,20 +228,68 @@ describe('PayPalPaymentButton', () => {
     });
   });
 
-  test('shows an error message when the capture fails', async () => {
+  test('lets the customer try again when PayPal did not take the money', async () => {
     vi.stubGlobal(
       'fetch',
       vi
         .fn()
-        .mockResolvedValue(Response.json({ error: 'Failed' }, { status: 502 })),
+        .mockResolvedValue(
+          Response.json(
+            { error: 'Failed', errorCode: 'PayPalCaptureFailedError' },
+            { status: 502 },
+          ),
+        ),
     );
     renderButton(true);
 
     await capturedHandlers.onApprove?.({ orderId: 'paypal-order-1' });
 
-    await waitFor(() =>
-      expect(screen.getByText('error.paymentFailed')).toBeInTheDocument(),
-    );
+    expect(await screen.findByText('error.paymentFailed')).toBeInTheDocument();
+    expect(screen.getByTestId('paypal-button')).toBeInTheDocument();
     expect(mockRouterPush).not.toHaveBeenCalled();
   });
+
+  test.each([
+    {
+      reason: 'an item sold out after the charge',
+      capture: () =>
+        Promise.resolve(
+          Response.json(
+            { error: 'x', errorCode: 'InsufficientStockError' },
+            { status: 409 },
+          ),
+        ),
+      message: 'InsufficientStockError',
+    },
+    {
+      reason: 'the server fails after the charge',
+      capture: () =>
+        Promise.resolve(Response.json({ error: 'x' }, { status: 500 })),
+      message: 'error.unverified',
+    },
+    {
+      reason: 'the server times out',
+      capture: () =>
+        Promise.resolve(new Response('Gateway Timeout', { status: 504 })),
+      message: 'error.unverified',
+    },
+    {
+      reason: 'the connection drops',
+      capture: () => Promise.reject(new TypeError('Failed to fetch')),
+      message: 'error.unverified',
+    },
+  ])(
+    'does not offer to pay again when $reason',
+    async ({ capture, message }) => {
+      vi.stubGlobal('fetch', vi.fn(capture));
+      renderButton(true);
+
+      await capturedHandlers.onApprove?.({ orderId: 'paypal-order-1' });
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByTestId('paypal-button')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('guest-button')).not.toBeInTheDocument();
+      expect(mockRouterPush).not.toHaveBeenCalled();
+    },
+  );
 });

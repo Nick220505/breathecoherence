@@ -26,9 +26,13 @@ import { EditCategoryDialog } from './edit-category-dialog';
 
 interface CategoryTableProps {
   categories: Category[];
+  canManageCategories: boolean;
 }
 
-export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
+export function CategoryTable({
+  categories,
+  canManageCategories,
+}: Readonly<CategoryTableProps>) {
   const t = useTranslations('CategoryTable');
   const locale = useLocale();
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
@@ -45,7 +49,9 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
             <TableHead>{t('description')}</TableHead>
             <TableHead>{t('createdAt')}</TableHead>
             <TableHead>{t('updatedAt')}</TableHead>
-            <TableHead className="text-right">{t('actions')}</TableHead>
+            {canManageCategories && (
+              <TableHead className="text-right">{t('actions')}</TableHead>
+            )}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -55,37 +61,39 @@ export function CategoryTable({ categories }: Readonly<CategoryTableProps>) {
               <TableCell>{category.description ?? ''}</TableCell>
               <TableCell>{formatDate(category.createdAt, locale)}</TableCell>
               <TableCell>{formatDate(category.updatedAt, locale)}</TableCell>
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon"
-                        onClick={() => setEditingCategory(category)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{t('editTooltip')}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        onClick={() => setDeletingCategory(category)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>{t('deleteTooltip')}</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </div>
-              </TableCell>
+              {canManageCategories && (
+                <TableCell className="text-right">
+                  <div className="flex items-center justify-end gap-2">
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          size="icon"
+                          onClick={() => setEditingCategory(category)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{t('editTooltip')}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          onClick={() => setDeletingCategory(category)}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p>{t('deleteTooltip')}</p>
+                      </TooltipContent>
+                    </Tooltip>
+                  </div>
+                </TableCell>
+              )}
             </TableRow>
           ))}
         </TableBody>

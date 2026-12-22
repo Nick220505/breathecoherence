@@ -18,13 +18,14 @@ interface MockElementsProps {
   options: { clientSecret: string };
 }
 
-const { cartState, mockFetch, translate } = vi.hoisted(() => {
+const { cartState, mockFetch, mockPush, translate } = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = 'pk_test_123';
   const errorCodes = ['InsufficientStockError', 'ProductNotFoundError'];
 
   return {
     cartState: { cart: [{}], total: 0 },
     mockFetch: vi.fn(),
+    mockPush: vi.fn(),
     translate: Object.assign((key: string) => key, {
       has: (key: string) => errorCodes.includes(key),
     }),
@@ -33,7 +34,9 @@ const { cartState, mockFetch, translate } = vi.hoisted(() => {
 
 vi.mock('next-intl', () => ({ useTranslations: () => translate }));
 
-vi.mock('@/i18n/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ push: mockPush }),
+}));
 
 vi.mock('@/components/providers/cart-provider', () => ({
   useCart: () => ({ ...cartState, removeFromCart: vi.fn() }),
@@ -57,7 +60,9 @@ vi.mock('./paypal-payment-button', () => ({
 }));
 
 vi.mock('./stripe-payment-form', () => ({
-  StripePaymentForm: () => <div data-testid="stripe-payment-form" />,
+  StripePaymentForm: ({ orderId }: { orderId: string }) => (
+    <div data-testid="stripe-payment-form">{orderId}</div>
+  ),
 }));
 
 vi.mock('./shipping-form-fields', () => ({
@@ -72,6 +77,7 @@ vi.mock('./shipping-form-fields', () => ({
           city: 'Austin',
           state: 'TX',
           postalCode: '78701',
+          orderNotes: 'Ring twice',
         })
       }
     >
@@ -89,7 +95,9 @@ const failWith = (status: number, body: object) =>
   mockFetch.mockResolvedValueOnce(Response.json(body, { status }));
 
 const succeedWith = (clientSecret: string) =>
-  mockFetch.mockResolvedValueOnce(Response.json({ clientSecret }));
+  mockFetch.mockResolvedValueOnce(
+    Response.json({ clientSecret, orderId: `order-${clientSecret}` }),
+  );
 
 const renderFilledCheckout = () => {
   const view = render(<Checkout />);
@@ -100,6 +108,7 @@ const renderFilledCheckout = () => {
 beforeEach(() => {
   setCartQuantity(1);
   mockFetch.mockReset();
+  mockPush.mockReset();
   vi.stubGlobal('fetch', mockFetch);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -191,6 +200,65 @@ describe('Checkout card payment', () => {
 
     expect(await screen.findByTestId('secret_2')).toBeVisible();
     expect(screen.queryByTestId('secret_1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('stripe-payment-form')).toHaveTextContent(
+      'order-secret_2',
+    );
+  });
+
+  test('hides the old card form until the payment for the changed cart is ready', async () => {
+    succeedWith('secret_1');
+    const { rerender } = renderFilledCheckout();
+    await screen.findByTestId('secret_1');
+
+    const newPayment = Promise.withResolvers<Response>();
+    mockFetch.mockReturnValueOnce(newPayment.promise);
+    setCartQuantity(2);
+    rerender(<Checkout />);
+
+    expect(await screen.findByText('loadingPaymentForm')).toBeVisible();
+    expect(screen.queryByTestId('secret_1')).not.toBeInTheDocument();
+
+    newPayment.resolve(
+      Response.json({ clientSecret: 'secret_2', orderId: 'order-2' }),
+    );
+    expect(await screen.findByTestId('secret_2')).toBeVisible();
+  });
+
+  test('keeps each payment with its own order when the cart changes back', async () => {
+    succeedWith('secret_1');
+    const { rerender } = renderFilledCheckout();
+    await screen.findByTestId('secret_1');
+
+    succeedWith('secret_2');
+    setCartQuantity(2);
+    rerender(<Checkout />);
+    await screen.findByTestId('secret_2');
+
+    setCartQuantity(1);
+    rerender(<Checkout />);
+
+    await screen.findByTestId('secret_1');
+    expect(screen.getByTestId('stripe-payment-form')).toHaveTextContent(
+      'order-secret_1',
+    );
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('sends the order notes with the payment', async () => {
+    succeedWith('secret_1');
+    renderFilledCheckout();
+    await screen.findByTestId('secret_1');
+
+    const paymentIntentRequest = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(paymentIntentRequest.shippingDetails).toEqual({
+      name: 'Test Buyer',
+      email: 'buyer@example.com',
+      address: '123 Main St',
+      city: 'Austin',
+      state: 'TX',
+      zipCode: '78701',
+      orderNotes: 'Ring twice',
+    });
   });
 
   test('never shows the previous card form after a failed cart change', async () => {
@@ -209,4 +277,63 @@ describe('Checkout card payment', () => {
     expect(await screen.findByText('loadingPaymentForm')).toBeVisible();
     expect(screen.queryByTestId('stripe-payment-form')).not.toBeInTheDocument();
   });
+});
+
+describe('Checkout physical payment', () => {
+  const placePhysicalOrder = async () => {
+    succeedWith('secret_1');
+    renderFilledCheckout();
+    await screen.findByTestId('secret_1');
+    fireEvent.click(screen.getByLabelText('physicalPayment'));
+    fireEvent.click(await screen.findByText('placePhysicalOrder'));
+  };
+
+  test('opens the confirmation page after placing the order', async () => {
+    const orderPlaced = placePhysicalOrder();
+    await screen.findByTestId('secret_1');
+    mockFetch.mockResolvedValueOnce(
+      Response.json({ orderId: 'order-1', status: 'PENDING' }, { status: 201 }),
+    );
+    await orderPlaced;
+
+    await waitFor(() =>
+      expect(mockPush).toHaveBeenCalledWith({
+        pathname: '/checkout/success',
+        query: { order_id: 'order-1', payment_method: 'physical' },
+      }),
+    );
+  });
+
+  test.each([
+    {
+      status: 409,
+      body: {
+        error: 'Insufficient stock for Cube',
+        errorCode: 'InsufficientStockError',
+      },
+      message: 'InsufficientStockError',
+    },
+    {
+      status: 401,
+      body: { error: 'Authentication required' },
+      message: 'signInRequired',
+    },
+    {
+      status: 500,
+      body: { error: 'Failed to create order' },
+      message: 'physicalOrderError',
+    },
+  ])(
+    'shows a translated message for a $status response',
+    async ({ status, body, message }) => {
+      const orderPlaced = placePhysicalOrder();
+      await screen.findByTestId('secret_1');
+      failWith(status, body);
+      await orderPlaced;
+
+      expect(await screen.findByText(message)).toBeVisible();
+      expect(screen.queryByText(body.error)).not.toBeInTheDocument();
+      expect(mockPush).not.toHaveBeenCalled();
+    },
+  );
 });

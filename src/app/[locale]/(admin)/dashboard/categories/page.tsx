@@ -18,17 +18,21 @@ export default async function CategoriesPage() {
 
   const t = await getTranslations('CategoriesPage');
   const categories = await categoryService.getAll(locale);
+  const canManageCategories = session.user.role === 'ADMIN';
 
   return (
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle>{t('title')}</CardTitle>
-          <CreateCategoryButton />
+          {canManageCategories && <CreateCategoryButton />}
         </div>
       </CardHeader>
       <CardContent>
-        <CategoryTable categories={categories} />
+        <CategoryTable
+          categories={categories}
+          canManageCategories={canManageCategories}
+        />
       </CardContent>
     </Card>
   );
