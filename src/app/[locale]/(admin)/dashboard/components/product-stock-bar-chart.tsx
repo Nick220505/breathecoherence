@@ -1,14 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 
 import type { ProductStockData } from '@/features/dashboard/types';
 
@@ -50,33 +43,36 @@ export function ProductStockBarChart({
   return (
     <div className="space-y-3">
       <p className="text-sm font-medium">{stockOverviewLabel}</p>
-      <ResponsiveContainer width="100%" height={200}>
-        <BarChart data={chartData} layout="vertical">
-          <XAxis
-            type="number"
-            stroke="#888888"
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-          />
-          <YAxis
-            type="category"
-            dataKey="name"
-            stroke="#888888"
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-            width={120}
-          />
-          <Tooltip content={<ProductStockTooltip />} />
-          <Bar
-            dataKey="stock"
-            fill="hsl(var(--primary))"
-            radius={[0, 4, 4, 0]}
-            maxBarSize={40}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+      <BarChart
+        data={chartData}
+        layout="vertical"
+        responsive
+        style={{ width: '100%', height: 200 }}
+      >
+        <XAxis
+          type="number"
+          stroke="#888888"
+          fontSize={12}
+          tickLine={false}
+          axisLine={false}
+        />
+        <YAxis
+          type="category"
+          dataKey="name"
+          stroke="#888888"
+          fontSize={12}
+          tickLine={false}
+          axisLine={false}
+          width={120}
+        />
+        <Tooltip content={<ProductStockTooltip />} />
+        <Bar
+          dataKey="stock"
+          fill="hsl(var(--primary))"
+          radius={[0, 4, 4, 0]}
+          maxBarSize={40}
+        />
+      </BarChart>
     </div>
   );
 }

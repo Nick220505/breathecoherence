@@ -16,6 +16,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { ProductWithCategory } from '@/features/products/types';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteProductDialogProps extends React.ComponentProps<typeof Dialog> {
@@ -29,6 +30,7 @@ export function DeleteProductDialog({
 }: Readonly<DeleteProductDialogProps>) {
   const t = useTranslations('DeleteProductDialog');
   const locale = useLocale();
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = async () => {
@@ -51,6 +53,7 @@ export function DeleteProductDialog({
           description: t('deletedDescription', { name: product.name }),
         });
         onOpenChange?.(false);
+        router.refresh();
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t('error'));
       }

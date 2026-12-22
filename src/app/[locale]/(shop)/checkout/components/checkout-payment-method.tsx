@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
@@ -48,8 +49,9 @@ export function CheckoutPaymentMethod({
   onPlacePhysicalOrder,
 }: Readonly<CheckoutPaymentMethodProps>) {
   const t = useTranslations('CheckoutPaymentMethod');
+  const id = useId();
   const {
-    watch,
+    getValues,
     formState: { isValid, isSubmitting },
   } = form;
 
@@ -62,22 +64,22 @@ export function CheckoutPaymentMethod({
         className="space-y-4"
       >
         <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
-          <RadioGroupItem value="card" id="card" />
-          <Label htmlFor="card" className="flex items-center gap-2">
+          <RadioGroupItem value="card" id={`${id}-card`} />
+          <Label htmlFor={`${id}-card`} className="flex items-center gap-2">
             <CreditCard className="h-4 w-4" />
             {t('cardPayment')}
           </Label>
         </div>
         <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
-          <RadioGroupItem value="paypal" id="paypal" />
-          <Label htmlFor="paypal" className="flex items-center gap-2">
+          <RadioGroupItem value="paypal" id={`${id}-paypal`} />
+          <Label htmlFor={`${id}-paypal`} className="flex items-center gap-2">
             <Wallet2 className="h-4 w-4" />
             {t('paypal')}
           </Label>
         </div>
         <div className="hover:bg-accent flex items-center space-x-3 rounded-lg border p-4 transition-colors">
-          <RadioGroupItem value="physical" id="physical" />
-          <Label htmlFor="physical" className="flex items-center gap-2">
+          <RadioGroupItem value="physical" id={`${id}-physical`} />
+          <Label htmlFor={`${id}-physical`} className="flex items-center gap-2">
             <Banknote className="h-4 w-4" />
             {t('physicalPayment')}
           </Label>
@@ -106,7 +108,7 @@ export function CheckoutPaymentMethod({
         <div className="mt-6">
           <PayPalPaymentButton
             items={items}
-            watch={watch}
+            getValues={getValues}
             isFormValid={isValid}
           />
         </div>

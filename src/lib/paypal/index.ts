@@ -4,10 +4,10 @@ import { centsToDecimalString } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
-  PAYPAL_API_BASE,
   PAYPAL_COUNTRY_CODE,
   PAYPAL_CURRENCY,
 } from './constants';
+import { PAYPAL_API_BASE } from './environment';
 import { PayPalApiError } from './errors';
 import type { PayPalOrder, PayPalOrderInput } from './types';
 import {

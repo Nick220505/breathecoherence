@@ -566,6 +566,7 @@ describe('OrderService', () => {
         expect.objectContaining({
           to: ['john@example.com'],
           subject: 'Order Confirmation #order-1',
+          idempotencyKey: 'order-confirmation/order-1',
         }),
       );
     });

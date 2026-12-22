@@ -2,15 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  Bar,
-  BarChart,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, Legend, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Button } from '@/components/ui/button';
 import type { DailyRevenueData } from '@/features/dashboard/types';
@@ -91,34 +83,37 @@ export function RevenueChart({ data }: Readonly<RevenueChartProps>) {
         ))}
       </div>
       <div className="relative h-[320px] w-full">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={chartData}>
-            <XAxis dataKey="label" tickLine={false} axisLine={false} />
-            <YAxis
-              domain={[0, 'auto']}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => formatMoney(value, locale)}
-            />
-            <Tooltip
-              formatter={(value) =>
-                formatMoney(typeof value === 'number' ? value : 0, locale)
-              }
-            />
-            <Legend
-              formatter={(value) =>
-                value === 'essences'
-                  ? t('essences')
-                  : value === 'geometry'
-                    ? t('geometry')
-                    : t('appointments')
-              }
-            />
-            <Bar dataKey="essences" stackId="revenue" fill="#10b981" />
-            <Bar dataKey="geometry" stackId="revenue" fill="#8b5cf6" />
-            <Bar dataKey="appointments" stackId="revenue" fill="#f59e0b" />
-          </BarChart>
-        </ResponsiveContainer>
+        <BarChart
+          data={chartData}
+          responsive
+          style={{ width: '100%', height: '100%' }}
+        >
+          <XAxis dataKey="label" tickLine={false} axisLine={false} />
+          <YAxis
+            width="auto"
+            domain={[0, 'auto']}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={(value) => formatMoney(value, locale)}
+          />
+          <Tooltip
+            formatter={(value) =>
+              formatMoney(typeof value === 'number' ? value : 0, locale)
+            }
+          />
+          <Legend
+            formatter={(value) =>
+              value === 'essences'
+                ? t('essences')
+                : value === 'geometry'
+                  ? t('geometry')
+                  : t('appointments')
+            }
+          />
+          <Bar dataKey="essences" stackId="revenue" fill="#10b981" />
+          <Bar dataKey="geometry" stackId="revenue" fill="#8b5cf6" />
+          <Bar dataKey="appointments" stackId="revenue" fill="#f59e0b" />
+        </BarChart>
         {!hasRevenue && (
           <div className="bg-background/85 text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">
             {t('noRevenue')}

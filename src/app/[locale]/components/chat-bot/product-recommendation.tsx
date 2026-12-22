@@ -30,7 +30,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
           alt={product.name}
           width={50}
           height={50}
-          className="flex-shrink-0 rounded-md"
+          className="shrink-0 rounded-md"
         />
         <div className="flex-1">
           <p className="text-sm font-medium">{product.name}</p>
@@ -45,7 +45,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
         <Button
           size="sm"
           variant="outline"
-          className="h-auto flex-shrink-0 border-purple-500/30 px-3 py-2 text-xs leading-tight hover:bg-purple-500/10"
+          className="h-auto shrink-0 border-purple-500/30 px-3 py-2 text-xs leading-tight hover:bg-purple-500/10"
         >
           <span className="text-center">
             {t('viewDetails').split(' ')[0]}

@@ -1,4 +1,3 @@
-import '@testing-library/jest-dom/vitest';
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
 
@@ -7,24 +6,44 @@ import type { PaymentIntentRequest } from '@/features/orders/validators';
 import { PayPalPaymentButton } from './paypal-payment-button';
 
 const mockRouterPush = vi.hoisted(() => vi.fn());
-let capturedHandlers: {
-  createOrder?: () => Promise<string>;
-  onApprove?: (data: { orderID: string }) => Promise<void>;
-} = {};
+const paypalState = vi.hoisted(() => ({
+  loadingStatus: 'resolved',
+  eligibleMethods: ['paypal'],
+}));
+
+interface PayPalButtonHandlers {
+  createOrder?: () => Promise<{ orderId: string }>;
+  onApprove?: (data: { orderId: string }) => Promise<void>;
+  onError?: (error: Error) => void;
+}
+
+let capturedHandlers: PayPalButtonHandlers = {};
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@paypal/react-paypal-js/sdk-v5', () => ({
-  usePayPalScriptReducer: () => [{ isPending: false }],
-  PayPalButtons: (props: {
-    createOrder?: () => Promise<string>;
-    onApprove?: (data: { orderID: string }) => Promise<void>;
-  }) => {
-    capturedHandlers = props;
-    return <div data-testid="paypal-buttons">PayPal</div>;
+vi.mock('@paypal/react-paypal-js/sdk-v6', () => ({
+  INSTANCE_LOADING_STATE: {
+    PENDING: 'pending',
+    RESOLVED: 'resolved',
+    REJECTED: 'rejected',
   },
+  usePayPal: () => ({ loadingStatus: paypalState.loadingStatus }),
+  useEligibleMethods: () => ({
+    isLoading: false,
+    eligiblePaymentMethods: {
+      isEligible: (method: string) =>
+        paypalState.eligibleMethods.includes(method),
+    },
+  }),
+  PayPalOneTimePaymentButton: (props: PayPalButtonHandlers) => {
+    capturedHandlers = props;
+    return <div data-testid="paypal-button">PayPal</div>;
+  },
+  PayLaterOneTimePaymentButton: () => <div data-testid="pay-later-button" />,
+  VenmoOneTimePaymentButton: () => <div data-testid="venmo-button" />,
+  PayPalGuestPaymentButton: () => <div data-testid="guest-button" />,
 }));
 
 vi.mock('@/i18n/navigation', () => ({
@@ -39,7 +58,7 @@ const renderButton = (isFormValid: boolean) => {
   return render(
     <PayPalPaymentButton
       items={items}
-      watch={() => ({
+      getValues={() => ({
         name: 'Test',
         email: 'test@example.com',
         address: '123 St',
@@ -55,6 +74,8 @@ const renderButton = (isFormValid: boolean) => {
 describe('PayPalPaymentButton', () => {
   beforeEach(() => {
     capturedHandlers = {};
+    paypalState.loadingStatus = 'resolved';
+    paypalState.eligibleMethods = ['paypal'];
     vi.clearAllMocks();
   });
 
@@ -63,9 +84,31 @@ describe('PayPalPaymentButton', () => {
     vi.unstubAllGlobals();
   });
 
-  test('renders paypal buttons when form is valid', () => {
+  test('renders the PayPal and guest card buttons when form is valid', () => {
     renderButton(true);
-    expect(screen.getByTestId('paypal-buttons')).toBeInTheDocument();
+    expect(screen.getByTestId('paypal-button')).toBeInTheDocument();
+    expect(screen.getByTestId('guest-button')).toBeInTheDocument();
+    expect(screen.queryByTestId('pay-later-button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('venmo-button')).not.toBeInTheDocument();
+  });
+
+  test('renders Pay Later and Venmo only when the buyer is eligible', () => {
+    paypalState.eligibleMethods = ['paypal', 'paylater', 'venmo'];
+    renderButton(true);
+    expect(screen.getByTestId('pay-later-button')).toBeInTheDocument();
+    expect(screen.getByTestId('venmo-button')).toBeInTheDocument();
+  });
+
+  test('shows the loading message while the SDK loads', () => {
+    paypalState.loadingStatus = 'pending';
+    renderButton(true);
+    expect(screen.getByText('loading')).toBeInTheDocument();
+  });
+
+  test('explains that PayPal is unavailable when the SDK fails to load', () => {
+    paypalState.loadingStatus = 'rejected';
+    renderButton(true);
+    expect(screen.getByText('error.unavailable')).toBeInTheDocument();
   });
 
   test('shows complete form message when form is invalid', () => {
@@ -80,9 +123,9 @@ describe('PayPalPaymentButton', () => {
     vi.stubGlobal('fetch', fetchMock);
     renderButton(true);
 
-    const paypalOrderId = await capturedHandlers.createOrder?.();
+    const createdOrder = await capturedHandlers.createOrder?.();
 
-    expect(paypalOrderId).toBe('paypal-order-1');
+    expect(createdOrder).toEqual({ orderId: 'paypal-order-1' });
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/paypal/create-order',
       expect.objectContaining({ method: 'POST' }),
@@ -102,7 +145,7 @@ describe('PayPalPaymentButton', () => {
     });
   });
 
-  test('shows an error message when the order creation fails', async () => {
+  test('shows an error message and stops the payment when the order creation fails', async () => {
     vi.stubGlobal(
       'fetch',
       vi
@@ -111,25 +154,49 @@ describe('PayPalPaymentButton', () => {
     );
     renderButton(true);
 
-    await capturedHandlers.createOrder?.();
+    await expect(capturedHandlers.createOrder?.()).rejects.toThrow(
+      'Failed to create PayPal order',
+    );
+    expect(await screen.findByText('error.paymentFailed')).toBeInTheDocument();
+  });
+
+  test('shows an error message when the order request never reaches the server', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockRejectedValue(new TypeError('Failed to fetch')),
+    );
+    renderButton(true);
+
+    await expect(capturedHandlers.createOrder?.()).rejects.toThrow(
+      'Failed to fetch',
+    );
+    expect(await screen.findByText('error.paymentFailed')).toBeInTheDocument();
+  });
+
+  test('shows an error message when the SDK reports an error', async () => {
+    renderButton(true);
+
+    capturedHandlers.onError?.(new Error('PayPal session failed'));
 
     await waitFor(() =>
       expect(screen.getByText('error.paymentFailed')).toBeInTheDocument(),
     );
   });
 
-  test('shows an unexpected error message when the request throws', async () => {
+  test('replaces the guest card button after a failure so the buyer can retry', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockRejectedValue(new Error('Network down')),
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ error: 'Failed' }, { status: 500 })),
     );
     renderButton(true);
+    const failedGuestButton = screen.getByTestId('guest-button');
 
-    await capturedHandlers.createOrder?.();
+    await expect(capturedHandlers.createOrder?.()).rejects.toThrow();
 
-    await waitFor(() =>
-      expect(screen.getByText('error.unexpected')).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(failedGuestButton).not.toBeInTheDocument());
+    expect(screen.getByTestId('guest-button')).toBeInTheDocument();
   });
 
   test('navigates to the success page after the capture is approved', async () => {
@@ -145,7 +212,7 @@ describe('PayPalPaymentButton', () => {
     );
     renderButton(true);
 
-    await capturedHandlers.onApprove?.({ orderID: 'paypal-order-1' });
+    await capturedHandlers.onApprove?.({ orderId: 'paypal-order-1' });
 
     expect(mockRouterPush).toHaveBeenCalledWith({
       pathname: '/checkout/success',
@@ -165,7 +232,7 @@ describe('PayPalPaymentButton', () => {
     );
     renderButton(true);
 
-    await capturedHandlers.onApprove?.({ orderID: 'paypal-order-1' });
+    await capturedHandlers.onApprove?.({ orderId: 'paypal-order-1' });
 
     await waitFor(() =>
       expect(screen.getByText('error.paymentFailed')).toBeInTheDocument(),

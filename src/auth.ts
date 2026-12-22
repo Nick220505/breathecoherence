@@ -2,10 +2,10 @@ import 'server-only';
 
 import { after } from 'next/server';
 import { compare } from 'bcryptjs';
-import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError, createAuthMiddleware } from 'better-auth/api';
 import { verifyPassword } from 'better-auth/crypto';
+import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, emailOTP, openAPI } from 'better-auth/plugins';
 
@@ -93,6 +93,7 @@ export const auth = betterAuth({
     storage: 'database',
   },
   advanced: {
+    database: { joins: true },
     backgroundTasks: {
       handler: (promise) => after(promise),
     },

@@ -85,14 +85,14 @@ describe('ChatService', () => {
     });
     expect(generateText).toHaveBeenCalledWith(
       expect.objectContaining({
-        system: expect.stringContaining('2026-12-21'),
+        instructions: expect.stringContaining('2026-12-21'),
         timeout: { totalMs: 20_000 },
       }),
     );
     const generationOptions = vi.mocked(generateText).mock.calls[0]?.[0];
-    expect(generationOptions?.system).toContain('order-1');
-    expect(generationOptions?.system).toContain('SHIPPED');
-    expect(generationOptions?.system).toContain('Rose Quartz Pendant');
+    expect(generationOptions?.instructions).toContain('order-1');
+    expect(generationOptions?.instructions).toContain('SHIPPED');
+    expect(generationOptions?.instructions).toContain('Rose Quartz Pendant');
   });
 
   test('does not request or disclose orders for an anonymous visitor', async () => {
@@ -100,7 +100,7 @@ describe('ChatService', () => {
 
     expect(orderService.getAll).not.toHaveBeenCalled();
     const generationOptions = vi.mocked(generateText).mock.calls[0]?.[0];
-    expect(generationOptions?.system).toContain('not signed in');
+    expect(generationOptions?.instructions).toContain('not signed in');
   });
 
   test('does not invent order data when the authenticated order lookup fails', async () => {
@@ -112,7 +112,9 @@ describe('ChatService', () => {
     await chatService.processChat(chatRequest, 'en', 'customer-1');
 
     const generationOptions = vi.mocked(generateText).mock.calls[0]?.[0];
-    expect(generationOptions?.system).toContain('customer order lookup failed');
+    expect(generationOptions?.instructions).toContain(
+      'customer order lookup failed',
+    );
   });
 
   test('continues chat without claiming availability when the appointment lookup fails', async () => {
@@ -129,7 +131,7 @@ describe('ChatService', () => {
     });
 
     const generationOptions = vi.mocked(generateText).mock.calls[0]?.[0];
-    expect(generationOptions?.system).toContain(
+    expect(generationOptions?.instructions).toContain(
       'Live appointment availability could not be loaded',
     );
     consoleErrorSpy.mockRestore();

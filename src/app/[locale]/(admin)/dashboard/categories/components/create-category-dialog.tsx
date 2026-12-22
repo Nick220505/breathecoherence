@@ -33,6 +33,7 @@ import {
   createCategorySchema,
   type CreateCategory,
 } from '@/features/categories/validators';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 interface CreateCategoryDialogProps extends React.ComponentProps<
@@ -45,6 +46,7 @@ export function CreateCategoryDialog({
 }: Readonly<CreateCategoryDialogProps>) {
   const t = useTranslations('CreateCategoryDialog');
   const locale = useLocale();
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<CreateCategory>({
@@ -85,6 +87,7 @@ export function CreateCategoryDialog({
         });
         onOpenChange?.(false);
         form.reset();
+        router.refresh();
       } catch (error) {
         form.setError('root', {
           message: error instanceof Error ? error.message : t('error'),

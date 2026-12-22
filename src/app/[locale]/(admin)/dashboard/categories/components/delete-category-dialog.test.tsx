@@ -1,5 +1,4 @@
-import '@testing-library/jest-dom/vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
@@ -7,9 +6,15 @@ import type { Category } from '@/features/categories/schema';
 
 import { DeleteCategoryDialog } from './delete-category-dialog';
 
+const { mockRefresh } = vi.hoisted(() => ({ mockRefresh: vi.fn() }));
+
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
+}));
+
+vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
 }));
 
 global.fetch = vi.fn();
@@ -41,7 +46,7 @@ describe('DeleteCategoryDialog', () => {
     expect(screen.getByText('deleteConfirmDescription')).toBeInTheDocument();
   });
 
-  test('deletes category on confirm', async () => {
+  test('deletes category on confirm and refreshes the table', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
 
@@ -61,5 +66,7 @@ describe('DeleteCategoryDialog', () => {
     expect(fetch).toHaveBeenCalledWith('/api/categories/1?locale=en', {
       method: 'DELETE',
     });
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

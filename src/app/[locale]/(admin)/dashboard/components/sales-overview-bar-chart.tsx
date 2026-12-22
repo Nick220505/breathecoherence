@@ -2,14 +2,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import {
-  Bar,
-  BarChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Button } from '@/components/ui/button';
 import type { SalesOverviewData } from '@/features/dashboard/types';
@@ -100,31 +93,34 @@ export function SalesOverviewBarChart({
         </div>
       </div>
       <div className="relative">
-        <ResponsiveContainer width="100%" height={220}>
-          <BarChart data={chartData}>
-            <XAxis
-              dataKey="date"
-              stroke="#888888"
-              fontSize={12}
-              tickLine={false}
-              axisLine={false}
-            />
-            <YAxis
-              domain={[0, 'auto']}
-              stroke="#888888"
-              fontSize={12}
-              tickLine={false}
-              axisLine={false}
-              tickFormatter={(value) => formatMoney(value, locale)}
-            />
-            <Tooltip content={<SalesOverviewTooltip />} />
-            <Bar
-              dataKey="revenue"
-              fill="hsl(var(--primary))"
-              radius={[4, 4, 0, 0]}
-            />
-          </BarChart>
-        </ResponsiveContainer>
+        <BarChart
+          data={chartData}
+          responsive
+          style={{ width: '100%', height: 220 }}
+        >
+          <XAxis
+            dataKey="date"
+            stroke="#888888"
+            fontSize={12}
+            tickLine={false}
+            axisLine={false}
+          />
+          <YAxis
+            width="auto"
+            domain={[0, 'auto']}
+            stroke="#888888"
+            fontSize={12}
+            tickLine={false}
+            axisLine={false}
+            tickFormatter={(value) => formatMoney(value, locale)}
+          />
+          <Tooltip content={<SalesOverviewTooltip />} />
+          <Bar
+            dataKey="revenue"
+            fill="hsl(var(--primary))"
+            radius={[4, 4, 0, 0]}
+          />
+        </BarChart>
         {!hasRevenue && (
           <div className="bg-background/85 text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">
             {t('noSales')}

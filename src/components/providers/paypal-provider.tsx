@@ -1,22 +1,27 @@
 'use client';
 
-import { PayPalScriptProvider } from '@paypal/react-paypal-js/sdk-v5';
+import { PayPalProvider as PayPalSdkProvider } from '@paypal/react-paypal-js/sdk-v6';
+
+import type { PayPalEnvironment } from '@/lib/paypal/types';
 
 interface PayPalProviderProps {
   children: React.ReactNode;
+  environment: PayPalEnvironment;
 }
 
-export function PayPalProvider({ children }: PayPalProviderProps) {
+export function PayPalProvider({ children, environment }: PayPalProviderProps) {
   return (
-    <PayPalScriptProvider
-      options={{
-        clientId: process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID ?? '',
-        currency: 'USD',
-        intent: 'capture',
-        components: 'buttons',
-      }}
+    <PayPalSdkProvider
+      clientId={process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID}
+      environment={environment}
+      components={[
+        'paypal-payments',
+        'venmo-payments',
+        'paypal-guest-payments',
+      ]}
+      pageType="checkout"
     >
       {children}
-    </PayPalScriptProvider>
+    </PayPalSdkProvider>
   );
 }

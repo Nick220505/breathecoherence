@@ -109,7 +109,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                   alt={product.name}
                   fill
                   className="transform object-cover transition-transform duration-500 group-hover:scale-105"
-                  priority
+                  preload
                   sizes="(max-width: 768px) 100vw, 50vw"
                 />
               ) : (

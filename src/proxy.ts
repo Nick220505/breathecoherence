@@ -1,15 +1,9 @@
-import type { NextRequest } from 'next/server';
-import createIntlMiddleware from 'next-intl/middleware';
+import createMiddleware from 'next-intl/middleware';
 
 import { routing } from './i18n/routing';
 
-export default function proxy(request: NextRequest) {
-  const handleI18nRouting = createIntlMiddleware(routing);
-  const response = handleI18nRouting(request);
-  response.headers.set('x-pathname', request.nextUrl.pathname);
-  return response;
-}
+export default createMiddleware(routing);
 
 export const config = {
-  matcher: ['/((?!api|_next|.*\\..*).*)'],
+  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
 };

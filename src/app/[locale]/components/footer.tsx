@@ -21,7 +21,6 @@ export function Footer() {
                 width={120}
                 height={120}
                 className="h-[60px] w-[60px] dark:invert"
-                priority
               />
             </Link>
             <span className="text-muted-foreground text-sm">

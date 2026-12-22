@@ -19,7 +19,7 @@ export function StripePaymentForm() {
   const [error, setError] = useState<string | null>(null);
   const locale = useLocale();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
     if (!stripe || !elements) {

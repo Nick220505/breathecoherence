@@ -63,7 +63,7 @@ export const chatService = {
     try {
       const { output } = await generateText({
         model,
-        system: createSystemPrompt(products, locale, chatContext),
+        instructions: createSystemPrompt(products, locale, chatContext),
         messages: [...chatHistory, { role: 'user', content: message }],
         output: Output.object({ schema: chatResponseSchema }),
         timeout: { totalMs: 20_000 },

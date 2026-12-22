@@ -16,6 +16,7 @@ import {
   DialogClose,
 } from '@/components/ui/dialog';
 import type { Category } from '@/features/categories/schema';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 interface DeleteCategoryDialogProps extends React.ComponentProps<
@@ -31,6 +32,7 @@ export function DeleteCategoryDialog({
 }: Readonly<DeleteCategoryDialogProps>) {
   const t = useTranslations('DeleteCategoryDialog');
   const locale = useLocale();
+  const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   const handleDelete = async () => {
@@ -53,6 +55,7 @@ export function DeleteCategoryDialog({
           description: t('deletedDescription', { name: category.name }),
         });
         onOpenChange?.(false);
+        router.refresh();
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t('error'));
       }

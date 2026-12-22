@@ -910,7 +910,8 @@
     "loading": "Cargando PayPal...",
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
-      "unexpected": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo."
+      "unexpected": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
+      "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago."
     }
   },
   "ProductDetails": {

@@ -257,6 +257,7 @@ export const orderService = {
           totalCents,
           shippingAddress,
         }),
+        idempotencyKey: `order-confirmation/${orderId}`,
       });
     } catch {
       throw new OrderEmailSendFailedError();
