@@ -4,20 +4,32 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
+  useSyncExternalStore,
 } from 'react';
 
+import {
+  completeCheckout,
+  getCart,
+  getServerCart,
+  refreshCartProducts,
+  subscribeToCart,
+  updateCartItems,
+} from '@/features/products/cart-store';
 import type { Product } from '@/features/products/schema';
 import type { CartItem, CartProduct } from '@/features/products/types';
 
 interface CartContextType {
   cart: CartItem[];
+  isCartReady: boolean;
   total: number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   addToCart: (product: CartProduct) => boolean;
   removeFromCart: (itemId: string) => void;
+  completeCheckout: (checkoutId: string) => void;
   updateQuantity: (itemId: string, quantity: number) => boolean;
   getTotalPrice: () => number;
   getTotalItems: () => number;
@@ -32,8 +44,18 @@ interface CartProviderProps {
 }
 
 export function CartProvider({ children }: CartProviderProps) {
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const storedCart = useSyncExternalStore(
+    subscribeToCart,
+    getCart,
+    getServerCart,
+  );
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const cart = storedCart.items;
+  const isCartReady = storedCart !== getServerCart();
+
+  useEffect(() => {
+    void refreshCartProducts(getCart().items);
+  }, []);
 
   const getAvailableStock = useCallback(
     (productId: string, productStock: number) => {
@@ -58,7 +80,7 @@ export function CartProvider({ children }: CartProviderProps) {
         return false;
       }
 
-      setCart((prevCart) => {
+      updateCartItems((prevCart) => {
         if (product.customBlend) {
           return [...prevCart, { ...product, quantity: 1 }];
         }
@@ -81,7 +103,9 @@ export function CartProvider({ children }: CartProviderProps) {
   );
 
   const removeFromCart = useCallback((itemId: string) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== itemId));
+    updateCartItems((prevCart) =>
+      prevCart.filter((item) => item.id !== itemId),
+    );
   }, []);
 
   const updateQuantity = useCallback(
@@ -95,7 +119,7 @@ export function CartProvider({ children }: CartProviderProps) {
         return false;
       }
 
-      setCart((prevCart) =>
+      updateCartItems((prevCart) =>
         prevCart.map((item) =>
           item.id === itemId ? { ...item, quantity } : item,
         ),
@@ -122,11 +146,13 @@ export function CartProvider({ children }: CartProviderProps) {
   const contextValue = useMemo(
     () => ({
       cart,
+      isCartReady,
       total,
       isCartOpen,
       setIsCartOpen,
       addToCart,
       removeFromCart,
+      completeCheckout,
       updateQuantity,
       getTotalPrice,
       getTotalItems,
@@ -135,6 +161,7 @@ export function CartProvider({ children }: CartProviderProps) {
     }),
     [
       cart,
+      isCartReady,
       total,
       isCartOpen,
       setIsCartOpen,

@@ -426,6 +426,9 @@
     "emptyCartMessage": "No tienes artículos en tu carrito. Vamos a encontrar algo para ti.",
     "continueShopping": "Continuar Comprando"
   },
+  "CheckoutLoading": {
+    "title": "Pago Seguro"
+  },
   "CheckoutOrderSummary": {
     "orderSummary": "Resumen del Pedido",
     "subtotal": "Subtotal",

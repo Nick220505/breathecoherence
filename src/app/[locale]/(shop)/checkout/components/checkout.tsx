@@ -19,6 +19,7 @@ import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';
+import { CheckoutLoading } from './checkout-loading';
 import { CheckoutOrderSummary } from './checkout-order-summary';
 import { CheckoutPaymentMethod } from './checkout-payment-method';
 import { ShippingFormFields } from './shipping-form-fields';
@@ -269,7 +270,11 @@ export function Checkout() {
     }
   };
 
-  if (!cart || cartItems.length === 0) {
+  if (!cart.isCartReady) {
+    return <CheckoutLoading />;
+  }
+
+  if (cartItems.length === 0) {
     return <CheckoutEmptyCart />;
   }
 
