@@ -407,6 +407,10 @@
   "Checkout": {
     "title": "Secure Checkout",
     "physicalOrderError": "We could not create your order. Please try again.",
+    "cardPaymentError": "We could not load the card payment form. Please try again or choose another payment method.",
+    "signInRequired": "Please sign in to your account to pay by card.",
+    "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
+    "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -435,6 +439,7 @@
     "physicalPayment": "Pay at physical location",
     "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
     "loadingPaymentForm": "Loading payment form...",
+    "retryCardPayment": "Try again",
     "placePhysicalOrder": "Place Order",
     "placingPhysicalOrder": "Placing order..."
   },

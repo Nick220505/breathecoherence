@@ -407,6 +407,10 @@
   "Checkout": {
     "title": "Pago Seguro",
     "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
+    "cardPaymentError": "No pudimos cargar el formulario de pago con tarjeta. Inténtalo de nuevo o elige otro método de pago.",
+    "signInRequired": "Inicia sesión en tu cuenta para pagar con tarjeta.",
+    "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
+    "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -435,6 +439,7 @@
     "physicalPayment": "Pago en punto físico",
     "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
     "loadingPaymentForm": "Cargando formulario de pago...",
+    "retryCardPayment": "Intentar de nuevo",
     "placePhysicalOrder": "Realizar Pedido",
     "placingPhysicalOrder": "Realizando pedido..."
   },
