@@ -1,7 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { PayPalButtons, usePayPalScriptReducer } from '@paypal/react-paypal-js';
+import {
+  PayPalButtons,
+  usePayPalScriptReducer,
+} from '@paypal/react-paypal-js/sdk-v5';
 import { useTranslations } from 'next-intl';
 
 import type {

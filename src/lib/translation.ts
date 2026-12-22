@@ -9,7 +9,7 @@ if (!deeplApiKey) {
   throw new Error('DEEPL_API_KEY is not set in the environment variables');
 }
 
-const translator = new deepl.Translator(deeplApiKey);
+const translator = new deepl.DeepLClient(deeplApiKey);
 
 const deepLTargetLanguages: Record<Locale, deepl.TargetLanguageCode> = {
   en: 'en-US',

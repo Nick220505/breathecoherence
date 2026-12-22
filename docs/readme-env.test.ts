@@ -16,7 +16,7 @@ interface PackageJson {
 const readmeBadgeDependencies: Record<string, string> = {
   'Next.js': 'next',
   React: 'react',
-  TypeScript: 'typescript',
+  TypeScript: '@typescript/native',
   Drizzle: 'drizzle-orm',
   'next--intl': 'next-intl',
 };
@@ -66,7 +66,7 @@ describe('README badges', () => {
       readmeBadgeDependencies,
     )) {
       const declaredVersion = declaredVersions[dependency].replace(
-        /^[\^~]/,
+        /^(npm:typescript@)?[\^~]/,
         '',
       );
       const badgeVersion =

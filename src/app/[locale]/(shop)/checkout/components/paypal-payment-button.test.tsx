@@ -16,7 +16,7 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('@paypal/react-paypal-js', () => ({
+vi.mock('@paypal/react-paypal-js/sdk-v5', () => ({
   usePayPalScriptReducer: () => [{ isPending: false }],
   PayPalButtons: (props: {
     createOrder?: () => Promise<string>;

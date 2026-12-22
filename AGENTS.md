@@ -6,7 +6,7 @@
 
 ## Stack
 
-- **Framework:** Next.js 16 (App Router), React 19, TypeScript 6.x (strict mode)
+- **Framework:** Next.js 16 (App Router), React 19, TypeScript 7.x (strict mode)
 - **Database:** PostgreSQL with Drizzle ORM 0.45+
 - **Auth:** Better Auth (email/password, email OTP, admin plugin, database sessions)
 - **Payments:** Stripe + PayPal
