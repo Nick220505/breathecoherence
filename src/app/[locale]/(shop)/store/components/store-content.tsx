@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 
-import type { ProductWithCategory } from '@/features/products/types';
+import type { LocalizedProduct } from '@/features/products/types';
 import { cn } from '@/lib/utils';
 
 import { CustomBlendCard } from './product/custom-blend-card';
@@ -10,7 +10,7 @@ import { ProductCard } from './product/product-card';
 import { ProductSkeleton } from './product/product-skeleton';
 
 interface StoreContentProps {
-  products: ProductWithCategory[];
+  products: LocalizedProduct[];
   category: string;
   isLoading: boolean;
 }
@@ -69,7 +69,7 @@ export function StoreContent({
           <ProductCard
             product={product}
             index={index}
-            categoryName={product.category?.name || 'Uncategorized'}
+            categoryName={product.category?.defaultName || 'Uncategorized'}
           />
         </div>
       ))}

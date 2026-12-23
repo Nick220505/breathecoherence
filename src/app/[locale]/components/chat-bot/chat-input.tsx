@@ -51,6 +51,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
           />
           <Button
             type="submit"
+            aria-label={t('send')}
             disabled={disabled}
             className="rounded-xl bg-linear-to-r from-purple-600 to-blue-600 px-4 shadow-lg transition-all duration-300 hover:from-purple-700 hover:to-blue-700 hover:shadow-purple-500/20"
           >
@@ -63,7 +64,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
               isNearLimit ? 'text-yellow-500' : 'text-muted-foreground/70'
             }`}
           >
-            {remaining} {t('charactersRemaining')}
+            {t('charactersRemaining', { remaining })}
           </span>
         )}
       </form>

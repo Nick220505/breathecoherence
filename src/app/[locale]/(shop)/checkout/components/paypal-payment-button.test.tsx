@@ -20,6 +20,7 @@ interface PayPalButtonHandlers {
 let capturedHandlers: PayPalButtonHandlers = {};
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'es',
   useTranslations: () =>
     Object.assign((key: string) => key, {
       has: (key: string) => key === 'InsufficientStockError',

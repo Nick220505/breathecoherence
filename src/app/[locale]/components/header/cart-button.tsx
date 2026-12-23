@@ -46,6 +46,7 @@ export function CartButton() {
             variant="outline"
             size="icon"
             className="bg-background/50 hover:bg-background/80 relative transition-colors duration-300"
+            aria-label={t('open')}
             onClick={() => setIsCartOpen(true)}
           >
             <motion.div
@@ -160,6 +161,9 @@ export function CartButton() {
                                       variant="outline"
                                       size="icon"
                                       className="h-8 w-8"
+                                      aria-label={t('decreaseQuantity', {
+                                        name: item.name,
+                                      })}
                                       onClick={() =>
                                         updateQuantity(
                                           item.id,
@@ -176,6 +180,9 @@ export function CartButton() {
                                       variant="outline"
                                       size="icon"
                                       className="h-8 w-8"
+                                      aria-label={t('increaseQuantity', {
+                                        name: item.name,
+                                      })}
                                       onClick={() =>
                                         updateQuantity(
                                           item.id,
@@ -190,6 +197,9 @@ export function CartButton() {
                                     variant="ghost"
                                     size="icon"
                                     className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                                    aria-label={t('removeItem', {
+                                      name: item.name,
+                                    })}
                                     onClick={() => removeFromCart(item.id)}
                                   >
                                     <Trash2 className="h-4 w-4" />

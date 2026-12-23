@@ -1,10 +1,8 @@
 import { Suspense } from 'react';
 import { getLocale } from 'next-intl/server';
 
-import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { productService } from '@/features/products/service';
-import type { ProductWithCategory } from '@/features/products/types';
 
 import { StoreContent } from './components/store-content';
 import { StoreHeader } from './components/store-header';
@@ -28,11 +26,14 @@ export default async function StorePage(props: Readonly<PageProps>) {
     productService.getAll(locale),
   ]);
 
-  const targetCategory = categories.find(
-    (c: Category) => c.name.toLowerCase() === categoryQueryParam.toLowerCase(),
+  const targetCategory = categories.find(({ name, defaultName }) =>
+    [name, defaultName].some(
+      (categoryName) =>
+        categoryName.toLowerCase() === categoryQueryParam.toLowerCase(),
+    ),
   );
 
-  const filteredProducts = products.filter((product: ProductWithCategory) =>
+  const filteredProducts = products.filter((product) =>
     targetCategory ? product.categoryId === targetCategory.id : true,
   );
 
@@ -51,7 +52,7 @@ export default async function StorePage(props: Readonly<PageProps>) {
           >
             <StoreContent
               products={filteredProducts}
-              category={categoryQueryParam}
+              category={targetCategory?.defaultName ?? ''}
               isLoading={false}
             />
           </Suspense>

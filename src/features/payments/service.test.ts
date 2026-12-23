@@ -229,7 +229,28 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
     );
   });
 
-  test('falls back to a generic customer name', async () => {
+  test.each([
+    ['es', 'es'],
+    ['fr', 'en'],
+    [undefined, 'en'],
+  ])(
+    'emails a payment made with the locale %s in %s',
+    async (metadataLocale, emailLocale) => {
+      await paymentService.handlePaymentIntentSucceeded(
+        buildPaymentIntent({
+          orderId: 'order-1',
+          customerEmail: 'john@example.com',
+          ...(metadataLocale && { locale: metadataLocale }),
+        }),
+      );
+
+      expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ locale: emailLocale }),
+      );
+    },
+  );
+
+  test('leaves the customer name empty when it is unknown', async () => {
     await paymentService.handlePaymentIntentSucceeded(
       buildPaymentIntent({
         orderId: 'order-1',
@@ -238,7 +259,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
     );
 
     expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
-      expect.objectContaining({ customerName: 'Valued Customer' }),
+      expect.objectContaining({ customerName: undefined }),
     );
   });
 
@@ -586,6 +607,7 @@ describe('paymentService.capturePayPalOrder', () => {
     const confirmation = await paymentService.capturePayPalOrder(
       'paypal-order-1',
       { id: 'user-1', role: 'USER' },
+      'es',
     );
 
     expect(confirmation).toEqual({
@@ -603,6 +625,7 @@ describe('paymentService.capturePayPalOrder', () => {
         orderId: 'order-1',
         customerEmail: 'john@example.com',
         customerName: 'John Doe',
+        locale: 'es',
         shippingAddress: {
           address: '1 Main Street',
           city: 'Springfield',
@@ -621,10 +644,14 @@ describe('paymentService.capturePayPalOrder', () => {
       buildPayPalOrder({ payerEmail: undefined, payerName: undefined }),
     );
 
-    await paymentService.capturePayPalOrder('paypal-order-1', {
-      id: 'user-1',
-      role: 'USER',
-    });
+    await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      {
+        id: 'user-1',
+        role: 'USER',
+      },
+      'es',
+    );
 
     expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
       expect.objectContaining(storedRecipient),
@@ -637,10 +664,14 @@ describe('paymentService.capturePayPalOrder', () => {
     );
 
     await expect(
-      paymentService.capturePayPalOrder('paypal-order-1', {
-        id: 'user-1',
-        role: 'USER',
-      }),
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        {
+          id: 'user-1',
+          role: 'USER',
+        },
+        'es',
+      ),
     ).rejects.toThrow(PayPalCaptureFailedError);
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
   });
@@ -653,6 +684,7 @@ describe('paymentService.capturePayPalOrder', () => {
     const confirmation = await paymentService.capturePayPalOrder(
       'paypal-order-1',
       { id: 'user-1', role: 'USER' },
+      'es',
     );
 
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
@@ -672,6 +704,7 @@ describe('paymentService.capturePayPalOrder', () => {
     const confirmation = await paymentService.capturePayPalOrder(
       'paypal-order-1',
       { id: 'user-1', role: 'USER' },
+      'es',
     );
 
     expect(confirmation.status).toBe('PAID');
@@ -694,6 +727,7 @@ describe('paymentService.capturePayPalOrder', () => {
     const confirmation = await paymentService.capturePayPalOrder(
       'paypal-order-1',
       { id: 'user-1', role: 'USER' },
+      'es',
     );
 
     expect(confirmation.status).toBe('PAID');
@@ -714,10 +748,14 @@ describe('paymentService.capturePayPalOrder', () => {
       .mockImplementation(() => {});
 
     await expect(
-      paymentService.capturePayPalOrder('paypal-order-1', {
-        id: 'user-1',
-        role: 'USER',
-      }),
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        {
+          id: 'user-1',
+          role: 'USER',
+        },
+        'es',
+      ),
     ).rejects.toThrow(InsufficientStockError);
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
     expect(consoleErrorSpy).toHaveBeenCalledWith(
@@ -733,10 +771,14 @@ describe('paymentService.capturePayPalOrder', () => {
     );
 
     await expect(
-      paymentService.capturePayPalOrder('paypal-order-1', {
-        id: 'user-1',
-        role: 'USER',
-      }),
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        {
+          id: 'user-1',
+          role: 'USER',
+        },
+        'es',
+      ),
     ).rejects.toThrow(PayPalCaptureFailedError);
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
     expect(orderService.processPayment).not.toHaveBeenCalled();
@@ -748,10 +790,14 @@ describe('paymentService.capturePayPalOrder', () => {
     );
 
     await expect(
-      paymentService.capturePayPalOrder('paypal-order-1', {
-        id: 'user-1',
-        role: 'USER',
-      }),
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        {
+          id: 'user-1',
+          role: 'USER',
+        },
+        'es',
+      ),
     ).rejects.toThrow(PayPalCaptureFailedError);
     expect(orderService.processPayment).not.toHaveBeenCalled();
   });
@@ -762,10 +808,14 @@ describe('paymentService.capturePayPalOrder', () => {
     );
 
     await expect(
-      paymentService.capturePayPalOrder('paypal-order-1', {
-        id: 'user-1',
-        role: 'USER',
-      }),
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        {
+          id: 'user-1',
+          role: 'USER',
+        },
+        'es',
+      ),
     ).rejects.toThrow(PaymentOrderNotFoundError);
     expect(orderService.getById).not.toHaveBeenCalled();
   });
@@ -776,10 +826,14 @@ describe('paymentService.capturePayPalOrder', () => {
     );
 
     await expect(
-      paymentService.capturePayPalOrder('paypal-order-1', {
-        id: 'user-1',
-        role: 'USER',
-      }),
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        {
+          id: 'user-1',
+          role: 'USER',
+        },
+        'es',
+      ),
     ).rejects.toThrow(PaymentAccessDeniedError);
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
     expect(orderService.processPayment).not.toHaveBeenCalled();
@@ -793,6 +847,7 @@ describe('paymentService.capturePayPalOrder', () => {
     const confirmation = await paymentService.capturePayPalOrder(
       'paypal-order-1',
       { id: 'admin-1', role: 'ADMIN' },
+      'es',
     );
 
     expect(confirmation.orderId).toBe('order-1');

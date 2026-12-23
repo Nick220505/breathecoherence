@@ -11,7 +11,7 @@ import {
   VenmoOneTimePaymentButton,
 } from '@paypal/react-paypal-js/sdk-v6';
 import { AlertCircle } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type {
@@ -41,6 +41,7 @@ export function PayPalPaymentButton({
   const { eligiblePaymentMethods, isLoading: isLoadingEligibility } =
     useEligibleMethods({ payload: { currencyCode: PAYPAL_CURRENCY } });
   const t = useTranslations('PayPalPaymentButton');
+  const locale = useLocale();
   const router = useRouter();
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [unresolvedPayment, setUnresolvedPayment] = useState<string | null>(
@@ -92,7 +93,7 @@ export function PayPalPaymentButton({
     setCaptureError(null);
 
     try {
-      const response = await fetch('/api/paypal/capture', {
+      const response = await fetch(`/api/paypal/capture?locale=${locale}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ paypalOrderId: orderId }),

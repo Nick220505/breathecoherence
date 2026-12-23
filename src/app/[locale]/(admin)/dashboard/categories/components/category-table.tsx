@@ -68,6 +68,7 @@ export function CategoryTable({
                       <TooltipTrigger asChild>
                         <Button
                           size="icon"
+                          aria-label={t('editTooltip')}
                           onClick={() => setEditingCategory(category)}
                         >
                           <Edit className="h-4 w-4" />
@@ -82,6 +83,7 @@ export function CategoryTable({
                         <Button
                           variant="destructive"
                           size="icon"
+                          aria-label={t('deleteTooltip')}
                           onClick={() => setDeletingCategory(category)}
                         >
                           <Trash2 className="h-4 w-4" />

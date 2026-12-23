@@ -20,6 +20,7 @@ import { productRepository } from './repository';
 import type { Product } from './schema';
 import type {
   CartItemInput,
+  LocalizedProduct,
   LowStockProduct,
   ProductStockInfo,
   ProductStockLevel,
@@ -41,7 +42,7 @@ export const productService = {
   async translateAllWithCategory(
     products: ProductWithCategory[],
     locale: string,
-  ): Promise<ProductWithCategory[]> {
+  ): Promise<LocalizedProduct[]> {
     const categoriesById = new Map<string, Category>();
 
     for (const product of products) {
@@ -70,8 +71,11 @@ export const productService = {
     const translatedProductsWithCategories = translatedProducts.map(
       (product) => {
         const translatedCategory = product.category
-          ? (translatedCategoriesById.get(product.category.id) ??
-            product.category)
+          ? {
+              ...product.category,
+              ...translatedCategoriesById.get(product.category.id),
+              defaultName: product.category.name,
+            }
           : null;
 
         return { ...product, category: translatedCategory };
@@ -84,7 +88,7 @@ export const productService = {
   async translateWithCategory(
     product: ProductWithCategory,
     locale: string,
-  ): Promise<ProductWithCategory> {
+  ): Promise<LocalizedProduct> {
     const [translatedProduct] = await this.translateAllWithCategory(
       [product],
       locale,
@@ -92,7 +96,7 @@ export const productService = {
     return translatedProduct;
   },
 
-  async getAll(locale: string): Promise<ProductWithCategory[]> {
+  async getAll(locale: string): Promise<LocalizedProduct[]> {
     const products = await productRepository.findMany();
 
     const translatedProducts = await this.translateAllWithCategory(
@@ -105,7 +109,7 @@ export const productService = {
   async getByCategory(
     categoryName: string,
     locale: string,
-  ): Promise<ProductWithCategory[]> {
+  ): Promise<LocalizedProduct[]> {
     const products = await productRepository.findByCategory(categoryName);
 
     const translatedProducts = await this.translateAllWithCategory(
@@ -156,7 +160,7 @@ export const productService = {
     return productCount;
   },
 
-  async getById(id: string, locale: string): Promise<ProductWithCategory> {
+  async getById(id: string, locale: string): Promise<LocalizedProduct> {
     const product = await productRepository.findById(id);
     if (!product) throw new ProductNotFoundError();
 

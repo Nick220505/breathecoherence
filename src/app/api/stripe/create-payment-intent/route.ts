@@ -10,11 +10,12 @@ import {
   InsufficientStockError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Create payment intent
- * @description Create a pending order and a Stripe payment intent for checkout
+ * @description Create a pending order and a Stripe payment intent for checkout. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
  * @body PaymentIntentRequest
  * @response PaymentIntentResponse
  * @responseDescription Payment intent client secret and pending order id
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
     const paymentIntent = await checkoutService.createCardPayment(
       session.user.id,
       data,
+      getRequestLocale(request),
     );
 
     return NextResponse.json<PaymentIntentResponse>(paymentIntent);

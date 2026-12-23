@@ -39,23 +39,16 @@ describe('ProductStockBarChart', () => {
   ];
 
   test('renders bar chart with data', () => {
-    render(
-      <ProductStockBarChart
-        data={mockData}
-        stockOverviewLabel="Stock Overview"
-      />,
-    );
+    render(<ProductStockBarChart data={mockData} />);
 
     expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
-    expect(screen.getByText('Stock Overview')).toBeInTheDocument();
+    expect(screen.getByText('stockOverview')).toBeInTheDocument();
   });
 
   test('renders empty state with no data', () => {
-    render(
-      <ProductStockBarChart data={[]} stockOverviewLabel="Stock Overview" />,
-    );
+    render(<ProductStockBarChart data={[]} />);
 
-    expect(screen.getByText('Stock Overview')).toBeInTheDocument();
+    expect(screen.getByText('stockOverview')).toBeInTheDocument();
     expect(screen.getByText('noProductsFound')).toBeInTheDocument();
   });
 });

@@ -186,7 +186,7 @@ describe('TherapistSchedule', () => {
     expect(screen.getByText('Casey Customer')).toBeInTheDocument();
     expect(screen.getByText('casey@example.com')).toBeInTheDocument();
     expect(
-      screen.getByText('cashAppointmentFee:{"price":"$50.00 USD"}'),
+      screen.getByText('cashAppointmentFee:{"price":"$50.00"}'),
     ).toBeInTheDocument();
     expect(screen.getByText('cashPaymentOnly')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'confirm' }));

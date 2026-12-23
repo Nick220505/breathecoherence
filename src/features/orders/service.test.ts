@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import { appointmentService } from '@/features/appointments/service';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
@@ -18,6 +19,7 @@ import type { Order, OrderStatus, PaymentMethod } from './schema';
 import { orderService } from './service';
 import type {
   CreateOrderInput,
+  OrderConfirmationEmailData,
   OrderDelivery,
   OrderStatusCount,
   OrderWithItemsAndProducts,
@@ -57,7 +59,9 @@ vi.mock('@/features/products/service', () => ({
   },
 }));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
-  OrderConfirmationEmail: vi.fn(() => null),
+  getOrderConfirmationEmailSubject: (orderId: string, locale: string) =>
+    Promise.resolve(`${locale} subject #${orderId}`),
+  OrderConfirmationEmail: vi.fn(() => Promise.resolve(null)),
 }));
 
 const buildOrder = (overrides: Partial<Order> = {}): Order => ({
@@ -759,7 +763,7 @@ describe('OrderService', () => {
   });
 
   describe('sendOrderConfirmationEmail', () => {
-    const emailData = {
+    const emailData: OrderConfirmationEmailData = {
       orderId: 'order-1',
       customerName: 'John Doe',
       customerEmail: 'john@example.com',
@@ -771,6 +775,7 @@ describe('OrderService', () => {
         state: 'IL',
         zipCode: '62701',
       },
+      locale: 'es',
     };
 
     test('sends the confirmation email with the expected payload', async () => {
@@ -782,9 +787,12 @@ describe('OrderService', () => {
       expect(sendEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           to: ['john@example.com'],
-          subject: 'Order Confirmation #order-1',
+          subject: 'es subject #order-1',
           idempotencyKey: 'order-confirmation/order-1',
         }),
+      );
+      expect(OrderConfirmationEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ locale: 'es' }),
       );
     });
 

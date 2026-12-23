@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -12,10 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { CUSTOM_BLEND_PRICE_CENTS } from '@/features/products/constants';
 import { Link } from '@/i18n/navigation';
+import { formatMoney } from '@/lib/money';
 
 export function CustomBlendCard() {
   const t = useTranslations('CustomBlendCard');
+  const locale = useLocale();
 
   return (
     <Link href="/store/custom-blend">
@@ -50,7 +53,7 @@ export function CustomBlendCard() {
         </CardContent>
         <CardFooter className="xs:flex-row flex flex-col items-center justify-between border-t border-purple-500/10">
           <span className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
-            {t('price')}
+            {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
           </span>
           <Button
             size="lg"

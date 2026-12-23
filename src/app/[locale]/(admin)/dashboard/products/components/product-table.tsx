@@ -25,7 +25,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import type { ProductWithCategory } from '@/features/products/types';
+import type { LocalizedProduct } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
@@ -33,7 +33,7 @@ import { DeleteProductDialog } from './delete-product-dialog';
 import { EditProductDialog } from './edit-product-dialog';
 
 interface ProductTableProps {
-  products: ProductWithCategory[];
+  products: LocalizedProduct[];
   canDeleteProducts: boolean;
 }
 
@@ -45,10 +45,11 @@ export function ProductTable({
 }: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
-  const [editingProduct, setEditingProduct] =
-    useState<ProductWithCategory | null>(null);
+  const [editingProduct, setEditingProduct] = useState<LocalizedProduct | null>(
+    null,
+  );
   const [deletingProduct, setDeletingProduct] =
-    useState<ProductWithCategory | null>(null);
+    useState<LocalizedProduct | null>(null);
   const [stockSortDirection, setStockSortDirection] =
     useState<StockSortDirection>('ascending');
   const orderedProducts = products.toSorted((first, second) =>
@@ -102,7 +103,7 @@ export function ProductTable({
             const actualImageValue = product.imageBase64;
             if (actualImageValue && actualImageValue.trim() !== '') {
               imageToDisplay = actualImageValue;
-            } else if (product.category?.name === 'Sacred Geometry') {
+            } else if (product.category?.defaultName === 'Sacred Geometry') {
               imageToDisplay = `/products/sacred-geometry.svg#${product.id}`;
             } else {
               imageToDisplay = '/products/flower-essence.svg';

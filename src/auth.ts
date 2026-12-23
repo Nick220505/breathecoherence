@@ -9,7 +9,10 @@ import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, emailOTP, openAPI } from 'better-auth/plugins';
 
-import { VerificationEmail } from '@/components/email-templates/verification-email';
+import {
+  getVerificationEmailSubject,
+  VerificationEmail,
+} from '@/components/email-templates/verification-email';
 import {
   AUTH_ALLOWED_HOSTS,
   COMPANY_NAME,
@@ -26,13 +29,7 @@ import { userService } from '@/features/users/service';
 import { removeUserSchema } from '@/features/users/validators';
 import { db } from '@/lib/drizzle';
 import { sendEmail } from '@/lib/email';
-
-const verificationEmailSubjects = {
-  'sign-in': 'Your sign-in code',
-  'email-verification': 'Verify your email address',
-  'forget-password': 'Reset your password',
-  'change-email': 'Confirm your new email address',
-};
+import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
 
 const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 
@@ -121,14 +118,16 @@ export const auth = betterAuth({
       disableSignUp: true,
       overrideDefaultEmailVerification: true,
       changeEmail: { enabled: true },
-      async sendVerificationOTP({ email, otp, type }) {
+      async sendVerificationOTP({ email, otp, type }, ctx) {
+        const locale = resolveLocale(ctx?.request?.headers.get(LOCALE_HEADER));
         await sendEmail({
           to: email,
-          subject: verificationEmailSubjects[type],
-          react: VerificationEmail({
+          subject: await getVerificationEmailSubject(type, locale),
+          react: await VerificationEmail({
             verificationCode: otp,
             companyName: COMPANY_NAME,
             purpose: type,
+            locale,
           }),
         });
       },

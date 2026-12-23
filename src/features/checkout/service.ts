@@ -1,5 +1,7 @@
 import 'server-only';
 
+import type { Locale } from 'next-intl';
+
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import {
   toDeliveryDetails,
@@ -60,6 +62,7 @@ export const checkoutService = {
   async createPhysicalOrder(
     userId: string,
     { items, shippingDetails }: PhysicalOrderRequest,
+    locale: Locale,
   ): Promise<CheckoutConfirmation> {
     const deliveryDetails = toDeliveryDetails(shippingDetails);
     const { order, validatedItems, totalCents } = await this.createOrder({
@@ -82,6 +85,7 @@ export const checkoutService = {
         totalCents,
         paymentMethod: 'PHYSICAL',
         shippingAddress: toShippingAddress(deliveryDetails),
+        locale,
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
@@ -99,6 +103,7 @@ export const checkoutService = {
   async createCardPayment(
     userId: string,
     { items, shippingDetails }: PaymentIntentRequest,
+    locale: Locale,
   ): Promise<PaymentIntentResponse> {
     const { order, totalCents } = await this.createOrder({
       userId,
@@ -123,6 +128,7 @@ export const checkoutService = {
           customerCity: shippingDetails.city,
           customerState: shippingDetails.state,
           customerZipCode: shippingDetails.zipCode,
+          locale,
         },
       },
       { idempotencyKey: `checkout-card-${order.id}` },

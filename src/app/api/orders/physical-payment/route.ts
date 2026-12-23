@@ -9,11 +9,12 @@ import {
   InsufficientStockError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Create an order for payment at a physical location
- * @description Create a pending order that reserves its items until the customer pays for them at a physical location
+ * @description Create a pending order that reserves its items until the customer pays for them at a physical location. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
  * @body PhysicalOrderRequest
  * @response 201:CheckoutConfirmation
  * @responseDescription Pending order confirmation
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
     const confirmation = await checkoutService.createPhysicalOrder(
       session.user.id,
       data,
+      getRequestLocale(request),
     );
 
     return NextResponse.json<CheckoutConfirmation>(confirmation, {

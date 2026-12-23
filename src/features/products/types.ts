@@ -1,9 +1,14 @@
 import type { Category } from '@/features/categories/schema';
+import type { LocalizedCategory } from '@/features/categories/types';
 
 import type { Product } from './schema';
 import type { CustomBlendBase } from './validators';
 
 export type ProductWithCategory = Product & { category: Category | null };
+
+export type LocalizedProduct = Product & {
+  category: LocalizedCategory | null;
+};
 
 export interface CustomBlendSelection {
   base: CustomBlendBase;

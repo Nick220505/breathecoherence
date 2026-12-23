@@ -2,7 +2,7 @@ import '../globals.css';
 
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Providers } from '@/components/providers';
 import { Toaster } from '@/components/ui/sonner';
@@ -14,34 +14,37 @@ import { Header } from './components/header';
 
 const inter = Inter({ subsets: ['latin'] });
 
-export const metadata: Metadata = {
-  title: {
-    template: '%s | Breathe Coherence',
-    default: 'Breathe Coherence - Sacred Geometry and Flower Essences Shop',
-  },
-  description:
-    'Discover our collection of sacred geometry objects and healing flower essences.',
-  icons: {
-    icon: [
-      {
-        url: '/images/BC-logo-transp-120.png',
-        sizes: '120x120',
-        type: 'image/png',
-      },
-      {
-        url: '/images/BC-logo-transp-120.png',
-        sizes: '32x32',
-        type: 'image/png',
-      },
-      {
-        url: '/images/BC-logo-transp-120.png',
-        sizes: '16x16',
-        type: 'image/png',
-      },
-    ],
-    apple: '/images/BC-logo-transp-120.png',
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('LocaleLayout');
+
+  return {
+    title: {
+      template: '%s | Breathe Coherence',
+      default: t('title'),
+    },
+    description: t('description'),
+    icons: {
+      icon: [
+        {
+          url: '/images/BC-logo-transp-120.png',
+          sizes: '120x120',
+          type: 'image/png',
+        },
+        {
+          url: '/images/BC-logo-transp-120.png',
+          sizes: '32x32',
+          type: 'image/png',
+        },
+        {
+          url: '/images/BC-logo-transp-120.png',
+          sizes: '16x16',
+          type: 'image/png',
+        },
+      ],
+      apple: '/images/BC-logo-transp-120.png',
+    },
+  };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));

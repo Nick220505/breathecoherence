@@ -16,7 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
-import type { ProductWithCategory } from '@/features/products/types';
+import type { LocalizedProduct } from '@/features/products/types';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
@@ -33,7 +33,7 @@ const fadeIn = {
 };
 
 interface ProductDetailsProps {
-  product: ProductWithCategory;
+  product: LocalizedProduct;
 }
 
 export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
@@ -57,12 +57,13 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
 
     try {
       let success = false;
-      if (product.category?.name === 'Flower Essence' && selectedBase) {
+      if (product.category?.defaultName === 'Flower Essence' && selectedBase) {
+        const baseName = t(`base.${selectedBase}`);
         success = addToCart({
           ...product,
-          name: t('cart.name', { name: product.name, base: selectedBase }),
+          name: t('cart.name', { name: product.name, base: baseName }),
           description: t('cart.description', {
-            base: selectedBase,
+            base: baseName,
             description: product.description,
           }),
         });
@@ -145,7 +146,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 transition={{ delay: 0.2 }}
               >
                 <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
-                  {product.category?.name === 'Sacred Geometry'
+                  {product.category?.defaultName === 'Sacred Geometry'
                     ? t('category.sacredGeometry')
                     : t('category.flowerEssence')}
                 </div>
@@ -186,7 +187,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               </p>
             </motion.div>
 
-            {product.category?.name === 'Flower Essence' && (
+            {product.category?.defaultName === 'Flower Essence' && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -228,7 +229,8 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
                 disabled={
-                  product.category?.name === 'Flower Essence' && !selectedBase
+                  product.category?.defaultName === 'Flower Essence' &&
+                  !selectedBase
                 }
                 className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
               />

@@ -71,11 +71,11 @@ export function RequestReturnButton({
         });
 
         if (!response.ok) {
-          const errorResponse: ErrorResponse = await response.json();
-          if (errorResponse.errorCode && t.has(errorResponse.errorCode)) {
-            throw new Error(t(errorResponse.errorCode));
-          }
-          throw new Error(t('error'));
+          const { errorCode }: ErrorResponse = await response.json();
+          const errorMessage =
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          form.setError('root', { message: errorMessage });
+          return;
         }
 
         const createdRequest: { status: ReturnRequestStatus } =
@@ -85,9 +85,8 @@ export function RequestReturnButton({
         form.reset();
         toast.success(t('requestedTitle'));
       } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        console.error('Error requesting return:', error);
+        form.setError('root', { message: t('error') });
       }
     });
   };
