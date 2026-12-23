@@ -4,10 +4,8 @@ import { z } from 'zod';
 import { authService } from '@/features/auth/service';
 import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
-import {
-  chatRequestSchema,
-  type ChatResponse,
-} from '@/features/chat/validators';
+import type { ChatResponse } from '@/features/chat/types';
+import { chatRequestSchema } from '@/features/chat/validators';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -18,7 +16,7 @@ export const maxDuration = 60;
  * @description Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`).
  * @body ChatRequest
  * @response ChatResponse
- * @responseDescription AI response with message and updated chat history
+ * @responseDescription Answer of the assistant and the catalog products that it recommends
  * @openapi
  */
 export async function POST(request: NextRequest) {

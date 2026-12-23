@@ -9,6 +9,7 @@ import { db } from '@/lib/drizzle';
 import { LOW_STOCK_THRESHOLD } from './constants';
 import { products, type Product, type ProductInsert } from './schema';
 import type {
+  CatalogProductWithCategory,
   LowStockProduct,
   ProductStockInfo,
   ProductStockLevel,
@@ -50,6 +51,21 @@ export const productRepository = {
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(eq(categories.name, categoryName))
       .orderBy(desc(products.createdAt));
+  },
+
+  findCatalog(): Promise<CatalogProductWithCategory[]> {
+    return db
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        priceCents: products.priceCents,
+        stock: products.stock,
+        category: productWithCategoryColumns.category,
+      })
+      .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .orderBy(asc(products.name));
   },
 
   findStockLevels(): Promise<ProductStockLevel[]> {

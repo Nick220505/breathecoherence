@@ -10,7 +10,11 @@ import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
 import { resolveLocale } from '@/lib/locale';
 
-import { APPOINTMENT_PRICE_CENTS, WORKING_DAYS } from './constants';
+import {
+  APPOINTMENT_PRICE_CENTS,
+  UPCOMING_AVAILABILITY_DAYS,
+  WORKING_DAYS,
+} from './constants';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
@@ -248,7 +252,7 @@ export const appointmentService = {
     const startDate = getCurrentDateInFlorida();
     const { availableSlots } = await getSlotsByStatus({
       startDate,
-      endDate: addCalendarDays(startDate, 27),
+      endDate: addCalendarDays(startDate, UPCOMING_AVAILABILITY_DAYS - 1),
     });
     return availableSlots;
   },

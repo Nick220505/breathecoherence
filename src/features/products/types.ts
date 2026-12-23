@@ -10,6 +10,16 @@ export type LocalizedProduct = Product & {
   category: LocalizedCategory | null;
 };
 
+export type CatalogProductWithCategory = Pick<
+  ProductWithCategory,
+  'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
+>;
+
+export type CatalogProduct = Pick<
+  LocalizedProduct,
+  'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
+>;
+
 export interface CustomBlendSelection {
   base: CustomBlendBase;
   essenceIds: string[];

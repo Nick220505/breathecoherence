@@ -58,16 +58,6 @@ export const updateProductSchema = createProductSchema;
 
 export type UpdateProduct = z.infer<typeof updateProductSchema>;
 
-export const productSummarySchema = z.object({
-  id: z.string(),
-  name: z.string(),
-  priceCents: z.number().int(),
-  imageBase64: z.string().nullable(),
-  category: z.object({ name: z.string() }).optional(),
-});
-
-export type ProductSummary = z.infer<typeof productSummarySchema>;
-
 export const storedCartSchema = z.object({
   items: z.array(
     z.object({
