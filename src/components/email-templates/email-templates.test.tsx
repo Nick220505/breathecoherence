@@ -9,6 +9,10 @@ import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 
 import {
+  AccountExistsEmail,
+  getAccountExistsEmailSubject,
+} from './account-exists-email';
+import {
   AppointmentEmail,
   getAppointmentEmailSubject,
 } from './appointment-email';
@@ -24,6 +28,7 @@ import {
 interface TranslationOptions {
   locale: Locale;
   namespace:
+    | 'AccountExistsEmail'
     | 'AppointmentEmail'
     | 'EmailLayout'
     | 'OrderConfirmationEmail'
@@ -281,4 +286,32 @@ describe('appointment email', () => {
     expect(html).toContain('Monday, December 14, 2026, 16:00');
     expect(html).not.toContain('$50.00');
   });
+});
+
+describe('account exists email', () => {
+  test.each<[Locale, string, string, string]>([
+    ['en', 'You already have an account', 'Sign in', 'Reset password'],
+    ['es', 'Ya tienes una cuenta', 'Iniciar sesión', 'Restablecer contraseña'],
+  ])(
+    'tells the person in %s how to sign in',
+    async (locale, heading, login, resetPassword) => {
+      const html = await render(
+        <AccountExistsEmail
+          companyName="Breathe Coherence"
+          loginUrl="https://example.com/login"
+          resetPasswordUrl="https://example.com/forgot-password"
+          locale={locale}
+        />,
+      );
+
+      expect(html).toContain(heading);
+      expect(html).toContain(login);
+      expect(html).toContain('href="https://example.com/login"');
+      expect(html).toContain(resetPassword);
+      expect(html).toContain('href="https://example.com/forgot-password"');
+      expect(
+        await getAccountExistsEmailSubject('Breathe Coherence', locale),
+      ).toContain('Breathe Coherence');
+    },
+  );
 });

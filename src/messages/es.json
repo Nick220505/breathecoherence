@@ -41,7 +41,8 @@
       "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
       "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres",
       "PASSWORD_TOO_LONG": "La contraseña es demasiado larga",
-      "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo."
+      "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo.",
+      "EmailNotSentError": "No pudimos enviarte el correo para continuar. Inténtalo de nuevo en unos momentos."
     }
   },
   "LoginForm": {
@@ -63,7 +64,8 @@
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Correo electrónico o contraseña incorrectos",
-      "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte."
+      "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte.",
+      "EmailNotSentError": "No pudimos enviarte el correo con el código. Inténtalo de nuevo en unos momentos."
     }
   },
   "VerificationForm": {
@@ -84,7 +86,8 @@
       "INVALID_OTP": "Código de verificación inválido",
       "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
       "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
-    }
+    },
+    "existingAccount": "Si ya tenías una cuenta con este correo, te enviamos las instrucciones para entrar."
   },
   "ForgotPasswordPage": {
     "title": "Olvidé mi Contraseña",
@@ -605,7 +608,7 @@
     "editTooltip": "Editar usuario",
     "deleteTooltip": "Eliminar usuario",
     "roles": {
-      "user": "Usuario",
+      "user": "Cliente",
       "employee": "Empleado",
       "therapist": "Terapeuta",
       "admin": "Administrador"
@@ -643,7 +646,7 @@
       "admin": "Administrador",
       "employee": "Empleado",
       "therapist": "Terapeuta",
-      "user": "Usuario"
+      "user": "Cliente"
     },
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
@@ -678,7 +681,7 @@
       "admin": "Administrador",
       "employee": "Empleado",
       "therapist": "Terapeuta",
-      "user": "Usuario"
+      "user": "Cliente"
     },
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
@@ -690,7 +693,10 @@
       "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ya existe un usuario con este correo electrónico.",
       "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
-      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "No tienes permiso para actualizar usuarios."
+      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "No tienes permiso para actualizar usuarios.",
+      "AdminRoleRequiredError": "Ya no tienes el rol de Administrador, así que no puedes cambiar roles.",
+      "OwnAdminRoleError": "No puedes quitarte tu propio rol de Administrador. Pídele a otro administrador que lo cambie.",
+      "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas. Podrás cambiar su rol cuando se hayan atendido o cancelado."
     }
   },
   "DeleteUserDialog": {
@@ -705,7 +711,10 @@
     "errors": {
       "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
       "YOU_CANNOT_REMOVE_YOURSELF": "No puedes eliminar tu propia cuenta.",
-      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar."
+      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar.",
+      "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas y no se puede eliminar.",
+      "UserHasAppointmentHistoryError": "Esta persona tiene citas en su historial y no se puede eliminar.",
+      "UserHasReviewedReturnsError": "Esta persona revisó solicitudes de devolución y no se puede eliminar. Si ya no debe entrar al panel, cambia su rol a Cliente."
     }
   },
   "OrderTable": {
@@ -1113,7 +1122,8 @@
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta",
-    "open": "Abrir menú de usuario"
+    "open": "Abrir menú de usuario",
+    "signoutError": "No pudimos cerrar tu sesión y sigue abierta. Inténtalo de nuevo."
   },
   "NotificationBell": {
     "open": "Abrir notificaciones",
@@ -1234,7 +1244,7 @@
   },
   "ConfirmEmailChangeForm": {
     "code": "Código de confirmación",
-    "description": "Ingresa el código que enviamos a {newEmail}.",
+    "description": "Si la dirección está disponible, enviamos un código a {newEmail}. Si no te llega, revisa que esté bien escrita o usa otra.",
     "submit": "Confirmar correo",
     "confirming": "Confirmando...",
     "cancel": "Cancelar",
@@ -1419,6 +1429,15 @@
     },
     "expiration": "Este código vence en {minutes} minutos.",
     "ignore": "Si no solicitaste este código, ignora este correo."
+  },
+  "AccountExistsEmail": {
+    "subject": "Ya tienes una cuenta en {companyName}",
+    "heading": "Ya tienes una cuenta",
+    "instructions": "Recibimos una solicitud para crear una cuenta en {companyName} con este correo, pero ya existe una. Si fuiste tú, inicia sesión con tu contraseña.",
+    "login": "Iniciar sesión",
+    "forgotPassword": "¿No recuerdas tu contraseña?",
+    "resetPassword": "Restablecer contraseña",
+    "ignore": "Si no fuiste tú, ignora este correo. Tu cuenta no ha cambiado."
   },
   "OrderConfirmationEmail": {
     "subject": "Confirmación del pedido #{orderId}",

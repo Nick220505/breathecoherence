@@ -3,6 +3,7 @@
 import { LogOut, Package, User } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -21,9 +22,19 @@ export function UserMenu() {
   const { data: session } = authClient.useSession();
 
   const handleSignOut = async () => {
-    await authClient.signOut();
-    router.push('/');
-    router.refresh();
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        toast.error(t('signoutError'));
+        return;
+      }
+
+      router.push('/');
+      router.refresh();
+    } catch {
+      toast.error(t('signoutError'));
+    }
   };
 
   return (

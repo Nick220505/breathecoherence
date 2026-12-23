@@ -1,10 +1,20 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi, afterEach } from 'vitest';
+import { toast } from 'sonner';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { UserMenu } from './user-menu';
 
-const mockUseSession = vi.hoisted(() => vi.fn());
+const { mockPush, mockRefresh, mockSignOut, mockUseSession } = vi.hoisted(
+  () => ({
+    mockPush: vi.fn(),
+    mockRefresh: vi.fn(),
+    mockSignOut: vi.fn(),
+    mockUseSession: vi.fn(),
+  }),
+);
+
+vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
@@ -13,14 +23,14 @@ vi.mock('next-intl', () => ({
 vi.mock('@/lib/auth-client', () => ({
   authClient: {
     useSession: mockUseSession,
-    signOut: vi.fn(),
+    signOut: mockSignOut,
   },
 }));
 
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({
-    push: vi.fn(),
-    refresh: vi.fn(),
+    push: mockPush,
+    refresh: mockRefresh,
   }),
   Link: ({
     children,
@@ -38,6 +48,7 @@ vi.mock('@/i18n/navigation', () => ({
 describe('UserMenu', () => {
   afterEach(() => {
     cleanup();
+    vi.clearAllMocks();
   });
 
   test('shows a clearly labeled account link for signed-in users', async () => {
@@ -59,5 +70,43 @@ describe('UserMenu', () => {
     mockUseSession.mockReturnValue({ data: null });
     render(<UserMenu />);
     expect(screen.getByRole('button')).toBeInTheDocument();
+  });
+
+  test('goes home after signing out', async () => {
+    mockUseSession.mockReturnValue({ data: { user: { name: 'Test User' } } });
+    mockSignOut.mockResolvedValue({ data: { success: true }, error: null });
+    const user = userEvent.setup();
+    render(<UserMenu />);
+
+    await user.click(screen.getByRole('button'));
+    await user.click(await screen.findByRole('menuitem', { name: 'signout' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
+    expect(mockRefresh).toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [
+      'the server returns an error',
+      () => mockSignOut.mockResolvedValue({ error: { status: 500 } }),
+    ],
+    [
+      'the network is down',
+      () => mockSignOut.mockRejectedValue(new Error('Failed to fetch')),
+    ],
+  ])('says that the session is still open when %s', async (_reason, fail) => {
+    mockUseSession.mockReturnValue({ data: { user: { name: 'Test User' } } });
+    fail();
+    const user = userEvent.setup();
+    render(<UserMenu />);
+
+    await user.click(screen.getByRole('button'));
+    await user.click(await screen.findByRole('menuitem', { name: 'signout' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('signoutError'),
+    );
+    expect(mockPush).not.toHaveBeenCalled();
   });
 });

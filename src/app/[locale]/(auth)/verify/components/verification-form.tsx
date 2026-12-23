@@ -216,6 +216,9 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     {t('resend')}
                   </Button>
                 </p>
+                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                  {t('existingAccount')}
+                </p>
               </form>
             </Form>
           </CardContent>

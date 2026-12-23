@@ -30,14 +30,21 @@ export function LanguageToggle() {
     currentPathname.includes('[id]');
 
   const handleLanguageChange = (newLanguage: Locale) => {
+    const query = Object.fromEntries(
+      new URLSearchParams(window.location.search),
+    );
+
     if (isDynamicPathname(pathname)) {
       if (id) {
-        router.replace({ pathname, params: { id } }, { locale: newLanguage });
+        router.replace(
+          { pathname, params: { id }, query },
+          { locale: newLanguage },
+        );
       }
       return;
     }
 
-    router.replace(pathname, { locale: newLanguage });
+    router.replace({ pathname, query }, { locale: newLanguage });
   };
 
   return (

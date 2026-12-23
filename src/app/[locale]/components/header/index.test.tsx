@@ -33,6 +33,10 @@ vi.mock('./theme-toggle', () => ({
   ThemeToggle: () => <div data-testid="theme-toggle">Theme</div>,
 }));
 
+vi.mock('./session-refresher', () => ({
+  SessionRefresher: () => <div data-testid="session-refresher" />,
+}));
+
 vi.mock('./user-menu', () => ({
   UserMenu: () => <div data-testid="user-menu">User</div>,
 }));
@@ -52,6 +56,7 @@ describe('Header', () => {
     expect(screen.getByTestId('logo')).toBeInTheDocument();
     expect(screen.getByTestId('cart-button')).toBeInTheDocument();
     expect(screen.getByTestId('notification-bell')).toBeInTheDocument();
+    expect(screen.getByTestId('session-refresher')).toBeInTheDocument();
     expect(screen.getByTestId('user-menu')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-menu')).toBeInTheDocument();
   });

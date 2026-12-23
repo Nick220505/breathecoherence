@@ -130,6 +130,16 @@ npm run dev
 
 The app will be available at `http://localhost:3000`.
 
+### First Administrator
+
+Every account created from the registration page is a customer, so a new database has no administrator. Register and confirm your account at `/register`, then give it the role with one SQL statement:
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = 'you@example.com';
+```
+
+The change applies on the next request. From then on, that person manages the roles of everyone else in Dashboard > Users.
+
 ### Testing
 
 The suite runs under Vitest and is split into three projects: `unit`

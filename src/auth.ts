@@ -1,14 +1,30 @@
 import 'server-only';
 
 import { after } from 'next/server';
+import type { GenericEndpointContext } from '@better-auth/core';
+import {
+  defineRequestState,
+  getCurrentAuthEndpointContext,
+} from '@better-auth/core/context';
+import { BASE_ERROR_CODES } from '@better-auth/core/error';
 import { compare } from 'bcryptjs';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { APIError, createAuthMiddleware } from 'better-auth/api';
+import {
+  APIError,
+  createAuthMiddleware,
+  getSessionFromCtx,
+  isAPIError,
+} from 'better-auth/api';
 import { verifyPassword } from 'better-auth/crypto';
 import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, emailOTP, openAPI } from 'better-auth/plugins';
+import { z } from 'zod';
 
+import {
+  AccountExistsEmail,
+  getAccountExistsEmailSubject,
+} from '@/components/email-templates/account-exists-email';
 import {
   getVerificationEmailSubject,
   VerificationEmail,
@@ -16,22 +32,123 @@ import {
 import {
   AUTH_ALLOWED_HOSTS,
   COMPANY_NAME,
+  MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  PENDING_REGISTRATION_COOKIE,
+  PENDING_REGISTRATION_EXPIRY_SECONDS,
   PRODUCTION_URL,
-  SESSION_COOKIE_CACHE_SECONDS,
   VERIFICATION_CODE_ALLOWED_ATTEMPTS,
   VERIFICATION_CODE_EXPIRY_SECONDS,
   VERIFICATION_CODE_LENGTH,
 } from '@/features/auth/constants';
+import { EmailNotSentError } from '@/features/auth/errors';
 import { accessControl, roles, userRoles } from '@/features/auth/permissions';
-import { UserHasOrdersError } from '@/features/users/errors';
+import {
+  changeEmailSchema,
+  loginSchema,
+  signUpAnswerSchema,
+  signUpSchema,
+} from '@/features/auth/validators';
+import {
+  AdminRoleRequiredError,
+  OwnAdminRoleError,
+  UserHasAppointmentHistoryError,
+  UserHasOrdersError,
+  UserHasReviewedReturnsError,
+  UserHasUpcomingAppointmentsError,
+} from '@/features/users/errors';
 import { userService } from '@/features/users/service';
-import { removeUserSchema } from '@/features/users/validators';
+import {
+  adminUserUpdateSchema,
+  createUserSchema,
+  removeUserSchema,
+  setUserRoleSchema,
+  updateProfileSchema,
+} from '@/features/users/validators';
+import { getPathname } from '@/i18n/navigation';
 import { db } from '@/lib/drizzle';
 import { sendEmail } from '@/lib/email';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
 
 const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
+
+const requiredEmailFailed = defineRequestState(() => false);
+
+const sendRequiredEmail = async (email: Parameters<typeof sendEmail>[0]) => {
+  try {
+    await sendEmail(email);
+  } catch (error) {
+    await requiredEmailFailed.set(true);
+    throw error;
+  }
+};
+
+const parseBody = <Schema extends z.ZodType>(
+  schema: Schema,
+  body: unknown,
+): z.infer<Schema> => {
+  const { success, data } = schema.safeParse(body);
+  if (!success) {
+    throw APIError.from('BAD_REQUEST', BASE_ERROR_CODES.VALIDATION_ERROR);
+  }
+  return data;
+};
+
+const protectUser = async (check: () => Promise<void>) => {
+  try {
+    await check();
+  } catch (error) {
+    if (
+      error instanceof AdminRoleRequiredError ||
+      error instanceof OwnAdminRoleError ||
+      error instanceof UserHasAppointmentHistoryError ||
+      error instanceof UserHasOrdersError ||
+      error instanceof UserHasReviewedReturnsError ||
+      error instanceof UserHasUpcomingAppointmentsError
+    ) {
+      const { name, message } = error;
+      throw APIError.from('CONFLICT', { code: name, message });
+    }
+    throw error;
+  }
+};
+
+interface AnsweredEndpointContext extends GenericEndpointContext {
+  context: GenericEndpointContext['context'] & { returned?: unknown };
+}
+
+const getPendingUserId = async ({
+  path,
+  body,
+  context: { internalAdapter, password, returned },
+}: AnsweredEndpointContext): Promise<string | undefined> => {
+  if (path === '/sign-up/email') {
+    const { data } = signUpAnswerSchema.safeParse(returned);
+    return data?.user.id;
+  }
+
+  const isUnconfirmedSignIn =
+    path === '/sign-in/email' &&
+    isAPIError(returned) &&
+    returned.body?.code === BASE_ERROR_CODES.EMAIL_NOT_VERIFIED.code;
+  if (!isUnconfirmedSignIn) return;
+
+  const login = parseBody(loginSchema, body);
+  const pendingUser = await internalAdapter.findUserByEmail(
+    login.email.toLowerCase(),
+    { includeAccounts: true },
+  );
+  const hash = pendingUser?.accounts.find(
+    ({ providerId }) => providerId === 'credential',
+  )?.password;
+  if (!hash) return;
+
+  const isPasswordValid = await password.verify({
+    hash,
+    password: login.password,
+  });
+  return isPasswordValid ? pendingUser?.user.id : undefined;
+};
 
 export const auth = betterAuth({
   appName: COMPANY_NAME,
@@ -39,7 +156,11 @@ export const auth = betterAuth({
     allowedHosts: AUTH_ALLOWED_HOSTS,
     fallback: PRODUCTION_URL,
   },
-  database: drizzleAdapter(db, { provider: 'pg', usePlural: true }),
+  database: drizzleAdapter(db, {
+    provider: 'pg',
+    usePlural: true,
+    transaction: true,
+  }),
   user: {
     additionalFields: {
       role: {
@@ -50,18 +171,29 @@ export const auth = betterAuth({
       },
     },
   },
-  session: {
-    cookieCache: {
-      enabled: true,
-      maxAge: SESSION_COOKIE_CACHE_SECONDS,
-      strategy: 'compact',
-    },
-  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: true,
     minPasswordLength: MIN_PASSWORD_LENGTH,
+    maxPasswordLength: MAX_PASSWORD_LENGTH,
     revokeSessionsOnPasswordReset: true,
+    onExistingUserSignUp: async ({ user }, request) => {
+      const locale = resolveLocale(request?.headers.get(LOCALE_HEADER));
+      const { baseURL } = getCurrentAuthEndpointContext().context;
+      const getUrl = (href: '/login' | '/forgot-password') =>
+        new URL(getPathname({ href, locale }), baseURL).toString();
+
+      await sendRequiredEmail({
+        to: user.email,
+        subject: await getAccountExistsEmailSubject(COMPANY_NAME, locale),
+        react: await AccountExistsEmail({
+          companyName: COMPANY_NAME,
+          loginUrl: getUrl('/login'),
+          resetPasswordUrl: getUrl('/forgot-password'),
+          locale,
+        }),
+      });
+    },
     customSyntheticUser: ({ coreFields, additionalFields, id }) => ({
       ...coreFields,
       role: 'USER',
@@ -85,17 +217,47 @@ export const auth = betterAuth({
   emailVerification: {
     sendOnSignIn: true,
     autoSignInAfterVerification: true,
+    beforeEmailVerification: async ({ id, emailVerified }) => {
+      if (emailVerified) return;
+
+      const ctx = getCurrentAuthEndpointContext();
+      const { createAuthCookie, internalAdapter, secret } = ctx.context;
+      const { name } = createAuthCookie(PENDING_REGISTRATION_COOKIE);
+      const pendingUserId = await ctx.getSignedCookie?.(name, secret);
+      if (pendingUserId === id) return;
+
+      const unprovenAccounts = await internalAdapter.findAccounts(id);
+      await Promise.all(
+        unprovenAccounts.map((account) =>
+          internalAdapter.deleteAccount(account.id),
+        ),
+      );
+    },
   },
   rateLimit: {
     storage: 'database',
   },
   advanced: {
     database: { joins: true },
-    backgroundTasks: {
-      handler: (promise) => after(promise),
-    },
   },
   databaseHooks: {
+    user: {
+      update: {
+        before: async ({ role }, ctx) => {
+          if (!role) return;
+
+          const adminId = ctx?.context.session?.user.id;
+          if (!adminId) throw APIError.fromStatus('UNAUTHORIZED');
+
+          const roleChange = parseBody(setUserRoleSchema, {
+            userId: ctx.body?.userId,
+            role,
+          });
+          await protectUser(() => userService.changeRole(roleChange, adminId));
+          return { data: { role: undefined } };
+        },
+      },
+    },
     session: {
       create: {
         after: async ({ userId }, ctx) => {
@@ -109,16 +271,66 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
-      if (ctx.path !== '/admin/remove-user') return;
+      if (ctx.path === '/sign-up/email') {
+        const { name } = parseBody(updateProfileSchema, ctx.body);
+        const { success, data } = signUpSchema.safeParse(ctx.body);
+        if (success) await userService.deleteUnconfirmed(data.email);
+        return { context: { body: { name } } };
+      }
 
-      const { success, data } = removeUserSchema.safeParse(ctx.body);
-      if (!success) return;
+      if (ctx.path === '/update-user') {
+        const profile = parseBody(updateProfileSchema.partial(), ctx.body);
+        return { context: { body: profile } };
+      }
 
-      const hasOrders = await userService.hasOrders(data.userId);
-      if (!hasOrders) return;
+      if (ctx.path === '/email-otp/request-email-change') {
+        const { success, data } = changeEmailSchema.safeParse(ctx.body);
+        if (success && (await getSessionFromCtx(ctx))) {
+          await userService.deleteUnconfirmed(data.newEmail);
+        }
+        return;
+      }
 
-      const { name, message } = new UserHasOrdersError();
-      throw APIError.from('CONFLICT', { code: name, message });
+      if (!ctx.path?.startsWith('/admin/')) return;
+
+      const session = await getSessionFromCtx(ctx);
+      if (session?.user.role !== 'ADMIN') return;
+
+      if (ctx.path === '/admin/create-user') {
+        const { name } = parseBody(
+          createUserSchema.pick({ name: true, password: true }),
+          ctx.body,
+        );
+        return { context: { body: { name } } };
+      }
+
+      if (ctx.path === '/admin/update-user') {
+        const {
+          data: { name },
+        } = parseBody(adminUserUpdateSchema, ctx.body);
+        return { context: { body: { data: { name } } } };
+      }
+
+      if (ctx.path === '/admin/remove-user') {
+        const { userId } = parseBody(removeUserSchema, ctx.body);
+        await protectUser(() => userService.checkDeletion(userId));
+      }
+    }),
+    after: createAuthMiddleware(async (ctx) => {
+      const pendingUserId = await getPendingUserId(ctx);
+      if (pendingUserId) {
+        const { createAuthCookie, secret } = ctx.context;
+        const { name, attributes } = createAuthCookie(
+          PENDING_REGISTRATION_COOKIE,
+          { maxAge: PENDING_REGISTRATION_EXPIRY_SECONDS },
+        );
+        await ctx.setSignedCookie(name, pendingUserId, secret, attributes);
+      }
+
+      if (!(await requiredEmailFailed.get())) return;
+
+      const { name, message } = new EmailNotSentError();
+      throw APIError.from('SERVICE_UNAVAILABLE', { code: name, message });
     }),
   },
   plugins: [
@@ -132,7 +344,7 @@ export const auth = betterAuth({
       changeEmail: { enabled: true },
       async sendVerificationOTP({ email, otp, type }, ctx) {
         const locale = resolveLocale(ctx?.request?.headers.get(LOCALE_HEADER));
-        await sendEmail({
+        const message = {
           to: email,
           subject: await getVerificationEmailSubject(type, locale),
           react: await VerificationEmail({
@@ -141,7 +353,17 @@ export const auth = betterAuth({
             purpose: type,
             locale,
           }),
-        });
+        };
+
+        if (
+          type === 'email-verification' &&
+          !(await userService.isConfirmed(email))
+        ) {
+          await sendRequiredEmail(message);
+          return;
+        }
+
+        after(() => sendEmail(message));
       },
     }),
     admin({

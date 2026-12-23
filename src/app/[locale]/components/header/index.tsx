@@ -4,12 +4,14 @@ import { Logo } from './logo';
 import { MobileMenu } from './mobile-menu';
 import { NavigationItems } from './navigation-items';
 import { NotificationBell } from './notification-bell';
+import { SessionRefresher } from './session-refresher';
 import { ThemeToggle } from './theme-toggle';
 import { UserMenu } from './user-menu';
 
 export function Header() {
   return (
     <header className="bg-background/80 fixed top-0 right-0 left-0 z-50 border-b backdrop-blur-lg">
+      <SessionRefresher />
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <div className="flex items-center space-x-8">
           <Logo />
