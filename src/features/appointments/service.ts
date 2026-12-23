@@ -1,5 +1,15 @@
 import 'server-only';
 
+import type { Locale } from 'next-intl';
+
+import {
+  AppointmentEmail,
+  getAppointmentEmailSubject,
+} from '@/components/email-templates/appointment-email';
+import { userService } from '@/features/users/service';
+import { sendEmail } from '@/lib/email';
+import { resolveLocale } from '@/lib/locale';
+
 import { APPOINTMENT_PRICE_CENTS, WORKING_DAYS } from './constants';
 import {
   addCalendarDays,
@@ -15,7 +25,10 @@ import {
 import { appointmentRepository } from './repository';
 import type {
   AppointmentBookingConfirmation,
+  AppointmentEmailData,
+  AppointmentEmailRecord,
   AppointmentNotification,
+  AppointmentReminderRunResult,
   AppointmentSlot,
   AvailableAppointmentSlot,
   CustomerAppointment,
@@ -33,6 +46,69 @@ import type {
   UpdateSchedule,
   UpdateScheduleBlocks,
 } from './validators';
+
+const sendAppointmentEmail = async (
+  { id, customerEmail, therapistEmail }: AppointmentEmailRecord,
+  emailData: AppointmentEmailData,
+) => {
+  await sendEmail({
+    to: emailData.audience === 'customer' ? customerEmail : therapistEmail,
+    subject: await getAppointmentEmailSubject(emailData),
+    react: await AppointmentEmail(emailData),
+    idempotencyKey: `appointment-${emailData.kind}/${emailData.audience}/${id}`,
+  });
+};
+
+const notifyAppointmentChange = async ({
+  appointmentId,
+  customerId,
+  locale,
+  kind,
+  previousAppointmentDate = null,
+  previousHour = null,
+}: {
+  appointmentId: string;
+  customerId: string;
+  locale: Locale;
+  kind: 'booked' | 'cancelled' | 'rescheduled';
+  previousAppointmentDate?: string | null;
+  previousHour?: number | null;
+}) => {
+  try {
+    await userService.updateLocale(customerId, locale);
+    const appointment =
+      await appointmentRepository.findEmailRecord(appointmentId);
+    if (!appointment) throw new AppointmentNotFoundError();
+
+    const schedule = {
+      appointmentDate: appointment.appointmentDate,
+      hour: appointment.hour,
+      priceCents: appointment.priceCents,
+      previousAppointmentDate,
+      previousHour,
+    };
+    await Promise.all([
+      sendAppointmentEmail(appointment, {
+        ...schedule,
+        audience: 'customer',
+        kind,
+        recipientName: appointment.customerName,
+        counterpartyName: appointment.therapistName,
+        locale: resolveLocale(appointment.customerLocale),
+      }),
+      sendAppointmentEmail(appointment, {
+        ...schedule,
+        audience: 'therapist',
+        kind,
+        recipientName: appointment.therapistName,
+        counterpartyName: appointment.customerName,
+        locale: resolveLocale(appointment.therapistLocale),
+      }),
+    ]);
+  } catch (error) {
+    console.error('Error notifying an appointment change:', error);
+  }
+};
 
 const getSlotKey = ({ therapistId, appointmentDate, hour }: AppointmentSlot) =>
   [therapistId, appointmentDate, hour].join(':');
@@ -236,9 +312,59 @@ export const appointmentService = {
     return notifications;
   },
 
+  async sendDailyReminders(): Promise<AppointmentReminderRunResult> {
+    const today = getCurrentDateInFlorida();
+    const appointments = await appointmentRepository.findPendingReminderEmails({
+      startDate: today,
+      endDate: addCalendarDays(today, 1),
+    });
+    const upcomingAppointments = appointments.filter((appointment) =>
+      isFutureAppointment(appointment.appointmentDate, appointment.hour),
+    );
+    let remindersSent = 0;
+    let remindersFailed = 0;
+
+    for (const appointment of upcomingAppointments) {
+      const isClaimed = await appointmentRepository.claimReminderEmail(
+        appointment.id,
+      );
+      if (!isClaimed) continue;
+
+      try {
+        await appointmentRepository.createReminderNotification({
+          appointmentId: appointment.id,
+          appointmentDate: appointment.appointmentDate,
+        });
+        await sendAppointmentEmail(appointment, {
+          audience: 'customer',
+          kind:
+            appointment.appointmentDate === today
+              ? 'reminderToday'
+              : 'reminderTomorrow',
+          recipientName: appointment.customerName,
+          counterpartyName: appointment.therapistName,
+          appointmentDate: appointment.appointmentDate,
+          hour: appointment.hour,
+          previousAppointmentDate: null,
+          previousHour: null,
+          priceCents: appointment.priceCents,
+          locale: resolveLocale(appointment.customerLocale),
+        });
+        remindersSent += 1;
+      } catch (error) {
+        console.error('Error sending an appointment reminder:', error);
+        await appointmentRepository.releaseReminderEmail(appointment.id);
+        remindersFailed += 1;
+      }
+    }
+
+    return { remindersSent, remindersFailed };
+  },
+
   async createBooking(
     { therapistId, appointmentDate, hour }: CreateAppointment,
     customerId: string,
+    locale: Locale,
   ): Promise<AppointmentBookingConfirmation> {
     const dayOfWeek = getDayOfWeek(appointmentDate);
     if (
@@ -258,6 +384,13 @@ export const appointmentService = {
     });
     if (!appointment) throw new AppointmentSlotUnavailableError();
 
+    await notifyAppointmentChange({
+      appointmentId: appointment.id,
+      customerId,
+      locale,
+      kind: 'booked',
+    });
+
     return {
       appointmentDate: appointment.appointmentDate,
       hour: appointment.hour,
@@ -270,10 +403,12 @@ export const appointmentService = {
     appointmentId,
     customerId,
     change,
+    locale,
   }: {
     appointmentId: string;
     customerId: string;
     change: CustomerAppointmentChange;
+    locale: Locale;
   }): Promise<ManageAppointmentResult> {
     const currentAppointment =
       await appointmentRepository.findBookingForCustomer({
@@ -297,6 +432,13 @@ export const appointmentService = {
         customerId,
       });
       if (!cancelledAppointment) throw new AppointmentSlotUnavailableError();
+
+      await notifyAppointmentChange({
+        appointmentId: cancelledAppointment.id,
+        customerId,
+        locale,
+        kind: 'cancelled',
+      });
 
       return {
         action: 'CANCELLED',
@@ -326,6 +468,15 @@ export const appointmentService = {
         hour: change.hour,
       });
     if (!rescheduledAppointment) throw new AppointmentSlotUnavailableError();
+
+    await notifyAppointmentChange({
+      appointmentId: rescheduledAppointment.appointment.id,
+      customerId,
+      locale,
+      kind: 'rescheduled',
+      previousAppointmentDate: rescheduledAppointment.previousAppointmentDate,
+      previousHour: rescheduledAppointment.previousHour,
+    });
 
     return {
       action: 'RESCHEDULED',

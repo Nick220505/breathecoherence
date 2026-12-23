@@ -6,6 +6,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentBookingConfirmation } from '@/features/appointments/types';
 import { createAppointmentSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
     const appointment = await appointmentService.createBooking(
       data,
       session.user.id,
+      getRequestLocale(request),
     );
 
     return NextResponse.json<AppointmentBookingConfirmation>(appointment, {

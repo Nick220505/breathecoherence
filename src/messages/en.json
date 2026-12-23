@@ -1385,6 +1385,53 @@
     "viewOrders": "You can view your order status and history by visiting your account page.",
     "thanks": "Thank you for shopping with us!"
   },
+  "AppointmentEmail": {
+    "greeting": "Hello, {name}:",
+    "customer": {
+      "counterparty": "Therapist:",
+      "booked": {
+        "subject": "Your appointment with {person} is confirmed",
+        "message": "Your therapeutic appointment is booked."
+      },
+      "cancelled": {
+        "subject": "You cancelled your appointment with {person}",
+        "message": "Your therapeutic appointment was cancelled. You can book another one whenever you want."
+      },
+      "rescheduled": {
+        "subject": "Your appointment with {person} has a new time",
+        "message": "This is the new time of your therapeutic appointment."
+      },
+      "reminderToday": {
+        "subject": "Reminder: you have an appointment with {person} today",
+        "message": "We remind you that you have a therapeutic appointment today."
+      },
+      "reminderTomorrow": {
+        "subject": "Reminder: you have an appointment with {person} tomorrow",
+        "message": "We remind you that you have a therapeutic appointment tomorrow."
+      },
+      "manage": "You can change or cancel your appointment from your account page."
+    },
+    "therapist": {
+      "counterparty": "Customer:",
+      "booked": {
+        "subject": "New appointment with {person}",
+        "message": "{person} booked an appointment with you."
+      },
+      "cancelled": {
+        "subject": "{person} cancelled their appointment",
+        "message": "{person} cancelled their appointment. That time is free again in your agenda."
+      },
+      "rescheduled": {
+        "subject": "{person} changed the time of their appointment",
+        "message": "{person} moved their appointment to a new time."
+      },
+      "manage": "You can see all the details in your agenda."
+    },
+    "schedule": "Date and time:",
+    "previousSchedule": "Previous time:",
+    "timeZone": "The time is shown in the Florida time zone.",
+    "cashPayment": "Appointment price: {price} (USD). Pay in cash on the day of your appointment."
+  },
   "DialogContent": {
     "close": "Close"
   },

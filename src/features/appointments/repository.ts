@@ -32,6 +32,7 @@ import {
   type TherapistSchedule,
 } from './schema';
 import type {
+  AppointmentEmailRecord,
   AppointmentReminderCandidate,
   AppointmentSlot,
   CustomerAppointment,
@@ -82,6 +83,30 @@ const getNotificationEntries = ({
     previousHour,
   },
 ];
+
+const selectEmailRecords = () =>
+  db
+    .select({
+      id: therapeuticAppointments.id,
+      appointmentDate: therapeuticAppointments.appointmentDate,
+      hour: therapeuticAppointments.hour,
+      priceCents: therapeuticAppointments.priceCents,
+      customerName: appointmentCustomer.name,
+      customerEmail: appointmentCustomer.email,
+      customerLocale: appointmentCustomer.locale,
+      therapistName: appointmentTherapist.name,
+      therapistEmail: appointmentTherapist.email,
+      therapistLocale: appointmentTherapist.locale,
+    })
+    .from(therapeuticAppointments)
+    .innerJoin(
+      appointmentCustomer,
+      eq(therapeuticAppointments.customerId, appointmentCustomer.id),
+    )
+    .innerJoin(
+      appointmentTherapist,
+      eq(therapeuticAppointments.therapistId, appointmentTherapist.id),
+    );
 
 const isSlotOpen = async (
   transaction: Transaction,
@@ -320,6 +345,38 @@ export const appointmentRepository = {
     return appointments;
   },
 
+  async findEmailRecord(
+    appointmentId: string,
+  ): Promise<AppointmentEmailRecord | undefined> {
+    const [appointment] = await selectEmailRecords().where(
+      eq(therapeuticAppointments.id, appointmentId),
+    );
+    return appointment;
+  },
+
+  async findPendingReminderEmails({
+    startDate,
+    endDate,
+  }: {
+    startDate: string;
+    endDate: string;
+  }): Promise<AppointmentEmailRecord[]> {
+    const appointments = await selectEmailRecords()
+      .where(
+        and(
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          gte(therapeuticAppointments.appointmentDate, startDate),
+          lte(therapeuticAppointments.appointmentDate, endDate),
+          isNull(therapeuticAppointments.reminderEmailSentAt),
+        ),
+      )
+      .orderBy(
+        asc(therapeuticAppointments.appointmentDate),
+        asc(therapeuticAppointments.hour),
+      );
+    return appointments;
+  },
+
   async createReminderNotification({
     appointmentId,
     appointmentDate,
@@ -485,6 +542,28 @@ export const appointmentRepository = {
           isNull(appointmentNotifications.readAt),
         ),
       );
+  },
+
+  async claimReminderEmail(appointmentId: string): Promise<boolean> {
+    const claimedAppointments = await db
+      .update(therapeuticAppointments)
+      .set({ reminderEmailSentAt: new Date() })
+      .where(
+        and(
+          eq(therapeuticAppointments.id, appointmentId),
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          isNull(therapeuticAppointments.reminderEmailSentAt),
+        ),
+      )
+      .returning();
+    return claimedAppointments.length > 0;
+  },
+
+  async releaseReminderEmail(appointmentId: string): Promise<void> {
+    await db
+      .update(therapeuticAppointments)
+      .set({ reminderEmailSentAt: null })
+      .where(eq(therapeuticAppointments.id, appointmentId));
   },
 
   async cancelBooking({

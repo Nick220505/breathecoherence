@@ -1,6 +1,7 @@
 import 'server-only';
 
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull, ne, or } from 'drizzle-orm';
+import type { Locale } from 'next-intl';
 
 import { users } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
@@ -35,5 +36,23 @@ export const userRepository = {
   async hasOrders(userId: string): Promise<boolean> {
     const orderCount = await db.$count(orders, eq(orders.userId, userId));
     return orderCount > 0;
+  },
+
+  async updateLocale({
+    userId,
+    locale,
+  }: {
+    userId: string;
+    locale: Locale;
+  }): Promise<void> {
+    await db
+      .update(users)
+      .set({ locale })
+      .where(
+        and(
+          eq(users.id, userId),
+          or(isNull(users.locale), ne(users.locale, locale)),
+        ),
+      );
   },
 };

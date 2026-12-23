@@ -123,11 +123,14 @@ export function TherapistSchedule({
 
     startBooking(async () => {
       try {
-        const response = await fetch('/api/therapeutic-appointments/bookings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(selectedSlot),
-        });
+        const response = await fetch(
+          `/api/therapeutic-appointments/bookings?locale=${locale}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(selectedSlot),
+          },
+        );
 
         if (!response.ok) {
           const errorResponse: ErrorResponse = await response.json();

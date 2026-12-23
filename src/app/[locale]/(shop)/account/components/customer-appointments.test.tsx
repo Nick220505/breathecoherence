@@ -21,7 +21,7 @@ import type {
 import { CustomerAppointments } from './customer-appointments';
 
 vi.mock('next-intl', () => ({
-  useLocale: () => 'en-US',
+  useLocale: () => 'en',
   useTranslations: () =>
     Object.assign((key: string) => key, { has: () => true }),
 }));
@@ -101,7 +101,7 @@ describe('CustomerAppointments', () => {
 
     await waitFor(() => expect(screen.getByText('empty')).toBeInTheDocument());
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/therapeutic-appointments/bookings/appointment-1',
+      '/api/therapeutic-appointments/bookings/appointment-1?locale=en',
       expect.objectContaining({
         method: 'PATCH',
         body: JSON.stringify({ action: 'cancel' }),
@@ -149,7 +149,7 @@ describe('CustomerAppointments', () => {
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
-        '/api/therapeutic-appointments/bookings/appointment-1',
+        '/api/therapeutic-appointments/bookings/appointment-1?locale=en',
         expect.objectContaining({
           method: 'PATCH',
           body: JSON.stringify({
@@ -198,12 +198,14 @@ describe('CustomerAppointments', () => {
     });
     await screen.findByRole('option', { name: '09:00' });
 
-    expect(screen.getByLabelText('time')).toHaveValue('10');
+    await waitFor(() =>
+      expect(screen.getByLabelText('time')).toHaveValue('10'),
+    );
     await user.click(screen.getByRole('button', { name: 'confirmReschedule' }));
 
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
-        '/api/therapeutic-appointments/bookings/appointment-1',
+        '/api/therapeutic-appointments/bookings/appointment-1?locale=en',
         expect.objectContaining({
           body: JSON.stringify({
             action: 'reschedule',

@@ -423,7 +423,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Usage:** Import `useTranslations` from `next-intl` in components
 - **No prop drilling translations:** Each component must call `useTranslations` directly. Never pass translation objects or strings as props from parent to child.
 - **Namespace matches the component name:** The namespace passed to `useTranslations` / `getTranslations` MUST be the exact name of the component that calls it (`OrderStatusTooltip` uses `useTranslations('OrderStatusTooltip')`; a page component such as `AccountPage` uses `getTranslations('AccountPage')`). Never borrow a parent's or sibling's namespace. If two components need the same string, each gets its own key under its own namespace.
-- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, and the Stripe webhook uses the `locale` saved in the payment intent metadata.
+- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, appointment emails use the language stored in `users.locale` (updated on every sign-in, on every appointment change and while a signed-in person uses the site), and the Stripe webhook uses the `locale` saved in the payment intent metadata.
 - **Locale type:** `src/global.ts` registers the locales from `src/i18n/routing.ts` with next-intl, so `Locale` from `next-intl` is `'en' | 'es'`. Use it for parameters and props that need one of those locales, never a hand-written union.
 - **Locale routing:** All pages under `/[locale]/` directory
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
@@ -496,6 +496,7 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
   - Better Auth's handler (`/api/auth/[...all]`), which authenticates and authorizes each of its own endpoints
   - The AI chat endpoint (`/api/chat`)
   - Third-party webhooks (`/api/stripe/webhooks`). These MUST verify the provider's signature instead of a session.
+  - Scheduled jobs (`/api/cron/*`, listed in `vercel.json`). These MUST verify the `CRON_SECRET` bearer token instead of a session.
 - **Public is not unvalidated:** Public endpoints still validate all input with Zod (webhooks: signature verification first, then payload validation)
 - **Role checks:** Mutations that are restricted to staff must check `session.user.role` (`ADMIN` / `EMPLOYEE`) after authentication
 - **User isolation:** Database queries should filter by user ID where applicable

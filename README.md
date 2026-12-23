@@ -81,6 +81,7 @@ BETTER_AUTH_SECRET="generate_with_openssl_rand_base64_32"
 
 EMAIL_FROM="noreply@example.com"
 RESEND_API_KEY="your_resend_api_key"
+CRON_SECRET="generate_with_openssl_rand_base64_32"
 
 DEEPL_API_KEY="your_deepl_api_key"
 GEMINI_API_KEY="your_gemini_api_key"
@@ -97,6 +98,7 @@ PAYPAL_ENV="sandbox"
 Notes:
 
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint.
+- `CRON_SECRET` protects `/api/cron/appointment-reminders`, the job in `vercel.json` that emails customers about their appointments. It runs in the morning and in the afternoon, so the second run covers what was booked during the day and what could not be sent before. Vercel sends it as a bearer token, and without it no reminder email is sent.
 - `PAYPAL_ENV=live` selects the production PayPal API; leaving it unset or setting any other value uses the PayPal sandbox.
 - `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.
 - The auth base URL is not an environment variable. Better Auth derives it from the request host, which must match `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (production, staging and localhost).

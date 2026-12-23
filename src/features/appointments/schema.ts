@@ -101,6 +101,7 @@ export const therapeuticAppointments = pgTable(
       .notNull()
       .default('BOOKED'),
     reminderSentAt: timestamp('reminder_sent_at'),
+    reminderEmailSentAt: timestamp('reminder_email_sent_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()

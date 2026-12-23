@@ -1,5 +1,7 @@
 import 'server-only';
 
+import type { Locale } from 'next-intl';
+
 import {
   getOrderConfirmationEmailSubject,
   OrderConfirmationEmail,
@@ -8,6 +10,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
+import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
 
 import {
@@ -75,7 +78,10 @@ export const orderService = {
   async getNotifications(
     userId: string,
     role: UserRole,
+    locale: Locale,
   ): Promise<Notification[]> {
+    await userService.updateLocale(userId, locale);
+
     if (role === 'THERAPIST') {
       const appointmentNotifications =
         await appointmentService.getNotificationsForUser(userId);

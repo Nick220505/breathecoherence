@@ -1,3 +1,5 @@
+import type { Locale } from 'next-intl';
+
 import type {
   AppointmentNotificationRecord,
   TherapeuticAppointment,
@@ -53,6 +55,45 @@ export type AppointmentReminderCandidate = Pick<
   TherapeuticAppointment,
   'id' | 'customerId' | 'appointmentDate' | 'hour'
 >;
+
+export type AppointmentEmailRecord = Pick<
+  TherapeuticAppointment,
+  'id' | 'appointmentDate' | 'hour' | 'priceCents'
+> & {
+  customerName: string;
+  customerEmail: string;
+  customerLocale: Locale | null;
+  therapistName: string;
+  therapistEmail: string;
+  therapistLocale: Locale | null;
+};
+
+export type AppointmentEmailData = Pick<
+  TherapeuticAppointment,
+  'appointmentDate' | 'hour' | 'priceCents'
+> & {
+  recipientName: string;
+  counterpartyName: string;
+  previousAppointmentDate: string | null;
+  previousHour: number | null;
+  locale: Locale;
+} & (
+    | {
+        audience: 'customer';
+        kind:
+          | 'booked'
+          | 'cancelled'
+          | 'rescheduled'
+          | 'reminderToday'
+          | 'reminderTomorrow';
+      }
+    | { audience: 'therapist'; kind: 'booked' | 'cancelled' | 'rescheduled' }
+  );
+
+export interface AppointmentReminderRunResult {
+  remindersSent: number;
+  remindersFailed: number;
+}
 
 export type AppointmentNotification = Pick<
   AppointmentNotificationRecord,

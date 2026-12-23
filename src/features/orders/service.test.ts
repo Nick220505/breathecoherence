@@ -4,6 +4,7 @@ import { OrderConfirmationEmail } from '@/components/email-templates/order-confi
 import { appointmentService } from '@/features/appointments/service';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
+import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
 
 import {
@@ -47,6 +48,9 @@ vi.mock('./repository', () => ({
   },
 }));
 vi.mock('@/lib/email');
+vi.mock('@/features/users/service', () => ({
+  userService: { updateLocale: vi.fn() },
+}));
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: {
     createReminderNotificationsForCustomer: vi.fn(),
@@ -213,7 +217,7 @@ describe('OrderService', () => {
         [],
       );
 
-      await orderService.getNotifications('user-1', 'USER');
+      await orderService.getNotifications('user-1', 'USER', 'es');
 
       expect(
         appointmentService.createReminderNotificationsForCustomer,
@@ -248,8 +252,12 @@ describe('OrderService', () => {
       );
 
       await expect(
-        orderService.getNotifications('therapist-1', 'THERAPIST'),
+        orderService.getNotifications('therapist-1', 'THERAPIST', 'es'),
       ).resolves.toEqual(appointmentNotifications);
+      expect(userService.updateLocale).toHaveBeenCalledWith(
+        'therapist-1',
+        'es',
+      );
       expect(appointmentService.getNotificationsForUser).toHaveBeenCalledWith(
         'therapist-1',
       );
@@ -276,6 +284,7 @@ describe('OrderService', () => {
       const notifications = await orderService.getNotifications(
         'employee-1',
         'EMPLOYEE',
+        'es',
       );
 
       expect(notifications).toEqual([

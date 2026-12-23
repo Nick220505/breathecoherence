@@ -98,7 +98,7 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
     await user.click(screen.getByRole('button', { name: 'open' }));
 
@@ -130,7 +130,7 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
     expect(screen.getByText('1')).toBeInTheDocument();
 
@@ -171,7 +171,7 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
     await user.click(screen.getByRole('button', { name: 'open' }));
 
@@ -368,7 +368,7 @@ describe('NotificationBell', () => {
       render(<NotificationBell />);
 
       await waitFor(() =>
-        expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+        expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
       );
       await user.click(screen.getByRole('button', { name: 'open' }));
 

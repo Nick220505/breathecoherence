@@ -134,7 +134,7 @@ export function NotificationBell() {
     let knownIds: Set<string> | null = null;
     const loadNotifications = async () => {
       try {
-        const response = await fetch('/api/notifications');
+        const response = await fetch(`/api/notifications?locale=${locale}`);
         if (!response.ok) throw new Error('Failed to load notifications');
 
         const latestNotifications: Notification[] = await response.json();
@@ -168,7 +168,7 @@ export function NotificationBell() {
         handleNotificationRefresh,
       );
     };
-  }, [userId]);
+  }, [userId, locale]);
 
   useEffect(() => {
     const notificationIds = notifications
@@ -217,7 +217,7 @@ export function NotificationBell() {
   };
 
   const refreshNotifications = async () => {
-    const response = await fetch('/api/notifications');
+    const response = await fetch(`/api/notifications?locale=${locale}`);
     if (!response.ok) throw new Error('Failed to refresh notifications');
     const latestNotifications: Notification[] = await response.json();
     setNotifications(latestNotifications);
