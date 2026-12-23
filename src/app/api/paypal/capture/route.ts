@@ -11,11 +11,12 @@ import {
 import { paymentService } from '@/features/payments/service';
 import { capturePayPalOrderRequestSchema } from '@/features/payments/validators';
 import { InsufficientStockError } from '@/features/products/errors';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Capture PayPal order
- * @description Capture an approved PayPal order and mark the linked order as paid
+ * @description Capture an approved PayPal order and mark the linked order as paid. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
  * @body CapturePayPalOrderRequest
  * @response CheckoutConfirmation
  * @responseDescription Order confirmation after the capture
@@ -46,6 +47,7 @@ export async function POST(request: NextRequest) {
     const confirmation = await paymentService.capturePayPalOrder(
       data.paypalOrderId,
       { id: session.user.id, role: session.user.role },
+      getRequestLocale(request),
     );
 
     return NextResponse.json<CheckoutConfirmation>(confirmation);

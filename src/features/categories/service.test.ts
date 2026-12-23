@@ -59,6 +59,22 @@ describe('CategoryService', () => {
     });
   });
 
+  describe('getAll in another language', () => {
+    test('keeps the default name next to the translated one', async () => {
+      vi.mocked(categoryRepository.findMany).mockResolvedValue([
+        buildCategory(),
+      ]);
+      vi.mocked(translationService.getTranslatedEntities).mockResolvedValue([
+        { ...buildCategory(), name: 'Geometría sagrada' },
+      ]);
+
+      const [category] = await categoryService.getAll('es');
+
+      expect(category.name).toBe('Geometría sagrada');
+      expect(category.defaultName).toBe(buildCategory().name);
+    });
+  });
+
   describe('getCount', () => {
     test('returns category count', async () => {
       vi.mocked(categoryRepository.count).mockResolvedValue(5);

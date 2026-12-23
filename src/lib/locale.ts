@@ -3,9 +3,15 @@ import { hasLocale, type Locale } from 'next-intl';
 
 import { routing } from '@/i18n/routing';
 
-export function getRequestLocale(request: NextRequest): Locale {
-  const requested = request.nextUrl.searchParams.get('locale') ?? undefined;
+export const LOCALE_HEADER = 'x-locale';
+
+export function resolveLocale(requested: string | null | undefined): Locale {
   return hasLocale(routing.locales, requested)
     ? requested
     : routing.defaultLocale;
+}
+
+export function getRequestLocale(request: NextRequest): Locale {
+  const locale = resolveLocale(request.nextUrl.searchParams.get('locale'));
+  return locale;
 }

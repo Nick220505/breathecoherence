@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import { loadStripe } from '@stripe/stripe-js';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useForm } from 'react-hook-form';
 import { afterEach, describe, expect, test, vi } from 'vitest';
@@ -7,11 +8,14 @@ import { type Checkout, checkoutSchema } from '@/features/orders/validators';
 
 import { CheckoutPaymentMethod } from './checkout-payment-method';
 
-vi.hoisted(() => {
+const mockUseLocale = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = 'pk_test_123';
+  return vi.fn(() => 'en');
 });
 
 vi.mock('next-intl', () => ({
+  hasLocale: () => true,
+  useLocale: () => mockUseLocale(),
   useTranslations: () => (key: string) => key,
 }));
 
@@ -57,6 +61,13 @@ describe('CheckoutPaymentMethod', () => {
     fireEvent.click(screen.getByLabelText('paypal'));
 
     expect(onPaymentMethodChange).toHaveBeenCalledWith('paypal');
+  });
+
+  test('loads Stripe in the language of the site', () => {
+    mockUseLocale.mockReturnValue('es');
+    render(<TestCheckoutPaymentMethod />);
+
+    expect(loadStripe).toHaveBeenCalledWith('pk_test_123', { locale: 'es' });
   });
 
   test('leaves the paypal global free for the PayPal SDK', () => {

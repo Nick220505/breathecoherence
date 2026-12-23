@@ -4,6 +4,7 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 import { CustomBlendCard } from './custom-blend-card';
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
 }));
 
@@ -45,7 +46,7 @@ describe('CustomBlendCard', () => {
   test('renders card with price', () => {
     render(<CustomBlendCard />);
 
-    expect(screen.getByText('price')).toBeInTheDocument();
+    expect(screen.getByText('$19.99')).toBeInTheDocument();
   });
 
   test('renders CTA button', () => {

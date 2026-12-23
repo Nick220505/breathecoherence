@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ArrowLeft, Loader2, Sparkles } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { useCart } from '@/components/providers/cart-provider';
@@ -25,6 +25,7 @@ import {
   type CustomBlendFormValues,
 } from '@/features/products/validators';
 import { Link } from '@/i18n/navigation';
+import { formatMoney } from '@/lib/money';
 
 interface CustomBlendFormProps {
   flowerEssences: ProductWithCategory[];
@@ -34,6 +35,7 @@ export function CustomBlendForm({
   flowerEssences,
 }: Readonly<CustomBlendFormProps>) {
   const t = useTranslations('CustomBlendForm');
+  const locale = useLocale();
   const { addToCart } = useCart();
 
   const form = useForm<CustomBlendFormValues>({
@@ -67,7 +69,7 @@ export function CustomBlendForm({
       id: `${CUSTOM_BLEND_CART_ID_PREFIX}${crypto.randomUUID()}`,
       name: t('cart.name', { essences: essenceNames.join(', ') }),
       description: t('cart.description', {
-        base: values.base,
+        base: t(`base.${values.base}`),
         essences: essenceNames.join(', '),
       }),
       categoryId: 'custom-blend-category',
@@ -118,7 +120,9 @@ export function CustomBlendForm({
               <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-4xl font-bold text-transparent md:text-5xl dark:from-purple-400 dark:to-blue-400">
                 {t('title')}
               </h1>
-              <p className="text-primary text-3xl font-bold">{t('price')}</p>
+              <p className="text-primary text-3xl font-bold">
+                {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
+              </p>
             </div>
 
             <div className="prose prose-gray dark:prose-invert max-w-none">

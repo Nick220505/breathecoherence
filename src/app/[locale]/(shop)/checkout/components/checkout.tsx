@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { useCart } from '@/components/providers/cart-provider';
@@ -28,6 +28,7 @@ type CardPaymentSetup = PaymentIntentResponse | { error: string };
 
 export function Checkout() {
   const t = useTranslations('Checkout');
+  const locale = useLocale();
   const router = useRouter();
   const cart = useCart();
   const { total, cart: cartItems = [] } = cart;
@@ -157,23 +158,26 @@ export function Checkout() {
     const formData = getValues();
     const requestCardPayment = async (): Promise<CardPaymentSetup> => {
       try {
-        const response = await fetch('/api/stripe/create-payment-intent', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amountCents: checkoutTotals.subtotalCents,
-            items: checkoutItems,
-            shippingDetails: {
-              name: formData.name || '',
-              email: formData.email || '',
-              address: formData.address || '',
-              city: formData.city || '',
-              state: formData.state || '',
-              zipCode: formData.postalCode || '',
-              orderNotes: formData.orderNotes,
-            },
-          }),
-        });
+        const response = await fetch(
+          `/api/stripe/create-payment-intent?locale=${locale}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              amountCents: checkoutTotals.subtotalCents,
+              items: checkoutItems,
+              shippingDetails: {
+                name: formData.name || '',
+                email: formData.email || '',
+                address: formData.address || '',
+                city: formData.city || '',
+                state: formData.state || '',
+                zipCode: formData.postalCode || '',
+                orderNotes: formData.orderNotes,
+              },
+            }),
+          },
+        );
         if (!response.ok) {
           const errorMessage = await getResponseError(
             response,
@@ -226,6 +230,7 @@ export function Checkout() {
     cardPaymentRetries,
     getValues,
     getResponseError,
+    locale,
     t,
   ]);
 
@@ -233,18 +238,21 @@ export function Checkout() {
     setPhysicalOrderError(null);
 
     try {
-      const response = await fetch('/api/orders/physical-payment', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          items: cartItems.map((item) => ({
-            id: item.id,
-            quantity: item.quantity,
-            customBlend: item.customBlend,
-          })),
-          shippingDetails: data,
-        }),
-      });
+      const response = await fetch(
+        `/api/orders/physical-payment?locale=${locale}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: cartItems.map((item) => ({
+              id: item.id,
+              quantity: item.quantity,
+              customBlend: item.customBlend,
+            })),
+            shippingDetails: data,
+          }),
+        },
+      );
 
       if (!response.ok) {
         const errorMessage = await getResponseError(

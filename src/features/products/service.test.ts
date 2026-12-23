@@ -93,7 +93,10 @@ describe('ProductService', () => {
 
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('product-1');
-      expect(result[0].category).toEqual(category);
+      expect(result[0].category).toEqual({
+        ...category,
+        defaultName: 'Sacred Geometry',
+      });
       expect(productRepository.findMany).toHaveBeenCalledTimes(1);
     });
 
@@ -117,6 +120,21 @@ describe('ProductService', () => {
         'es',
         categoryService.translationConfig,
       );
+    });
+
+    test('keeps the default category name next to the translated one', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+      vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+        async (entities) =>
+          entities.map((entity) => ({ ...entity, name: 'Geometría sagrada' })),
+      );
+
+      const [product] = await productService.getAll('es');
+
+      expect(product.category).toMatchObject({
+        name: 'Geometría sagrada',
+        defaultName: 'Sacred Geometry',
+      });
     });
 
     test('handles a product without a category', async () => {

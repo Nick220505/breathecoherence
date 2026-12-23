@@ -44,10 +44,10 @@ export function DeleteProductDialog({
         );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+          const errorMessage =
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          toast.error(errorMessage);
+          return;
         }
         toast.success(t('deletedTitle'), {
           description: t('deletedDescription', { name: product.name }),
@@ -55,7 +55,8 @@ export function DeleteProductDialog({
         onOpenChange?.(false);
         router.refresh();
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t('error'));
+        console.error('Error deleting product:', error);
+        toast.error(t('error'));
       }
     });
   };

@@ -46,10 +46,7 @@ export async function ProductStockChart() {
             </div>
           </div>
 
-          <ProductStockBarChart
-            data={stockData}
-            stockOverviewLabel={t('stockOverview')}
-          />
+          <ProductStockBarChart data={stockData} />
         </div>
       </CardContent>
     </Card>

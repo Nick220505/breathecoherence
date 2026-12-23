@@ -1,3 +1,5 @@
+import type { Locale } from 'next-intl';
+
 import type { AppointmentNotification } from '@/features/appointments/types';
 import type { Product } from '@/features/products/schema';
 
@@ -158,10 +160,11 @@ export type ShippingAddress = {
 
 export type OrderConfirmationEmailData = {
   orderId: string;
-  customerName: string;
+  customerName?: string;
   customerEmail: string;
   items: EmailOrderItem[];
   totalCents: number;
   paymentMethod?: PaymentMethod | null;
   shippingAddress?: ShippingAddress;
+  locale: Locale;
 };

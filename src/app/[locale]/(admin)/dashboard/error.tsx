@@ -17,7 +17,6 @@ interface DashboardErrorProps {
 }
 
 export default function DashboardError({
-  error,
   reset,
 }: Readonly<DashboardErrorProps>) {
   const t = useTranslations('DashboardError');
@@ -27,7 +26,7 @@ export default function DashboardError({
       <Card className="border-destructive">
         <CardHeader>
           <CardTitle>{t('title')}</CardTitle>
-          <CardDescription>{error.message}</CardDescription>
+          <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button onClick={reset} variant="outline">

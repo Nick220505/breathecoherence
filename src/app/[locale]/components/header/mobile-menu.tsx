@@ -38,6 +38,7 @@ export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
             variant="ghost"
             size="icon"
             className="hover:bg-primary/10 transition-colors duration-300"
+            aria-label={t('open')}
           >
             <Menu className="h-6 w-6" />
           </Button>

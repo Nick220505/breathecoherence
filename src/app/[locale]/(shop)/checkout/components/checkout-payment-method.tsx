@@ -1,10 +1,9 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
-import { loadStripe } from '@stripe/stripe-js';
 import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { hasLocale, useLocale, useTranslations } from 'next-intl';
 import { UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -16,19 +15,11 @@ import type {
   Checkout,
   PaymentIntentRequest,
 } from '@/features/orders/validators';
+import { routing } from '@/i18n/routing';
+import { loadLocalizedStripe } from '@/lib/stripe-client';
 
 import { PayPalPaymentButton } from './paypal-payment-button';
 import { StripePaymentForm } from './stripe-payment-form';
-
-const stripePublishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-
-if (!stripePublishableKey) {
-  throw new Error(
-    'Missing NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY environment variable',
-  );
-}
-
-const stripePromise = loadStripe(stripePublishableKey);
 
 interface CheckoutPaymentMethodProps {
   cardPayment: PaymentIntentResponse | undefined;
@@ -54,6 +45,9 @@ export function CheckoutPaymentMethod({
   onPlacePhysicalOrder,
 }: Readonly<CheckoutPaymentMethodProps>) {
   const t = useTranslations('CheckoutPaymentMethod');
+  const locale = useLocale();
+  const stripeLocale = hasLocale(routing.locales, locale) ? locale : 'auto';
+  const [stripePromise] = useState(() => loadLocalizedStripe(stripeLocale));
   const id = useId();
   const {
     getValues,
@@ -108,7 +102,10 @@ export function CheckoutPaymentMethod({
             <Elements
               key={cardPayment.clientSecret}
               stripe={stripePromise}
-              options={{ clientSecret: cardPayment.clientSecret }}
+              options={{
+                clientSecret: cardPayment.clientSecret,
+                locale: stripeLocale,
+              }}
             >
               <StripePaymentForm
                 orderId={cardPayment.orderId}

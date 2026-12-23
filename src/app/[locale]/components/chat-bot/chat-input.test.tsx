@@ -12,7 +12,8 @@ import {
 import { ChatInput } from './chat-input';
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: Record<string, number>) =>
+    values ? `${key}:${Object.values(values).join(',')}` : key,
 }));
 
 vi.mock('motion/react', () => ({
@@ -53,13 +54,13 @@ describe('ChatInput', () => {
     render(<ChatInputHarness onSubmit={vi.fn()} />);
 
     expect(screen.getByPlaceholderText('placeholder')).toBeInTheDocument();
-    expect(screen.getByRole('button')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'send' })).toBeInTheDocument();
   });
 
   test('shows character count when text is entered', () => {
     render(<ChatInputHarness initialMessage="test" onSubmit={vi.fn()} />);
 
-    expect(screen.getByText('996 charactersRemaining')).toBeInTheDocument();
+    expect(screen.getByText('charactersRemaining:996')).toBeInTheDocument();
   });
 
   test('disables input when disabled prop is true', () => {

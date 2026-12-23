@@ -3,7 +3,7 @@
 import { useParams } from 'next/navigation';
 import { Check, Globe } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useLocale, useTranslations, type Locale } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -29,7 +29,7 @@ export function LanguageToggle() {
   ): currentPathname is Extract<Pathname, `${string}[id]${string}`> =>
     currentPathname.includes('[id]');
 
-  const handleLanguageChange = (newLanguage: string) => {
+  const handleLanguageChange = (newLanguage: Locale) => {
     if (isDynamicPathname(pathname)) {
       if (id) {
         router.replace({ pathname, params: { id } }, { locale: newLanguage });

@@ -12,7 +12,6 @@ interface CategoriesErrorProps {
 }
 
 export default function CategoriesError({
-  error,
   reset,
 }: Readonly<CategoriesErrorProps>) {
   const t = useTranslations('CategoriesError');
@@ -27,11 +26,6 @@ export default function CategoriesError({
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-muted-foreground">{t('message')}</p>
-        {error.message && (
-          <p className="text-muted-foreground border-muted border-l-2 pl-3 text-sm">
-            {error.message}
-          </p>
-        )}
         <Button onClick={reset} variant="outline" className="w-full">
           {t('retry')}
         </Button>

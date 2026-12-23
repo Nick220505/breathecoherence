@@ -186,14 +186,14 @@ describe('UpdateOrderStatusDialog', () => {
     renderDialog({ status: 'PAID' });
 
     await chooseStatusAndSave('status.shipped');
-    await screen.findByText('Failed to fetch');
+    await screen.findByText('error');
     await userEvent.click(
       await screen.findByRole('button', { name: 'update' }),
     );
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(mockFetch).toHaveBeenCalledTimes(2);
-    expect(screen.queryByText('Failed to fetch')).not.toBeInTheDocument();
+    expect(screen.queryByText('error')).not.toBeInTheDocument();
   });
 
   test.each(['OrderStatusTransitionError', 'InsufficientStockError'])(

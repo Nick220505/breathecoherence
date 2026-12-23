@@ -1,3 +1,5 @@
+import type { Locale } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 import {
   Body,
   Container,
@@ -16,15 +18,22 @@ import { COMPANY_NAME } from '@/features/auth/constants';
 
 interface EmailLayoutProps {
   children: React.ReactNode;
+  locale: Locale;
   preview: string;
 }
 
-export function EmailLayout({ children, preview }: Readonly<EmailLayoutProps>) {
+export async function EmailLayout({
+  children,
+  locale,
+  preview,
+}: Readonly<EmailLayoutProps>) {
+  const t = await getTranslations({ locale, namespace: 'EmailLayout' });
+
   return (
-    <Html lang="en">
+    <Html lang={locale}>
       <Tailwind config={{ presets: [pixelBasedPreset] }}>
         <Head />
-        <Body className="font-sans">
+        <Body lang={locale} className="font-sans">
           <Preview>{preview}</Preview>
           <Container className="mx-auto max-w-[600px]">
             <Section className="mb-6 text-center">
@@ -39,7 +48,7 @@ export function EmailLayout({ children, preview }: Readonly<EmailLayoutProps>) {
             {children}
             <Hr className="mt-6 border-gray-200" />
             <Text className="pt-6 text-center text-xs text-gray-400">
-              © {new Date().getFullYear()} {COMPANY_NAME}. All rights reserved.
+              © {new Date().getFullYear()} {COMPANY_NAME}. {t('rights')}
             </Text>
           </Container>
         </Body>

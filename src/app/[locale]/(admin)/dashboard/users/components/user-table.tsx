@@ -66,7 +66,11 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                 <div className="flex items-center justify-end gap-2">
                   <Tooltip>
                     <TooltipTrigger asChild>
-                      <Button size="icon" onClick={() => setEditingUser(user)}>
+                      <Button
+                        size="icon"
+                        aria-label={t('editTooltip')}
+                        onClick={() => setEditingUser(user)}
+                      >
                         <Edit className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
@@ -79,6 +83,7 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                       <Button
                         variant="destructive"
                         size="icon"
+                        aria-label={t('deleteTooltip')}
                         onClick={() => setDeletingUser(user)}
                       >
                         <Trash2 className="h-4 w-4" />

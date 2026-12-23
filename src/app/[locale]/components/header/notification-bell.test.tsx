@@ -106,7 +106,7 @@ describe('NotificationBell', () => {
       await screen.findByText('appointmentEvent.reminder:Alex Therapist,10:00'),
     ).toBeInTheDocument();
     expect(
-      screen.getByText('appointmentCashPayment:$50.00 USD'),
+      screen.getByText('appointmentCashPayment:$50.00'),
     ).toBeInTheDocument();
   });
 
@@ -144,7 +144,7 @@ describe('NotificationBell', () => {
       await screen.findByText('appointmentEvent.reminder:Casey Customer,09:00'),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText('appointmentCashPayment:$50.00 USD'),
+      screen.queryByText('appointmentCashPayment:$50.00'),
     ).not.toBeInTheDocument();
   });
 
@@ -222,11 +222,11 @@ describe('NotificationBell', () => {
       ).toBeInTheDocument();
       if (expectedPrice) {
         expect(
-          screen.getByText('appointmentCashPayment:$50.00 USD'),
+          screen.getByText('appointmentCashPayment:$50.00'),
         ).toBeInTheDocument();
       } else {
         expect(
-          screen.queryByText('appointmentCashPayment:$50.00 USD'),
+          screen.queryByText('appointmentCashPayment:$50.00'),
         ).not.toBeInTheDocument();
       }
     },

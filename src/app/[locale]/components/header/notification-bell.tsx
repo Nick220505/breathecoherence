@@ -20,7 +20,6 @@ import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
-import type { ErrorResponse } from '@/lib/types';
 
 export function NotificationBell() {
   const t = useTranslations('NotificationBell');
@@ -107,7 +106,7 @@ export function NotificationBell() {
 
   const refreshNotifications = async () => {
     const response = await fetch('/api/notifications');
-    if (!response.ok) throw new Error(t('error'));
+    if (!response.ok) throw new Error('Failed to refresh notifications');
     const latestNotifications: Notification[] = await response.json();
     setNotifications(latestNotifications);
   };
@@ -126,8 +125,8 @@ export function NotificationBell() {
         });
 
         if (!response.ok) {
-          const errorResponse: ErrorResponse = await response.json();
-          throw new Error(errorResponse.error || t('error'));
+          toast.error(t('error'));
+          return;
         }
 
         await refreshNotifications();
@@ -135,7 +134,8 @@ export function NotificationBell() {
           status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'),
         );
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t('error'));
+        console.error('Error resolving return request:', error);
+        toast.error(t('error'));
       } finally {
         setPendingRequestId(null);
       }
@@ -299,7 +299,10 @@ export function NotificationBell() {
                         notification.priceCents !== null && (
                           <p className="border-primary bg-primary/10 text-primary mt-2 rounded-md border-2 px-3 py-2 text-sm font-bold">
                             {t('appointmentCashPayment', {
-                              price: `${formatMoney(notification.priceCents, 'en-US')} USD`,
+                              price: formatMoney(
+                                notification.priceCents,
+                                locale,
+                              ),
                             })}
                           </p>
                         )}

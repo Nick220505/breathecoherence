@@ -1042,6 +1042,9 @@
           },
           "customerZipCode": {
             "type": "string"
+          },
+          "locale": {
+            "type": "string"
           }
         },
         "required": ["orderId"]
@@ -1997,7 +2000,7 @@
       "post": {
         "operationId": "post-orders-physical-payment",
         "summary": "Create an order for payment at a physical location",
-        "description": "Create a pending order that reserves its items until the customer pays for them at a physical location",
+        "description": "Create a pending order that reserves its items until the customer pays for them at a physical location. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.",
         "tags": ["Orders"],
         "parameters": [],
         "requestBody": {
@@ -2164,7 +2167,7 @@
       "post": {
         "operationId": "post-paypal-capture",
         "summary": "Capture PayPal order",
-        "description": "Capture an approved PayPal order and mark the linked order as paid",
+        "description": "Capture an approved PayPal order and mark the linked order as paid. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.",
         "tags": ["Paypal"],
         "parameters": [],
         "requestBody": {
@@ -2411,7 +2414,7 @@
       "post": {
         "operationId": "post-stripe-create-payment-intent",
         "summary": "Create payment intent",
-        "description": "Create a pending order and a Stripe payment intent for checkout",
+        "description": "Create a pending order and a Stripe payment intent for checkout. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.",
         "tags": ["Stripe"],
         "parameters": [],
         "requestBody": {

@@ -112,12 +112,14 @@ export function EditProductDialog({
       try {
         const response = await fetch(`/api/categories?locale=${locale}`);
         if (!response.ok) {
-          throw new Error(t('error'));
+          toast.error(t('error'));
+          return;
         }
         const loadedCategories: Category[] = await response.json();
         setCategories(loadedCategories);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t('error'));
+        console.error('Error loading categories:', error);
+        toast.error(t('error'));
       }
     };
 
@@ -142,10 +144,10 @@ export function EditProductDialog({
         );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+          const errorMessage =
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          form.setError('root', { message: errorMessage });
+          return;
         }
         const updatedProduct: Product = await response.json();
         toast.success(t('updatedTitle'), {
@@ -154,9 +156,8 @@ export function EditProductDialog({
         onOpenChange?.(false);
         router.refresh();
       } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        console.error('Error updating product:', error);
+        form.setError('root', { message: t('error') });
       }
     });
   };

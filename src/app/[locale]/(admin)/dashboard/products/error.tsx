@@ -8,16 +8,14 @@ interface ErrorProps {
   readonly reset: () => void;
 }
 
-export default function ProductsError({ error, reset }: ErrorProps) {
+export default function ProductsError({ reset }: ErrorProps) {
   const t = useTranslations('ProductsError');
 
   return (
     <div className="flex flex-col items-center justify-center space-y-4 py-12">
       <AlertTriangle className="h-8 w-8 text-red-500" />
       <h2 className="text-xl font-semibold">{t('title')}</h2>
-      <p className="text-muted-foreground">
-        {t('message')}: {error.message}
-      </p>
+      <p className="text-muted-foreground">{t('message')}</p>
       <button
         onClick={reset}
         className="bg-primary text-primary-foreground rounded px-4 py-2"

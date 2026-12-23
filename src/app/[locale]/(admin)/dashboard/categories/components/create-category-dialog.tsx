@@ -76,10 +76,10 @@ export function CreateCategoryDialog({
         });
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+          const errorMessage =
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          form.setError('root', { message: errorMessage });
+          return;
         }
         const category: Category = await response.json();
         toast.success(t('createdTitle'), {
@@ -89,9 +89,8 @@ export function CreateCategoryDialog({
         form.reset();
         router.refresh();
       } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        console.error('Error creating category:', error);
+        form.setError('root', { message: t('error') });
       }
     });
   };
