@@ -1,6 +1,9 @@
 import 'server-only';
 
-import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
+import {
+  getOrderConfirmationEmailSubject,
+  OrderConfirmationEmail,
+} from '@/components/email-templates/order-confirmation-email';
 import { appointmentService } from '@/features/appointments/service';
 import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
@@ -290,18 +293,20 @@ export const orderService = {
     totalCents,
     paymentMethod,
     shippingAddress,
+    locale,
   }: OrderConfirmationEmailData): Promise<void> {
     try {
       await sendEmail({
         to: [customerEmail],
-        subject: `Order Confirmation #${orderId}`,
-        react: OrderConfirmationEmail({
+        subject: await getOrderConfirmationEmailSubject(orderId, locale),
+        react: await OrderConfirmationEmail({
           orderId,
           customerName,
           items,
           totalCents,
           paymentMethod,
           shippingAddress,
+          locale,
         }),
         idempotencyKey: `order-confirmation/${orderId}`,
       });

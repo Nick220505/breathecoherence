@@ -50,6 +50,7 @@ describe('ProductDetails', () => {
       category: {
         id: 'cat1',
         name: 'Category',
+        defaultName: 'Category',
         description: '',
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -59,4 +60,51 @@ describe('ProductDetails', () => {
     expect(screen.getByText('Test Product')).toBeInTheDocument();
     expect(screen.getByText('$10.00')).toBeInTheDocument();
   });
+
+  test.each([
+    {
+      name: 'Geometría sagrada',
+      defaultName: 'Sacred Geometry',
+      label: 'category.sacredGeometry',
+      asksForBase: false,
+    },
+    {
+      name: 'Esencia floral',
+      defaultName: 'Flower Essence',
+      label: 'category.flowerEssence',
+      asksForBase: true,
+    },
+  ])(
+    'recognizes the translated category $name',
+    ({ name, defaultName, label, asksForBase }) => {
+      render(
+        <ProductDetails
+          product={{
+            id: '1',
+            name: 'Producto',
+            description: '',
+            categoryId: 'cat1',
+            priceCents: 1_000,
+            stock: 5,
+            imageBase64: '',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+            category: {
+              id: 'cat1',
+              name,
+              defaultName,
+              description: '',
+              createdAt: new Date(),
+              updatedAt: new Date(),
+            },
+          }}
+        />,
+      );
+
+      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.queryAllByText('base.label')).toHaveLength(
+        asksForBase ? 1 : 0,
+      );
+    },
+  );
 });

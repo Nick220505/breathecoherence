@@ -54,7 +54,7 @@ A module includes only the files its domain requires, and a file with nothing to
 - **`schema.ts`** - only when the module owns database tables. The `users` feature has none because Better Auth's `auth/schema.ts` owns the `users` table; `checkout`, `payments`, `chat` and `dashboard` own no tables at all.
 - **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `payments`, `chat`, `dashboard`) have none.
 - **`validators.ts`** - only when the module validates input of its own. `checkout` has none because the route that drives it validates with `orders/validators`; `dashboard` and `translations` validate nothing.
-- **`types.ts`** - only when enriched/derived types exist. `categories` works directly with its base `Category` type and has none.
+- **`types.ts`** - only when enriched/derived types exist. `categories` has one because the store needs `LocalizedCategory`, a category that keeps its default-language name next to the translated one.
 - **`errors.ts`** - only when the module throws error classes of its own. `translations` and `dashboard` have none.
 - **`mappers.ts`** - only when more than one file needs the same conversion between data shapes (see [Mappers](#mappers)). `orders` has one because the `orders` and `checkout` services both turn the checkout form into delivery details.
 
@@ -423,6 +423,8 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Usage:** Import `useTranslations` from `next-intl` in components
 - **No prop drilling translations:** Each component must call `useTranslations` directly. Never pass translation objects or strings as props from parent to child.
 - **Namespace matches the component name:** The namespace passed to `useTranslations` / `getTranslations` MUST be the exact name of the component that calls it (`OrderStatusTooltip` uses `useTranslations('OrderStatusTooltip')`; a page component such as `AccountPage` uses `getTranslations('AccountPage')`). Never borrow a parent's or sibling's namespace. If two components need the same string, each gets its own key under its own namespace.
+- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, and the Stripe webhook uses the `locale` saved in the payment intent metadata.
+- **Locale type:** `src/global.ts` registers the locales from `src/i18n/routing.ts` with next-intl, so `Locale` from `next-intl` is `'en' | 'es'`. Use it for parameters and props that need one of those locales, never a hand-written union.
 - **Locale routing:** All pages under `/[locale]/` directory
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
 - **Match placeholder names to variable names:** ICU message placeholders in translation strings should match the variable name used in the component.
@@ -851,7 +853,7 @@ The platform uses DeepL for automatic translation with a database-backed transla
 - **Schema:** `src/features/translations/schema.ts`
 - **Types:** `src/features/translations/types.ts`
 
-Translations are cached in the database and fetched automatically based on user locale preferences.
+Translations are cached in the database and fetched automatically based on user locale preferences. Category names arrive translated, so code that depends on a specific category compares `category.defaultName` (the default-language name), never `category.name`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

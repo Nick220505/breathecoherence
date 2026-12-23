@@ -475,7 +475,7 @@ export function TherapistSchedule({
               <div className="border-primary bg-primary/10 rounded-md border-2 px-4 py-3 text-center">
                 <p className="text-primary text-base font-bold">
                   {t('cashAppointmentFee', {
-                    price: `${formatMoney(APPOINTMENT_PRICE_CENTS, 'en-US')} USD`,
+                    price: formatMoney(APPOINTMENT_PRICE_CENTS, locale),
                   })}
                 </p>
                 <p className="text-sm font-medium">{t('cashPaymentOnly')}</p>

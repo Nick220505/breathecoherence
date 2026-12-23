@@ -35,6 +35,7 @@ describe('Stripe Create Payment Intent API Route', () => {
   test('creates payment intent with authenticated user', async () => {
     await testApiHandler({
       appHandler: { POST },
+      url: '/api/stripe/create-payment-intent?locale=es',
       test: async ({ fetch }) => {
         const response = await fetch({
           method: 'POST',
@@ -69,6 +70,7 @@ describe('Stripe Create Payment Intent API Route', () => {
             items: expect.any(Array),
             shippingDetails: expect.any(Object),
           }),
+          'es',
         );
       },
     });

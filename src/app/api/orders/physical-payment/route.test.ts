@@ -56,6 +56,7 @@ describe('Physical payment API Route', () => {
   test('creates a physical order for the session user', async () => {
     await testApiHandler({
       appHandler: { POST },
+      url: '/api/orders/physical-payment?locale=es',
       test: async ({ fetch }) => {
         const response = await fetch({
           method: 'POST',
@@ -72,6 +73,7 @@ describe('Physical payment API Route', () => {
         expect(checkoutService.createPhysicalOrder).toHaveBeenCalledWith(
           'user-1',
           requestBody,
+          'es',
         );
       },
     });

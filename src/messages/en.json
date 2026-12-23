@@ -182,7 +182,6 @@
     "title": "Create Your Custom Blend",
     "subtitle": "Personalized Flower Essence",
     "description": "Design your own unique blend of flower essences tailored to your specific needs. Select from our curated collection to create a personalized remedy that resonates with your journey.",
-    "price": "$19.99",
     "cta": "Create Your Blend",
     "imageAlt": "Custom blend bottle with flowers"
   },
@@ -378,7 +377,7 @@
     "essences": "Flower Essences",
     "geometry": "Sacred Geometry",
     "appointments": "Therapeutic Appointments",
-    "appointmentCount": "{count} therapeutic appointments"
+    "appointmentCount": "{count, plural, one {# therapeutic appointment} other {# therapeutic appointments}}"
   },
   "AppointmentsCard": {
     "appointmentsLabel": "Booked Appointments"
@@ -460,7 +459,8 @@
   },
   "ChatInput": {
     "placeholder": "Type your message...",
-    "charactersRemaining": "characters remaining"
+    "charactersRemaining": "{remaining, plural, one {# character remaining} other {# characters remaining}}",
+    "send": "Send message"
   },
   "ChatMessage": {
     "recommendedProducts": "Recommended Products:"
@@ -712,7 +712,11 @@
     "empty": "Your cart is empty",
     "browse": "Browse Products",
     "total": "Total",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "open": "Open cart",
+    "decreaseQuantity": "Decrease quantity of {name}",
+    "increaseQuantity": "Increase quantity of {name}",
+    "removeItem": "Remove {name}"
   },
   "CheckoutSuccess": {
     "title": "Payment Completed!",
@@ -753,13 +757,13 @@
   },
   "DashboardError": {
     "title": "Something went wrong!",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "description": "An unexpected error occurred. Please try again."
   },
   "CustomBlendForm": {
     "title": "Create Your Custom Blend",
     "subtitle": "Custom Flower Essence",
     "description": "Design your own unique blend of up to 7 flower essences. Choose at least 2 essences to get started.",
-    "price": "$19.99",
     "whatsappHelp": "Need help choosing your essences? Contact us on WhatsApp for a personalized consultation.",
     "learnMore": "Learn More About Flower Essences",
     "base": {
@@ -811,7 +815,8 @@
   },
   "MobileMenu": {
     "title": "Menu",
-    "description": "Navigation links"
+    "description": "Navigation links",
+    "open": "Open menu"
   },
   "NavigationItems": {
     "appointments": "Therapeutic Appointments",
@@ -846,7 +851,7 @@
     "appointmentDetailsError": "Could not refresh private appointment details.",
     "confirmTitle": "Confirm your appointment",
     "confirmDescription": "Review your appointment with {therapistName}.",
-    "cashAppointmentFee": "Appointment fee: {price}",
+    "cashAppointmentFee": "Appointment fee: {price} USD",
     "cashPaymentOnly": "Pay in cash at the appointment. No online payment is needed.",
     "confirming": "Confirming...",
     "confirm": "Confirm appointment",
@@ -1008,7 +1013,8 @@
     "account": "My account",
     "orders": "Orders",
     "login": "Sign In",
-    "register": "Create Account"
+    "register": "Create Account",
+    "open": "Open user menu"
   },
   "NotificationBell": {
     "open": "Open notifications",
@@ -1041,7 +1047,7 @@
       "rescheduled": "Appointment with {person} was rescheduled.",
       "reminder": "Your appointment with {person} is tomorrow at {time}."
     },
-    "appointmentCashPayment": "Appointment fee: {price}. Pay in cash at the appointment.",
+    "appointmentCashPayment": "Appointment fee: {price} USD. Pay in cash at the appointment.",
     "appointmentRescheduledFrom": "Previously: {date} at {time}",
     "viewAppointments": "View appointments",
     "approve": "Approve",
@@ -1214,28 +1220,27 @@
       "returned": "Returned",
       "cancelled": "Cancelled"
     },
-    "orderCount": "{count} orders ({percentage})"
+    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
   },
   "OrderStatusTooltip": {
-    "orderCount": "{count} orders ({percentage})"
+    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
   },
   "ProductStockChart": {
     "title": "Product Stock",
     "inStock": "In Stock",
     "lowStock": "Low Stock",
-    "outOfStock": "Out of Stock",
-    "stockOverview": "Stock Overview"
+    "outOfStock": "Out of Stock"
   },
   "ProductStockBarChart": {
-    "noProductsFound": "No products found"
+    "noProductsFound": "No products found",
+    "stockOverview": "Stock Overview"
   },
   "ProductStockTooltip": {
     "inStock": "In Stock",
     "lowStock": "Low Stock",
     "mediumStock": "Medium Stock",
     "outOfStock": "Out of Stock",
-    "stock": "Stock",
-    "units": "units"
+    "stock": "Stock: {stock, plural, one {# unit} other {# units}}"
   },
   "RecentActivityChart": {
     "title": "Recent Activity",
@@ -1277,5 +1282,67 @@
     "notes": "Order Notes",
     "noNotes": "No notes",
     "notRecorded": "This order was created before delivery details were saved."
+  },
+  "LocaleLayout": {
+    "title": "Breathe Coherence - Sacred Geometry and Flower Essences Shop",
+    "description": "Discover our collection of sacred geometry objects and healing flower essences."
+  },
+  "GlobalNotFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has been moved."
+  },
+  "EmailLayout": {
+    "rights": "All rights reserved."
+  },
+  "VerificationEmail": {
+    "sign-in": {
+      "subject": "Your sign-in code",
+      "heading": "Sign in to {companyName}",
+      "instructions": "Use the following code to sign in to your account:"
+    },
+    "email-verification": {
+      "subject": "Verify your email address",
+      "heading": "Welcome to {companyName}",
+      "instructions": "Thank you for registering. Please use the following code to verify your email address:"
+    },
+    "forget-password": {
+      "subject": "Reset your password",
+      "heading": "Reset your password",
+      "instructions": "Use the following code to reset your password:"
+    },
+    "change-email": {
+      "subject": "Confirm your new email address",
+      "heading": "Confirm your new email address",
+      "instructions": "Use the following code to confirm this as the new email address for your account:"
+    },
+    "expiration": "This code will expire in {minutes} minutes.",
+    "ignore": "If you did not request this code, please ignore this email."
+  },
+  "OrderConfirmationEmail": {
+    "subject": "Order Confirmation #{orderId}",
+    "preview": "Your order #{orderId} is confirmed",
+    "title": "Order Confirmation",
+    "greeting": "Dear {customerName},",
+    "greetingWithoutName": "Dear customer,",
+    "processingMessage": "Thank you for your order! We're pleased to confirm that your order has been received and is being processed.",
+    "reservedMessage": "Thank you for your order! Your items are reserved. Please pay for them when you collect them at our physical location.",
+    "orderNumber": "Order #{orderId}",
+    "product": "Product",
+    "quantity": "Qty",
+    "price": "Price",
+    "total": "Total:",
+    "contactAddress": "Contact Address:",
+    "shippingAddress": "Shipping Address:",
+    "viewOrders": "You can view your order status and history by visiting your account page.",
+    "thanks": "Thank you for shopping with us!"
+  },
+  "DialogContent": {
+    "close": "Close"
+  },
+  "SheetContent": {
+    "close": "Close"
+  },
+  "ChatButton": {
+    "open": "Open chat"
   }
 }

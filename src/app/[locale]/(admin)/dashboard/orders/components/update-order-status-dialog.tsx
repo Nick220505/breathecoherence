@@ -76,10 +76,10 @@ export function UpdateOrderStatusDialog({
         });
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+          const errorMessage =
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          form.setError('root', { message: errorMessage });
+          return;
         }
         const updatedOrder: OrderWithItemsAndProducts = await response.json();
         toast.success(t('updatedTitle'), {
@@ -88,9 +88,8 @@ export function UpdateOrderStatusDialog({
         onOpenChange?.(false);
         router.refresh();
       } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        console.error('Error updating order status:', error);
+        form.setError('root', { message: t('error') });
       }
     });
   };

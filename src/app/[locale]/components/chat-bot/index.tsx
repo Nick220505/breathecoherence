@@ -5,7 +5,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
-import { z } from 'zod';
 
 import type { Message } from '@/features/chat/types';
 import {
@@ -75,18 +74,12 @@ export function ChatBot() {
     });
 
     if (!validation.success) {
-      const errors = z.flattenError(validation.error);
-      const errorMessage =
-        errors.fieldErrors.message?.[0] ||
-        errors.fieldErrors.chatHistory?.[0] ||
-        t('validationError');
-
       setMessages((prev) => [
         ...prev,
         {
           id: generateId(),
           role: 'assistant',
-          content: errorMessage,
+          content: t('validationError'),
         },
       ]);
       return;

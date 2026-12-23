@@ -13,10 +13,7 @@ interface LoginErrorProps {
   reset: () => void;
 }
 
-export default function LoginError({
-  error,
-  reset,
-}: Readonly<LoginErrorProps>) {
+export default function LoginError({ reset }: Readonly<LoginErrorProps>) {
   const t = useTranslations('LoginError');
 
   return (
@@ -55,7 +52,7 @@ export default function LoginError({
                 {t('signInError')}
               </h3>
               <p className="mb-4 text-gray-600 dark:text-gray-400">
-                {error.message || t('tryAgainLater')}
+                {t('tryAgainLater')}
               </p>
             </div>
 

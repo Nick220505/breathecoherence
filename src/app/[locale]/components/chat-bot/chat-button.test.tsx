@@ -3,6 +3,10 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { ChatButton } from './chat-button';
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 vi.mock('motion/react', () => ({
   motion: {
     div: ({
@@ -35,7 +39,7 @@ describe('ChatButton', () => {
     const handleClick = vi.fn();
     render(<ChatButton onClick={handleClick} />);
 
-    const button = screen.getByRole('button');
+    const button = screen.getByRole('button', { name: 'open' });
     fireEvent.click(button);
 
     expect(handleClick).toHaveBeenCalledTimes(1);

@@ -33,10 +33,11 @@ export function UserMenu() {
           <Button
             variant="ghost"
             className="relative h-8 w-8 overflow-hidden rounded-full"
+            aria-label={t('open')}
           >
             <Avatar className="h-8 w-8">
               <AvatarImage
-                alt={session?.user.name ?? 'User'}
+                alt={session?.user.name ?? t('open')}
                 className="object-cover"
               />
               <AvatarFallback className="bg-linear-to-br from-purple-600 to-blue-600 text-white">

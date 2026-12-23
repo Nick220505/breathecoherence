@@ -163,7 +163,7 @@ const eslintConfig = defineConfig([
               name: 'next-intl/server',
               importNames: ['getLocale', 'getTranslations'],
               message:
-                "Middleware locale context is unavailable under `/api` (`proxy.ts` does not run there). Read the locale from the request with `getRequestLocale` from '@/lib/locale' instead.",
+                "Middleware locale context is unavailable under `/api` (`proxy.ts` does not run there). Read the locale from the request with `getRequestLocale` from '@/lib/locale' instead, and pass it to the code that translates, such as an email template.",
             },
           ],
         },

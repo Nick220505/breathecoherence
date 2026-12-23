@@ -23,7 +23,7 @@ export function ProductStockTooltip({ active, payload }: TooltipProps) {
         <div className="flex flex-col space-y-1">
           <span className="font-medium">{data.name}</span>
           <span className="text-muted-foreground text-sm">
-            {t('stock')}: {data.stock} {t('units')}
+            {t('stock', { stock: data.stock })}
           </span>
           <span
             className={cn(

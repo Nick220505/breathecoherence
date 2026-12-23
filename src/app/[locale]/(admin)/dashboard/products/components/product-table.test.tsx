@@ -2,7 +2,7 @@ import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
-import type { ProductWithCategory } from '@/features/products/types';
+import type { LocalizedProduct } from '@/features/products/types';
 
 import { ProductTable } from './product-table';
 
@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe('ProductTable', () => {
-  const mockProducts: ProductWithCategory[] = [
+  const mockProducts: LocalizedProduct[] = [
     {
       id: '1',
       name: 'Product A',
@@ -73,6 +73,7 @@ describe('ProductTable', () => {
       category: {
         id: 'cat1',
         name: 'Category A',
+        defaultName: 'Category A',
         description: '',
         createdAt: new Date('2024-01-01'),
         updatedAt: new Date('2024-01-01'),
@@ -91,6 +92,7 @@ describe('ProductTable', () => {
       category: {
         id: 'cat2',
         name: 'Category B',
+        defaultName: 'Category B',
         description: '',
         createdAt: new Date('2024-01-02'),
         updatedAt: new Date('2024-01-02'),

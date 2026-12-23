@@ -110,12 +110,14 @@ export function CreateProductDialog({
       try {
         const response = await fetch(`/api/categories?locale=${locale}`);
         if (!response.ok) {
-          throw new Error(t('error'));
+          toast.error(t('error'));
+          return;
         }
         const loadedCategories: Category[] = await response.json();
         setCategories(loadedCategories);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : t('error'));
+        console.error('Error loading categories:', error);
+        toast.error(t('error'));
       }
     };
 
@@ -134,10 +136,10 @@ export function CreateProductDialog({
         });
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
-          if (errorCode && t.has(errorCode)) {
-            throw new Error(t(errorCode));
-          }
-          throw new Error(t('error'));
+          const errorMessage =
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          form.setError('root', { message: errorMessage });
+          return;
         }
         const product: Product = await response.json();
         toast.success(t('createdTitle'), {
@@ -147,9 +149,8 @@ export function CreateProductDialog({
         form.reset();
         router.refresh();
       } catch (error) {
-        form.setError('root', {
-          message: error instanceof Error ? error.message : t('error'),
-        });
+        console.error('Error creating product:', error);
+        form.setError('root', { message: t('error') });
       }
     });
   };

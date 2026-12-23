@@ -96,6 +96,7 @@ describe('checkoutService', () => {
       const confirmation = await checkoutService.createPhysicalOrder(
         'user-1',
         physicalOrderRequest,
+        'es',
       );
 
       expect(confirmation).toEqual({
@@ -137,6 +138,7 @@ describe('checkoutService', () => {
             },
           ],
           paymentMethod: 'PHYSICAL',
+          locale: 'es',
           shippingAddress: {
             address: '1 Main Street',
             city: 'Miami',
@@ -158,6 +160,7 @@ describe('checkoutService', () => {
       const confirmation = await checkoutService.createPhysicalOrder(
         'user-1',
         physicalOrderRequest,
+        'es',
       );
 
       expect(confirmation.orderId).toBe('order-1');
@@ -186,6 +189,7 @@ describe('checkoutService', () => {
       const paymentIntent = await checkoutService.createCardPayment(
         'user-1',
         paymentIntentRequest,
+        'es',
       );
 
       expect(paymentIntent).toEqual({
@@ -199,6 +203,7 @@ describe('checkoutService', () => {
           metadata: expect.objectContaining({
             orderId: 'order-1',
             userId: 'user-1',
+            locale: 'es',
           }),
         }),
         expect.objectContaining({ idempotencyKey: 'checkout-card-order-1' }),
@@ -208,7 +213,11 @@ describe('checkoutService', () => {
     test('stores the payment method, delivery details and notes on the order', async () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
 
-      await checkoutService.createCardPayment('user-1', paymentIntentRequest);
+      await checkoutService.createCardPayment(
+        'user-1',
+        paymentIntentRequest,
+        'es',
+      );
 
       expect(orderService.create).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -228,7 +237,7 @@ describe('checkoutService', () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: null });
 
       await expect(
-        checkoutService.createCardPayment('user-1', paymentIntentRequest),
+        checkoutService.createCardPayment('user-1', paymentIntentRequest, 'es'),
       ).rejects.toThrow(PaymentIntentCreationFailedError);
     });
   });

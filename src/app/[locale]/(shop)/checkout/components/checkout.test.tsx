@@ -32,7 +32,11 @@ const { cartState, mockFetch, mockPush, translate } = vi.hoisted(() => {
   };
 });
 
-vi.mock('next-intl', () => ({ useTranslations: () => translate }));
+vi.mock('next-intl', () => ({
+  hasLocale: () => true,
+  useLocale: () => 'es',
+  useTranslations: () => translate,
+}));
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,

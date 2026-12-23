@@ -1,5 +1,6 @@
 import 'server-only';
 
+import type { Locale } from 'next-intl';
 import type Stripe from 'stripe';
 
 import type { CheckoutConfirmation } from '@/features/checkout/types';
@@ -14,6 +15,7 @@ import type {
   ShippingAddress,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { resolveLocale } from '@/lib/locale';
 import { paypal } from '@/lib/paypal';
 import type { PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
@@ -62,6 +64,7 @@ export const paymentService = {
   async capturePayPalOrder(
     paypalOrderId: string,
     { id: requesterId, role }: PaymentRequester,
+    locale: Locale,
   ): Promise<CheckoutConfirmation> {
     const paypalOrder = await paypal.getOrder(paypalOrderId);
     if (!paypalOrder.customId) throw new PaymentOrderNotFoundError();
@@ -92,6 +95,7 @@ export const paymentService = {
           order.id,
           paidOrder,
           paypalOrder,
+          locale,
         );
       }
 
@@ -115,6 +119,7 @@ export const paymentService = {
     orderId: string,
     order: OrderWithItemsAndProducts,
     payerInfo: PayPalOrder,
+    locale: Locale,
   ): Promise<void> {
     const recipient = getEmailRecipient(order, {
       customerName: payerInfo.payerName,
@@ -132,7 +137,7 @@ export const paymentService = {
     try {
       await orderService.sendOrderConfirmationEmail({
         orderId,
-        customerName: recipient.customerName || 'Valued Customer',
+        customerName: recipient.customerName,
         customerEmail: recipient.customerEmail,
         items: order.items.map((item) => ({
           name: item.productName,
@@ -141,6 +146,7 @@ export const paymentService = {
         })),
         totalCents: order.totalCents,
         shippingAddress: recipient.shippingAddress,
+        locale,
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
@@ -210,7 +216,7 @@ export const paymentService = {
       if (recipient.customerEmail) {
         await orderService.sendOrderConfirmationEmail({
           orderId: metadata.orderId,
-          customerName: recipient.customerName || 'Valued Customer',
+          customerName: recipient.customerName,
           customerEmail: recipient.customerEmail,
           items: order.items.map((item) => ({
             name: item.productName,
@@ -219,6 +225,7 @@ export const paymentService = {
           })),
           totalCents: order.totalCents,
           shippingAddress: recipient.shippingAddress,
+          locale: resolveLocale(metadata.locale),
         });
       }
     } catch (error) {

@@ -13,10 +13,7 @@ interface RegisterErrorProps {
   reset: () => void;
 }
 
-export default function RegisterError({
-  error,
-  reset,
-}: Readonly<RegisterErrorProps>) {
+export default function RegisterError({ reset }: Readonly<RegisterErrorProps>) {
   const t = useTranslations('RegisterError');
 
   return (
@@ -55,7 +52,7 @@ export default function RegisterError({
                 {t('errorOccurred')}
               </h3>
               <p className="mb-4 text-gray-600 dark:text-gray-400">
-                {error.message || t('tryAgainLater')}
+                {t('tryAgainLater')}
               </p>
             </div>
 

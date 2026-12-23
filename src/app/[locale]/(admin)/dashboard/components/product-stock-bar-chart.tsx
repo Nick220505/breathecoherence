@@ -9,12 +9,10 @@ import { ProductStockTooltip } from './product-stock-tooltip';
 
 interface ProductStockBarChartProps {
   data: ProductStockData[];
-  stockOverviewLabel: string;
 }
 
 export function ProductStockBarChart({
   data,
-  stockOverviewLabel,
 }: Readonly<ProductStockBarChartProps>) {
   const t = useTranslations('ProductStockBarChart');
   const sortedData = [...data].sort((a, b) => a.stock - b.stock);
@@ -30,7 +28,7 @@ export function ProductStockBarChart({
   if (chartData.length === 0) {
     return (
       <div className="space-y-3">
-        <p className="text-sm font-medium">{stockOverviewLabel}</p>
+        <p className="text-sm font-medium">{t('stockOverview')}</p>
         <div className="flex h-[200px] items-center justify-center">
           <p className="text-muted-foreground text-sm">
             {t('noProductsFound')}
@@ -42,7 +40,7 @@ export function ProductStockBarChart({
 
   return (
     <div className="space-y-3">
-      <p className="text-sm font-medium">{stockOverviewLabel}</p>
+      <p className="text-sm font-medium">{t('stockOverview')}</p>
       <BarChart
         data={chartData}
         layout="vertical"

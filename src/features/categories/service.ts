@@ -10,6 +10,7 @@ import {
 } from './errors';
 import { categoryRepository } from './repository';
 import type { Category } from './schema';
+import type { LocalizedCategory } from './types';
 import type { CreateCategory, UpdateCategory } from './validators';
 
 export const categoryService = {
@@ -18,7 +19,7 @@ export const categoryService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
-  async getAll(locale: string): Promise<Category[]> {
+  async getAll(locale: string): Promise<LocalizedCategory[]> {
     const categories = await categoryRepository.findMany();
 
     const translatedCategories = await translationService.getTranslatedEntities(
@@ -26,7 +27,12 @@ export const categoryService = {
       locale,
       this.translationConfig,
     );
-    return translatedCategories;
+
+    const localizedCategories = translatedCategories.map((category, index) => ({
+      ...category,
+      defaultName: categories[index].name,
+    }));
+    return localizedCategories;
   },
 
   async getCount(): Promise<number> {

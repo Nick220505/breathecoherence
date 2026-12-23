@@ -42,6 +42,7 @@ describe('PayPal Capture API Route', () => {
   test('captures the payment for an authenticated user', async () => {
     await testApiHandler({
       appHandler: { POST },
+      url: '/api/paypal/capture?locale=es',
       test: async ({ fetch }) => {
         const response = await fetch({
           method: 'POST',
@@ -53,6 +54,7 @@ describe('PayPal Capture API Route', () => {
         expect(paymentService.capturePayPalOrder).toHaveBeenCalledWith(
           'paypal-order-1',
           { id: 'user-1', role: 'CUSTOMER' },
+          'es',
         );
       },
     });

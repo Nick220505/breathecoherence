@@ -182,7 +182,6 @@
     "title": "Crea Tu Mezcla Personalizada",
     "subtitle": "Esencia Floral Personalizada",
     "description": "Diseña tu propia mezcla única de esencias florales adaptada a tus necesidades específicas. Selecciona de nuestra colección curada para crear un remedio personalizado que resuene con tu camino.",
-    "price": "$19.99",
     "cta": "Crear Tu Mezcla",
     "imageAlt": "Botella de mezcla personalizada con flores"
   },
@@ -266,7 +265,7 @@
     "validation": {
       "nameMin": "El nombre debe tener al menos 3 caracteres",
       "descriptionMin": "La descripción debe tener al menos 10 caracteres",
-      "categoryRequired": "Por favor seleccione una categoría",
+      "categoryRequired": "Por favor, selecciona una categoría",
       "priceMin": "El precio debe ser al menos 0",
       "stockMin": "El stock debe ser al menos 0"
     },
@@ -303,7 +302,7 @@
     "validation": {
       "nameMin": "El nombre debe tener al menos 3 caracteres",
       "descriptionMin": "La descripción debe tener al menos 10 caracteres",
-      "categoryRequired": "Por favor seleccione una categoría",
+      "categoryRequired": "Por favor, selecciona una categoría",
       "priceMin": "El precio debe ser al menos 0",
       "stockMin": "El stock debe ser al menos 0"
     },
@@ -378,7 +377,7 @@
     "essences": "Esencias Florales",
     "geometry": "Geometría Sagrada",
     "appointments": "Citas Terapéuticas",
-    "appointmentCount": "{count} citas terapéuticas"
+    "appointmentCount": "{count, plural, one {# cita terapéutica} other {# citas terapéuticas}}"
   },
   "AppointmentsCard": {
     "appointmentsLabel": "Citas Reservadas"
@@ -460,7 +459,8 @@
   },
   "ChatInput": {
     "placeholder": "Escribe tu mensaje...",
-    "charactersRemaining": "caracteres restantes"
+    "charactersRemaining": "{remaining, plural, one {# carácter restante} other {# caracteres restantes}}",
+    "send": "Enviar mensaje"
   },
   "ChatMessage": {
     "recommendedProducts": "Productos Recomendados:"
@@ -499,8 +499,8 @@
     "name": "Nombre de la Categoría",
     "description": "Descripción",
     "placeholder": {
-      "name": "Ingrese el nombre de la categoría",
-      "description": "Ingrese la descripción de la categoría"
+      "name": "Ingresa el nombre de la categoría",
+      "description": "Ingresa la descripción de la categoría"
     },
     "createdTitle": "Categoría Creada",
     "createdDescription": "La categoría \"{name}\" ha sido creada exitosamente.",
@@ -520,8 +520,8 @@
     "name": "Nombre de la Categoría",
     "description": "Descripción",
     "placeholder": {
-      "name": "Ingrese el nombre de la categoría",
-      "description": "Ingrese la descripción de la categoría"
+      "name": "Ingresa el nombre de la categoría",
+      "description": "Ingresa la descripción de la categoría"
     },
     "updatedTitle": "Categoría Actualizada",
     "updatedDescription": "La categoría \"{name}\" ha sido actualizada exitosamente.",
@@ -712,7 +712,11 @@
     "empty": "Tu carrito está vacío",
     "browse": "Explorar Productos",
     "total": "Total",
-    "checkout": "Pagar"
+    "checkout": "Pagar",
+    "open": "Abrir carrito",
+    "decreaseQuantity": "Reducir la cantidad de {name}",
+    "increaseQuantity": "Aumentar la cantidad de {name}",
+    "removeItem": "Quitar {name}"
   },
   "CheckoutSuccess": {
     "title": "¡Pago Completado!",
@@ -753,13 +757,13 @@
   },
   "DashboardError": {
     "title": "¡Algo salió mal!",
-    "tryAgain": "Intentar de nuevo"
+    "tryAgain": "Intentar de nuevo",
+    "description": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo."
   },
   "CustomBlendForm": {
     "title": "Crea Tu Mezcla Personalizada",
     "subtitle": "Esencia Floral Personalizada",
     "description": "Diseña tu propia mezcla única de hasta 7 esencias florales. Elige al menos 2 esencias para comenzar.",
-    "price": "$19.99",
     "whatsappHelp": "¿Necesitas ayuda para elegir tus esencias? Contáctanos por WhatsApp para una consulta personalizada.",
     "learnMore": "Aprende Más Sobre las Esencias Florales",
     "base": {
@@ -811,7 +815,8 @@
   },
   "MobileMenu": {
     "title": "Menú",
-    "description": "Enlaces de navegación"
+    "description": "Enlaces de navegación",
+    "open": "Abrir menú"
   },
   "NavigationItems": {
     "appointments": "Citas Terapéuticas",
@@ -846,7 +851,7 @@
     "appointmentDetailsError": "No se pudieron actualizar los detalles privados de las citas.",
     "confirmTitle": "Confirma tu cita",
     "confirmDescription": "Revisa tu cita con {therapistName}.",
-    "cashAppointmentFee": "Precio de la cita: {price}",
+    "cashAppointmentFee": "Precio de la cita: {price} (USD)",
     "cashPaymentOnly": "Paga en efectivo el día de la cita. No necesitas pagar por internet.",
     "confirming": "Confirmando...",
     "confirm": "Confirmar cita",
@@ -1008,7 +1013,8 @@
     "account": "Mi cuenta",
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
-    "register": "Crear Cuenta"
+    "register": "Crear Cuenta",
+    "open": "Abrir menú de usuario"
   },
   "NotificationBell": {
     "open": "Abrir notificaciones",
@@ -1041,7 +1047,7 @@
       "rescheduled": "Se reprogramó una cita con {person}.",
       "reminder": "Mañana tienes una cita con {person} a las {time}."
     },
-    "appointmentCashPayment": "Precio de la cita: {price}. Paga en efectivo el día de la cita.",
+    "appointmentCashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita.",
     "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
     "viewAppointments": "Ver citas",
     "approve": "Aprobar",
@@ -1214,28 +1220,27 @@
       "returned": "Devuelto",
       "cancelled": "Cancelado"
     },
-    "orderCount": "{count} pedidos ({percentage})"
+    "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
   },
   "OrderStatusTooltip": {
-    "orderCount": "{count} pedidos ({percentage})"
+    "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
   },
   "ProductStockChart": {
     "title": "Stock de Productos",
     "inStock": "En Stock",
     "lowStock": "Stock Bajo",
-    "outOfStock": "Sin Stock",
-    "stockOverview": "Resumen de Stock"
+    "outOfStock": "Sin Stock"
   },
   "ProductStockBarChart": {
-    "noProductsFound": "No se encontraron productos"
+    "noProductsFound": "No se encontraron productos",
+    "stockOverview": "Resumen de Stock"
   },
   "ProductStockTooltip": {
     "inStock": "En Stock",
     "lowStock": "Stock Bajo",
     "mediumStock": "Stock Medio",
     "outOfStock": "Sin Stock",
-    "stock": "Stock",
-    "units": "unidades"
+    "stock": "Stock: {stock, plural, one {# unidad} other {# unidades}}"
   },
   "RecentActivityChart": {
     "title": "Actividad Reciente",
@@ -1277,5 +1282,67 @@
     "notes": "Notas del Pedido",
     "noNotes": "Sin notas",
     "notRecorded": "Este pedido se creó antes de que se guardaran los detalles de entrega."
+  },
+  "LocaleLayout": {
+    "title": "Breathe Coherence - Tienda de Geometría Sagrada y Esencias Florales",
+    "description": "Descubre nuestra colección de objetos de geometría sagrada y esencias florales sanadoras."
+  },
+  "GlobalNotFound": {
+    "title": "Página no encontrada",
+    "description": "La página que buscas no existe o fue movida."
+  },
+  "EmailLayout": {
+    "rights": "Todos los derechos reservados."
+  },
+  "VerificationEmail": {
+    "sign-in": {
+      "subject": "Tu código para iniciar sesión",
+      "heading": "Inicia sesión en {companyName}",
+      "instructions": "Usa el siguiente código para iniciar sesión en tu cuenta:"
+    },
+    "email-verification": {
+      "subject": "Verifica tu correo electrónico",
+      "heading": "Te damos la bienvenida a {companyName}",
+      "instructions": "Gracias por registrarte. Usa el siguiente código para verificar tu correo electrónico:"
+    },
+    "forget-password": {
+      "subject": "Restablece tu contraseña",
+      "heading": "Restablece tu contraseña",
+      "instructions": "Usa el siguiente código para restablecer tu contraseña:"
+    },
+    "change-email": {
+      "subject": "Confirma tu nuevo correo electrónico",
+      "heading": "Confirma tu nuevo correo electrónico",
+      "instructions": "Usa el siguiente código para confirmar este correo como el nuevo correo de tu cuenta:"
+    },
+    "expiration": "Este código vence en {minutes} minutos.",
+    "ignore": "Si no solicitaste este código, ignora este correo."
+  },
+  "OrderConfirmationEmail": {
+    "subject": "Confirmación del pedido #{orderId}",
+    "preview": "Tu pedido #{orderId} está confirmado",
+    "title": "Confirmación del pedido",
+    "greeting": "Hola, {customerName}:",
+    "greetingWithoutName": "Hola:",
+    "processingMessage": "¡Gracias por tu pedido! Nos alegra confirmarte que lo recibimos y lo estamos procesando.",
+    "reservedMessage": "¡Gracias por tu pedido! Tus productos están reservados. Págalos cuando los recojas en nuestro punto físico.",
+    "orderNumber": "Pedido #{orderId}",
+    "product": "Producto",
+    "quantity": "Cant.",
+    "price": "Precio",
+    "total": "Total:",
+    "contactAddress": "Dirección de contacto:",
+    "shippingAddress": "Dirección de envío:",
+    "viewOrders": "Puedes ver el estado y el historial de tus pedidos en la página de tu cuenta.",
+    "thanks": "¡Gracias por tu compra!"
+  },
+  "DialogContent": {
+    "close": "Cerrar"
+  },
+  "SheetContent": {
+    "close": "Cerrar"
+  },
+  "ChatButton": {
+    "open": "Abrir chat"
   }
 }

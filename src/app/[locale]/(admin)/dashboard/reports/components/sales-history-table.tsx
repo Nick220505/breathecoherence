@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { SalesHistoryRow } from '@/features/dashboard/types';
+import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 interface SalesHistoryTableProps {
@@ -36,7 +37,9 @@ export function SalesHistoryTable({ rows }: Readonly<SalesHistoryTableProps>) {
       <TableBody>
         {rows.map((row) => (
           <TableRow key={`${row.id}-${row.date}-${row.description}`}>
-            <TableCell>{row.date}</TableCell>
+            <TableCell>
+              {formatDate(`${row.date}T12:00:00Z`, locale, { withTime: false })}
+            </TableCell>
             <TableCell>
               <div>
                 {row.category === 'therapeuticAppointments'
