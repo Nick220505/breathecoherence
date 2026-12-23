@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 
 import type { ProductStockData } from '@/features/dashboard/types';
+import { getStockStatus } from '@/features/products/stock-status';
 import { cn } from '@/lib/utils';
 
 interface TooltipProps {
@@ -17,6 +18,7 @@ export function ProductStockTooltip({ active, payload }: TooltipProps) {
 
   if (active && payload?.length) {
     const data = payload[0].payload;
+    const stockStatus = getStockStatus(data);
 
     return (
       <div className="bg-background rounded-lg border p-3 shadow-sm">
@@ -28,22 +30,14 @@ export function ProductStockTooltip({ active, payload }: TooltipProps) {
           <span
             className={cn(
               'text-xs font-medium',
-              data.stock === 0
-                ? 'text-red-600'
-                : data.stock <= 5
-                  ? 'text-yellow-600'
-                  : data.stock <= 20
-                    ? 'text-blue-600'
-                    : 'text-green-600',
+              stockStatus === 'OUT_OF_STOCK' && 'text-red-600',
+              stockStatus === 'LOW_STOCK' && 'text-yellow-600',
+              stockStatus === 'IN_STOCK' && 'text-green-600',
             )}
           >
-            {data.stock === 0
-              ? t('outOfStock')
-              : data.stock <= 5
-                ? t('lowStock')
-                : data.stock <= 20
-                  ? t('mediumStock')
-                  : t('inStock')}
+            {stockStatus === 'OUT_OF_STOCK' && t('outOfStock')}
+            {stockStatus === 'LOW_STOCK' && t('lowStock')}
+            {stockStatus === 'IN_STOCK' && t('inStock')}
           </span>
         </div>
       </div>

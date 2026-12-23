@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -11,7 +12,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get all products
- * @description Retrieve a list of all products. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
+ * @description Retrieve a list of the products on sale. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @response Product[]
  * @responseDescription Array of products
  * @openapi
@@ -19,7 +20,7 @@ import type { ErrorResponse } from '@/lib/types';
 export async function GET(request: NextRequest) {
   try {
     const locale = getRequestLocale(request);
-    const products = await productService.getAll(locale);
+    const products = await productService.getActive(locale);
 
     return NextResponse.json<Product[]>(products);
   } catch (error) {
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
 
     const locale = getRequestLocale(request);
     const product = await productService.create(data, locale);
+    revalidatePath('/', 'layout');
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {

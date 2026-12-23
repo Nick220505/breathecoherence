@@ -8,20 +8,19 @@ import {
   ProductHasOrdersError,
   ProductNameAlreadyExistsError,
   ProductNotFoundError,
+  ProductStockChangedError,
 } from './errors';
 import { productRepository } from './repository';
 import type { Product } from './schema';
 import { productService } from './service';
-import type { ProductWithCategory } from './types';
+import type { ProductStockLevel, ProductWithCategory } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
   productRepository: {
     findMany: vi.fn(),
     findCatalog: vi.fn(),
-    findByCategory: vi.fn(),
     findStockLevels: vi.fn(),
-    findLowStock: vi.fn(),
     count: vi.fn(),
     findById: vi.fn(),
     findByIdWithStock: vi.fn(),
@@ -36,9 +35,9 @@ vi.mock('@/features/translations/service', () => ({
   translationService: {
     getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
-    getDefaultLocaleData: vi.fn(),
-    createTranslations: vi.fn(),
-    updateTranslations: vi.fn(),
+    getChangedFields: vi.fn(),
+    translateFields: vi.fn(),
+    saveTranslations: vi.fn(),
     deleteTranslations: vi.fn(),
   },
 }));
@@ -55,6 +54,7 @@ const category = {
   id: 'category-1',
   name: 'Sacred Geometry',
   description: 'Geometry items',
+  slug: 'sacred-geometry',
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
@@ -67,6 +67,8 @@ const buildProduct = (
   description: 'A protective pendant',
   priceCents: 2125,
   stock: 5,
+  minStock: 5,
+  isActive: true,
   imageBase64: 'data:image/png;base64,AAAA',
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
@@ -74,6 +76,35 @@ const buildProduct = (
   category,
   ...overrides,
 });
+
+const buildStockLevel = (
+  overrides: Partial<ProductStockLevel> = {},
+): ProductStockLevel => ({
+  id: 'product-1',
+  name: 'Tourmaline Pendant',
+  stock: 2,
+  minStock: 5,
+  updatedAt: new Date('2026-01-03T00:00:00Z'),
+  ...overrides,
+});
+
+const productData = {
+  name: 'Tourmaline Pendant',
+  description: 'A protective pendant',
+  priceCents: 2125,
+  minStock: 5,
+  imageBase64: null,
+  categoryId: 'category-1',
+};
+
+const translations = [
+  {
+    entityType: 'Product',
+    locale: 'es',
+    field: 'name',
+    value: 'Colgante de turmalina',
+  },
+];
 
 describe('ProductService', () => {
   beforeEach(() => {
@@ -149,21 +180,57 @@ describe('ProductService', () => {
     });
   });
 
+  describe('getActive', () => {
+    test('leaves the inactive products out', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+
+      const result = await productService.getActive('en');
+
+      expect(result).toHaveLength(1);
+      expect(productRepository.findMany).toHaveBeenCalledWith({
+        isActive: true,
+      });
+    });
+  });
+
   describe('getByCategory', () => {
-    test('returns products for the given category name', async () => {
-      vi.mocked(productRepository.findByCategory).mockResolvedValue([
-        buildProduct(),
-      ]);
+    test('returns the active products of the category with the slug', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
 
       const result = await productService.getByCategory(
-        'Sacred Geometry',
+        'sacred-geometry',
         'en',
       );
 
       expect(result).toHaveLength(1);
-      expect(productRepository.findByCategory).toHaveBeenCalledWith(
-        'Sacred Geometry',
+      expect(productRepository.findMany).toHaveBeenCalledWith({
+        categorySlug: 'sacred-geometry',
+        isActive: true,
+      });
+    });
+  });
+
+  describe('getLowStock', () => {
+    test('returns the products at or below their own minimum with the translated name', async () => {
+      vi.mocked(productRepository.findStockLevels).mockResolvedValue([
+        buildStockLevel({ id: 'out', stock: 0, minStock: 0 }),
+        buildStockLevel({ id: 'at-minimum', stock: 5, minStock: 5 }),
+        buildStockLevel({ id: 'above-minimum', stock: 6, minStock: 5 }),
+        buildStockLevel({ id: 'high-minimum', stock: 30, minStock: 40 }),
+      ]);
+      vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+        async (entities) =>
+          entities.map((entity) => ({ ...entity, name: 'Colgante' })),
       );
+
+      const result = await productService.getLowStock('es');
+
+      expect(result.map(({ id }) => id)).toEqual([
+        'out',
+        'at-minimum',
+        'high-minimum',
+      ]);
+      expect(result[0].name).toBe('Colgante');
     });
   });
 
@@ -177,33 +244,32 @@ describe('ProductService', () => {
       expect(productRepository.findById).toHaveBeenCalledWith('product-1');
     });
 
-    describe('getLowStock', () => {
-      test('returns products at or below the minimum stock threshold', async () => {
-        const lowStockProducts = [
-          {
-            id: 'product-1',
-            name: 'Tourmaline Pendant',
-            stock: 5,
-            updatedAt: new Date('2026-01-03T00:00:00Z'),
-          },
-        ];
-        vi.mocked(productRepository.findLowStock).mockResolvedValue(
-          lowStockProducts,
-        );
-
-        const result = await productService.getLowStock();
-
-        expect(result).toEqual(lowStockProducts);
-        expect(productRepository.findLowStock).toHaveBeenCalledTimes(1);
-      });
-    });
-
     test('throws ProductNotFoundError when missing', async () => {
       vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
       await expect(productService.getById('missing', 'en')).rejects.toThrow(
         ProductNotFoundError,
       );
+    });
+  });
+
+  describe('getActiveById', () => {
+    test('returns an active product', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+
+      const result = await productService.getActiveById('product-1', 'en');
+
+      expect(result.id).toBe('product-1');
+    });
+
+    test('treats an inactive product as missing', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(
+        buildProduct({ isActive: false }),
+      );
+
+      await expect(
+        productService.getActiveById('product-1', 'en'),
+      ).rejects.toThrow(ProductNotFoundError);
     });
   });
 
@@ -258,8 +324,8 @@ describe('ProductService', () => {
   describe('getStockLevels', () => {
     test('returns the translated stock levels ordered by stock', async () => {
       const stockLevels = [
-        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
-        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+        buildStockLevel(),
+        buildStockLevel({ id: 'product-2', stock: 7 }),
       ];
       vi.mocked(productRepository.findStockLevels).mockResolvedValue(
         stockLevels,
@@ -416,112 +482,200 @@ describe('ProductService', () => {
   });
 
   describe('create', () => {
+    beforeEach(() => {
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Tourmaline Pendant' },
+        translations,
+      });
+    });
+
     test('creates the product and its translations', async () => {
       const created: Product = buildProduct();
       vi.mocked(productRepository.create).mockResolvedValue(created);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
+
+      await productService.create({ ...productData, stock: 5 }, 'en');
+
+      expect(productRepository.create).toHaveBeenCalledWith({
+        ...productData,
+        stock: 5,
       });
-
-      await productService.create(
-        {
-          name: 'Tourmaline Pendant',
-          description: 'A protective pendant',
-          priceCents: 2125,
-          stock: 5,
-          imageBase64: null,
-          categoryId: 'category-1',
-        },
-        'en',
+      expect(translationService.saveTranslations).toHaveBeenCalledWith(
+        'product-1',
+        translations,
       );
-
-      expect(productRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'Tourmaline Pendant',
-          categoryId: 'category-1',
-          stock: 5,
-        }),
-      );
-      expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
     });
 
     test('throws ProductNameAlreadyExistsError when the name is taken', async () => {
       vi.mocked(productRepository.create).mockResolvedValue(undefined);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
-      });
 
       await expect(
-        productService.create(
-          {
-            name: 'Tourmaline Pendant',
-            description: 'A protective pendant',
-            priceCents: 2125,
-            stock: 5,
-            imageBase64: null,
-            categoryId: 'category-1',
-          },
-          'en',
-        ),
+        productService.create({ ...productData, stock: 5 }, 'en'),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
-      expect(translationService.createTranslations).not.toHaveBeenCalled();
+      expect(translationService.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    test('saves nothing when the translation fails', async () => {
+      vi.mocked(translationService.translateFields).mockRejectedValue(
+        new Error('Translation is not available'),
+      );
+
+      await expect(
+        productService.create({ ...productData, stock: 5 }, 'en'),
+      ).rejects.toThrow('Translation is not available');
+      expect(productRepository.create).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
-    test('updates the product and its translations', async () => {
-      const updated: Product = buildProduct({ stock: 9 });
-      vi.mocked(productRepository.update).mockResolvedValue(updated);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
+    beforeEach(() => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+      vi.mocked(productRepository.findByName).mockResolvedValue(undefined);
+      vi.mocked(productRepository.update).mockResolvedValue(buildProduct());
+      vi.mocked(translationService.getChangedFields).mockReturnValue({});
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: {},
+        translations: [],
+      });
+    });
+
+    test('does not write the stock or the texts when they did not change', async () => {
+      await productService.update('product-1', productData, 'en');
+
+      const { name, description, ...unchangedTextData } = productData;
+      expect(translationService.getChangedFields).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'product-1' }),
+        { name, description },
+        productService.translationConfig,
+      );
+      expect(translationService.translateFields).toHaveBeenCalledWith(
+        {},
+        'en',
+        productService.translationConfig,
+      );
+      expect(productRepository.update).toHaveBeenCalledWith(
+        'product-1',
+        unchangedTextData,
+        undefined,
+      );
+    });
+
+    test('writes only the changed text and its translations', async () => {
+      const changedFields = { name: 'Black Tourmaline' };
+      vi.mocked(translationService.getChangedFields).mockReturnValue(
+        changedFields,
+      );
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: changedFields,
+        translations,
       });
 
       await productService.update(
         'product-1',
-        {
-          name: 'Tourmaline Pendant',
-          description: 'A protective pendant',
-          priceCents: 2125,
-          stock: 9,
-          imageBase64: null,
-          categoryId: 'category-1',
-        },
+        { ...productData, name: 'Black Tourmaline' },
+        'en',
+      );
+
+      expect(translationService.translateFields).toHaveBeenCalledWith(
+        changedFields,
+        'en',
+        productService.translationConfig,
+      );
+      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      expect(writtenData.name).toBe('Black Tourmaline');
+      expect(writtenData).not.toHaveProperty('description');
+      expect(translationService.saveTranslations).toHaveBeenCalledWith(
+        'product-1',
+        translations,
+      );
+    });
+
+    test('writes the new stock only over the stock the person saw', async () => {
+      await productService.update(
+        'product-1',
+        { ...productData, stockChange: { from: 5, to: 9 } },
         'en',
       );
 
       expect(productRepository.update).toHaveBeenCalledWith(
         'product-1',
         expect.objectContaining({ stock: 9 }),
+        5,
       );
-      expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
     });
 
-    test('throws ProductNameAlreadyExistsError when another product has the name', async () => {
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
-      });
-      vi.mocked(productRepository.findByName).mockResolvedValue(buildProduct());
+    test('throws ProductStockChangedError when the stock moved meanwhile', async () => {
+      vi.mocked(productRepository.update).mockResolvedValue(undefined);
 
       await expect(
         productService.update(
-          'product-2',
-          {
-            name: 'Tourmaline Pendant',
-            description: 'A protective pendant',
-            priceCents: 2125,
-            stock: 5,
-            imageBase64: null,
-            categoryId: 'category-1',
-          },
+          'product-1',
+          { ...productData, stockChange: { from: 5, to: 9 } },
           'en',
         ),
+      ).rejects.toThrow(ProductStockChangedError);
+      expect(translationService.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    test('throws ProductNameAlreadyExistsError when another product has the name', async () => {
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Rose Quartz Bracelet' },
+        translations,
+      });
+      vi.mocked(productRepository.findByName).mockResolvedValue(
+        buildProduct({ id: 'product-2' }),
+      );
+
+      await expect(
+        productService.update('product-1', productData, 'en'),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
       expect(productRepository.update).not.toHaveBeenCalled();
-      expect(translationService.updateTranslations).not.toHaveBeenCalled();
+    });
+
+    test('saves nothing when the translation fails', async () => {
+      vi.mocked(translationService.translateFields).mockRejectedValue(
+        new Error('Translation is not available'),
+      );
+
+      await expect(
+        productService.update('product-1', productData, 'en'),
+      ).rejects.toThrow('Translation is not available');
+      expect(productRepository.update).not.toHaveBeenCalled();
+    });
+
+    test('throws ProductNotFoundError when the product is missing', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(undefined);
+
+      await expect(
+        productService.update('missing', productData, 'en'),
+      ).rejects.toThrow(ProductNotFoundError);
+      expect(translationService.translateFields).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateStatus', () => {
+    test('deactivates the product without touching anything else', async () => {
+      vi.mocked(productRepository.update).mockResolvedValue(
+        buildProduct({ isActive: false }),
+      );
+
+      const result = await productService.updateStatus(
+        'product-1',
+        { isActive: false },
+        'en',
+      );
+
+      expect(result.isActive).toBe(false);
+      expect(productRepository.update).toHaveBeenCalledWith('product-1', {
+        isActive: false,
+      });
+    });
+
+    test('throws ProductNotFoundError when the product is missing', async () => {
+      vi.mocked(productRepository.update).mockResolvedValue(undefined);
+
+      await expect(
+        productService.updateStatus('missing', { isActive: true }, 'en'),
+      ).rejects.toThrow(ProductNotFoundError);
     });
   });
 
@@ -556,33 +710,6 @@ describe('ProductService', () => {
       await expect(productService.delete('missing', 'en')).rejects.toThrow(
         ProductNotFoundError,
       );
-    });
-  });
-
-  describe('update', () => {
-    test('throws ProductNotFoundError and skips translations when the product is missing', async () => {
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Name',
-        description: 'Description',
-      });
-      vi.mocked(productRepository.findByName).mockResolvedValue(undefined);
-      vi.mocked(productRepository.update).mockResolvedValue(undefined);
-
-      await expect(
-        productService.update(
-          'missing',
-          {
-            name: 'Name',
-            description: 'Description',
-            priceCents: 1000,
-            stock: 1,
-            imageBase64: null,
-            categoryId: 'category-1',
-          },
-          'en',
-        ),
-      ).rejects.toThrow(ProductNotFoundError);
-      expect(translationService.updateTranslations).not.toHaveBeenCalled();
     });
   });
 });

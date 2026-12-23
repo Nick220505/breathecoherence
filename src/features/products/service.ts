@@ -15,20 +15,25 @@ import {
   ProductHasOrdersError,
   ProductNameAlreadyExistsError,
   ProductNotFoundError,
+  ProductStockChangedError,
 } from './errors';
 import { productRepository } from './repository';
 import type { Product } from './schema';
+import { getStockStatus } from './stock-status';
 import type {
   CartItemInput,
   CatalogProduct,
   LocalizedProduct,
-  LowStockProduct,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
   ValidatedCartItem,
 } from './types';
-import type { CreateProduct, UpdateProduct } from './validators';
+import type {
+  CreateProduct,
+  UpdateProduct,
+  UpdateProductStatus,
+} from './validators';
 
 export const productService = {
   translationConfig: {
@@ -105,11 +110,24 @@ export const productService = {
     return translatedProducts;
   },
 
+  async getActive(locale: string): Promise<LocalizedProduct[]> {
+    const products = await productRepository.findMany({ isActive: true });
+
+    const translatedProducts = await this.translateAllWithCategory(
+      products,
+      locale,
+    );
+    return translatedProducts;
+  },
+
   async getByCategory(
-    categoryName: string,
+    categorySlug: string,
     locale: string,
   ): Promise<LocalizedProduct[]> {
-    const products = await productRepository.findByCategory(categoryName);
+    const products = await productRepository.findMany({
+      categorySlug,
+      isActive: true,
+    });
 
     const translatedProducts = await this.translateAllWithCategory(
       products,
@@ -140,9 +158,12 @@ export const productService = {
     return translatedStockLevels;
   },
 
-  async getLowStock(): Promise<LowStockProduct[]> {
-    const products = await productRepository.findLowStock();
-    return products;
+  async getLowStock(locale: string): Promise<ProductStockLevel[]> {
+    const stockLevels = await this.getStockLevels(locale);
+    const lowStockProducts = stockLevels.filter(
+      (product) => getStockStatus(product) !== 'IN_STOCK',
+    );
+    return lowStockProducts;
   },
 
   async getCount(): Promise<number> {
@@ -156,6 +177,12 @@ export const productService = {
 
     const translatedProduct = await this.translateWithCategory(product, locale);
     return translatedProduct;
+  },
+
+  async getActiveById(id: string, locale: string): Promise<LocalizedProduct> {
+    const product = await this.getById(id, locale);
+    if (!product.isActive) throw new ProductNotFoundError();
+    return product;
   },
 
   async getByIdWithStock(id: string): Promise<ProductStockInfo> {
@@ -241,30 +268,20 @@ export const productService = {
   },
 
   async create(data: CreateProduct, locale: string): Promise<Product> {
-    const { categoryId, ...restData } = data;
-
-    const defaultLocaleData = await translationService.getDefaultLocaleData(
-      restData,
-      locale,
-      this.translationConfig,
-    );
+    const { defaultLocaleData, translations } =
+      await translationService.translateFields(
+        data,
+        locale,
+        this.translationConfig,
+      );
 
     const newProduct = await productRepository.create({
-      name: defaultLocaleData.name,
-      description: defaultLocaleData.description,
-      priceCents: restData.priceCents,
-      stock: restData.stock,
-      imageBase64: restData.imageBase64,
-      categoryId,
+      ...data,
+      ...defaultLocaleData,
     });
     if (!newProduct) throw new ProductNameAlreadyExistsError();
 
-    await translationService.createTranslations(
-      newProduct.id,
-      restData,
-      locale,
-      this.translationConfig,
-    );
+    await translationService.saveTranslations(newProduct.id, translations);
 
     const translatedProduct = await translationService.getTranslatedEntity(
       newProduct,
@@ -276,33 +293,71 @@ export const productService = {
 
   async update(
     id: string,
-    data: UpdateProduct,
+    {
+      name,
+      description,
+      categoryId,
+      priceCents,
+      minStock,
+      imageBase64,
+      stockChange,
+    }: UpdateProduct,
     locale: string,
   ): Promise<Product> {
-    const defaultLocaleData = await translationService.getDefaultLocaleData(
-      data,
-      locale,
-      this.translationConfig,
-    );
+    const currentProduct = await this.getById(id, locale);
+    const { defaultLocaleData, translations } =
+      await translationService.translateFields(
+        translationService.getChangedFields(
+          currentProduct,
+          { name, description },
+          this.translationConfig,
+        ),
+        locale,
+        this.translationConfig,
+      );
 
-    const existingProduct = await productRepository.findByName(
-      defaultLocaleData.name,
-    );
-    if (existingProduct && existingProduct.id !== id)
-      throw new ProductNameAlreadyExistsError();
+    if (defaultLocaleData.name) {
+      const existingProduct = await productRepository.findByName(
+        defaultLocaleData.name,
+      );
+      if (existingProduct && existingProduct.id !== id)
+        throw new ProductNameAlreadyExistsError();
+    }
 
-    const updatedProduct = await productRepository.update(id, {
-      ...data,
-      ...defaultLocaleData,
-    });
-    if (!updatedProduct) throw new ProductNotFoundError();
-
-    await translationService.updateTranslations(
+    const updatedProduct = await productRepository.update(
       id,
-      data,
+      {
+        ...defaultLocaleData,
+        categoryId,
+        priceCents,
+        minStock,
+        imageBase64,
+        ...(stockChange && { stock: stockChange.to }),
+      },
+      stockChange?.from,
+    );
+    if (!updatedProduct) {
+      await this.getById(id, locale);
+      throw new ProductStockChangedError();
+    }
+
+    await translationService.saveTranslations(id, translations);
+
+    const translatedProduct = await translationService.getTranslatedEntity(
+      updatedProduct,
       locale,
       this.translationConfig,
     );
+    return translatedProduct;
+  },
+
+  async updateStatus(
+    id: string,
+    { isActive }: UpdateProductStatus,
+    locale: string,
+  ): Promise<Product> {
+    const updatedProduct = await productRepository.update(id, { isActive });
+    if (!updatedProduct) throw new ProductNotFoundError();
 
     const translatedProduct = await translationService.getTranslatedEntity(
       updatedProduct,
@@ -318,8 +373,8 @@ export const productService = {
     const hasOrders = await productRepository.hasOrders(id);
     if (hasOrders) throw new ProductHasOrdersError();
 
-    await translationService.deleteTranslations(id, this.translationConfig);
     await productRepository.delete(id);
+    await translationService.deleteTranslations(id, this.translationConfig);
 
     return translatedProduct;
   },

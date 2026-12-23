@@ -22,8 +22,8 @@ vi.mock('@/features/products/service', () => ({
   productService: { getAll: vi.fn() },
 }));
 vi.mock('./components/product-table', () => ({
-  ProductTable: ({ canDeleteProducts }: { canDeleteProducts: boolean }) => (
-    <div data-testid="product-table">{String(canDeleteProducts)}</div>
+  ProductTable: ({ isAdmin }: { isAdmin: boolean }) => (
+    <div data-testid="product-table">{String(isAdmin)}</div>
   ),
 }));
 vi.mock('./components/create-product-button', () => ({

@@ -33,6 +33,7 @@ describe('ProductStockTooltip', () => {
           id: '1',
           name: 'Product A',
           stock: 15,
+          minStock: 5,
         },
       },
     ];
@@ -40,6 +41,7 @@ describe('ProductStockTooltip', () => {
     render(<ProductStockTooltip active={true} payload={mockPayload} />);
 
     expect(screen.getByText('Product A')).toBeInTheDocument();
+    expect(screen.getByText('inStock')).toBeInTheDocument();
   });
 
   test('shows out of stock when stock is 0', () => {
@@ -49,6 +51,7 @@ describe('ProductStockTooltip', () => {
           id: '1',
           name: 'Product A',
           stock: 0,
+          minStock: 5,
         },
       },
     ];
@@ -58,13 +61,14 @@ describe('ProductStockTooltip', () => {
     expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });
 
-  test('shows low stock when stock is 5 or less', () => {
+  test('shows low stock when stock is at its own minimum', () => {
     const mockPayload = [
       {
         payload: {
           id: '1',
           name: 'Product A',
-          stock: 5,
+          stock: 15,
+          minStock: 15,
         },
       },
     ];

@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
+import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { LocalizedProduct } from '@/features/products/types';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -48,6 +49,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
     typeof product.imageBase64 === 'string' &&
     product.imageBase64.trim() !== '';
 
+  const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
   const isOutOfStock = product.stock === 0;
   const canAddMore = canAddToCart(product);
 
@@ -57,7 +59,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
 
     try {
       let success = false;
-      if (product.category?.defaultName === 'Flower Essence' && selectedBase) {
+      if (isFlowerEssence && selectedBase) {
         const baseName = t(`base.${selectedBase}`);
         success = addToCart({
           ...product,
@@ -140,17 +142,17 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
             animate="animate"
           >
             <div className="space-y-4">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-              >
-                <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
-                  {product.category?.defaultName === 'Sacred Geometry'
-                    ? t('category.sacredGeometry')
-                    : t('category.flowerEssence')}
-                </div>
-              </motion.div>
+              {product.category && (
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 0.2 }}
+                >
+                  <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
+                    {product.category.name}
+                  </div>
+                </motion.div>
+              )}
               <motion.h1
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -172,7 +174,10 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.45 }}
               >
-                <StockStatusBadge stock={product.stock} />
+                <StockStatusBadge
+                  stock={product.stock}
+                  minStock={product.minStock}
+                />
               </motion.div>
             </div>
 
@@ -187,7 +192,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               </p>
             </motion.div>
 
-            {product.category?.defaultName === 'Flower Essence' && (
+            {isFlowerEssence && (
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -228,10 +233,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 isAdding={isAdding}
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
-                disabled={
-                  product.category?.defaultName === 'Flower Essence' &&
-                  !selectedBase
-                }
+                disabled={isFlowerEssence && !selectedBase}
                 className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
               />
             </motion.div>

@@ -857,7 +857,9 @@ The platform uses DeepL for automatic translation with a database-backed transla
 - **Schema:** `src/features/translations/schema.ts`
 - **Types:** `src/features/translations/types.ts`
 
-Translations are cached in the database and fetched automatically based on user locale preferences. Category names arrive translated, so code that depends on a specific category compares `category.defaultName` (the default-language name), never `category.name`.
+Translations are cached in the database and fetched automatically based on user locale preferences. Category names arrive translated and an administrator can change them, so code that depends on a specific category compares `category.slug` with `src/features/categories/constants.ts`, never a name.
+
+On create and update, `translateFields` runs before anything is written, so a failed translation leaves nothing half saved. Updates translate only the fields returned by `getChangedFields`.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

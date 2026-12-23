@@ -134,6 +134,7 @@ export interface LowStockNotification {
   productId: string;
   productName: string;
   stock: number;
+  minStock: number;
   createdAt: string;
 }
 

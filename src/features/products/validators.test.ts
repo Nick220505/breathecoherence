@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import {
   customBlendBaseEnum,
   createProductSchema,
+  productFormSchema,
   updateProductSchema,
   type CreateProduct,
   type UpdateProduct,
@@ -35,6 +36,7 @@ describe('Product Validators', () => {
       description: 'Product description',
       priceCents: 10_000,
       stock: 10,
+      minStock: 5,
       categoryId: 'cat-1',
       imageBase64: null,
     };
@@ -150,17 +152,71 @@ describe('Product Validators', () => {
       expect(result.success).toBe(false);
     });
 
-    test('coerces string stock to a number', () => {
+    test('trims the name and rejects one made of spaces', () => {
+      const trimmed = createProductSchema.safeParse({
+        ...validData,
+        name: '  Product 1  ',
+      });
+      const blank = createProductSchema.safeParse({
+        ...validData,
+        name: '      ',
+      });
+
+      expect(trimmed.data?.name).toBe('Product 1');
+      expect(blank.error?.issues[0].path).toEqual(['name']);
+    });
+
+    test.each([
+      ['a name over 255 characters', 'name', 'a'.repeat(256)],
+      ['a free product', 'priceCents', 0],
+      ['a price above the maximum', 'priceCents', 100_000_000],
+      ['a stock above the maximum', 'stock', 1_000_000],
+      ['a missing stock', 'stock', undefined],
+      ['a negative minimum stock', 'minStock', -1],
+      ['a minimum stock with decimals', 'minStock', 1.5],
+      ['an svg image', 'imageBase64', 'data:image/svg+xml;base64,AAAA'],
+    ])('rejects %s', (_, field, value) => {
       const result = createProductSchema.safeParse({
         ...validData,
-        stock: '10',
+        [field]: value,
       });
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(typeof result.data.priceCents).toBe('number');
-        expect(typeof result.data.stock).toBe('number');
-      }
+
+      expect(result.error?.issues[0].path).toEqual([field]);
     });
+  });
+
+  describe('productFormSchema', () => {
+    const validForm = {
+      name: 'Product 1',
+      description: 'Product description',
+      price: '12.5',
+      stock: '10',
+      minStock: '5',
+      categoryId: 'cat-1',
+      imageBase64: '',
+    };
+
+    test('reads the numbers typed in the form', () => {
+      const result = productFormSchema.safeParse(validForm);
+
+      expect(result.data).toMatchObject({
+        price: 12.5,
+        stock: 10,
+        minStock: 5,
+      });
+    });
+
+    test.each(['price', 'stock', 'minStock'])(
+      'requires %s instead of reading an empty field as zero',
+      (field) => {
+        const result = productFormSchema.safeParse({
+          ...validForm,
+          [field]: '',
+        });
+
+        expect(result.error?.issues[0].path).toEqual([field]);
+      },
+    );
   });
 
   describe('updateProductSchema', () => {
@@ -168,7 +224,8 @@ describe('Product Validators', () => {
       name: 'Updated Product',
       description: 'Updated description',
       priceCents: 15_000,
-      stock: 15,
+      minStock: 5,
+      stockChange: { from: 10, to: 15 },
       categoryId: 'cat-1',
       imageBase64: null,
     };
@@ -179,6 +236,22 @@ describe('Product Validators', () => {
       if (result.success) {
         expect(result.data).toEqual(validData);
       }
+    });
+
+    test('accepts an update without a stock change', () => {
+      const result = updateProductSchema.safeParse({
+        ...validData,
+        stockChange: undefined,
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test('rejects a new stock below zero', () => {
+      const result = updateProductSchema.safeParse({
+        ...validData,
+        stockChange: { from: 10, to: -1 },
+      });
+      expect(result.error?.issues[0].path).toEqual(['stockChange', 'to']);
     });
   });
 });

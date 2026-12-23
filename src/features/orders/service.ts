@@ -132,7 +132,7 @@ export const orderService = {
     }
 
     const returnRequests = await orderRepository.findPendingReturnRequests();
-    const lowStockProducts = await productService.getLowStock();
+    const lowStockProducts = await productService.getLowStock(locale);
 
     const notifications: Notification[] = [
       ...returnRequests.map((request) => ({
@@ -151,15 +151,14 @@ export const orderService = {
         productId: product.id,
         productName: product.name,
         stock: product.stock,
+        minStock: product.minStock,
         createdAt: product.updatedAt.toISOString(),
       })),
-    ]
-      .toSorted(
-        (first, second) =>
-          new Date(second.createdAt).getTime() -
-          new Date(first.createdAt).getTime(),
-      )
-      .slice(0, 20);
+    ].toSorted(
+      (first, second) =>
+        new Date(second.createdAt).getTime() -
+        new Date(first.createdAt).getTime(),
+    );
     return notifications;
   },
 

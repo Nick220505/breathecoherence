@@ -36,6 +36,7 @@ export async function NavigationItems() {
           }
         >
           <NavigationCategoryButton
+            categoryKey={category.slug ?? category.defaultName}
             categoryName={category.name}
             locale={locale}
           />

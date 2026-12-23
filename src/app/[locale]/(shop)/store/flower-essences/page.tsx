@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
 
 export default function FlowerEssencesPage() {
@@ -52,7 +53,7 @@ export default function FlowerEssencesPage() {
             <Link
               href={{
                 pathname: '/store',
-                query: { category: 'Flower Essence' },
+                query: { category: FLOWER_ESSENCE_SLUG },
               }}
             >
               <Button

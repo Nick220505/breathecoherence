@@ -141,6 +141,13 @@
       "when": 1798054203799,
       "tag": "0019_boring_iron_monger",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798055182410,
+      "tag": "0020_clever_spirit",
+      "breakpoints": true
     }
   ]
 }

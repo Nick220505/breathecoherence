@@ -49,6 +49,7 @@ const buildCategory = (id: string, name: string, createdAt: string) => ({
   id,
   name,
   defaultName: name,
+  slug: null,
   description: name,
   createdAt: new Date(createdAt),
   updatedAt: new Date(createdAt),
@@ -355,8 +356,20 @@ describe('DashboardService', () => {
   describe('getProductStockData', () => {
     test('returns the translated stock levels from the product service', async () => {
       const stockLevels = [
-        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
-        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+        {
+          id: 'product-1',
+          name: 'Tourmaline Pendant',
+          stock: 2,
+          minStock: 5,
+          updatedAt: new Date('2026-01-03T00:00:00Z'),
+        },
+        {
+          id: 'product-2',
+          name: 'Rose Quartz Bracelet',
+          stock: 7,
+          minStock: 5,
+          updatedAt: new Date('2026-01-03T00:00:00Z'),
+        },
       ];
       vi.mocked(productService.getStockLevels).mockResolvedValue(stockLevels);
 

@@ -93,7 +93,7 @@ describe('ProductRecommendation', () => {
           stock: 5,
           category: {
             name: 'Geometría Sagrada',
-            defaultName: 'Sacred Geometry',
+            slug: 'sacred-geometry',
           },
         }}
       />,
@@ -102,7 +102,7 @@ describe('ProductRecommendation', () => {
     expect(screen.getByText('Geometría Sagrada')).toBeInTheDocument();
     expect(screen.getByTestId('mock-image')).toHaveAttribute(
       'data-src',
-      '/products/sacred-geometry.svg',
+      '/products/sacred-geometry.svg#1',
     );
     expect(screen.queryByText('outOfStock')).not.toBeInTheDocument();
   });

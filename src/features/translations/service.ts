@@ -4,10 +4,11 @@ import { routing } from '@/i18n/routing';
 import { translate } from '@/lib/translation';
 
 import { translationRepository } from './repository';
-import type { TranslationInsert } from './schema';
 import type {
   TranslatableEntity,
   TranslatableFields,
+  TranslatedField,
+  TranslatedFields,
   TranslationConfig,
 } from './types';
 
@@ -25,6 +26,16 @@ const extractTranslatableFields = (
   }
 
   return result;
+};
+
+const translateValues = async (
+  fields: TranslatableFields,
+  targetLocale: string,
+): Promise<TranslatableFields> => {
+  const translatedValues = await translate(Object.values(fields), targetLocale);
+  return Object.fromEntries(
+    Object.keys(fields).map((field, index) => [field, translatedValues[index]]),
+  );
 };
 
 export const translationService = {
@@ -77,129 +88,62 @@ export const translationService = {
     return translatedEntity;
   },
 
-  async getDefaultLocaleData(
+  getChangedFields(
+    currentEntity: TranslatableEntity,
+    data: Record<string, unknown>,
+    config: TranslationConfig,
+  ): TranslatableFields {
+    const currentFields = extractTranslatableFields(currentEntity, config);
+    const changedFields = Object.entries(
+      extractTranslatableFields(data, config),
+    ).filter(([field, value]) => value !== currentFields[field]?.trim());
+    return Object.fromEntries(changedFields);
+  },
+
+  async translateFields(
     data: Record<string, unknown>,
     sourceLocale: string,
     config: TranslationConfig,
-  ): Promise<TranslatableFields> {
-    const translatableData = extractTranslatableFields(data, config);
+  ): Promise<TranslatedFields> {
+    const sourceFields = extractTranslatableFields(data, config);
+    if (Object.keys(sourceFields).length === 0)
+      return { defaultLocaleData: {}, translations: [] };
 
-    if (sourceLocale === routing.defaultLocale) return translatableData;
-
-    const fields = Object.keys(translatableData);
-    if (fields.length === 0) return translatableData;
-
-    const translatedValues = await translate(
-      Object.values(translatableData),
-      routing.defaultLocale,
-    );
-    const defaultLocaleData: TranslatableFields = Object.fromEntries(
-      fields.map((field, index) => [field, translatedValues[index]]),
-    );
-    return defaultLocaleData;
-  },
-
-  async getTranslatedValues(
-    fieldValues: string[],
-    sourceLocale: string,
-    targetLocale: string,
-  ): Promise<string[]> {
-    if (targetLocale === sourceLocale) return fieldValues;
-
-    const sourceValues =
+    const defaultLocaleData =
       sourceLocale === routing.defaultLocale
-        ? fieldValues
-        : await translate(fieldValues, routing.defaultLocale);
+        ? sourceFields
+        : await translateValues(sourceFields, routing.defaultLocale);
+    const translations: TranslatedField[] = [];
 
-    const translatedValues = await translate(sourceValues, targetLocale);
-    return translatedValues;
+    for (const locale of routing.locales) {
+      if (locale === routing.defaultLocale) continue;
+
+      const localeFields =
+        locale === sourceLocale
+          ? sourceFields
+          : await translateValues(defaultLocaleData, locale);
+      for (const [field, value] of Object.entries(localeFields)) {
+        translations.push({
+          entityType: config.entityType,
+          locale,
+          field,
+          value,
+        });
+      }
+    }
+
+    return { defaultLocaleData, translations };
   },
 
-  async createTranslations(
+  async saveTranslations(
     entityId: string,
-    data: Record<string, unknown>,
-    sourceLocale: string,
-    config: TranslationConfig,
+    translations: TranslatedField[],
   ): Promise<void> {
-    const translatableData = extractTranslatableFields(data, config);
-    const translationsToCreate = await this.buildTranslations(
-      entityId,
-      translatableData,
-      sourceLocale,
-      config,
+    if (translations.length === 0) return;
+
+    await translationRepository.upsertMany(
+      translations.map((translation) => ({ ...translation, entityId })),
     );
-
-    if (translationsToCreate.length > 0) {
-      await translationRepository.createMany(translationsToCreate);
-    }
-  },
-
-  async buildTranslations(
-    entityId: string,
-    data: TranslatableFields,
-    sourceLocale: string,
-    config: TranslationConfig,
-  ): Promise<TranslationInsert[]> {
-    if (Object.keys(data).length === 0) return [];
-
-    const translationsToCreate: TranslationInsert[] = [];
-
-    for (const targetLocale of routing.locales) {
-      if (targetLocale === routing.defaultLocale) continue;
-
-      const localeTranslations = await this.buildLocaleTranslations(
-        entityId,
-        data,
-        sourceLocale,
-        targetLocale,
-        config,
-      );
-      translationsToCreate.push(...localeTranslations);
-    }
-
-    return translationsToCreate;
-  },
-
-  async buildLocaleTranslations(
-    entityId: string,
-    data: TranslatableFields,
-    sourceLocale: string,
-    targetLocale: string,
-    config: TranslationConfig,
-  ): Promise<TranslationInsert[]> {
-    const translatedValues = await this.getTranslatedValues(
-      Object.values(data),
-      sourceLocale,
-      targetLocale,
-    );
-
-    const translations = Object.keys(data).map((field, index) => ({
-      entityType: config.entityType,
-      entityId,
-      locale: targetLocale,
-      field,
-      value: translatedValues[index],
-    }));
-    return translations;
-  },
-
-  async updateTranslations(
-    entityId: string,
-    data: Record<string, unknown>,
-    sourceLocale: string,
-    config: TranslationConfig,
-  ): Promise<void> {
-    const translatableData = extractTranslatableFields(data, config);
-    const translationsToUpdate = await this.buildTranslations(
-      entityId,
-      translatableData,
-      sourceLocale,
-      config,
-    );
-
-    for (const translation of translationsToUpdate) {
-      await translationRepository.upsert(translation);
-    }
   },
 
   async deleteTranslations(

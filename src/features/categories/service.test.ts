@@ -17,9 +17,9 @@ vi.mock('@/features/translations/service', () => ({
   translationService: {
     getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
-    getDefaultLocaleData: vi.fn(),
-    createTranslations: vi.fn(),
-    updateTranslations: vi.fn(),
+    getChangedFields: vi.fn(),
+    translateFields: vi.fn(),
+    saveTranslations: vi.fn(),
     deleteTranslations: vi.fn(),
   },
 }));
@@ -28,10 +28,16 @@ const buildCategory = (overrides: Partial<Category> = {}): Category => ({
   id: 'cat-1',
   name: 'Electronics',
   description: 'Electronic devices and accessories',
+  slug: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,
 });
+
+const categoryData = {
+  name: 'Electronics',
+  description: 'Electronic devices and accessories',
+};
 
 describe('CategoryService', () => {
   beforeEach(() => {
@@ -106,122 +112,172 @@ describe('CategoryService', () => {
   });
 
   describe('create', () => {
-    test('creates the category and its translations', async () => {
-      const created: Category = buildCategory();
-      vi.mocked(categoryRepository.create).mockResolvedValue(created);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Electronics',
-        description: 'Electronic devices and accessories',
+    const translations = [
+      {
+        entityType: 'Category',
+        locale: 'es',
+        field: 'name',
+        value: 'Electrónica',
+      },
+    ];
+    const mockDefaultName = (name: string) =>
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name, description: categoryData.description },
+        translations,
       });
 
+    test('creates the category and its translations', async () => {
+      mockDefaultName('Electronics');
+      vi.mocked(categoryRepository.create).mockResolvedValue(buildCategory());
+
+      await categoryService.create(categoryData, 'en');
+
+      expect(categoryRepository.create).toHaveBeenCalledWith({
+        ...categoryData,
+        slug: null,
+      });
+      expect(translationService.saveTranslations).toHaveBeenCalledWith(
+        'cat-1',
+        translations,
+      );
+    });
+
+    test('identifies a main category by its default name', async () => {
+      mockDefaultName('Flower Essence');
+      vi.mocked(categoryRepository.findBySlug).mockResolvedValue(undefined);
+      vi.mocked(categoryRepository.create).mockResolvedValue(buildCategory());
+
       await categoryService.create(
-        {
-          name: 'Electronics',
-          description: 'Electronic devices and accessories',
-        },
-        'en',
+        { ...categoryData, name: 'Esencia floral' },
+        'es',
       );
 
       expect(categoryRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'Electronics',
-          description: 'Electronic devices and accessories',
-        }),
+        expect.objectContaining({ slug: 'flower-essence' }),
       );
-      expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
+    });
+
+    test('leaves the slug empty when another category already has it', async () => {
+      mockDefaultName('Flower Essence');
+      vi.mocked(categoryRepository.findBySlug).mockResolvedValue(
+        buildCategory({ slug: 'flower-essence' }),
+      );
+      vi.mocked(categoryRepository.create).mockResolvedValue(buildCategory());
+
+      await categoryService.create(categoryData, 'en');
+
+      expect(categoryRepository.create).toHaveBeenCalledWith(
+        expect.objectContaining({ slug: null }),
+      );
     });
 
     test('throws CategoryNameAlreadyExistsError when the name is taken', async () => {
+      mockDefaultName('Electronics');
       vi.mocked(categoryRepository.create).mockResolvedValue(undefined);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Electronics',
-        description: 'Electronic devices and accessories',
-      });
 
-      await expect(
-        categoryService.create(
-          {
-            name: 'Electronics',
-            description: 'Electronic devices and accessories',
-          },
-          'en',
-        ),
-      ).rejects.toThrow(CategoryNameAlreadyExistsError);
-      expect(translationService.createTranslations).not.toHaveBeenCalled();
+      await expect(categoryService.create(categoryData, 'en')).rejects.toThrow(
+        CategoryNameAlreadyExistsError,
+      );
+      expect(translationService.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    test('saves nothing when the translation fails', async () => {
+      vi.mocked(translationService.translateFields).mockRejectedValue(
+        new Error('Translation is not available'),
+      );
+
+      await expect(categoryService.create(categoryData, 'en')).rejects.toThrow(
+        'Translation is not available',
+      );
+      expect(categoryRepository.create).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
-    test('updates the category and its translations', async () => {
-      const updated: Category = buildCategory({
-        name: 'Updated Electronics',
+    beforeEach(() => {
+      vi.mocked(categoryRepository.findById).mockResolvedValue(buildCategory());
+      vi.mocked(categoryRepository.findByName).mockResolvedValue(undefined);
+      vi.mocked(categoryRepository.update).mockResolvedValue(buildCategory());
+      vi.mocked(translationService.getChangedFields).mockReturnValue({
+        name: 'Gadgets',
       });
-      vi.mocked(categoryRepository.update).mockResolvedValue(updated);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Updated Electronics',
-        description: 'Updated description',
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Gadgets' },
+        translations: [],
+      });
+    });
+
+    test('gives the slug to a main category that did not have it', async () => {
+      vi.mocked(categoryRepository.findBySlug).mockResolvedValue(undefined);
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Flower Essence' },
+        translations: [],
       });
 
       await categoryService.update(
         'cat-1',
-        {
-          name: 'Updated Electronics',
-          description: 'Updated description',
-        },
+        { ...categoryData, name: 'Flower Essence' },
         'en',
       );
 
-      expect(categoryRepository.update).toHaveBeenCalledWith(
-        'cat-1',
-        expect.objectContaining({
-          name: 'Updated Electronics',
-        }),
+      expect(categoryRepository.update).toHaveBeenCalledWith('cat-1', {
+        name: 'Flower Essence',
+        slug: 'flower-essence',
+      });
+    });
+
+    test('writes only the changed text and keeps the slug', async () => {
+      vi.mocked(categoryRepository.findById).mockResolvedValue(
+        buildCategory({ slug: 'sacred-geometry' }),
       );
-      expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
+
+      await categoryService.update(
+        'cat-1',
+        { ...categoryData, name: 'Gadgets' },
+        'en',
+      );
+
+      expect(translationService.translateFields).toHaveBeenCalledWith(
+        { name: 'Gadgets' },
+        'en',
+        categoryService.translationConfig,
+      );
+      expect(categoryRepository.update).toHaveBeenCalledWith('cat-1', {
+        name: 'Gadgets',
+        slug: 'sacred-geometry',
+      });
+      expect(translationService.saveTranslations).toHaveBeenCalledTimes(1);
+    });
+
+    test('writes and translates nothing when no text changed', async () => {
+      vi.mocked(translationService.getChangedFields).mockReturnValue({});
+
+      const result = await categoryService.update('cat-1', categoryData, 'en');
+
+      expect(result.id).toBe('cat-1');
+      expect(translationService.translateFields).not.toHaveBeenCalled();
+      expect(categoryRepository.update).not.toHaveBeenCalled();
     });
 
     test('throws CategoryNameAlreadyExistsError when another category has the name', async () => {
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Updated Electronics',
-        description: 'Updated description',
-      });
       vi.mocked(categoryRepository.findByName).mockResolvedValue(
-        buildCategory(),
+        buildCategory({ id: 'cat-2' }),
       );
 
       await expect(
-        categoryService.update(
-          'cat-2',
-          {
-            name: 'Updated Electronics',
-            description: 'Updated description',
-          },
-          'en',
-        ),
+        categoryService.update('cat-1', categoryData, 'en'),
       ).rejects.toThrow(CategoryNameAlreadyExistsError);
       expect(categoryRepository.update).not.toHaveBeenCalled();
-      expect(translationService.updateTranslations).not.toHaveBeenCalled();
+      expect(translationService.saveTranslations).not.toHaveBeenCalled();
     });
 
     test('throws CategoryNotFoundError when category is missing', async () => {
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Name',
-        description: 'Description',
-      });
-      vi.mocked(categoryRepository.findByName).mockResolvedValue(undefined);
-      vi.mocked(categoryRepository.update).mockResolvedValue(undefined);
+      vi.mocked(categoryRepository.findById).mockResolvedValue(undefined);
 
       await expect(
-        categoryService.update(
-          'missing',
-          {
-            name: 'Name',
-            description: 'Description',
-          },
-          'en',
-        ),
+        categoryService.update('missing', categoryData, 'en'),
       ).rejects.toThrow(CategoryNotFoundError);
-      expect(translationService.updateTranslations).not.toHaveBeenCalled();
+      expect(translationService.translateFields).not.toHaveBeenCalled();
     });
   });
 

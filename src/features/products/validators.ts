@@ -1,5 +1,14 @@
 import { z } from 'zod';
 
+import { fromCents } from '@/lib/money';
+
+import {
+  MAX_ENCODED_IMAGE_LENGTH,
+  MAX_PRICE_CENTS,
+  MAX_STOCK_UNITS,
+  MIN_PRICE_CENTS,
+} from './constants';
+
 export const customBlendBaseEnum = z.enum(['brandy', 'water']);
 
 export type CustomBlendBase = z.infer<typeof customBlendBaseEnum>;
@@ -23,25 +32,34 @@ export const customBlendFormSchema = z
 export type CustomBlendFormValues = z.infer<typeof customBlendFormSchema>;
 
 const productFields = {
-  name: z.string().min(3),
-  description: z.string().min(10),
-  stock: z.coerce.number<string | number>().int().min(0),
+  name: z.string().trim().min(3).max(255),
+  description: z.string().trim().min(10),
   imageBase64: z
-    .union([
-      z
-        .string()
-        .regex(/^data:image\/(png|jpeg|webp);base64,/)
-        .max(1_400_000),
-      z.string().max(0),
-      z.null(),
-    ])
+    .string()
+    .regex(/^$|^data:image\/(png|jpeg|webp);base64,/)
+    .max(MAX_ENCODED_IMAGE_LENGTH)
     .nullable(),
   categoryId: z.string().min(1),
 };
 
+const stockUnitsSchema = z.number().int().min(0).max(MAX_STOCK_UNITS);
+const priceCentsSchema = z
+  .number()
+  .int()
+  .min(MIN_PRICE_CENTS)
+  .max(MAX_PRICE_CENTS);
+
+const toNumberInput = (value: string | number) =>
+  value === '' ? undefined : Number(value);
+
 export const productFormSchema = z.object({
   ...productFields,
-  price: z.coerce.number<string | number>().min(0),
+  price: z.preprocess(
+    toNumberInput,
+    z.number().min(fromCents(MIN_PRICE_CENTS)).max(fromCents(MAX_PRICE_CENTS)),
+  ),
+  stock: z.preprocess(toNumberInput, stockUnitsSchema),
+  minStock: z.preprocess(toNumberInput, stockUnitsSchema),
 });
 
 export type ProductForm = z.infer<typeof productFormSchema>;
@@ -49,14 +67,26 @@ export type ProductFormInput = z.input<typeof productFormSchema>;
 
 export const createProductSchema = z.object({
   ...productFields,
-  priceCents: z.number().int().min(0),
+  priceCents: priceCentsSchema,
+  stock: stockUnitsSchema,
+  minStock: stockUnitsSchema,
 });
 
 export type CreateProduct = z.infer<typeof createProductSchema>;
 
-export const updateProductSchema = createProductSchema;
+export const updateProductSchema = createProductSchema
+  .omit({ stock: true })
+  .extend({
+    stockChange: z
+      .object({ from: z.number().int().min(0), to: stockUnitsSchema })
+      .optional(),
+  });
 
 export type UpdateProduct = z.infer<typeof updateProductSchema>;
+
+export const updateProductStatusSchema = z.object({ isActive: z.boolean() });
+
+export type UpdateProductStatus = z.infer<typeof updateProductStatusSchema>;
 
 export const storedCartSchema = z.object({
   items: z.array(

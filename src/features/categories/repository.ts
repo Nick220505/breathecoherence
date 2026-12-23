@@ -32,6 +32,14 @@ export const categoryRepository = {
     return category;
   },
 
+  async findBySlug(slug: string): Promise<Category | undefined> {
+    const [category] = await db
+      .select()
+      .from(categories)
+      .where(eq(categories.slug, slug));
+    return category;
+  },
+
   async hasProducts(categoryId: string): Promise<boolean> {
     const productCount = await db.$count(
       products,

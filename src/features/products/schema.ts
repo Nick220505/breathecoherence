@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
   integer,
@@ -11,6 +12,8 @@ import {
 
 import { categories } from '@/features/categories/schema';
 
+import { DEFAULT_MIN_STOCK } from './constants';
+
 export const products = pgTable(
   'products',
   {
@@ -21,6 +24,8 @@ export const products = pgTable(
     description: text('description').notNull(),
     priceCents: integer('price_cents').notNull(),
     stock: integer('stock').notNull(),
+    minStock: integer('min_stock').notNull().default(DEFAULT_MIN_STOCK),
+    isActive: boolean('is_active').notNull().default(true),
     imageBase64: text('image_base64'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
@@ -33,6 +38,7 @@ export const products = pgTable(
   },
   (table) => [
     check('stock_non_negative', sql`${table.stock} >= 0`),
+    check('min_stock_non_negative', sql`${table.minStock} >= 0`),
     check('price_cents_non_negative', sql`${table.priceCents} >= 0`),
     index('products_category_id_idx').on(table.categoryId),
   ],

@@ -4,6 +4,7 @@ import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 import { Check, Bell, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { z } from 'zod';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -21,62 +22,47 @@ import {
 } from '@/features/appointments/dates';
 import type { AppointmentNotification } from '@/features/appointments/types';
 import type { ReadAppointmentNotifications } from '@/features/appointments/validators';
-import type { Notification } from '@/features/orders/types';
-import { Link } from '@/i18n/navigation';
+import type {
+  LowStockNotification,
+  Notification,
+} from '@/features/orders/types';
+import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
+const getAlertKey = ({ productId, createdAt }: LowStockNotification) =>
+  `${productId}:${createdAt}`;
+
+const readDismissedAlerts = (storageKey: string): string[] => {
+  try {
+    const storedAlerts = window.localStorage.getItem(storageKey);
+    return z.array(z.string()).parse(JSON.parse(storedAlerts ?? '[]'));
+  } catch (error) {
+    console.error('Failed to load dismissed inventory alerts:', error);
+    return [];
+  }
+};
+
 export function NotificationBell() {
   const t = useTranslations('NotificationBell');
   const locale = useLocale();
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [isOutdated, setIsOutdated] = useState(false);
   const [newNoticeIds, setNewNoticeIds] = useState<string[]>([]);
   const [dismissedLowStockAlerts, setDismissedLowStockAlerts] = useState<
     string[]
   >([]);
+  const [hasLoadError, setHasLoadError] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const userId = session?.user.id;
   const isStaff =
     session?.user.role === 'EMPLOYEE' || session?.user.role === 'ADMIN';
-  const dismissedAlertsStorageKey = userId
-    ? `breathecoherence-dismissed-low-stock-${userId}`
+  const dismissedAlertsStorageKey = session?.user.id
+    ? `breathecoherence-dismissed-low-stock-${session.user.id}`
     : null;
-
-  useEffect(() => {
-    if (!dismissedAlertsStorageKey) return;
-
-    const timeoutId = window.setTimeout(() => {
-      const storedAlerts = window.localStorage.getItem(
-        dismissedAlertsStorageKey,
-      );
-      if (!storedAlerts) {
-        setDismissedLowStockAlerts([]);
-        return;
-      }
-
-      try {
-        const parsedAlerts: unknown = JSON.parse(storedAlerts);
-        if (
-          Array.isArray(parsedAlerts) &&
-          parsedAlerts.every((alert) => typeof alert === 'string')
-        ) {
-          setDismissedLowStockAlerts(parsedAlerts);
-          return;
-        }
-      } catch (error) {
-        console.error('Failed to load dismissed inventory alerts:', error);
-      }
-
-      setDismissedLowStockAlerts([]);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [dismissedAlertsStorageKey]);
 
   const formatAppointmentDate = (date: string) =>
     new Intl.DateTimeFormat(locale, {
@@ -128,36 +114,47 @@ export function NotificationBell() {
   );
 
   useEffect(() => {
-    if (!userId) return;
+    if (!dismissedAlertsStorageKey) return;
 
     let isActive = true;
     let knownIds: Set<string> | null = null;
     const loadNotifications = async () => {
       try {
         const response = await fetch(`/api/notifications?locale=${locale}`);
-        if (!response.ok) throw new Error('Failed to load notifications');
+        if (!isActive) return;
+        if (!response.ok) {
+          setHasLoadError(true);
+          return;
+        }
 
         const latestNotifications: Notification[] = await response.json();
         if (!isActive) return;
 
+        const currentAlertKeys = latestNotifications.flatMap((notification) =>
+          notification.type === 'LOW_STOCK' ? [getAlertKey(notification)] : [],
+        );
+        const currentDismissedAlerts = readDismissedAlerts(
+          dismissedAlertsStorageKey,
+        ).filter((alertKey) => currentAlertKeys.includes(alertKey));
+        window.localStorage.setItem(
+          dismissedAlertsStorageKey,
+          JSON.stringify(currentDismissedAlerts),
+        );
+
         if (knownIds) announceNewNotices(latestNotifications, knownIds);
         knownIds = new Set(latestNotifications.map(({ id }) => id));
+        setDismissedLowStockAlerts(currentDismissedAlerts);
         setNotifications(latestNotifications);
-        setIsOutdated(false);
+        setHasLoadError(false);
       } catch (error) {
-        if (isActive) {
-          console.error('Error loading notifications:', error);
-          setIsOutdated(true);
-        }
+        console.error('Error loading notifications:', error);
+        if (isActive) setHasLoadError(true);
       }
     };
-
-    void loadNotifications();
-    const intervalId = window.setInterval(
-      () => void loadNotifications(),
-      30000,
-    );
     const handleNotificationRefresh = () => void loadNotifications();
+
+    handleNotificationRefresh();
+    const intervalId = window.setInterval(handleNotificationRefresh, 30000);
     window.addEventListener('notifications:refresh', handleNotificationRefresh);
 
     return () => {
@@ -168,7 +165,7 @@ export function NotificationBell() {
         handleNotificationRefresh,
       );
     };
-  }, [userId, locale]);
+  }, [dismissedAlertsStorageKey, locale]);
 
   useEffect(() => {
     const notificationIds = notifications
@@ -216,13 +213,6 @@ export function NotificationBell() {
     setIsOpen(open);
   };
 
-  const refreshNotifications = async () => {
-    const response = await fetch(`/api/notifications?locale=${locale}`);
-    if (!response.ok) throw new Error('Failed to refresh notifications');
-    const latestNotifications: Notification[] = await response.json();
-    setNotifications(latestNotifications);
-  };
-
   const handleDecision = (
     requestId: string,
     status: 'APPROVED' | 'REJECTED',
@@ -241,7 +231,11 @@ export function NotificationBell() {
           return;
         }
 
-        await refreshNotifications();
+        setNotifications((currentNotifications) =>
+          currentNotifications.filter(({ id }) => id !== requestId),
+        );
+        window.dispatchEvent(new Event('notifications:refresh'));
+        router.refresh();
         toast.success(
           status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'),
         );
@@ -257,9 +251,9 @@ export function NotificationBell() {
   const dismissLowStockAlert = (notification: Notification) => {
     if (notification.type !== 'LOW_STOCK' || !dismissedAlertsStorageKey) return;
 
-    const alertKey = `${notification.productId}:${notification.stock}`;
     const nextDismissedAlerts = [
-      ...new Set([...dismissedLowStockAlerts, alertKey]),
+      ...dismissedLowStockAlerts,
+      getAlertKey(notification),
     ];
     setDismissedLowStockAlerts(nextDismissedAlerts);
     window.localStorage.setItem(
@@ -273,9 +267,7 @@ export function NotificationBell() {
   const visibleNotifications = notifications.filter(
     (notification) =>
       notification.type !== 'LOW_STOCK' ||
-      !dismissedLowStockAlerts.includes(
-        `${notification.productId}:${notification.stock}`,
-      ),
+      !dismissedLowStockAlerts.includes(getAlertKey(notification)),
   );
 
   const pendingCount = visibleNotifications.filter(
@@ -312,14 +304,14 @@ export function NotificationBell() {
           <SheetDescription>{t('description')}</SheetDescription>
         </SheetHeader>
         <div className="space-y-3 px-5 pb-6">
-          {isOutdated && (
-            <p className="text-destructive py-2 text-sm" role="alert">
-              {t('error')}
+          {hasLoadError && (
+            <p role="alert" className="text-destructive pt-3 text-sm">
+              {t('loadError')}
             </p>
           )}
-          {visibleNotifications.length === 0 ? (
+          {visibleNotifications.length === 0 && !hasLoadError ? (
             <p className="text-muted-foreground py-8 text-center text-sm">
-              {!isOutdated && t('empty')}
+              {t('empty')}
             </p>
           ) : (
             visibleNotifications.map((notification) => (
@@ -362,7 +354,10 @@ export function NotificationBell() {
                         })}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {t('lowStockQuantity', { stock: notification.stock })}
+                        {t('lowStockQuantity', {
+                          stock: notification.stock,
+                          minStock: notification.minStock,
+                        })}
                         {' · '}
                         {formatDate(notification.createdAt, locale)}
                       </p>

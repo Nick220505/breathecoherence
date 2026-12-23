@@ -51,16 +51,7 @@ export function CreateCategoryDialog({
 
   const form = useForm<CreateCategory>({
     resolver: zodResolver(createCategorySchema, {
-      error: (issue) => {
-        const path = issue.path?.join('.') ?? '';
-
-        if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.nameMin');
-        }
-        if (path === 'description' && issue.code === 'too_small') {
-          return t('validation.descriptionMin');
-        }
-      },
+      error: (issue) => t(`validation.${issue.path?.join('.')}`),
     }),
     defaultValues: { name: '', description: '' },
   });
@@ -99,7 +90,7 @@ export function CreateCategoryDialog({
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
             <DialogHeader>
               <DialogTitle>{t('addCategory')}</DialogTitle>
               <DialogDescription className="sr-only">

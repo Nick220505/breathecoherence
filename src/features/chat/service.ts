@@ -84,7 +84,7 @@ const getRecommendedProducts = (
         stock,
         category: category && {
           name: category.name,
-          defaultName: category.defaultName,
+          slug: category.slug,
         },
       },
     ];

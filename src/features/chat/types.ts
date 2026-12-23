@@ -1,6 +1,7 @@
 import type { Locale } from 'next-intl';
 
 import type { AvailableAppointmentSlot } from '@/features/appointments/types';
+import type { Category } from '@/features/categories/schema';
 import type { OrderStatus, PaymentMethod } from '@/features/orders/schema';
 import type { CatalogProduct } from '@/features/products/types';
 
@@ -9,7 +10,7 @@ export interface RecommendedProduct {
   name: string;
   priceCents: number;
   stock: number;
-  category: { name: string; defaultName: string } | null;
+  category: Pick<Category, 'name' | 'slug'> | null;
 }
 
 export interface ChatResponse {

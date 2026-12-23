@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
 export const createCategorySchema = z.object({
-  name: z.string().min(3),
-  description: z.string().min(10),
+  name: z.string().trim().min(3).max(255),
+  description: z.string().trim().min(10),
 });
 
 export type CreateCategory = z.infer<typeof createCategorySchema>;

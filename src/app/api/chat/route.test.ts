@@ -34,7 +34,7 @@ describe('Chat API Route', () => {
           name: 'Product 1',
           priceCents: 10_000,
           stock: 5,
-          category: { name: 'Electronics', defaultName: 'Electronics' },
+          category: { name: 'Electronics', slug: null },
         },
       ],
     });

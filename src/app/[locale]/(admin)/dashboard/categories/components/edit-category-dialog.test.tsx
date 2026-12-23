@@ -30,6 +30,7 @@ describe('EditCategoryDialog', () => {
     id: '1',
     name: 'Candles',
     description: 'Handmade candles for quiet evenings.',
+    slug: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

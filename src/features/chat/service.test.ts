@@ -48,6 +48,7 @@ const buildProduct = (
     id: 'category-1',
     name: 'Esencia Floral',
     defaultName: 'Flower Essence',
+    slug: 'flower-essence',
     description: 'Remedies',
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),
@@ -231,7 +232,7 @@ describe('ChatService', () => {
         name: 'Esencia de Álamo',
         priceCents: 1_999,
         stock: 12,
-        category: { name: 'Esencia Floral', defaultName: 'Flower Essence' },
+        category: { name: 'Esencia Floral', slug: 'flower-essence' },
       },
     ]);
   });

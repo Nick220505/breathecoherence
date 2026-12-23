@@ -277,6 +277,7 @@ describe('OrderService', () => {
           id: 'product-1',
           name: 'Tourmaline Pendant',
           stock: 5,
+          minStock: 15,
           updatedAt: new Date('2026-01-03T00:00:00Z'),
         },
       ]);
@@ -287,6 +288,7 @@ describe('OrderService', () => {
         'es',
       );
 
+      expect(productService.getLowStock).toHaveBeenCalledWith('es');
       expect(notifications).toEqual([
         {
           id: 'product-1',
@@ -294,12 +296,49 @@ describe('OrderService', () => {
           productId: 'product-1',
           productName: 'Tourmaline Pendant',
           stock: 5,
+          minStock: 15,
           createdAt: '2026-01-03T00:00:00.000Z',
         },
       ]);
       expect(
         appointmentService.createReminderNotificationsForCustomer,
       ).not.toHaveBeenCalled();
+    });
+
+    test('shows every low-stock alert and pending return to staff', async () => {
+      vi.mocked(orderRepository.findPendingReturnRequests).mockResolvedValue([
+        {
+          id: 'return-1',
+          orderId: 'order-1',
+          requesterId: 'user-1',
+          reviewedById: null,
+          status: 'REQUESTED',
+          reason: 'It arrived broken',
+          reviewedAt: null,
+          customerName: 'Casey Customer',
+          customerEmail: 'casey@example.com',
+          createdAt: new Date('2025-01-01T00:00:00Z'),
+          updatedAt: new Date('2025-01-01T00:00:00Z'),
+        },
+      ]);
+      vi.mocked(productService.getLowStock).mockResolvedValue(
+        Array.from({ length: 25 }, (_, index) => ({
+          id: `product-${index}`,
+          name: `Product ${index}`,
+          stock: 1,
+          minStock: 5,
+          updatedAt: new Date('2026-01-03T00:00:00Z'),
+        })),
+      );
+
+      const notifications = await orderService.getNotifications(
+        'admin-1',
+        'ADMIN',
+        'en',
+      );
+
+      expect(notifications).toHaveLength(26);
+      expect(notifications.at(-1)?.type).toBe('RETURN_REQUEST');
     });
   });
 
