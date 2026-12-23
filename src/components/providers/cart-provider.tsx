@@ -9,31 +9,40 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import { type Locale, useLocale } from 'next-intl';
 
 import {
+  getCartLineId,
+  getRemainingUnits,
+} from '@/features/products/cart-lines';
+import {
   completeCheckout,
+  dismissCartChanges,
   getCart,
   getServerCart,
-  refreshCartProducts,
+  refreshCart,
   subscribeToCart,
   updateCartItems,
 } from '@/features/products/cart-store';
 import type { CartItem, CartProduct } from '@/features/products/types';
+import type { CartChange } from '@/features/products/validators';
 
 interface CartContextType {
   cart: CartItem[];
+  cartChanges: CartChange[];
   isCartReady: boolean;
   total: number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   addToCart: (product: CartProduct) => boolean;
-  removeFromCart: (itemId: string) => void;
+  removeFromCart: (lineId: string) => void;
   completeCheckout: (checkoutId: string) => void;
-  updateQuantity: (itemId: string, quantity: number) => boolean;
+  dismissCartChanges: () => void;
+  refreshCart: (locale: Locale) => Promise<void>;
+  updateQuantity: (lineId: string, quantity: number) => boolean;
   getTotalPrice: () => number;
   getTotalItems: () => number;
   canAddToCart: (product: CartProduct, additionalQuantity?: number) => boolean;
-  getAvailableStock: (productId: string, productStock: number) => number;
 }
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
@@ -43,89 +52,65 @@ interface CartProviderProps {
 }
 
 export function CartProvider({ children }: CartProviderProps) {
+  const locale = useLocale();
   const storedCart = useSyncExternalStore(
     subscribeToCart,
     getCart,
     getServerCart,
   );
   const [isCartOpen, setIsCartOpen] = useState(false);
-  const cart = storedCart.items;
+  const { items: cart, changes: cartChanges } = storedCart;
   const isCartReady = storedCart !== getServerCart();
 
   useEffect(() => {
-    void refreshCartProducts(getCart().items);
-  }, []);
-
-  const getAvailableStock = useCallback(
-    (productId: string, productStock: number) => {
-      const cartItem = cart.find((item) => item.id === productId);
-      const cartQuantity = cartItem?.quantity ?? 0;
-      return Math.max(0, productStock - cartQuantity);
-    },
-    [cart],
-  );
+    void refreshCart(locale);
+  }, [locale]);
 
   const canAddToCart = useCallback(
-    (product: CartProduct, additionalQuantity = 1) => {
-      const availableStock = getAvailableStock(product.id, product.stock);
-      return availableStock >= additionalQuantity;
-    },
-    [getAvailableStock],
+    (product: CartProduct, additionalQuantity = 1) =>
+      getRemainingUnits(product, cart) >= additionalQuantity,
+    [cart],
   );
 
   const addToCart = useCallback(
     (product: CartProduct): boolean => {
-      if (!canAddToCart(product)) {
-        return false;
-      }
+      if (!canAddToCart(product)) return false;
 
-      updateCartItems((prevCart) => {
-        if (product.customBlend) {
-          return [...prevCart, { ...product, quantity: 1 }];
-        }
-
-        const existingItem = prevCart.find((item) => item.id === product.id);
-        if (existingItem) {
-          const newQuantity = (existingItem.quantity ?? 0) + 1;
-          if (newQuantity > product.stock) {
-            return prevCart;
-          }
-          return prevCart.map((item) =>
-            item.id === product.id ? { ...item, quantity: newQuantity } : item,
-          );
-        }
-        return [...prevCart, { ...product, quantity: 1 }];
-      });
+      const lineId = getCartLineId(product);
+      updateCartItems((prevCart) =>
+        prevCart.some((item) => getCartLineId(item) === lineId)
+          ? prevCart.map((item) =>
+              getCartLineId(item) === lineId
+                ? { ...item, quantity: item.quantity + 1 }
+                : item,
+            )
+          : [...prevCart, { ...product, quantity: 1 }],
+      );
       return true;
     },
     [canAddToCart],
   );
 
-  const removeFromCart = useCallback((itemId: string) => {
+  const removeFromCart = useCallback((lineId: string) => {
     updateCartItems((prevCart) =>
-      prevCart.filter((item) => item.id !== itemId),
+      prevCart.filter((item) => getCartLineId(item) !== lineId),
     );
   }, []);
 
   const updateQuantity = useCallback(
-    (itemId: string, quantity: number): boolean => {
-      if (quantity < 1) return false;
-
-      const cartItem = cart.find((item) => item.id === itemId);
-      if (!cartItem) return false;
-
-      if (quantity > cartItem.stock) {
-        return false;
-      }
+    (lineId: string, quantity: number): boolean => {
+      const cartItem = cart.find((item) => getCartLineId(item) === lineId);
+      if (!cartItem || quantity < 1) return false;
+      if (!canAddToCart(cartItem, quantity - cartItem.quantity)) return false;
 
       updateCartItems((prevCart) =>
         prevCart.map((item) =>
-          item.id === itemId ? { ...item, quantity } : item,
+          getCartLineId(item) === lineId ? { ...item, quantity } : item,
         ),
       );
       return true;
     },
-    [cart],
+    [cart, canAddToCart],
   );
 
   const getTotalPrice = useCallback(() => {
@@ -145,6 +130,7 @@ export function CartProvider({ children }: CartProviderProps) {
   const contextValue = useMemo(
     () => ({
       cart,
+      cartChanges,
       isCartReady,
       total,
       isCartOpen,
@@ -152,14 +138,16 @@ export function CartProvider({ children }: CartProviderProps) {
       addToCart,
       removeFromCart,
       completeCheckout,
+      dismissCartChanges,
+      refreshCart,
       updateQuantity,
       getTotalPrice,
       getTotalItems,
       canAddToCart,
-      getAvailableStock,
     }),
     [
       cart,
+      cartChanges,
       isCartReady,
       total,
       isCartOpen,
@@ -170,7 +158,6 @@ export function CartProvider({ children }: CartProviderProps) {
       getTotalPrice,
       getTotalItems,
       canAddToCart,
-      getAvailableStock,
     ],
   );
 

@@ -88,6 +88,18 @@ export const updateProductStatusSchema = z.object({ isActive: z.boolean() });
 
 export type UpdateProductStatus = z.infer<typeof updateProductStatusSchema>;
 
+const cartChangeSchema = z.object({
+  lineId: z.string(),
+  kind: z.enum(['REMOVED', 'REDUCED', 'PRICE_CHANGED', 'BASE_REQUIRED']),
+  name: z.string(),
+  essenceNames: z.array(z.string()).nullable(),
+  base: customBlendBaseEnum.nullable(),
+  quantity: z.number().int().min(0),
+  priceCents: z.number().int().min(0),
+});
+
+export type CartChange = z.infer<typeof cartChangeSchema>;
+
 export const storedCartSchema = z.object({
   items: z.array(
     z.object({
@@ -101,14 +113,25 @@ export const storedCartSchema = z.object({
       createdAt: z.coerce.date(),
       updatedAt: z.coerce.date(),
       quantity: z.number().int().min(1),
+      base: customBlendBaseEnum.optional(),
       customBlend: z
         .object({
           base: customBlendBaseEnum,
           essenceIds: z.array(z.string()),
+          essences: z
+            .array(
+              z.object({
+                id: z.string(),
+                name: z.string(),
+                stock: z.number().int().min(0),
+              }),
+            )
+            .default([]),
         })
         .optional(),
     }),
   ),
+  changes: z.array(cartChangeSchema).default([]),
   completedCheckoutId: z.string().nullable(),
 });
 

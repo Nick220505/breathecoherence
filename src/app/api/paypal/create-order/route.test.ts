@@ -1,11 +1,15 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
+import {
+  CheckoutTotalChangedError,
+  PayPalPaymentCreationFailedError,
+} from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import {
   ProductNotFoundError,
   InsufficientStockError,
+  ProductBaseRequiredError,
 } from '@/features/products/errors';
 
 import { POST } from './route';
@@ -21,12 +25,10 @@ vi.mock('@/features/auth/service', () => ({
 }));
 
 const validBody = {
-  amountCents: 10_000,
+  totalCents: 10_600,
   items: [
     {
       id: 'prod-1',
-      name: 'Product 1',
-      priceCents: 5_000,
       quantity: 2,
     },
   ],
@@ -36,7 +38,7 @@ const validBody = {
     address: '123 Main St',
     city: 'New York',
     state: 'NY',
-    zipCode: '10001',
+    postalCode: '10001',
   },
 };
 
@@ -67,7 +69,7 @@ describe('PayPal Create Order API Route', () => {
         expect(checkoutService.createPayPalPayment).toHaveBeenCalledWith(
           'user-1',
           expect.objectContaining({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: expect.any(Array),
             shippingDetails: expect.any(Object),
           }),
@@ -88,6 +90,29 @@ describe('PayPal Create Order API Route', () => {
         });
 
         expect(response.status).toBe(401);
+        expect(checkoutService.createPayPalPayment).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test.each([
+    { address: '' },
+    { city: '' },
+    { state: '' },
+    { postalCode: '1' },
+  ])('requires complete delivery details: %o', async (details) => {
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({
+            ...validBody,
+            shippingDetails: { ...validBody.shippingDetails, ...details },
+          }),
+        });
+
+        expect(response.status).toBe(400);
         expect(checkoutService.createPayPalPayment).not.toHaveBeenCalled();
       },
     });
@@ -208,6 +233,27 @@ describe('PayPal Create Order API Route', () => {
         expect(response.status).toBe(500);
         const jsonResponse = await response.json();
         expect(jsonResponse).toHaveProperty('error');
+      },
+    });
+  });
+
+  test.each([
+    [new CheckoutTotalChangedError(), 409],
+    [new ProductBaseRequiredError(), 400],
+  ])('explains %s with status %i', async (error, status) => {
+    vi.mocked(checkoutService.createPayPalPayment).mockRejectedValue(error);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(validBody),
+        });
+
+        expect(response.status).toBe(status);
+        expect((await response.json()).errorCode).toBe(error.name);
       },
     });
   });

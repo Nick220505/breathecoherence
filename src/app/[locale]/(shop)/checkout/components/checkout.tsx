@@ -2,12 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock } from 'lucide-react';
+import { Lock, LogIn } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { useCart } from '@/components/providers/cart-provider';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import type {
@@ -15,7 +18,8 @@ import type {
   PaymentIntentResponse,
 } from '@/features/checkout/types';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
-import { useRouter } from '@/i18n/navigation';
+import { Link, useRouter } from '@/i18n/navigation';
+import { authClient } from '@/lib/auth-client';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';
@@ -24,17 +28,26 @@ import { CheckoutOrderSummary } from './checkout-order-summary';
 import { CheckoutPaymentMethod } from './checkout-payment-method';
 import { ShippingFormFields } from './shipping-form-fields';
 
-type CardPaymentSetup = PaymentIntentResponse | { error: string };
+interface CardPaymentFailure {
+  error: string;
+  isCartOutdated: boolean;
+}
+
+type CardPaymentSetup = PaymentIntentResponse | CardPaymentFailure;
 
 export function Checkout() {
   const t = useTranslations('Checkout');
   const locale = useLocale();
   const router = useRouter();
-  const cart = useCart();
-  const { total, cart: cartItems = [] } = cart;
+  const { total, cart, isCartReady, completeCheckout, refreshCart } = useCart();
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
   const [paymentMethod, setPaymentMethod] = useState('card');
   const [cardPayment, setCardPayment] = useState<PaymentIntentResponse>();
   const [cardPaymentError, setCardPaymentError] = useState<string | null>(null);
+  const [cardPaymentNotice, setCardPaymentNotice] = useState<string | null>(
+    null,
+  );
   const [cardPaymentRetries, setCardPaymentRetries] = useState(0);
   const [physicalOrderError, setPhysicalOrderError] = useState<string | null>(
     null,
@@ -90,14 +103,16 @@ export function Checkout() {
 
   const checkoutItems = useMemo(
     () =>
-      cartItems.map((item) => ({
-        id: item.id,
-        name: item.name,
-        priceCents: item.priceCents || 0,
-        quantity: item.quantity || 1,
-        customBlend: item.customBlend,
+      cart.map(({ id, quantity, base, customBlend }) => ({
+        id,
+        quantity,
+        base,
+        customBlend: customBlend && {
+          base: customBlend.base,
+          essenceIds: customBlend.essenceIds,
+        },
       })),
-    [cartItems],
+    [cart],
   );
 
   const requestedCardPaymentsRef = useRef(
@@ -108,22 +123,30 @@ export function Checkout() {
   );
   const latestCheckoutFingerprintRef = useRef('');
 
+  useEffect(() => {
+    void refreshCart(locale);
+  }, [refreshCart, locale]);
+
   const getResponseError = useCallback(
     async (response: Response, fallbackMessage: string): Promise<string> => {
       if (response.status === 401) return t('signInRequired');
+      if (response.status === 404 || response.status === 409)
+        void refreshCart(locale);
       const { errorCode }: ErrorResponse = await response.json();
       if (errorCode && t.has(errorCode)) return t(errorCode);
       return fallbackMessage;
     },
-    [t],
+    [t, refreshCart, locale],
   );
 
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
+    setCardPaymentNotice(null);
     void form.trigger();
   };
 
   const handleRetryCardPayment = () => {
+    setCardPaymentNotice(null);
     setCardPaymentRetries((retries) => retries + 1);
   };
 
@@ -142,7 +165,7 @@ export function Checkout() {
     }
 
     const checkoutFingerprint = [
-      checkoutTotals.subtotalCents,
+      checkoutTotals.totalCents,
       JSON.stringify(checkoutItems),
     ].join('|');
     latestCheckoutFingerprintRef.current = checkoutFingerprint;
@@ -164,7 +187,7 @@ export function Checkout() {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              amountCents: checkoutTotals.subtotalCents,
+              totalCents: checkoutTotals.totalCents,
               items: checkoutItems,
               shippingDetails: {
                 name: formData.name || '',
@@ -183,13 +206,16 @@ export function Checkout() {
             response,
             t('cardPaymentError'),
           );
-          return { error: errorMessage };
+          return {
+            error: errorMessage,
+            isCartOutdated: response.status === 404 || response.status === 409,
+          };
         }
         const paymentIntent: PaymentIntentResponse = await response.json();
         return paymentIntent;
       } catch (error) {
         console.error('Error creating payment intent:', error);
-        return { error: t('cardPaymentError') };
+        return { error: t('cardPaymentError'), isCartOutdated: false };
       }
     };
 
@@ -205,6 +231,9 @@ export function Checkout() {
       setCardPaymentError(null);
       const cardPaymentSetup = await requestPromise;
       inFlightCardPaymentsRef.current.delete(checkoutFingerprint);
+
+      if ('error' in cardPaymentSetup && cardPaymentSetup.isCartOutdated)
+        setCardPaymentNotice(cardPaymentSetup.error);
 
       if (latestCheckoutFingerprintRef.current !== checkoutFingerprint) return;
 
@@ -226,7 +255,7 @@ export function Checkout() {
     paymentMethod,
     isValid,
     checkoutItems,
-    checkoutTotals.subtotalCents,
+    checkoutTotals.totalCents,
     cardPaymentRetries,
     getValues,
     getResponseError,
@@ -244,11 +273,8 @@ export function Checkout() {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            items: cartItems.map((item) => ({
-              id: item.id,
-              quantity: item.quantity,
-              customBlend: item.customBlend,
-            })),
+            totalCents: checkoutTotals.totalCents,
+            items: checkoutItems,
             shippingDetails: data,
           }),
         },
@@ -264,7 +290,7 @@ export function Checkout() {
       }
 
       const confirmation: CheckoutConfirmation = await response.json();
-      cartItems.forEach((item) => cart.removeFromCart(item.id));
+      completeCheckout(confirmation.orderId);
       router.push({
         pathname: '/checkout/success',
         query: {
@@ -278,11 +304,11 @@ export function Checkout() {
     }
   };
 
-  if (!cart.isCartReady) {
+  if (!isCartReady) {
     return <CheckoutLoading />;
   }
 
-  if (cartItems.length === 0) {
+  if (cart.length === 0) {
     return <CheckoutEmptyCart />;
   }
 
@@ -300,6 +326,27 @@ export function Checkout() {
           </h1>
         </div>
 
+        <div className="mb-8 space-y-4">
+          {!isSessionPending && !session && (
+            <Alert>
+              <LogIn />
+              <AlertTitle>{t('guest.title')}</AlertTitle>
+              <AlertDescription>
+                <p>{t('guest.description')}</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <Button size="sm" asChild>
+                    <Link href="/login">{t('guest.signIn')}</Link>
+                  </Button>
+                  <Button size="sm" variant="outline" asChild>
+                    <Link href="/register">{t('guest.createAccount')}</Link>
+                  </Button>
+                </div>
+              </AlertDescription>
+            </Alert>
+          )}
+          <CartChangesNotice />
+        </div>
+
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="space-y-8 lg:col-span-2">
             <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
@@ -314,8 +361,10 @@ export function Checkout() {
             <CheckoutPaymentMethod
               cardPayment={cardPayment}
               cardPaymentError={cardPaymentError}
+              cardPaymentNotice={cardPaymentNotice}
               form={form}
               items={checkoutItems}
+              totalCents={checkoutTotals.totalCents}
               paymentMethod={paymentMethod}
               onPaymentMethodChange={handlePaymentMethodChange}
               onRetryCardPayment={handleRetryCardPayment}

@@ -1,11 +1,15 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
+import {
+  CheckoutTotalChangedError,
+  PaymentIntentCreationFailedError,
+} from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import {
   ProductNotFoundError,
   InsufficientStockError,
+  ProductBaseRequiredError,
 } from '@/features/products/errors';
 
 import { POST } from './route';
@@ -40,12 +44,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -66,7 +68,7 @@ describe('Stripe Create Payment Intent API Route', () => {
         expect(checkoutService.createCardPayment).toHaveBeenCalledWith(
           'user-1',
           expect.objectContaining({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: expect.any(Array),
             shippingDetails: expect.any(Object),
           }),
@@ -85,12 +87,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -118,12 +118,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amount: -100,
+            totalCents: -100,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -154,7 +152,7 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [],
             shippingDetails: {
               name: 'John Doe',
@@ -183,12 +181,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -223,12 +219,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -262,12 +256,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -301,12 +293,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -340,12 +330,10 @@ describe('Stripe Create Payment Intent API Route', () => {
         const response = await fetch({
           method: 'POST',
           body: JSON.stringify({
-            amountCents: 10_000,
+            totalCents: 10_600,
             items: [
               {
                 id: 'prod-1',
-                name: 'Product 1',
-                priceCents: 5_000,
                 quantity: 2,
               },
             ],
@@ -363,6 +351,38 @@ describe('Stripe Create Payment Intent API Route', () => {
         expect(response.status).toBe(500);
         const json = await response.json();
         expect(json).toHaveProperty('error');
+      },
+    });
+  });
+
+  test.each([
+    [new CheckoutTotalChangedError(), 409],
+    [new ProductBaseRequiredError(), 400],
+  ])('explains %s with status %i', async (error, status) => {
+    vi.mocked(checkoutService.createCardPayment).mockRejectedValue(error);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            totalCents: 10_600,
+            items: [{ id: 'prod-1', quantity: 2 }],
+            shippingDetails: {
+              name: 'John Doe',
+              email: 'john@example.com',
+              address: '123 Main St',
+              city: 'New York',
+              state: 'NY',
+              zipCode: '10001',
+            },
+          }),
+        });
+
+        expect(response.status).toBe(status);
+        expect((await response.json()).errorCode).toBe(error.name);
       },
     });
   });

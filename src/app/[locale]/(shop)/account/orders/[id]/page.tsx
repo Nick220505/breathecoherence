@@ -1,19 +1,23 @@
 import Image from 'next/image';
-import { ArrowLeft, Package2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { OrderStatusBadge } from '@/components/order-status-badge';
+import { OrderItemName } from '@/components/order-item-name';
+import { OrderStateBadge } from '@/components/order-state-badge';
 import { PaymentMethodLabel } from '@/components/payment-method-label';
+import { ReturnRequestList } from '@/components/return-request-list';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { authService } from '@/features/auth/service';
-import { calculateCheckoutTotals } from '@/features/checkout/pricing';
+import { getOrderReceipt } from '@/features/checkout/pricing';
 import { OrderNotFoundError } from '@/features/orders/errors';
+import {
+  isPaidWithoutStock,
+  isPaymentIncomplete,
+} from '@/features/orders/payment-state';
 import { orderService } from '@/features/orders/service';
-import type {
-  OrderItemWithProduct,
-  OrderWithItemsAndProducts,
-} from '@/features/orders/types';
+import type { LocalizedOrder } from '@/features/orders/types';
 import { Link, redirect } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
@@ -46,9 +50,13 @@ export default async function OrderDetailPage({
     return redirect({ href: '/login', locale });
   }
 
-  let order: OrderWithItemsAndProducts;
+  let order: LocalizedOrder;
   try {
-    order = await orderService.getById(orderId, session.user.id);
+    order = await orderService.getLocalizedById(
+      orderId,
+      locale,
+      session.user.id,
+    );
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return (
@@ -71,15 +79,11 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
-  const returnRequest = await orderService.getReturnRequestByOrder(
-    orderId,
-    session.user.id,
+  const { requests, returnableItems } = await orderService.getReturns(
+    order,
+    locale,
   );
-  const subtotalCents = order.items.reduce(
-    (sum, item) => sum + item.priceCents * item.quantity,
-    0,
-  );
-  const { taxCents } = calculateCheckoutTotals(subtotalCents);
+  const { subtotalCents, taxCents } = getOrderReceipt(order);
 
   return (
     <div className="container mx-auto px-4 py-8 md:py-12">
@@ -104,18 +108,32 @@ export default async function OrderDetailPage({
               #{order.id.slice(0, 8)}
             </p>
           </div>
-          <div className="mt-4">
-            <RequestReturnButton
-              orderId={order.id}
-              orderStatus={order.status}
-              requestStatus={returnRequest?.status ?? null}
-            />
+          <div className="mt-4 space-y-4">
+            {isPaymentIncomplete(order) && (
+              <Alert>
+                <AlertCircle />
+                <AlertDescription>{t('paymentIncomplete')}</AlertDescription>
+              </Alert>
+            )}
+            {isPaidWithoutStock(order) && (
+              <Alert variant="destructive">
+                <AlertCircle />
+                <AlertDescription>{t('paidWithoutStock')}</AlertDescription>
+              </Alert>
+            )}
+            {returnableItems.length > 0 && (
+              <RequestReturnButton
+                orderId={order.id}
+                returnableItems={returnableItems}
+              />
+            )}
+            {requests.length > 0 && <ReturnRequestList requests={requests} />}
           </div>
         </div>
 
         <Card className="bg-card/50 overflow-hidden p-6 shadow-lg backdrop-blur-lg">
           <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <OrderStatusBadge status={order.status} />
+            <OrderStateBadge order={order} />
             <p className="text-muted-foreground text-sm">
               {formatDate(order.createdAt, locale)}
             </p>
@@ -124,7 +142,7 @@ export default async function OrderDetailPage({
           <Separator className="mb-6" />
 
           <div className="space-y-6">
-            {order.items.map((item: OrderItemWithProduct) => (
+            {order.items.map((item) => (
               <div
                 key={item.id}
                 className="flex flex-col gap-4 sm:flex-row sm:items-center"
@@ -145,7 +163,9 @@ export default async function OrderDetailPage({
                 </div>
                 <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
                   <div>
-                    <h3 className="font-medium">{item.productName}</h3>
+                    <h3 className="font-medium">
+                      <OrderItemName item={item} />
+                    </h3>
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-4 sm:mt-0 sm:flex-col sm:items-end">
                     <p className="text-muted-foreground text-sm">

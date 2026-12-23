@@ -35,8 +35,15 @@ export class ReturnRequestNotAllowedError extends Error {
 
 export class ReturnRequestAlreadyExistsError extends Error {
   constructor() {
-    super('A return request already exists for this order');
+    super('A return request for this order is still waiting for review');
     this.name = 'ReturnRequestAlreadyExistsError';
+  }
+}
+
+export class ReturnQuantityExceededError extends Error {
+  constructor() {
+    super('The request includes more units than the order can still return');
+    this.name = 'ReturnQuantityExceededError';
   }
 }
 

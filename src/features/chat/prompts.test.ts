@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import en from '@/messages/en.json';
+
 import { createSystemPrompt } from './prompts';
 import type { ChatContext } from './types';
 
@@ -34,6 +36,7 @@ const order: NonNullable<ChatContext['customerOrders']>['latest'][number] = {
   id: '1a2b3c4d-0000-0000-0000-000000000000',
   status: 'SHIPPED',
   paymentMethod: 'CARD',
+  paidWithoutStockAt: null,
   createdAt: new Date('2026-12-23T01:00:00.000Z'),
 };
 
@@ -109,7 +112,7 @@ describe('createSystemPrompt', () => {
 
       expect(systemPrompt).toContain('"Crea Tu Mezcla Personalizada"');
       expect(systemPrompt).toContain('"Citas Terapéuticas"');
-      expect(systemPrompt).toContain('"Solicitar devolución"');
+      expect(systemPrompt).toContain('"Solicitar devolución o cambio"');
       expect(systemPrompt).toContain(
         'the full description is on its product page',
       );
@@ -183,7 +186,7 @@ describe('createSystemPrompt', () => {
       expect(systemPrompt).toContain('These are all the orders');
     });
 
-    test('explains that a pending order for the physical store is reserved', () => {
+    test('tells reserved, unpaid and paid orders without stock apart', () => {
       const systemPrompt = createSystemPrompt(
         buildContext({
           isAuthenticatedCustomer: true,
@@ -191,6 +194,11 @@ describe('createSystemPrompt', () => {
             latest: [
               { ...order, status: 'PENDING', paymentMethod: 'PHYSICAL' },
               { ...order, status: 'PENDING', paymentMethod: 'CARD' },
+              {
+                ...order,
+                status: 'PENDING',
+                paidWithoutStockAt: new Date('2026-12-23T01:05:00.000Z'),
+              },
             ],
             hasOlderOrders: false,
           },
@@ -201,7 +209,10 @@ describe('createSystemPrompt', () => {
         '"Pending" in English (the products are reserved',
       );
       expect(systemPrompt).toContain(
-        '"Pending" in English (the payment is not confirmed yet)',
+        `"${en.OrderStateBadge.paymentIncomplete}" in English (the online payment was not completed)`,
+      );
+      expect(systemPrompt).toContain(
+        `"${en.OrderStateBadge.paidWithoutStock}" in English (the payment was received but the products ran out`,
       );
     });
 

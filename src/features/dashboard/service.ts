@@ -85,6 +85,25 @@ const getLineTaxes = (salesRows: SalesReportRow[]): Map<string, number> => {
   return lineTaxes;
 };
 
+const getNetSales = (
+  salesRows: SalesReportRow[],
+): (SalesReportRow & { taxCents: number })[] => {
+  const lineTaxes = getLineTaxes(salesRows);
+  return salesRows
+    .filter(({ quantity, returnedQuantity }) => quantity > returnedQuantity)
+    .map((row) => {
+      const keptQuantity = row.quantity - row.returnedQuantity;
+      const keepShare = (cents: number) =>
+        Math.round((cents * keptQuantity) / row.quantity);
+      return {
+        ...row,
+        quantity: keptQuantity,
+        subtotalCents: keepShare(row.subtotalCents),
+        taxCents: keepShare(lineTaxes.get(row.id) ?? 0),
+      };
+    });
+};
+
 const getTranslatedProductNames = async (
   salesRows: SalesReportRow[],
   locale: string,
@@ -195,28 +214,24 @@ export const dashboardService = {
       categories.map(({ id, name }): [string, string] => [id, name]),
     );
     const productNames = await getTranslatedProductNames(salesRows, locale);
-    const lineTaxes = getLineTaxes(salesRows);
 
-    const productRows = salesRows.map((row): SalesHistoryRow => {
-      const taxCents = lineTaxes.get(row.id) ?? 0;
-      return {
-        id: row.id,
-        type: 'PRODUCT',
-        date: row.date,
-        customerEmail: row.customerEmail,
-        description:
-          (row.productId && productNames.get(row.productId)) || row.productName,
-        customBlendEssenceNames: getCustomBlendEssenceNames(row, productNames),
-        quantity: row.quantity,
-        categoryId: row.categoryId,
-        categoryName: row.categoryId
-          ? (categoryNames.get(row.categoryId) ?? null)
-          : null,
-        subtotalCents: row.subtotalCents,
-        taxCents,
-        totalCents: row.subtotalCents + taxCents,
-      };
-    });
+    const productRows = getNetSales(salesRows).map((row): SalesHistoryRow => ({
+      id: row.id,
+      type: 'PRODUCT',
+      date: row.date,
+      customerEmail: row.customerEmail,
+      description:
+        (row.productId && productNames.get(row.productId)) || row.productName,
+      customBlendEssenceNames: getCustomBlendEssenceNames(row, productNames),
+      quantity: row.quantity,
+      categoryId: row.categoryId,
+      categoryName: row.categoryId
+        ? (categoryNames.get(row.categoryId) ?? null)
+        : null,
+      subtotalCents: row.subtotalCents,
+      taxCents: row.taxCents,
+      totalCents: row.subtotalCents + row.taxCents,
+    }));
     const appointmentRows = appointmentDemand.map(
       ({ date, appointments, revenueCents }): SalesHistoryRow => ({
         id: `appointments-${date}`,
@@ -277,16 +292,21 @@ export const dashboardService = {
       startDate: getMonthStart(today, -11),
       endDate: today,
     };
-    const dailyTotals = await orderService.getDailyPaidTotals(dateRange);
-    const totalsByDay = new Map(
-      dailyTotals.map((dailyTotal) => [dailyTotal.date, dailyTotal] as const),
-    );
+    const salesRows = await orderService.getSalesReport(dateRange);
+    const salesByDay = Map.groupBy(getNetSales(salesRows), ({ date }) => date);
 
-    const salesOverview = getDays(dateRange).map((date) => ({
-      date,
-      revenueCents: totalsByDay.get(date)?.revenueCents ?? 0,
-      orders: totalsByDay.get(date)?.orders ?? 0,
-    }));
+    const salesOverview = getDays(dateRange).map((date) => {
+      const sales = salesByDay.get(date) ?? [];
+      return {
+        date,
+        revenueCents: sales.reduce(
+          (total, { subtotalCents, taxCents }) =>
+            total + subtotalCents + taxCents,
+          0,
+        ),
+        orders: new Set(sales.map(({ orderId }) => orderId)).size,
+      };
+    });
     return salesOverview;
   },
 
@@ -327,7 +347,11 @@ export const dashboardService = {
         type: 'order',
         actorEmail: order.user,
         createdAt: order.createdAt.toISOString(),
-        status: order.status,
+        order: {
+          status: order.status,
+          paymentMethod: order.paymentMethod,
+          paidWithoutStockAt: order.paidWithoutStockAt,
+        },
         amountCents: order.totalCents,
       });
     });

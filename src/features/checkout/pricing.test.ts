@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { calculateCheckoutTotals } from './pricing';
+import { calculateCheckoutTotals, getOrderReceipt } from './pricing';
 
 describe('calculateCheckoutTotals', () => {
   test('applies 6% tax to every order', () => {
@@ -28,5 +28,41 @@ describe('calculateCheckoutTotals', () => {
     expect(totals.subtotalCents).toBe(4900);
     expect(totals.taxCents).toBe(294);
     expect(totals.totalCents).toBe(5194);
+  });
+});
+
+describe('getOrderReceipt', () => {
+  test('shows the subtotal, the tax and the charged total', () => {
+    const receipt = getOrderReceipt({
+      id: 'order-1',
+      status: 'PAID',
+      totalCents: 5194,
+      confirmationEmailSentAt: new Date(),
+      items: [
+        { priceCents: 1200, quantity: 2 },
+        { priceCents: 2500, quantity: 1 },
+      ],
+    });
+
+    expect(receipt).toEqual({
+      orderId: 'order-1',
+      status: 'PAID',
+      subtotalCents: 4900,
+      taxCents: 294,
+      totalCents: 5194,
+      isConfirmationEmailSent: true,
+    });
+  });
+
+  test('does not claim an email that was not sent', () => {
+    const { isConfirmationEmailSent } = getOrderReceipt({
+      id: 'order-1',
+      status: 'PAID',
+      totalCents: 0,
+      confirmationEmailSentAt: null,
+      items: [],
+    });
+
+    expect(isConfirmationEmailSent).toBe(false);
   });
 });

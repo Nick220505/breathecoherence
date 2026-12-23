@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { OrderItemName } from '@/components/order-item-name';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -25,6 +26,7 @@ import type { ReadAppointmentNotifications } from '@/features/appointments/valid
 import type {
   LowStockNotification,
   Notification,
+  ReturnRequestNotification,
 } from '@/features/orders/types';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -214,7 +216,7 @@ export function NotificationBell() {
   };
 
   const handleDecision = (
-    requestId: string,
+    { id: requestId, requestType }: ReturnRequestNotification,
     status: 'APPROVED' | 'REJECTED',
   ) => {
     setPendingRequestId(requestId);
@@ -236,8 +238,12 @@ export function NotificationBell() {
         );
         window.dispatchEvent(new Event('notifications:refresh'));
         router.refresh();
+        const approvedMessage =
+          requestType === 'EXCHANGE'
+            ? t('exchangeApprovedToast')
+            : t('approvedToast');
         toast.success(
-          status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'),
+          status === 'APPROVED' ? approvedMessage : t('rejectedToast'),
         );
       } catch (error) {
         console.error('Error resolving return request:', error);
@@ -273,6 +279,7 @@ export function NotificationBell() {
   const pendingCount = visibleNotifications.filter(
     (notification) =>
       notification.type === 'LOW_STOCK' ||
+      notification.type === 'UNFULFILLED_PAYMENT' ||
       (notification.type === 'APPOINTMENT' && isPendingNotice(notification)) ||
       (notification.type === 'RETURN_REQUEST' &&
         (isStaff
@@ -328,7 +335,11 @@ export function NotificationBell() {
                         })}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {t(`orderStatus.${notification.status.toLowerCase()}`)}
+                        {notification.isPaidWithoutStock
+                          ? t('paidWithoutStock')
+                          : t(
+                              `orderStatus.${notification.status.toLowerCase()}`,
+                            )}
                         {' · '}
                         {formatDate(notification.createdAt, locale)}
                       </p>
@@ -342,6 +353,30 @@ export function NotificationBell() {
                         onClick={() => setIsOpen(false)}
                       >
                         {t('viewOrder')}
+                      </Link>
+                    </Button>
+                  </>
+                ) : notification.type === 'UNFULFILLED_PAYMENT' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {t('unfulfilledPayment', {
+                          customer:
+                            notification.customerName ??
+                            notification.customerEmail,
+                          id: notification.orderId.slice(0, 8),
+                        })}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href="/dashboard/orders"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewOrders')}
                       </Link>
                     </Button>
                   </>
@@ -443,13 +478,13 @@ export function NotificationBell() {
                     <div>
                       <p className="text-sm font-medium">
                         {isStaff
-                          ? t('returnRequest', {
+                          ? t(`requestTitle.${notification.requestType}`, {
                               customer:
                                 notification.customerName ??
                                 notification.customerEmail,
                               id: notification.orderId.slice(0, 8),
                             })
-                          : t('returnStatus', {
+                          : t(`requestStatus.${notification.requestType}`, {
                               id: notification.orderId.slice(0, 8),
                               status: t(
                                 `returnStatusLabel.${notification.status.toLowerCase()}`,
@@ -459,8 +494,25 @@ export function NotificationBell() {
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatDate(notification.createdAt, locale)}
                       </p>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {notification.items.map((item, index) => (
+                          <li key={index} className="flex gap-2">
+                            <span>
+                              {t('units', { quantity: item.quantity })}
+                            </span>
+                            <OrderItemName item={item} />
+                          </li>
+                        ))}
+                      </ul>
                       {isStaff && (
-                        <p className="mt-2 text-sm">{notification.reason}</p>
+                        <p className="mt-2 text-sm wrap-anywhere">
+                          {t('reason', { reason: notification.reason })}
+                        </p>
+                      )}
+                      {isStaff && notification.status === 'REQUESTED' && (
+                        <p className="text-muted-foreground mt-2 text-sm">
+                          {t(`approvalEffect.${notification.requestType}`)}
+                        </p>
                       )}
                     </div>
                     {isStaff && notification.status === 'REQUESTED' ? (
@@ -469,7 +521,7 @@ export function NotificationBell() {
                           size="sm"
                           disabled={isPending}
                           onClick={() =>
-                            handleDecision(notification.id, 'APPROVED')
+                            handleDecision(notification, 'APPROVED')
                           }
                         >
                           <Check className="h-4 w-4" />
@@ -482,7 +534,7 @@ export function NotificationBell() {
                           variant="outline"
                           disabled={isPending}
                           onClick={() =>
-                            handleDecision(notification.id, 'REJECTED')
+                            handleDecision(notification, 'REJECTED')
                           }
                         >
                           <X className="h-4 w-4" />

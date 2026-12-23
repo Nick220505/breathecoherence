@@ -20,7 +20,11 @@ vi.mock('@/features/dashboard/service', () => ({
         id: '1',
         createdAt: new Date().toISOString(),
         actorEmail: 'test@example.com',
-        status: 'PAID',
+        order: {
+          status: 'PENDING',
+          paymentMethod: 'PAYPAL',
+          paidWithoutStockAt: new Date(),
+        },
         amountCents: 10_000,
       },
       {
@@ -43,5 +47,6 @@ describe('RecentActivityChart', () => {
     render(component);
     expect(screen.getByText('newOrder')).toBeInTheDocument();
     expect(screen.getByText('newUser')).toBeInTheDocument();
+    expect(screen.getByText('paidWithoutStock')).toBeInTheDocument();
   });
 });

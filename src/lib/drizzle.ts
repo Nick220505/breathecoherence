@@ -14,7 +14,12 @@ import {
   verifications,
 } from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
-import { orderItems, orders, returnRequests } from '@/features/orders/schema';
+import {
+  orderItems,
+  orders,
+  returnRequestItems,
+  returnRequests,
+} from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
 import { translations } from '@/features/translations/schema';
 
@@ -47,6 +52,7 @@ export const db = drizzle(client, {
     orders,
     orderItems,
     returnRequests,
+    returnRequestItems,
     translations,
   },
 });

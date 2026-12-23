@@ -1,4 +1,4 @@
-import type { OrderStatus } from '@/features/orders/schema';
+import type { Order, OrderStatus } from '@/features/orders/schema';
 
 export interface SalesOverviewData {
   date: string;
@@ -23,7 +23,7 @@ export interface RecentActivityData {
   type: 'order' | 'user';
   actorEmail: string | null;
   createdAt: string;
-  status?: OrderStatus;
+  order?: Pick<Order, 'status' | 'paymentMethod' | 'paidWithoutStockAt'>;
   amountCents?: number;
 }
 

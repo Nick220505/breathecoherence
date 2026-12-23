@@ -6,13 +6,20 @@ import { InsufficientStockError } from '@/features/products/errors';
 import { products } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
 
-import { OrderStatusTransitionError } from './errors';
+import {
+  OrderStatusTransitionError,
+  ReturnQuantityExceededError,
+  ReturnRequestAlreadyExistsError,
+  ReturnRequestNotAllowedError,
+} from './errors';
 import {
   orderItems,
   orders,
+  returnRequestItems,
   returnRequests,
   type OrderStatus,
   type PaymentMethod,
+  type ReturnRequestType,
 } from './schema';
 import { orderService } from './service';
 import type { CreateOrderInput, OrderWithItemsAndProducts } from './types';
@@ -23,14 +30,21 @@ interface TableUpdate {
   condition: SQL;
 }
 
-const { insertValues, updateTable, updateReturning, updates, selectedRows } =
-  vi.hoisted(() => ({
-    insertValues: vi.fn(),
-    updateTable: vi.fn(),
-    updateReturning: vi.fn(),
-    updates: new Array<TableUpdate>(),
-    selectedRows: new Map<object, object[]>(),
-  }));
+const {
+  insertValues,
+  updateTable,
+  updateReturning,
+  updates,
+  selectedRows,
+  returnedUnits,
+} = vi.hoisted(() => ({
+  insertValues: vi.fn(),
+  updateTable: vi.fn(),
+  updateReturning: vi.fn(),
+  updates: new Array<TableUpdate>(),
+  selectedRows: new Map<object, object[]>(),
+  returnedUnits: new Array<{ orderItemId: string; units: number }>(),
+}));
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email');
@@ -65,6 +79,7 @@ const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
       productDescription: null,
       productImageBase64: null,
       customBlendEssenceIds: null,
+      base: null,
       quantity: 1,
       priceCents: 1999,
     },
@@ -79,6 +94,8 @@ const buildOrder = (
   id: 'order-1',
   status,
   paymentMethod,
+  paidWithoutStockAt: null,
+  confirmationEmailSentAt: null,
   createdAt: new Date('2026-12-01T00:00:00Z'),
   updatedAt: new Date('2026-12-01T00:00:00Z'),
   items: [],
@@ -121,10 +138,17 @@ beforeEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
   updates.length = 0;
+  returnedUnits.length = 0;
   selectedRows.clear();
   selectedRows.set(orderItems, [
-    { productId: 'product-1', customBlendEssenceIds: null, quantity: 1 },
     {
+      id: 'item-1',
+      productId: 'product-1',
+      customBlendEssenceIds: null,
+      quantity: 1,
+    },
+    {
+      id: 'item-2',
       productId: null,
       customBlendEssenceIds: ['product-1', 'product-2'],
       quantity: 2,
@@ -152,6 +176,9 @@ beforeEach(() => {
             const rows = Promise.resolve(selectedRows.get(table) ?? []);
             return Object.assign(rows, { for: () => rows });
           },
+          innerJoin: () => ({
+            where: () => ({ groupBy: () => Promise.resolve(returnedUnits) }),
+          }),
         }),
       }),
       rollback: () => {
@@ -339,18 +366,28 @@ describe('orderService.updateCardDelivery conditions', () => {
 });
 
 describe('orderService.resolveReturnRequest stock handling', () => {
-  beforeEach(() => {
+  const requestType = (type: ReturnRequestType) =>
     selectedRows.set(returnRequests, [
-      { id: 'return-1', orderId: 'order-1', status: 'REQUESTED' },
+      {
+        id: 'return-1',
+        latestForOrderId: 'order-1',
+        type,
+        status: 'REQUESTED',
+      },
     ]);
+  const approve = () =>
+    orderService.resolveReturnRequest('return-1', 'admin-1', {
+      status: 'APPROVED',
+    });
+
+  beforeEach(() => {
+    requestType('RETURN');
     selectedRows.set(orders, [{ id: 'order-1', status: 'SHIPPED' }]);
     updateReturning.mockResolvedValue([{ id: 'return-1' }]);
   });
 
-  test('puts the items of an approved return back in stock', async () => {
-    await orderService.resolveReturnRequest('return-1', 'admin-1', {
-      status: 'APPROVED',
-    });
+  test('puts the whole order back in stock for a request without products', async () => {
+    await approve();
 
     expect(getOrderUpdate().values).toEqual({ status: 'RETURNED' });
     expect(getStockChanges()).toEqual([
@@ -359,11 +396,129 @@ describe('orderService.resolveReturnRequest stock handling', () => {
     ]);
   });
 
+  test('puts only the chosen units back in stock and keeps the status of the order', async () => {
+    selectedRows.set(returnRequestItems, [
+      { orderItemId: 'item-2', quantity: 1 },
+    ]);
+
+    await approve();
+
+    expect(getStockChanges()).toEqual([
+      returned('product-1', 1),
+      returned('product-2', 1),
+    ]);
+    expect(updates.some(({ table }) => table === orders)).toBe(false);
+  });
+
+  test('marks the order as returned with its last units', async () => {
+    returnedUnits.push(
+      { orderItemId: 'item-1', units: 1 },
+      { orderItemId: 'item-2', units: 1 },
+    );
+    selectedRows.set(returnRequestItems, [
+      { orderItemId: 'item-2', quantity: 1 },
+    ]);
+
+    await approve();
+
+    expect(getStockChanges()).toEqual([
+      returned('product-1', 1),
+      returned('product-2', 1),
+    ]);
+    expect(getOrderUpdate().values).toEqual({ status: 'RETURNED' });
+  });
+
+  test('never returns more units than were bought', async () => {
+    returnedUnits.push({ orderItemId: 'item-2', units: 2 });
+    selectedRows.set(returnRequestItems, [
+      { orderItemId: 'item-2', quantity: 2 },
+    ]);
+
+    await approve();
+
+    expect(getStockChanges()).toEqual([]);
+  });
+
+  test('changes neither the stock nor the order for an approved exchange', async () => {
+    requestType('EXCHANGE');
+    selectedRows.set(returnRequestItems, [
+      { orderItemId: 'item-1', quantity: 1 },
+    ]);
+
+    await approve();
+
+    expect(getStockChanges()).toEqual([]);
+    expect(updates.map(({ table }) => table)).toEqual([returnRequests]);
+  });
+
   test('leaves the stock alone when the return is rejected', async () => {
     await orderService.resolveReturnRequest('return-1', 'admin-1', {
       status: 'REJECTED',
     });
 
     expect(getStockChanges()).toEqual([]);
+  });
+});
+
+describe('orderService.createReturnRequest conditions', () => {
+  const request = (quantity: number) =>
+    orderService.createReturnRequest({
+      orderId: 'order-1',
+      requesterId: 'user-1',
+      type: 'RETURN',
+      reason: 'The item arrived damaged',
+      items: [{ orderItemId: 'item-2', quantity }],
+    });
+
+  beforeEach(() => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue(
+      buildOrder('CARD', 'PAID'),
+    );
+    selectedRows.set(orders, [{ id: 'order-1', status: 'PAID' }]);
+    insertValues.mockReturnValue({
+      returning: vi.fn().mockResolvedValue([{ id: 'return-2' }]),
+    });
+  });
+
+  test('stores the chosen units and replaces the previous resolved request', async () => {
+    returnedUnits.push({ orderItemId: 'item-2', units: 1 });
+
+    await expect(request(1)).resolves.toEqual({ id: 'return-2' });
+
+    expect(updates).toMatchObject([
+      {
+        table: returnRequests,
+        values: { latestForOrderId: null, supersededForOrderId: 'order-1' },
+      },
+    ]);
+    expect(insertValues).toHaveBeenCalledWith([
+      { orderItemId: 'item-2', quantity: 1, returnRequestId: 'return-2' },
+    ]);
+  });
+
+  test('refuses units that were already returned', async () => {
+    returnedUnits.push({ orderItemId: 'item-2', units: 1 });
+
+    await expect(request(2)).rejects.toThrow(ReturnQuantityExceededError);
+    expect(insertValues).not.toHaveBeenCalled();
+  });
+
+  test('refuses a product of another order', async () => {
+    selectedRows.set(orderItems, []);
+
+    await expect(request(1)).rejects.toThrow(ReturnQuantityExceededError);
+  });
+
+  test('refuses a second request while the first one waits for review', async () => {
+    selectedRows.set(returnRequests, [{ id: 'return-1' }]);
+
+    await expect(request(1)).rejects.toThrow(ReturnRequestAlreadyExistsError);
+    expect(insertValues).not.toHaveBeenCalled();
+  });
+
+  test('refuses an order that is not paid', async () => {
+    selectedRows.set(orders, [{ id: 'order-1', status: 'PENDING' }]);
+
+    await expect(request(1)).rejects.toThrow(ReturnRequestNotAllowedError);
   });
 });

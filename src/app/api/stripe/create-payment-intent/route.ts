@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
+import {
+  CheckoutTotalChangedError,
+  PaymentIntentCreationFailedError,
+} from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PaymentIntentResponse } from '@/features/checkout/types';
 import { paymentIntentRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
+  ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
 import { getRequestLocale } from '@/lib/locale';
@@ -56,7 +60,16 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
-    if (error instanceof InsufficientStockError) {
+    if (error instanceof ProductBaseRequiredError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 400 },
+      );
+    }
+    if (
+      error instanceof InsufficientStockError ||
+      error instanceof CheckoutTotalChangedError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },

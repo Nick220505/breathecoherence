@@ -18,31 +18,38 @@ import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
   OrderStatusTransitionError,
+  ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotAllowedError,
   ReturnRequestNotFoundError,
 } from './errors';
-import { toDeliveryDetails } from './mappers';
+import { toDeliveryDetails, toShippingAddress } from './mappers';
+import { isPaidWithoutStock } from './payment-state';
 import { orderRepository } from './repository';
-import type { Order, ReturnRequest } from './schema';
+import type { Order, OrderItem } from './schema';
 import { getNextOrderStatuses } from './status-transitions';
 import type {
   CreateOrderInput,
-  DailyOrderTotal,
+  CreateReturnRequestInput,
+  LocalizedOrder,
+  LocalizedReturnRequest,
   Notification,
   OrderConfirmationEmailData,
   OrderDateRange,
-  OrderDelivery,
+  OrderDetails,
   OrderFilters,
+  OrderReturnRequest,
+  OrderReturns,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
+  ReturnRequestNotification,
+  ReturnRequestWithCustomer,
   SalesReportRow,
 } from './types';
 import type {
   Checkout,
-  CreateReturnRequest,
   DecideReturnRequest,
   OrderStatusUpdate,
 } from './validators';
@@ -61,13 +68,6 @@ export const orderService = {
   async getStatusCounts(): Promise<OrderStatusCount[]> {
     const statusCounts = await orderRepository.countByStatus();
     return statusCounts;
-  },
-
-  async getDailyPaidTotals(
-    dateRange: OrderDateRange,
-  ): Promise<DailyOrderTotal[]> {
-    const dailyTotals = await orderRepository.sumPaidByDay(dateRange);
-    return dailyTotals;
   },
 
   async getCount(): Promise<number> {
@@ -93,7 +93,11 @@ export const orderService = {
 
       const [orders, returnRequests, appointmentNotifications] =
         await Promise.all([
-          orderRepository.findMany({ userId, limit: 10 }),
+          orderRepository.findMany({
+            userId,
+            limit: 10,
+            excludeUnpaid: true,
+          }),
           orderRepository.findReturnRequestsForUser(userId),
           appointmentService.getNotificationsForUser(userId),
         ]);
@@ -102,19 +106,12 @@ export const orderService = {
         type: 'ORDER',
         orderId: order.id,
         status: order.status,
+        isPaidWithoutStock: isPaidWithoutStock(order),
         createdAt: order.createdAt.toISOString(),
       }));
-      const requestNotifications: Notification[] = returnRequests.map(
-        (request) => ({
-          id: request.id,
-          type: 'RETURN_REQUEST',
-          orderId: request.orderId,
-          status: request.status,
-          reason: request.reason,
-          createdAt: request.createdAt.toISOString(),
-          customerName: request.customerName,
-          customerEmail: request.customerEmail,
-        }),
+      const requestNotifications = await buildReturnRequestNotifications(
+        returnRequests,
+        locale,
       );
 
       const notifications = [
@@ -131,19 +128,26 @@ export const orderService = {
       return notifications;
     }
 
-    const returnRequests = await orderRepository.findPendingReturnRequests();
-    const lowStockProducts = await productService.getLowStock(locale);
+    const [returnRequests, unfulfilledPayments, lowStockProducts] =
+      await Promise.all([
+        orderRepository.findPendingReturnRequests(),
+        orderRepository.findUnfulfilledPayments(),
+        productService.getLowStock(locale),
+      ]);
+    const requestNotifications = await buildReturnRequestNotifications(
+      returnRequests,
+      locale,
+    );
 
     const notifications: Notification[] = [
-      ...returnRequests.map((request) => ({
-        id: request.id,
-        type: 'RETURN_REQUEST' as const,
-        orderId: request.orderId,
-        status: request.status,
-        reason: request.reason,
-        createdAt: request.createdAt.toISOString(),
-        customerName: request.customerName,
-        customerEmail: request.customerEmail,
+      ...requestNotifications,
+      ...unfulfilledPayments.map((order) => ({
+        id: order.id,
+        type: 'UNFULFILLED_PAYMENT' as const,
+        orderId: order.id,
+        createdAt: (order.paidWithoutStockAt ?? new Date()).toISOString(),
+        customerName: order.customerName,
+        customerEmail: order.customerEmail,
       })),
       ...lowStockProducts.map((product) => ({
         id: product.id,
@@ -171,21 +175,56 @@ export const orderService = {
     return order;
   },
 
-  async getDelivery(id: string): Promise<OrderDelivery> {
-    const delivery = await orderRepository.findDelivery(id);
-    if (!delivery) throw new OrderNotFoundError();
-    return delivery;
+  async getLocalizedById(
+    id: string,
+    locale: Locale,
+    userId?: string,
+  ): Promise<LocalizedOrder> {
+    const order = await this.getById(id, userId);
+    const items = await localizeItems(order.items, locale);
+    return { ...order, items };
   },
 
-  async getReturnRequestByOrder(
-    orderId: string,
-    requesterId?: string,
-  ): Promise<ReturnRequest | undefined> {
-    const returnRequest = await orderRepository.findReturnRequestByOrder({
-      orderId,
-      requesterId,
-    });
-    return returnRequest;
+  async getDetailsById(
+    id: string,
+    locale: Locale,
+    userId?: string,
+  ): Promise<OrderDetails> {
+    const order = await this.getLocalizedById(id, locale, userId);
+    const { requests } = await this.getReturns(order, locale);
+    return { ...order, returnRequests: requests };
+  },
+
+  async getReturns(
+    { id: orderId, userId, status, items }: LocalizedOrder,
+    locale: Locale,
+  ): Promise<OrderReturns> {
+    const [returnRequests, returnedUnits] = await Promise.all([
+      orderRepository.findReturnRequestsByOrder({
+        orderId,
+        requesterId: userId,
+      }),
+      orderRepository.findReturnedUnits(orderId),
+    ]);
+    const requests = await addRequestedItems(returnRequests, locale);
+
+    const canRequest =
+      (status === 'PAID' || status === 'SHIPPED') &&
+      requests.every((request) => request.status !== 'REQUESTED');
+    const returnableItems = canRequest
+      ? items
+          .map((item) => ({
+            orderItemId: item.id,
+            productName: item.productName,
+            essenceNames: item.essenceNames,
+            base: item.base,
+            availableQuantity:
+              item.quantity - (returnedUnits.get(item.id) ?? 0),
+          }))
+          .filter((item) => item.availableQuantity > 0)
+      : [];
+
+    return { requests, returnableItems };
   },
 
   async create(data: CreateOrderInput): Promise<Order> {
@@ -194,25 +233,22 @@ export const orderService = {
     return order;
   },
 
-  async createReturnRequest({
-    orderId,
-    requesterId,
-    reason,
-  }: CreateReturnRequest & {
-    orderId: string;
-    requesterId: string;
-  }): Promise<ReturnRequest> {
-    const order = await this.getById(orderId, requesterId);
-    if (order.status !== 'PAID' && order.status !== 'SHIPPED')
-      throw new ReturnRequestNotAllowedError();
+  async createReturnRequest(
+    data: CreateReturnRequestInput,
+  ): Promise<OrderReturnRequest> {
+    await this.getById(data.orderId, data.requesterId);
 
-    const returnRequest = await orderRepository.createReturnRequest({
-      orderId,
-      requesterId,
-      reason,
-    });
-    if (!returnRequest) throw new ReturnRequestAlreadyExistsError();
-    return returnRequest;
+    const creation = await orderRepository.createReturnRequest(data);
+    switch (creation.outcome) {
+      case 'not-allowed':
+        throw new ReturnRequestNotAllowedError();
+      case 'already-requested':
+        throw new ReturnRequestAlreadyExistsError();
+      case 'quantity-exceeded':
+        throw new ReturnQuantityExceededError();
+      case 'created':
+        return creation.returnRequest;
+    }
   },
 
   async updateStatus(
@@ -227,11 +263,12 @@ export const orderService = {
     if (status === 'PAID') {
       const paidOrder = await this.processPayment(id);
       if (paidOrder.status !== status) throw new OrderStatusTransitionError();
+      if (isPaidWithoutStock(order)) await sendDelayedConfirmation(paidOrder);
       return paidOrder;
     }
 
     const changedOrder =
-      status === 'CANCELLED'
+      status === 'CANCELLED' && order.paymentMethod === 'PHYSICAL'
         ? await orderRepository.cancelReservation(id)
         : await orderRepository.updateStatus({
             id,
@@ -273,11 +310,24 @@ export const orderService = {
     return paidOrder;
   },
 
+  async confirmOnlinePayment(
+    orderId: string,
+  ): Promise<OrderWithItemsAndProducts> {
+    try {
+      const paidOrder = await this.processPayment(orderId);
+      return paidOrder;
+    } catch (error) {
+      if (error instanceof InsufficientStockError)
+        await orderRepository.recordPaymentWithoutStock(orderId);
+      throw error;
+    }
+  },
+
   async resolveReturnRequest(
     id: string,
     reviewerId: string,
     { status }: DecideReturnRequest,
-  ): Promise<ReturnRequest> {
+  ): Promise<OrderReturnRequest> {
     const returnRequest = await orderRepository.resolveReturnRequest({
       id,
       reviewerId,
@@ -294,12 +344,12 @@ export const orderService = {
     orderId,
     customerName,
     customerEmail,
-    items,
-    totalCents,
-    paymentMethod,
     shippingAddress,
     locale,
   }: OrderConfirmationEmailData): Promise<void> {
+    const order = await this.getLocalizedById(orderId, locale);
+    if (order.confirmationEmailSentAt) return;
+
     try {
       await sendEmail({
         to: [customerEmail],
@@ -307,9 +357,9 @@ export const orderService = {
         react: await OrderConfirmationEmail({
           orderId,
           customerName,
-          items,
-          totalCents,
-          paymentMethod,
+          items: order.items,
+          totalCents: order.totalCents,
+          paymentMethod: order.paymentMethod,
           shippingAddress,
           locale,
         }),
@@ -318,5 +368,123 @@ export const orderService = {
     } catch {
       throw new OrderEmailSendFailedError();
     }
+
+    await orderRepository.recordConfirmationEmail(orderId);
   },
+};
+
+const sendDelayedConfirmation = async ({
+  id: orderId,
+  userId,
+  customerName,
+  customerEmail,
+  shippingAddress,
+  shippingCity,
+  shippingState,
+  shippingZipCode,
+}: OrderWithItemsAndProducts): Promise<void> => {
+  if (!customerEmail) return;
+
+  const hasAddress =
+    shippingAddress && shippingCity && shippingState && shippingZipCode;
+  try {
+    await orderService.sendOrderConfirmationEmail({
+      orderId,
+      customerName: customerName ?? undefined,
+      customerEmail,
+      shippingAddress: hasAddress
+        ? toShippingAddress({
+            shippingAddress,
+            shippingCity,
+            shippingState,
+            shippingZipCode,
+          })
+        : undefined,
+      locale: await userService.getLocale(userId),
+    });
+  } catch (error) {
+    if (!(error instanceof OrderEmailSendFailedError)) throw error;
+    console.error('Delayed order confirmation email failed:', error);
+  }
+};
+
+const localizeItems = async <
+  Item extends Pick<
+    OrderItem,
+    'productId' | 'productName' | 'customBlendEssenceIds'
+  >,
+>(
+  items: Item[],
+  locale: Locale,
+): Promise<(Item & { essenceNames: string[] | null })[]> => {
+  const productIds = new Set(
+    items.flatMap(({ productId, customBlendEssenceIds }) =>
+      productId ? [productId] : (customBlendEssenceIds ?? []),
+    ),
+  );
+  const productNames = await productService.getNames([...productIds], locale);
+  const namesById = new Map(
+    productNames.map((product) => [product.id, product]),
+  );
+
+  return items.map((item) => {
+    const product = item.productId ? namesById.get(item.productId) : undefined;
+    const isTranslated = product && product.name !== product.defaultName;
+    const essenceNames = (item.customBlendEssenceIds ?? [])
+      .map((essenceId) => namesById.get(essenceId)?.name)
+      .filter((name) => name !== undefined);
+    const hasEveryName =
+      essenceNames.length > 0 &&
+      essenceNames.length === item.customBlendEssenceIds?.length;
+
+    return {
+      ...item,
+      productName: isTranslated ? product.name : item.productName,
+      essenceNames: hasEveryName ? essenceNames : null,
+    };
+  });
+};
+
+const addRequestedItems = async <Request extends OrderReturnRequest>(
+  returnRequests: Request[],
+  locale: Locale,
+): Promise<(Request & Pick<LocalizedReturnRequest, 'items'>)[]> => {
+  if (returnRequests.length === 0) return [];
+
+  const requestedItems = await orderRepository.findReturnRequestItems(
+    returnRequests.map((request) => request.id),
+  );
+  const localizedItems = await localizeItems(requestedItems, locale);
+
+  return returnRequests.map((request) => ({
+    ...request,
+    items: localizedItems
+      .filter((item) => item.returnRequestId === request.id)
+      .map(({ productName, essenceNames, base, quantity }) => ({
+        productName,
+        essenceNames,
+        base,
+        quantity,
+      })),
+  }));
+};
+
+const buildReturnRequestNotifications = async (
+  returnRequests: ReturnRequestWithCustomer[],
+  locale: Locale,
+): Promise<ReturnRequestNotification[]> => {
+  const requests = await addRequestedItems(returnRequests, locale);
+
+  return requests.map((request) => ({
+    id: request.id,
+    type: 'RETURN_REQUEST',
+    requestType: request.type,
+    items: request.items,
+    orderId: request.orderId,
+    status: request.status,
+    reason: request.reason,
+    createdAt: request.createdAt.toISOString(),
+    customerName: request.customerName,
+    customerEmail: request.customerEmail,
+  }));
 };

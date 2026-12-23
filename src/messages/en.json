@@ -383,11 +383,11 @@
     "coveredDates": "Dates included: {startDate} to {endDate} (Florida time)",
     "orderDateNotice": "Each sale counts on the date the order was placed. If an order is paid or returned later, the figures of the month when it was placed change.",
     "incomeBeforeTax": "Income Before Tax",
-    "incomeBeforeTaxDescription": "Paid product sales, before tax.",
+    "incomeBeforeTaxDescription": "Paid product sales without returned units, before tax.",
     "taxCollected": "Tax Collected",
-    "taxCollectedDescription": "The tax charged on those sales.",
+    "taxCollectedDescription": "The tax on those sales, without returned units.",
     "totalWithTax": "Total With Tax",
-    "totalWithTaxDescription": "What customers paid for the products.",
+    "totalWithTaxDescription": "What customers paid for the products, without returned units.",
     "bookedAppointments": "Booked Appointments",
     "bookedAppointmentsDescription": "Value of the booked appointments. They are paid in cash and payments are not recorded here, so they are not added to the total.",
     "monthlyTotals": "Income and Tax by Month",
@@ -486,6 +486,14 @@
     "signInRequired": "Please sign in to your account to place your order.",
     "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
+    "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
+    "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
+    "guest": {
+      "title": "Sign in to buy",
+      "description": "You need an account to pay. Your cart will be saved.",
+      "signIn": "Sign In",
+      "createAccount": "Create Account"
+    },
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -507,7 +515,7 @@
   "CheckoutOrderSummary": {
     "orderSummary": "Order Summary",
     "subtotal": "Subtotal",
-    "tax": "Sales Tax (6%)",
+    "tax": "Florida sales tax (6%)",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
@@ -743,12 +751,18 @@
     "total": "Total",
     "paymentMethod": "Payment Method",
     "statusLabel": "Status",
-    "itemCount": "Item Count",
+    "itemCount": "Units",
     "createdAt": "Created At",
     "actions": "Actions",
     "editTooltip": "Update order status",
     "guest": "Guest",
-    "deliveryTooltip": "View delivery details"
+    "detailsTooltip": "View order details",
+    "empty": "There are no orders yet."
+  },
+  "OrderReturnNotes": {
+    "returnedUnits": "{returnedUnits, plural, one {# returned unit} other {# returned units}}",
+    "exchangedUnits": "Exchange approved: {exchangedUnits, plural, one {# unit} other {# units}}",
+    "openRequest": "Request to review"
   },
   "UpdateOrderStatusDialog": {
     "title": "Update Order Status",
@@ -758,6 +772,7 @@
     "reservedWarning": "The items of this order are reserved. Mark it as paid only after you receive the money. Cancelling puts the items back in stock and cannot be undone.",
     "unconfirmedPaymentWarning": "The online payment of this order was not confirmed. It may be an abandoned checkout. Look for the order number in Stripe or PayPal before marking it as paid.",
     "unrecordedPaymentWarning": "The payment method of this order was not recorded. Check that it was paid before shipping it.",
+    "returnsWarning": "This order has returned units, approved exchanges or a request to review. Check the order details before shipping it.",
     "status": {
       "paid": "Paid",
       "shipped": "Shipped",
@@ -770,8 +785,9 @@
     "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
     "OrderNotFoundError": "Order not found. It may have been deleted.",
-    "OrderStatusTransitionError": "This order can no longer be changed to that status. Reload the page to see its current status.",
-    "InsufficientStockError": "There is not enough stock for this order. Add stock and then mark it as paid."
+    "OrderStatusTransitionError": "This order can no longer change to that status. We updated the table with its current status.",
+    "InsufficientStockError": "There is not enough stock for this order. Add stock and then mark it as paid.",
+    "paidWithoutStockWarning": "The customer already paid for this order, but there is not enough stock. Add stock and mark it as paid, or refund the money in Stripe or PayPal and cancel it."
   },
   "OrdersPage": {
     "title": "Order Management"
@@ -794,12 +810,32 @@
     "description": "Review the items in your cart",
     "empty": "Your cart is empty",
     "browse": "Browse Products",
-    "total": "Total",
+    "subtotal": "Subtotal",
+    "taxAtCheckout": "Tax is calculated at checkout.",
     "checkout": "Checkout",
-    "open": "Open cart",
+    "open": "Open cart"
+  },
+  "CartLine": {
     "decreaseQuantity": "Decrease quantity of {name}",
     "increaseQuantity": "Increase quantity of {name}",
-    "removeItem": "Remove {name}"
+    "removeItem": "Remove {name}",
+    "quantityLimit": "Maximum quantity reached",
+    "customBlend": "Custom Blend ({essences})",
+    "nameWithBase": "{name} (Base: {base})",
+    "base": {
+      "brandy": "Brandy",
+      "water": "Water"
+    }
+  },
+  "CartChangesNotice": {
+    "title": "Your cart changed",
+    "change": {
+      "REMOVED": "We removed <item></item> because it is no longer available.",
+      "REDUCED": "Only {quantity} of <item></item> are available now. We updated the quantity.",
+      "PRICE_CHANGED": "The price of <item></item> is now {price}.",
+      "BASE_REQUIRED": "We removed <item></item> because it has no base. Add it again from the store and choose brandy or water."
+    },
+    "dismiss": "Got it"
   },
   "CheckoutSuccess": {
     "title": "Payment Completed!",
@@ -819,6 +855,8 @@
     "orderDetails": "Order Details",
     "orderId": "Order ID",
     "confirmationSent": "A confirmation has been sent to your email address.",
+    "confirmationSending": "We are sending the confirmation to your email.",
+    "confirmationNotSent": "We could not confirm that the email with your receipt was sent. You can see it at any time in \"View Order\".",
     "noOrderDetails": "No order details found.",
     "viewOrder": "View Order",
     "viewAllOrders": "View All Orders",
@@ -826,6 +864,8 @@
     "loadingDetails": "Loading order details...",
     "errorFetchingOrder": "Error fetching order details",
     "tryViewOrders": "Try viewing your orders in the account section.",
+    "subtotal": "Subtotal",
+    "tax": "Florida sales tax (6%)",
     "totalAmount": "Total Amount",
     "status": "Status"
   },
@@ -852,10 +892,12 @@
     "base": {
       "label": "Choose Your Base",
       "brandy": "Brandy",
-      "water": "Water"
+      "water": "Water",
+      "placeholder": "Select a base"
     },
     "essence": {
-      "label": "Essence {number}"
+      "label": "Essence {number}",
+      "outOfStock": "{name} (Out of stock)"
     },
     "addToCart": "Add Custom Blend to Cart",
     "addingToCart": "Adding to cart...",
@@ -866,7 +908,9 @@
     "cart": {
       "name": "Custom Blend ({essences})",
       "description": "Base: {base}, Essences: {essences}"
-    }
+    },
+    "notEnoughEssences": "There are not enough essences in stock to create a blend right now. Please try again later.",
+    "allUnitsInCart": "Your cart already has all the available units of one of these essences."
   },
   "FeaturesSection": {
     "title": "Why Choose Us",
@@ -1003,31 +1047,55 @@
     "title": "Order Details",
     "quantity": "Quantity",
     "subtotal": "Subtotal",
-    "tax": "Sales Tax (6%)",
+    "tax": "Florida sales tax (6%)",
     "total": "Total",
     "paymentMethod": "Payment Method",
     "deliveryDetails": "Delivery Details",
-    "notes": "Order Notes"
+    "notes": "Order Notes",
+    "paymentIncomplete": "We have not registered any payment for this order. If you have just paid, wait a few minutes and reload the page. If you did not finish the purchase, you were not charged for this order.",
+    "paidWithoutStock": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you."
   },
   "RequestReturnButton": {
-    "request": "Request a return",
-    "title": "Request a return",
-    "description": "Tell us why you want to return order #{orderId}.",
-    "reason": "Reason for return",
+    "request": "Request a return or exchange",
+    "title": "Request a return or exchange",
+    "description": "Choose the products of order #{orderId} and tell us the reason.",
+    "type": {
+      "label": "Request type",
+      "return": "Return",
+      "exchange": "Exchange",
+      "returnDescription": "You give us the units you choose and do not receive others.",
+      "exchangeDescription": "You give us the units you choose and receive the same product again."
+    },
+    "units": "Units of <item></item>",
+    "availableUnits": "You can choose up to {quantity}.",
+    "reason": "Reason",
     "reasonPlaceholder": "Describe the issue or reason for your request",
     "cancel": "Cancel",
     "submit": "Send request",
     "submitting": "Sending...",
-    "statusLabel": "Return request",
-    "status": {
-      "requested": "Waiting for review",
-      "approved": "Approved",
-      "rejected": "Declined"
+    "requestedTitle": "Request sent",
+    "error": "Could not send the request. Please try again.",
+    "validation": {
+      "reasonLength": "Write a reason of between 5 and 1000 characters",
+      "quantity": "Enter a whole number between 0 and the available units",
+      "items": "Choose at least one unit"
     },
-    "requestedTitle": "Return request sent",
-    "error": "Could not send the return request. Please try again.",
-    "ReturnRequestNotAllowedError": "Only paid or shipped orders can be returned.",
-    "ReturnRequestAlreadyExistsError": "A return request already exists for this order."
+    "ReturnRequestNotAllowedError": "Only paid or shipped orders can be returned or exchanged.",
+    "ReturnRequestAlreadyExistsError": "This order already has a request waiting for review.",
+    "ReturnQuantityExceededError": "You asked for more units than can still be returned. Reload the page to see how many are left."
+  },
+  "ReturnRequestList": {
+    "title": "Returns and exchanges",
+    "type": {
+      "RETURN": "Return",
+      "EXCHANGE": "Exchange"
+    },
+    "status": {
+      "REQUESTED": "Waiting for review",
+      "APPROVED": "Approved",
+      "REJECTED": "Declined"
+    },
+    "units": "{quantity} ×"
   },
   "OrderDetailLoading": {
     "backToOrders": "Back to Orders",
@@ -1073,7 +1141,14 @@
     "error": {
       "paymentFailed": "Your PayPal payment could not be processed. Please try again.",
       "unverified": "We could not confirm your order, but you may have been charged. Check your PayPal or card activity before you pay again.",
-      "unavailable": "PayPal is unavailable right now. Please choose another payment method."
+      "unavailable": "PayPal is unavailable right now. Please choose another payment method.",
+      "signInRequired": "Please sign in to your account to place your order."
+    },
+    "createError": {
+      "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
+      "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
+      "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
+      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store."
     }
   },
   "ProductDetails": {
@@ -1084,11 +1159,7 @@
       "brandy": "Brandy",
       "water": "Water"
     },
-    "outOfStock": "Out of stock",
-    "cart": {
-      "name": "{name} - {base} Base",
-      "description": "Base: {base}. {description}"
-    }
+    "outOfStock": "Out of stock"
   },
   "ProductsError": {
     "title": "Something went wrong",
@@ -1156,13 +1227,28 @@
       "returned": "Returned",
       "cancelled": "Cancelled"
     },
+    "paidWithoutStock": "Paid, out of stock",
+    "unfulfilledPayment": "We received the payment for order #{id} from {customer}, but there is not enough stock.",
     "viewOrder": "View order",
+    "viewOrders": "View orders",
     "viewProducts": "View products",
     "resolveLowStock": "Mark inventory alert as resolved",
     "lowStock": "{product} has reached the minimum stock level.",
     "lowStockQuantity": "Available stock: {stock} · Minimum: {minStock}",
-    "returnRequest": "{customer} requested a return for order #{id}.",
-    "returnStatus": "Return request for order #{id}: {status}",
+    "requestTitle": {
+      "RETURN": "{customer} requested a return of products from order #{id}.",
+      "EXCHANGE": "{customer} requested an exchange of products from order #{id}."
+    },
+    "units": "{quantity} ×",
+    "reason": "Reason: {reason}",
+    "approvalEffect": {
+      "RETURN": "If you approve, these units go back to the inventory.",
+      "EXCHANGE": "If you approve, the inventory does not change: one unit comes in and another of the same product goes out."
+    },
+    "requestStatus": {
+      "RETURN": "Return request for order #{id}: {status}",
+      "EXCHANGE": "Exchange request for order #{id}: {status}"
+    },
     "returnStatusLabel": {
       "requested": "Waiting for review",
       "approved": "Approved",
@@ -1182,8 +1268,9 @@
     "approve": "Approve",
     "reject": "Decline",
     "processing": "Processing...",
-    "approvedToast": "Return approved and stock restored.",
-    "rejectedToast": "Return request declined.",
+    "approvedToast": "Return approved. The units are back in the inventory.",
+    "exchangeApprovedToast": "Exchange approved. The inventory did not change.",
+    "rejectedToast": "Request declined.",
     "error": "Could not update notifications. Please try again.",
     "loadError": "Notifications could not be loaded. We will try again in a few seconds."
   },
@@ -1339,6 +1426,18 @@
       "cancelled": "Cancelled"
     }
   },
+  "OrderStateBadge": {
+    "paymentIncomplete": "Payment not completed",
+    "paidWithoutStock": "Paid, out of stock"
+  },
+  "OrderItemName": {
+    "customBlend": "Custom Blend ({essences})",
+    "baseLabel": "Base: {base}",
+    "base": {
+      "brandy": "Brandy",
+      "water": "Water"
+    }
+  },
   "OrderStatusChart": {
     "title": "Order Status"
   },
@@ -1400,11 +1499,13 @@
     },
     "notRecorded": "Not recorded"
   },
-  "DeliveryDetailsDialog": {
-    "title": "Delivery Details",
+  "OrderDetailsDialog": {
+    "title": "Order Details",
     "description": "Order #{orderId}",
-    "loading": "Loading delivery details...",
-    "error": "Failed to load the delivery details. Please try again.",
+    "loading": "Loading order details...",
+    "error": "Failed to load the order details. Please try again.",
+    "products": "Products",
+    "units": "{quantity} ×",
     "paymentMethod": "Payment Method",
     "customer": "Customer",
     "address": "Address",
@@ -1466,8 +1567,16 @@
     "reservedMessage": "Thank you for your order! Your items are reserved. Please pay for them when you collect them at our physical location.",
     "orderNumber": "Order #{orderId}",
     "product": "Product",
+    "customBlend": "Custom Blend ({essences})",
+    "base": "Base: {base}",
+    "baseName": {
+      "brandy": "Brandy",
+      "water": "Water"
+    },
     "quantity": "Qty",
     "price": "Price",
+    "subtotal": "Subtotal:",
+    "tax": "Florida sales tax (6%):",
     "total": "Total:",
     "contactAddress": "Contact Address:",
     "shippingAddress": "Shipping Address:",

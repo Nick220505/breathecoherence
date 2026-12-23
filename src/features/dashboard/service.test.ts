@@ -14,7 +14,6 @@ vi.mock('@/features/orders/service', () => ({
   orderService: {
     getAll: vi.fn(),
     getStatusCounts: vi.fn(),
-    getDailyPaidTotals: vi.fn(),
     getSalesReport: vi.fn(),
   },
 }));
@@ -65,6 +64,7 @@ const buildSale = (sale: Partial<SalesReportRow> = {}): SalesReportRow => ({
   productName: 'Olive Essence',
   categoryId: 'essences',
   quantity: 1,
+  returnedQuantity: 0,
   subtotalCents: 1000,
   customBlendEssenceIds: null,
   ...sale,
@@ -148,6 +148,39 @@ describe('DashboardService', () => {
       expect(report.salesHistory[0]).toMatchObject({
         taxCents: 0,
         totalCents: 10_000,
+      });
+    });
+
+    test('leaves the returned units out of the income and the tax', async () => {
+      vi.mocked(orderService.getSalesReport).mockResolvedValue([
+        buildSale({
+          id: 'line-1',
+          quantity: 3,
+          returnedQuantity: 1,
+          subtotalCents: 3000,
+          orderTotalCents: 4240,
+        }),
+        buildSale({
+          id: 'line-2',
+          returnedQuantity: 1,
+          orderTotalCents: 4240,
+        }),
+      ]);
+
+      const report = await dashboardService.getReportData(
+        { period: 'this-month' },
+        'en',
+      );
+
+      expect(report.totals).toMatchObject({
+        subtotalCents: 2000,
+        taxCents: 120,
+        totalCents: 2120,
+      });
+      expect(report.salesHistory).toHaveLength(1);
+      expect(report.salesHistory[0]).toMatchObject({
+        id: 'line-1',
+        quantity: 2,
       });
     });
 
@@ -309,13 +342,23 @@ describe('DashboardService', () => {
 
   describe('getSalesOverviewData', () => {
     test('fills every Florida day of the last twelve months', async () => {
-      vi.mocked(orderService.getDailyPaidTotals).mockResolvedValue([
-        { date: '2026-12-31', revenueCents: 8450, orders: 2 },
+      vi.mocked(orderService.getSalesReport).mockResolvedValue([
+        buildSale({ id: 'line-1', date: '2026-12-31', orderTotalCents: 2120 }),
+        buildSale({ id: 'line-2', date: '2026-12-31', orderTotalCents: 2120 }),
+        buildSale({
+          id: 'line-3',
+          orderId: 'order-2',
+          date: '2026-12-31',
+          quantity: 2,
+          returnedQuantity: 1,
+          subtotalCents: 4000,
+          orderTotalCents: 4240,
+        }),
       ]);
 
       const result = await dashboardService.getSalesOverviewData();
 
-      expect(orderService.getDailyPaidTotals).toHaveBeenCalledWith({
+      expect(orderService.getSalesReport).toHaveBeenCalledWith({
         startDate: '2026-01-01',
         endDate: '2026-12-31',
       });
@@ -327,7 +370,7 @@ describe('DashboardService', () => {
       });
       expect(result.at(-1)).toEqual({
         date: '2026-12-31',
-        revenueCents: 8450,
+        revenueCents: 4240,
         orders: 2,
       });
     });

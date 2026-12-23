@@ -48,11 +48,29 @@ vi.mock('next-intl/server', () => ({
     ),
 }));
 
-const order = {
+const order: Omit<
+  React.ComponentProps<typeof OrderConfirmationEmail>,
+  'locale'
+> = {
   orderId: 'order-1',
   customerName: 'Jane',
-  items: [{ name: 'Rose Quartz', priceCents: 2_500, quantity: 2 }],
-  totalCents: 5_350,
+  items: [
+    {
+      productName: 'Rose Quartz',
+      essenceNames: null,
+      base: null,
+      priceCents: 1_250,
+      quantity: 2,
+    },
+    {
+      productName: 'Custom Blend (Olive, Aspen)',
+      essenceNames: ['Olive', 'Aspen'],
+      base: 'water',
+      priceCents: 2_500,
+      quantity: 1,
+    },
+  ],
+  totalCents: 5_300,
   shippingAddress: {
     address: '123 Main St',
     city: 'Austin',
@@ -78,7 +96,11 @@ describe('order confirmation email', () => {
     expect(html).toContain('Dear Jane,');
     expect(html).toContain('Rose Quartz');
     expect(html).toContain('$50.00');
-    expect(html).toContain('$53.50');
+    expect(html).toContain('$3.00');
+    expect(html).toContain('$53.00');
+    expect(html).toContain('Florida sales tax (6%)');
+    expect(html).toContain('Custom Blend (Olive, Aspen)');
+    expect(html).toContain('Base: Water');
     expect(html).toContain('123 Main St');
     expect(html).toContain('Shipping Address:');
     expect(html).toContain('is being processed');
@@ -99,7 +121,11 @@ describe('order confirmation email', () => {
     expect(html).toContain('Hola, Jane:');
     expect(html).toContain('Rose Quartz');
     expect(html).toMatch(/50,00\s\$/);
-    expect(html).toMatch(/53,50\s\$/);
+    expect(html).toMatch(/3,00\s\$/);
+    expect(html).toMatch(/53,00\s\$/);
+    expect(html).toContain('Impuesto de ventas de Florida (6%)');
+    expect(html).toContain('Mezcla Personalizada (Olive, Aspen)');
+    expect(html).toContain('Base: Agua');
     expect(html).toContain('Dirección de envío:');
     expect(html).toContain('lo estamos procesando');
     expect(html).toContain('Todos los derechos reservados.');

@@ -30,6 +30,7 @@ export interface ChatOrderSummary {
   id: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod | null;
+  paidWithoutStockAt: Date | null;
   createdAt: Date;
 }
 

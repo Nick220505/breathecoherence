@@ -383,11 +383,11 @@
     "coveredDates": "Fechas incluidas: del {startDate} al {endDate} (hora de Florida)",
     "orderDateNotice": "Cada venta cuenta en la fecha en que se hizo el pedido. Si un pedido se paga o se devuelve después, cambian las cifras del mes en que se hizo.",
     "incomeBeforeTax": "Ingresos sin Impuesto",
-    "incomeBeforeTaxDescription": "Ventas de productos pagadas, antes del impuesto.",
+    "incomeBeforeTaxDescription": "Ventas de productos pagadas, sin las unidades devueltas y antes del impuesto.",
     "taxCollected": "Impuesto Recaudado",
-    "taxCollectedDescription": "El impuesto que se cobró en esas ventas.",
+    "taxCollectedDescription": "El impuesto de esas ventas, sin las unidades devueltas.",
     "totalWithTax": "Total con Impuesto",
-    "totalWithTaxDescription": "Lo que pagaron los clientes por los productos.",
+    "totalWithTaxDescription": "Lo que pagaron los clientes por los productos, sin las unidades devueltas.",
     "bookedAppointments": "Citas Reservadas",
     "bookedAppointmentsDescription": "Valor de las citas reservadas. Se pagan en efectivo y aquí no consta si ya se pagaron, por eso no se suman al total.",
     "monthlyTotals": "Ingresos e Impuesto por Mes",
@@ -486,6 +486,14 @@
     "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido.",
     "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
+    "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
+    "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
+    "guest": {
+      "title": "Inicia sesión para comprar",
+      "description": "Necesitas una cuenta para pagar. Tu carrito se guardará.",
+      "signIn": "Iniciar Sesión",
+      "createAccount": "Crear Cuenta"
+    },
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -507,7 +515,7 @@
   "CheckoutOrderSummary": {
     "orderSummary": "Resumen del Pedido",
     "subtotal": "Subtotal",
-    "tax": "Impuesto (6%)",
+    "tax": "Impuesto de ventas de Florida (6%)",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
@@ -743,12 +751,18 @@
     "total": "Total",
     "paymentMethod": "Método de Pago",
     "statusLabel": "Estado",
-    "itemCount": "Cantidad de Artículos",
+    "itemCount": "Unidades",
     "createdAt": "Creado en",
     "actions": "Acciones",
     "editTooltip": "Actualizar estado del pedido",
     "guest": "Invitado",
-    "deliveryTooltip": "Ver detalles de entrega"
+    "detailsTooltip": "Ver detalles del pedido",
+    "empty": "Todavía no hay pedidos."
+  },
+  "OrderReturnNotes": {
+    "returnedUnits": "{returnedUnits, plural, one {# unidad devuelta} other {# unidades devueltas}}",
+    "exchangedUnits": "Cambio aprobado: {exchangedUnits, plural, one {# unidad} other {# unidades}}",
+    "openRequest": "Solicitud por revisar"
   },
   "UpdateOrderStatusDialog": {
     "title": "Actualizar Estado del Pedido",
@@ -758,6 +772,7 @@
     "reservedWarning": "Los artículos de este pedido están reservados. Márcalo como pagado solo después de recibir el dinero. Al cancelarlo, los artículos vuelven al inventario y no se puede deshacer.",
     "unconfirmedPaymentWarning": "El pago en línea de este pedido no fue confirmado. Puede ser una compra abandonada. Busca el número del pedido en Stripe o PayPal antes de marcarlo como pagado.",
     "unrecordedPaymentWarning": "El método de pago de este pedido no quedó registrado. Verifica que se haya pagado antes de enviarlo.",
+    "returnsWarning": "Este pedido tiene unidades devueltas, cambios aprobados o una solicitud por revisar. Mira los detalles del pedido antes de enviarlo.",
     "status": {
       "paid": "Pagado",
       "shipped": "Enviado",
@@ -770,8 +785,9 @@
     "updatedDescription": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
     "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado.",
-    "OrderStatusTransitionError": "Este pedido ya no se puede cambiar a ese estado. Recarga la página para ver su estado actual.",
-    "InsufficientStockError": "No hay suficiente stock para este pedido. Agrega stock y luego márcalo como pagado."
+    "OrderStatusTransitionError": "Este pedido ya no se puede cambiar a ese estado. Actualizamos la tabla con su estado actual.",
+    "InsufficientStockError": "No hay suficiente stock para este pedido. Agrega stock y luego márcalo como pagado.",
+    "paidWithoutStockWarning": "El cliente ya pagó este pedido, pero no hay stock suficiente. Agrega stock y márcalo como pagado, o devuelve el dinero en Stripe o PayPal y cancélalo."
   },
   "OrdersPage": {
     "title": "Gestión de Pedidos"
@@ -794,12 +810,32 @@
     "description": "Revisa los productos en tu carrito",
     "empty": "Tu carrito está vacío",
     "browse": "Explorar Productos",
-    "total": "Total",
+    "subtotal": "Subtotal",
+    "taxAtCheckout": "El impuesto se calcula al pagar.",
     "checkout": "Pagar",
-    "open": "Abrir carrito",
+    "open": "Abrir carrito"
+  },
+  "CartLine": {
     "decreaseQuantity": "Reducir la cantidad de {name}",
     "increaseQuantity": "Aumentar la cantidad de {name}",
-    "removeItem": "Quitar {name}"
+    "removeItem": "Quitar {name}",
+    "quantityLimit": "Cantidad máxima alcanzada",
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "nameWithBase": "{name} (Base: {base})",
+    "base": {
+      "brandy": "Brandy",
+      "water": "Agua"
+    }
+  },
+  "CartChangesNotice": {
+    "title": "Tu carrito cambió",
+    "change": {
+      "REMOVED": "Quitamos <item></item> porque ya no está disponible.",
+      "REDUCED": "Ahora solo hay {quantity} disponibles de <item></item>. Ajustamos la cantidad.",
+      "PRICE_CHANGED": "El precio de <item></item> ahora es {price}.",
+      "BASE_REQUIRED": "Quitamos <item></item> porque le falta la base. Agrégala de nuevo desde la tienda y elige brandy o agua."
+    },
+    "dismiss": "Entendido"
   },
   "CheckoutSuccess": {
     "title": "¡Pago Completado!",
@@ -819,6 +855,8 @@
     "orderDetails": "Detalles del Pedido",
     "orderId": "ID del Pedido",
     "confirmationSent": "Se ha enviado una confirmación a tu correo electrónico.",
+    "confirmationSending": "Estamos enviando la confirmación a tu correo electrónico.",
+    "confirmationNotSent": "No pudimos confirmar el envío del correo con tu recibo. Puedes verlo en cualquier momento en «Ver Pedido».",
     "noOrderDetails": "No se encontraron detalles del pedido.",
     "viewOrder": "Ver Pedido",
     "viewAllOrders": "Ver Todos los Pedidos",
@@ -826,6 +864,8 @@
     "loadingDetails": "Cargando detalles del pedido...",
     "errorFetchingOrder": "Error al obtener los detalles del pedido",
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto de ventas de Florida (6%)",
     "totalAmount": "Monto Total",
     "status": "Estado"
   },
@@ -852,10 +892,12 @@
     "base": {
       "label": "Elige Tu Base",
       "brandy": "Brandy",
-      "water": "Agua"
+      "water": "Agua",
+      "placeholder": "Selecciona una base"
     },
     "essence": {
-      "label": "Esencia {number}"
+      "label": "Esencia {number}",
+      "outOfStock": "{name} (Sin stock)"
     },
     "addToCart": "Agregar Mezcla Personalizada al Carrito",
     "addingToCart": "Agregando al carrito...",
@@ -866,7 +908,9 @@
     "cart": {
       "name": "Mezcla Personalizada ({essences})",
       "description": "Base: {base}, Esencias: {essences}"
-    }
+    },
+    "notEnoughEssences": "Ahora no hay suficientes esencias con stock para crear una mezcla. Vuelve a intentarlo más tarde.",
+    "allUnitsInCart": "Tu carrito ya tiene todas las unidades disponibles de una de estas esencias."
   },
   "FeaturesSection": {
     "title": "Por Qué Elegirnos",
@@ -1003,31 +1047,55 @@
     "title": "Detalles del Pedido",
     "quantity": "Cantidad",
     "subtotal": "Subtotal",
-    "tax": "Impuesto (6%)",
+    "tax": "Impuesto de ventas de Florida (6%)",
     "total": "Total",
     "paymentMethod": "Método de Pago",
     "deliveryDetails": "Detalles de Entrega",
-    "notes": "Notas del Pedido"
+    "notes": "Notas del Pedido",
+    "paymentIncomplete": "No hemos registrado ningún pago para este pedido. Si acabas de pagar, espera unos minutos y recarga la página. Si no terminaste la compra, no se te cobró este pedido.",
+    "paidWithoutStock": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos."
   },
   "RequestReturnButton": {
-    "request": "Solicitar devolución",
-    "title": "Solicitar devolución",
-    "description": "Cuéntanos por qué deseas devolver el pedido #{orderId}.",
-    "reason": "Motivo de la devolución",
+    "request": "Solicitar devolución o cambio",
+    "title": "Solicitar devolución o cambio",
+    "description": "Elige los productos del pedido #{orderId} y cuéntanos el motivo.",
+    "type": {
+      "label": "Tipo de solicitud",
+      "return": "Devolución",
+      "exchange": "Cambio",
+      "returnDescription": "Nos entregas las unidades que elijas y no recibes otras.",
+      "exchangeDescription": "Nos entregas las unidades que elijas y recibes el mismo producto de nuevo."
+    },
+    "units": "Unidades de <item></item>",
+    "availableUnits": "Puedes elegir hasta {quantity}.",
+    "reason": "Motivo",
     "reasonPlaceholder": "Describe el problema o el motivo de tu solicitud",
     "cancel": "Cancelar",
     "submit": "Enviar solicitud",
     "submitting": "Enviando...",
-    "statusLabel": "Solicitud de devolución",
-    "status": {
-      "requested": "En espera de revisión",
-      "approved": "Aprobada",
-      "rejected": "Rechazada"
-    },
-    "requestedTitle": "Solicitud de devolución enviada",
+    "requestedTitle": "Solicitud enviada",
     "error": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
-    "ReturnRequestNotAllowedError": "Solo se pueden devolver pedidos pagados o enviados.",
-    "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud de devolución."
+    "validation": {
+      "reasonLength": "Escribe un motivo de entre 5 y 1000 caracteres",
+      "quantity": "Escribe un número entero entre 0 y las unidades disponibles",
+      "items": "Elige al menos una unidad"
+    },
+    "ReturnRequestNotAllowedError": "Solo se pueden devolver o cambiar pedidos pagados o enviados.",
+    "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud en espera de revisión.",
+    "ReturnQuantityExceededError": "Pediste más unidades de las que quedan por devolver. Recarga la página para ver las disponibles."
+  },
+  "ReturnRequestList": {
+    "title": "Devoluciones y cambios",
+    "type": {
+      "RETURN": "Devolución",
+      "EXCHANGE": "Cambio"
+    },
+    "status": {
+      "REQUESTED": "En espera de revisión",
+      "APPROVED": "Aprobada",
+      "REJECTED": "Rechazada"
+    },
+    "units": "{quantity} ×"
   },
   "OrderDetailLoading": {
     "backToOrders": "Volver a los Pedidos",
@@ -1073,7 +1141,14 @@
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
       "unverified": "No pudimos confirmar tu pedido, pero es posible que se te haya cobrado. Revisa los movimientos de PayPal o de tu tarjeta antes de volver a pagar.",
-      "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago."
+      "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago.",
+      "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido."
+    },
+    "createError": {
+      "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
+      "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
+      "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
+      "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda."
     }
   },
   "ProductDetails": {
@@ -1084,11 +1159,7 @@
       "brandy": "Brandy",
       "water": "Agua"
     },
-    "outOfStock": "Sin stock",
-    "cart": {
-      "name": "{name} - Base {base}",
-      "description": "Base: {base}. {description}"
-    }
+    "outOfStock": "Sin stock"
   },
   "ProductsError": {
     "title": "Algo salió mal",
@@ -1156,13 +1227,28 @@
       "returned": "Devuelto",
       "cancelled": "Cancelado"
     },
+    "paidWithoutStock": "Pago recibido, sin stock",
+    "unfulfilledPayment": "Recibimos el pago del pedido #{id} de {customer}, pero no hay stock suficiente.",
     "viewOrder": "Ver pedido",
+    "viewOrders": "Ver pedidos",
     "viewProducts": "Ver productos",
     "resolveLowStock": "Marcar alerta de inventario como resuelta",
     "lowStock": "{product} alcanzó el nivel mínimo de stock.",
     "lowStockQuantity": "Stock disponible: {stock} · Mínimo: {minStock}",
-    "returnRequest": "{customer} solicitó devolver el pedido #{id}.",
-    "returnStatus": "Solicitud de devolución del pedido #{id}: {status}",
+    "requestTitle": {
+      "RETURN": "{customer} solicitó la devolución de productos del pedido #{id}.",
+      "EXCHANGE": "{customer} solicitó el cambio de productos del pedido #{id}."
+    },
+    "units": "{quantity} ×",
+    "reason": "Motivo: {reason}",
+    "approvalEffect": {
+      "RETURN": "Al aprobar, estas unidades vuelven al inventario.",
+      "EXCHANGE": "Al aprobar, el inventario no cambia: entra una unidad y sale otra del mismo producto."
+    },
+    "requestStatus": {
+      "RETURN": "Solicitud de devolución del pedido #{id}: {status}",
+      "EXCHANGE": "Solicitud de cambio del pedido #{id}: {status}"
+    },
     "returnStatusLabel": {
       "requested": "En espera de revisión",
       "approved": "Aprobada",
@@ -1182,8 +1268,9 @@
     "approve": "Aprobar",
     "reject": "Rechazar",
     "processing": "Procesando...",
-    "approvedToast": "Devolución aprobada y stock restituido.",
-    "rejectedToast": "Solicitud de devolución rechazada.",
+    "approvedToast": "Devolución aprobada. Las unidades volvieron al inventario.",
+    "exchangeApprovedToast": "Cambio aprobado. El inventario no cambió.",
+    "rejectedToast": "Solicitud rechazada.",
     "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo.",
     "loadError": "No se pudieron cargar las notificaciones. Lo intentaremos de nuevo en unos segundos."
   },
@@ -1339,6 +1426,18 @@
       "cancelled": "Cancelado"
     }
   },
+  "OrderStateBadge": {
+    "paymentIncomplete": "Pago no completado",
+    "paidWithoutStock": "Pago recibido sin stock"
+  },
+  "OrderItemName": {
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "baseLabel": "Base: {base}",
+    "base": {
+      "brandy": "Brandy",
+      "water": "Agua"
+    }
+  },
   "OrderStatusChart": {
     "title": "Estado de Pedidos"
   },
@@ -1400,11 +1499,13 @@
     },
     "notRecorded": "No registrado"
   },
-  "DeliveryDetailsDialog": {
-    "title": "Detalles de Entrega",
+  "OrderDetailsDialog": {
+    "title": "Detalles del Pedido",
     "description": "Pedido #{orderId}",
-    "loading": "Cargando detalles de entrega...",
-    "error": "Error al cargar los detalles de entrega. Por favor, inténtalo de nuevo.",
+    "loading": "Cargando detalles del pedido...",
+    "error": "Error al cargar los detalles del pedido. Por favor, inténtalo de nuevo.",
+    "products": "Productos",
+    "units": "{quantity} ×",
     "paymentMethod": "Método de Pago",
     "customer": "Cliente",
     "address": "Dirección",
@@ -1466,8 +1567,16 @@
     "reservedMessage": "¡Gracias por tu pedido! Tus productos están reservados. Págalos cuando los recojas en nuestro punto físico.",
     "orderNumber": "Pedido #{orderId}",
     "product": "Producto",
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "base": "Base: {base}",
+    "baseName": {
+      "brandy": "Brandy",
+      "water": "Agua"
+    },
     "quantity": "Cant.",
     "price": "Precio",
+    "subtotal": "Subtotal:",
+    "tax": "Impuesto de ventas de Florida (6%):",
     "total": "Total:",
     "contactAddress": "Dirección de contacto:",
     "shippingAddress": "Dirección de envío:",

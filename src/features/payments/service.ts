@@ -3,6 +3,7 @@ import 'server-only';
 import type { Locale } from 'next-intl';
 import type Stripe from 'stripe';
 
+import { getOrderReceipt } from '@/features/checkout/pricing';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
   OrderEmailSendFailedError,
@@ -32,7 +33,10 @@ import type {
   PaymentDetails,
   PaymentRequester,
 } from './types';
-import { paymentIntentMetadataSchema } from './validators';
+import {
+  type PaymentIntentMetadata,
+  paymentIntentMetadataSchema,
+} from './validators';
 
 export const paymentService = {
   async getPaymentDetails(
@@ -45,18 +49,29 @@ export const paymentService = {
     if (role !== 'ADMIN' && !isPaymentOwner)
       throw new PaymentAccessDeniedError();
 
-    const orderId = paymentIntent.metadata?.orderId;
-    if (!orderId) throw new PaymentOrderNotFoundError();
+    const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
+      paymentIntent.metadata,
+    );
+    if (!success) throw new PaymentOrderNotFoundError();
 
     if (paymentIntent.status === 'succeeded') {
-      await orderService.processPayment(orderId);
+      const paidOrder = await orderService.confirmOnlinePayment(
+        metadata.orderId,
+      );
+
+      try {
+        await this.sendCardConfirmationEmail(paidOrder, metadata);
+      } catch (error) {
+        if (!(error instanceof OrderEmailSendFailedError)) throw error;
+        console.error('Card order confirmation email failed:', error);
+      }
     }
 
+    const order = await orderService.getById(metadata.orderId);
     const paymentDetails: PaymentDetails = {
       paymentIntentId,
-      orderId,
       status: paymentIntent.status,
-      amountCents: paymentIntent.amount,
+      receipt: getOrderReceipt(order),
     };
     return paymentDetails;
   },
@@ -73,7 +88,6 @@ export const paymentService = {
     if (role !== 'ADMIN' && order.userId !== requesterId)
       throw new PaymentAccessDeniedError();
 
-    let wasCaptured = false;
     if (paypalOrder.status !== 'COMPLETED') {
       if (paypalOrder.status !== 'APPROVED' || order.status !== 'PENDING')
         throw new PayPalCaptureFailedError();
@@ -84,20 +98,11 @@ export const paymentService = {
       );
       if (capturedOrder.status !== 'COMPLETED')
         throw new PayPalCaptureFailedError();
-      wasCaptured = true;
     }
 
     try {
-      const paidOrder = await orderService.processPayment(order.id);
-
-      if (wasCaptured) {
-        await this.sendPayPalConfirmationEmail(
-          order.id,
-          paidOrder,
-          paypalOrder,
-          locale,
-        );
-      }
+      const paidOrder = await orderService.confirmOnlinePayment(order.id);
+      await this.sendPayPalConfirmationEmail(paidOrder, paypalOrder, locale);
 
       const confirmation: CheckoutConfirmation = {
         orderId: paidOrder.id,
@@ -115,12 +120,51 @@ export const paymentService = {
     }
   },
 
+  async sendCardConfirmationEmail(
+    order: OrderWithItemsAndProducts,
+    metadata: PaymentIntentMetadata,
+  ): Promise<void> {
+    if (order.status === 'CANCELLED') return;
+
+    const { customerAddress, customerCity, customerState, customerZipCode } =
+      metadata;
+    const metadataAddress: ShippingAddress | undefined =
+      customerAddress && customerCity && customerState && customerZipCode
+        ? {
+            address: customerAddress,
+            city: customerCity,
+            state: customerState,
+            zipCode: customerZipCode,
+          }
+        : undefined;
+    const recipient = getEmailRecipient(order, {
+      customerName: metadata.customerName,
+      customerEmail: metadata.customerEmail,
+      shippingAddress: metadataAddress,
+    });
+    if (!recipient.customerEmail) {
+      console.error(
+        `No customer email available for card order ${order.id}; the confirmation email was skipped. Manual review required.`,
+      );
+      return;
+    }
+
+    await orderService.sendOrderConfirmationEmail({
+      orderId: order.id,
+      customerName: recipient.customerName,
+      customerEmail: recipient.customerEmail,
+      shippingAddress: recipient.shippingAddress,
+      locale: resolveLocale(metadata.locale),
+    });
+  },
+
   async sendPayPalConfirmationEmail(
-    orderId: string,
     order: OrderWithItemsAndProducts,
     payerInfo: PayPalOrder,
     locale: Locale,
   ): Promise<void> {
+    if (order.status === 'CANCELLED') return;
+
     const recipient = getEmailRecipient(order, {
       customerName: payerInfo.payerName,
       customerEmail: payerInfo.payerEmail,
@@ -129,22 +173,16 @@ export const paymentService = {
 
     if (!recipient.customerEmail) {
       console.error(
-        `No customer email available for PayPal order ${payerInfo.id}; confirmation email for order ${orderId} was skipped. Manual review required.`,
+        `No customer email available for PayPal order ${payerInfo.id}; confirmation email for order ${order.id} was skipped. Manual review required.`,
       );
       return;
     }
 
     try {
       await orderService.sendOrderConfirmationEmail({
-        orderId,
+        orderId: order.id,
         customerName: recipient.customerName,
         customerEmail: recipient.customerEmail,
-        items: order.items.map((item) => ({
-          name: item.productName,
-          priceCents: item.priceCents,
-          quantity: item.quantity,
-        })),
-        totalCents: order.totalCents,
         shippingAddress: recipient.shippingAddress,
         locale,
       });
@@ -192,42 +230,8 @@ export const paymentService = {
     }
 
     try {
-      const order = await orderService.processPayment(metadata.orderId);
-
-      const { customerAddress, customerCity, customerState, customerZipCode } =
-        metadata;
-
-      const metadataAddress: ShippingAddress | undefined =
-        customerAddress && customerCity && customerState && customerZipCode
-          ? {
-              address: customerAddress,
-              city: customerCity,
-              state: customerState,
-              zipCode: customerZipCode,
-            }
-          : undefined;
-
-      const recipient = getEmailRecipient(order, {
-        customerName: metadata.customerName,
-        customerEmail: metadata.customerEmail,
-        shippingAddress: metadataAddress,
-      });
-
-      if (recipient.customerEmail) {
-        await orderService.sendOrderConfirmationEmail({
-          orderId: metadata.orderId,
-          customerName: recipient.customerName,
-          customerEmail: recipient.customerEmail,
-          items: order.items.map((item) => ({
-            name: item.productName,
-            priceCents: item.priceCents,
-            quantity: item.quantity,
-          })),
-          totalCents: order.totalCents,
-          shippingAddress: recipient.shippingAddress,
-          locale: resolveLocale(metadata.locale),
-        });
-      }
+      const order = await orderService.confirmOnlinePayment(metadata.orderId);
+      await this.sendCardConfirmationEmail(order, metadata);
     } catch (error) {
       if (error instanceof OrderNotFoundError) {
         console.error(

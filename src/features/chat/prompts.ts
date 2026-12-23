@@ -12,6 +12,10 @@ import {
   getWeekStart,
 } from '@/features/appointments/dates';
 import type { AvailableAppointmentSlot } from '@/features/appointments/types';
+import {
+  isPaidWithoutStock,
+  isPaymentIncomplete,
+} from '@/features/orders/payment-state';
 import type { OrderStatus } from '@/features/orders/schema';
 import { CUSTOM_BLEND_PRICE_CENTS } from '@/features/products/constants';
 import type { CatalogProduct } from '@/features/products/types';
@@ -103,19 +107,40 @@ const describeAppointments = (
     .join('\n');
 };
 
-const describeOrder = (
-  { id, status, paymentMethod, createdAt }: ChatOrderSummary,
-  locale: Locale,
-) => {
-  const { labelKey, explanation, physicalPaymentExplanation } =
-    orderStatuses[status];
-  const statusExplanation =
-    paymentMethod === 'PHYSICAL'
-      ? (physicalPaymentExplanation ?? explanation)
-      : explanation;
-  const orderDate = formatDate(createdAt, locale, { withTime: false });
+const describeOrderState = (order: ChatOrderSummary) => {
+  if (isPaymentIncomplete(order)) {
+    return {
+      spanishLabel: es.OrderStateBadge.paymentIncomplete,
+      englishLabel: en.OrderStateBadge.paymentIncomplete,
+      explanation: 'the online payment was not completed',
+    };
+  }
+  if (isPaidWithoutStock(order)) {
+    return {
+      spanishLabel: es.OrderStateBadge.paidWithoutStock,
+      englishLabel: en.OrderStateBadge.paidWithoutStock,
+      explanation:
+        'the payment was received but the products ran out. The customer must not pay again and should contact the store',
+    };
+  }
 
-  return `- Order #${id.slice(0, 8)}, placed on ${orderDate}: "${es.OrderStatusBadge.status[labelKey]}" in Spanish, "${en.OrderStatusBadge.status[labelKey]}" in English (${statusExplanation}).`;
+  const { labelKey, explanation, physicalPaymentExplanation } =
+    orderStatuses[order.status];
+  return {
+    spanishLabel: es.OrderStatusBadge.status[labelKey],
+    englishLabel: en.OrderStatusBadge.status[labelKey],
+    explanation:
+      order.paymentMethod === 'PHYSICAL'
+        ? (physicalPaymentExplanation ?? explanation)
+        : explanation,
+  };
+};
+
+const describeOrder = (order: ChatOrderSummary, locale: Locale) => {
+  const { spanishLabel, englishLabel, explanation } = describeOrderState(order);
+  const orderDate = formatDate(order.createdAt, locale, { withTime: false });
+
+  return `- Order #${order.id.slice(0, 8)}, placed on ${orderDate}: "${spanishLabel}" in Spanish, "${englishLabel}" in English (${explanation}).`;
 };
 
 const describeOrders = ({
@@ -201,7 +226,7 @@ BUSINESS INFORMATION
 - Therapeutic appointments with a therapist: each one lasts one hour and costs ${formatMoney(APPOINTMENT_PRICE_CENTS, locale)} USD, paid in cash on the day of the appointment, never online. They take place from Monday to Friday between ${firstHour} and ${closingHour}, and the last one starts at ${lastHour}.
 - Appointments are booked in "${NavigationItems.appointments}" in the main menu after signing in. Customers cancel or reschedule them in "${CustomerAppointments.title}" inside "${UserMenu.account}". You cannot book, change or cancel anything yourself.
 - Physical store: customer service hours are 7:00 to 18:00. These are not the appointment hours. The days it opens are not specified, so do not state them.
-- Returns and exchanges: the customer opens "${UserMenu.orders}" in the user menu, then "${OrderHistoryPage.viewDetails}" of the order, presses "${RequestReturnButton.request}" and writes the reason, saying if they want a return or an exchange. It is possible for paid or shipped orders, once per order, and the staff reviews each request.
+- Returns and exchanges: the customer opens "${UserMenu.orders}" in the user menu, then "${OrderHistoryPage.viewDetails}" of the order, presses "${RequestReturnButton.request}", chooses "${RequestReturnButton.type.return}" or "${RequestReturnButton.type.exchange}", the products and their units, and writes the reason. It is possible for paid or shipped orders, one open request at a time, and the staff reviews each request.
 - Contact: for anything that is not here, customers can ask the staff at the physical store during its customer service hours. You have no phone number, email or street address, so do not give any.
 
 APPOINTMENT OPENINGS FOR THE NEXT FOUR WEEKS

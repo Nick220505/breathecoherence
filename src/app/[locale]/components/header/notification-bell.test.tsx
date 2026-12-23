@@ -80,6 +80,26 @@ const signInAsTherapist = () =>
     data: { user: { id: 'therapist-1', role: 'THERAPIST' } },
   });
 
+const returnNotification = {
+  id: 'return-1',
+  type: 'RETURN_REQUEST',
+  orderId: 'order-1',
+  requestType: 'RETURN',
+  items: [
+    { productName: 'Olive', essenceNames: null, base: 'water', quantity: 2 },
+  ],
+  status: 'REQUESTED',
+  reason: 'It arrived broken',
+  createdAt: '2026-12-12T12:00:00.000Z',
+  customerName: 'Casey Customer',
+  customerEmail: 'casey@example.com',
+};
+
+const signInAsStaff = () =>
+  mockUseSession.mockReturnValue({
+    data: { user: { id: 'employee-1', role: 'EMPLOYEE' } },
+  });
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockUseSession.mockReturnValue({
@@ -527,25 +547,81 @@ describe('NotificationBell', () => {
       );
       expect(screen.getByText('empty')).toBeInTheDocument();
     });
+  });
 
-    test('refreshes the page after it approves a return', async () => {
-      mockNotifications([
-        {
-          id: 'return-1',
-          type: 'RETURN_REQUEST',
-          orderId: 'order-1',
-          status: 'REQUESTED',
-          reason: 'It arrived broken',
-          createdAt: '2026-12-12T12:00:00.000Z',
-          customerName: 'Casey Customer',
-          customerEmail: 'casey@example.com',
-        },
-      ]);
-      const user = await openPanel();
+  test.each([
+    { requestType: 'RETURN', message: 'approvedToast' },
+    { requestType: 'EXCHANGE', message: 'exchangeApprovedToast' },
+  ])(
+    'shows staff what they approve and refreshes the page for $requestType',
+    async ({ requestType, message }) => {
+      signInAsStaff();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json([{ ...returnNotification, requestType }]),
+        )
+        .mockResolvedValueOnce(Response.json({ id: 'return-1' }))
+        .mockImplementation(async () => Response.json([]));
+      vi.stubGlobal('fetch', fetchMock);
+      const user = userEvent.setup();
+      render(<NotificationBell />);
 
-      await user.click(await screen.findByRole('button', { name: 'approve' }));
+      expect(await screen.findByText('1')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'open' }));
+      expect(
+        screen.getByText(`requestTitle.${requestType}:Casey Customer,order-1`),
+      ).toBeInTheDocument();
+      expect(screen.getByText('units:2')).toBeInTheDocument();
+      expect(screen.getByText('Olive')).toBeInTheDocument();
+      expect(screen.getByText('reason:It arrived broken')).toBeInTheDocument();
+      expect(
+        screen.getByText(`approvalEffect.${requestType}`),
+      ).toBeInTheDocument();
 
-      await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
-    });
+      await user.click(screen.getByRole('button', { name: 'approve' }));
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(message));
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/return-requests/return-1',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'APPROVED' }),
+        }),
+      );
+      expect(mockRouter.refresh).toHaveBeenCalledOnce();
+    },
+  );
+
+  test('shows staff a payment that was received without stock', async () => {
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json([
+          {
+            id: 'order-1',
+            type: 'UNFULFILLED_PAYMENT',
+            orderId: 'order-1',
+            createdAt: '2026-12-12T12:00:00.000Z',
+            customerName: null,
+            customerEmail: 'casey@example.com',
+          },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    expect(await screen.findByText('1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    expect(
+      screen.getByText('unfulfilledPayment:casey@example.com,order-1'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'viewOrders' })).toHaveAttribute(
+      'href',
+      '/dashboard/orders',
+    );
   });
 });

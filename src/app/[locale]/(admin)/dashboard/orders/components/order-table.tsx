@@ -1,10 +1,10 @@
 'use client';
 
 import { useState } from 'react';
-import { Edit, MapPin } from 'lucide-react';
+import { ClipboardList, Edit } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { OrderStatusBadge } from '@/components/order-status-badge';
+import { OrderStateBadge } from '@/components/order-state-badge';
 import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { Button } from '@/components/ui/button';
 import {
@@ -25,7 +25,8 @@ import type { OrderWithUser } from '@/features/orders/types';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
-import { DeliveryDetailsDialog } from './delivery-details-dialog';
+import { OrderDetailsDialog } from './order-details-dialog';
+import { OrderReturnNotes } from './order-return-notes';
 import { UpdateOrderStatusDialog } from './update-order-status-dialog';
 
 interface OrderTableProps {
@@ -35,10 +36,9 @@ interface OrderTableProps {
 export function OrderTable({ orders }: Readonly<OrderTableProps>) {
   const t = useTranslations('OrderTable');
   const locale = useLocale();
-  const [updatingOrder, setUpdatingOrder] = useState<OrderWithUser | null>(
-    null,
-  );
+  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
   const [viewingOrderId, setViewingOrderId] = useState<string | null>(null);
+  const updatingOrder = orders.find((order) => order.id === updatingOrderId);
 
   return (
     <>
@@ -55,6 +55,16 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
           </TableRow>
         </TableHeader>
         <TableBody>
+          {orders.length === 0 && (
+            <TableRow>
+              <TableCell
+                colSpan={7}
+                className="text-muted-foreground py-8 text-center"
+              >
+                {t('empty')}
+              </TableCell>
+            </TableRow>
+          )}
           {orders.map((order) => (
             <TableRow key={order.id}>
               <TableCell>
@@ -68,7 +78,8 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                 <PaymentMethodLabel paymentMethod={order.paymentMethod} />
               </TableCell>
               <TableCell>
-                <OrderStatusBadge status={order.status} />
+                <OrderStateBadge order={order} />
+                <OrderReturnNotes order={order} />
               </TableCell>
               <TableCell>{order.itemCount}</TableCell>
               <TableCell>{formatDate(order.createdAt, locale)}</TableCell>
@@ -79,14 +90,14 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                       <Button
                         size="icon"
                         variant="outline"
-                        aria-label={t('deliveryTooltip')}
+                        aria-label={t('detailsTooltip')}
                         onClick={() => setViewingOrderId(order.id)}
                       >
-                        <MapPin className="h-4 w-4" />
+                        <ClipboardList className="h-4 w-4" />
                       </Button>
                     </TooltipTrigger>
                     <TooltipContent>
-                      <p>{t('deliveryTooltip')}</p>
+                      <p>{t('detailsTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
@@ -95,7 +106,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                         size="icon"
                         aria-label={t('editTooltip')}
                         disabled={getNextOrderStatuses(order).length === 0}
-                        onClick={() => setUpdatingOrder(order)}
+                        onClick={() => setUpdatingOrderId(order.id)}
                       >
                         <Edit className="h-4 w-4" />
                       </Button>
@@ -112,7 +123,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
       </Table>
 
       {viewingOrderId && (
-        <DeliveryDetailsDialog
+        <OrderDetailsDialog
           orderId={viewingOrderId}
           open={!!viewingOrderId}
           onOpenChange={(open) => !open && setViewingOrderId(null)}
@@ -123,7 +134,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
         <UpdateOrderStatusDialog
           order={updatingOrder}
           open={!!updatingOrder}
-          onOpenChange={(open) => !open && setUpdatingOrder(null)}
+          onOpenChange={(open) => !open && setUpdatingOrderId(null)}
         />
       )}
     </>
