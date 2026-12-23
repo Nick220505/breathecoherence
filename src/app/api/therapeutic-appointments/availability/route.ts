@@ -3,14 +3,14 @@ import { z } from 'zod';
 
 import { getDayOfWeek } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
-import type { BookedAppointmentSlot } from '@/features/appointments/types';
+import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
 import { appointmentWeekQuerySchema } from '@/features/appointments/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
- * Get occupied appointment slots for a week
- * @description Retrieve occupied therapist slots without customer information. Public endpoint.
- * @response BookedAppointmentSlot[]
+ * Get appointment slots for a week
+ * @description Retrieve the available, booked and blocked slots of every therapist without customer information. Public endpoint.
+ * @response ScheduledAppointmentSlot[]
  * @openapi
  */
 export async function GET(request: NextRequest) {
@@ -29,15 +29,13 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const bookedSlots = await appointmentService.getBookedSlotsForWeek(
-      data.weekStart,
-    );
+    const slots = await appointmentService.getSlotsForWeek(data.weekStart);
 
-    return NextResponse.json<BookedAppointmentSlot[]>(bookedSlots);
+    return NextResponse.json<ScheduledAppointmentSlot[]>(slots);
   } catch (error) {
-    console.error('Error fetching occupied appointment slots:', error);
+    console.error('Error fetching appointment slots:', error);
     return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch occupied appointment slots' },
+      { error: 'Failed to fetch appointment slots' },
       { status: 500 },
     );
   }

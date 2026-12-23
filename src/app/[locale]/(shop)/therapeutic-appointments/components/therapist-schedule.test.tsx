@@ -1,12 +1,13 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   addCalendarDays,
   getCurrentWeekStart,
 } from '@/features/appointments/dates';
-import type { TherapistAppointmentDetails } from '@/features/appointments/types';
+import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
 
 import { TherapistSchedule } from './therapist-schedule';
 
@@ -25,49 +26,33 @@ vi.mock('sonner', () => ({
 }));
 
 const initialWeekStart = addCalendarDays(getCurrentWeekStart(), 7);
-const initialSchedule = [
-  { dayOfWeek: 1, hour: 9, isAvailable: true },
-  { dayOfWeek: 2, hour: 10, isAvailable: false },
-];
-
-interface ScheduleRenderProps {
-  therapistId: string;
-  therapistName: string;
-  initialSchedule: typeof initialSchedule;
-  isEditable: boolean;
-  isBookable: boolean;
-  customerName: string | null;
-  customerEmail: string | null;
-  initialWeekStart: string;
-  initialBookedSlots: Array<{
-    therapistId: string;
-    appointmentDate: string;
-    hour: number;
-  }>;
-  initialTherapistAppointments: TherapistAppointmentDetails[];
-}
-
-const defaultProps: ScheduleRenderProps = {
+const availableSlot: ScheduledAppointmentSlot = {
   therapistId: 'therapist-1',
-  therapistName: 'Alex Therapist',
-  initialSchedule,
-  isEditable: false,
-  isBookable: false,
-  customerName: null,
-  customerEmail: null,
-  initialWeekStart,
-  initialBookedSlots: [],
-  initialTherapistAppointments: [],
+  appointmentDate: initialWeekStart,
+  hour: 9,
+  status: 'AVAILABLE',
 };
+const fetchMock = vi.fn();
+let slots: ScheduledAppointmentSlot[] = [];
 
-const renderSchedule = (props: Partial<ScheduleRenderProps> = {}) =>
-  render(<TherapistSchedule {...defaultProps} {...props} />);
+const renderSchedule = ({ isBookable = false } = {}) =>
+  render(
+    <TherapistSchedule
+      therapistId="therapist-1"
+      therapistName="Alex Therapist"
+      isBookable={isBookable}
+      customerName={isBookable ? 'Casey Customer' : null}
+      customerEmail={isBookable ? 'casey@example.com' : null}
+      initialWeekStart={initialWeekStart}
+      initialSlots={slots}
+    />,
+  );
 
 beforeEach(() => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn().mockResolvedValue(Response.json(defaultProps.initialBookedSlots)),
-  );
+  vi.clearAllMocks();
+  slots = [availableSlot];
+  fetchMock.mockImplementation(async () => Response.json(slots));
+  vi.stubGlobal('fetch', fetchMock);
 });
 
 afterEach(() => {
@@ -80,102 +65,78 @@ describe('TherapistSchedule', () => {
   test('shows available and unavailable labels in read-only mode', () => {
     renderSchedule();
 
-    expect(screen.getAllByText('available').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('unavailable').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('available')).toHaveLength(1);
+    expect(screen.getAllByText('unavailable')).toHaveLength(49);
     expect(
       screen.queryByRole('button', { name: /days\.1 9:00/i }),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText('save')).not.toBeInTheDocument();
   });
 
-  test('navigates between calendar weeks', async () => {
+  test('offers only weekdays between 7:00 and 17:00', () => {
+    renderSchedule();
+
+    expect(screen.getByText('Friday')).toBeInTheDocument();
+    expect(screen.queryByText('Saturday')).not.toBeInTheDocument();
+    expect(screen.queryByText('Sunday')).not.toBeInTheDocument();
+    expect(screen.getByText('07:00')).toBeInTheDocument();
+    expect(screen.getByText('16:00')).toBeInTheDocument();
+    expect(screen.queryByText('06:00')).not.toBeInTheDocument();
+    expect(screen.queryByText('17:00')).not.toBeInTheDocument();
+  });
+
+  test('navigates between calendar weeks without going back to past ones', async () => {
     const user = userEvent.setup();
     renderSchedule();
 
     const weekLabel = screen.getByText(/ - /);
     const initialLabel = weekLabel.textContent;
+    const previousWeek = screen.getByRole('button', { name: 'previousWeek' });
+    expect(previousWeek).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: 'nextWeek' }));
-
     expect(weekLabel.textContent).not.toBe(initialLabel);
+
+    await user.click(previousWeek);
+    expect(weekLabel.textContent).toBe(initialLabel);
   });
 
-  test('HU4.6 refreshes occupied slots every thirty seconds', async () => {
+  test('HU4.6 refreshes the slots every thirty seconds', async () => {
     vi.useFakeTimers();
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValue(Response.json(defaultProps.initialBookedSlots));
-    vi.stubGlobal('fetch', fetchMock);
-    renderSchedule();
+    renderSchedule({ isBookable: true });
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(0);
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(
+      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+    ).toBeInTheDocument();
 
+    slots = [];
     await act(async () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
+
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  test('toggles a slot and saves the therapist schedule', async () => {
-    const user = userEvent.setup();
-    const fetchMock = vi
-      .fn()
-      .mockImplementation(async (_url: string, options?: RequestInit) =>
-        options?.method === 'PUT'
-          ? Response.json(initialSchedule)
-          : Response.json(defaultProps.initialBookedSlots),
-      );
-    vi.stubGlobal('fetch', fetchMock);
-    renderSchedule({ isEditable: true });
-
-    const slot = screen.getByRole('button', { name: 'days.1 9:00' });
-    expect(slot).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(slot);
-    expect(slot).toHaveAttribute('aria-pressed', 'false');
-    await user.click(screen.getByRole('button', { name: 'save' }));
-
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(([, options]) => options?.method === 'PUT'),
-      ).toBe(true),
-    );
-    expect(fetchMock).toHaveBeenCalledWith(
-      '/api/therapeutic-appointments/schedule',
-      expect.objectContaining({ method: 'PUT' }),
-    );
-    const request = fetchMock.mock.calls.find(
-      ([, options]) => options?.method === 'PUT',
-    )?.[1];
-    expect(typeof request?.body).toBe('string');
-    if (typeof request?.body !== 'string')
-      throw new Error('Missing request body');
-    expect(JSON.parse(request.body).slots).toHaveLength(60);
+    expect(screen.getAllByText('unavailable')).toHaveLength(50);
   });
 
   test('lets a signed-in customer confirm an available slot', async () => {
     const user = userEvent.setup();
-    const fetchMock = vi
-      .fn()
-      .mockImplementation(async (_url: string, options?: RequestInit) =>
-        options?.method === 'POST'
-          ? Response.json({
-              appointmentDate: addCalendarDays(initialWeekStart, 0),
-              hour: 9,
-              priceCents: 5_000,
-              status: 'BOOKED',
-            })
-          : Response.json(defaultProps.initialBookedSlots),
-      );
-    vi.stubGlobal('fetch', fetchMock);
-    renderSchedule({
-      isBookable: true,
-      customerName: 'Casey Customer',
-      customerEmail: 'casey@example.com',
-    });
+    fetchMock.mockImplementation(
+      async (_url: string, options?: RequestInit) => {
+        if (options?.method !== 'POST') return Response.json(slots);
+
+        slots = [{ ...availableSlot, status: 'BOOKED' }];
+        return Response.json({
+          appointmentDate: initialWeekStart,
+          hour: 9,
+          priceCents: 5_000,
+          status: 'BOOKED',
+        });
+      },
+    );
+    renderSchedule({ isBookable: true });
 
     await user.click(
       screen.getByRole('button', {
@@ -194,78 +155,74 @@ describe('TherapistSchedule', () => {
     await waitFor(() =>
       expect(screen.getByText('occupied')).toBeInTheDocument(),
     );
+    expect(toast.success).toHaveBeenCalledWith('bookingConfirmed');
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/therapeutic-appointments/bookings',
-      expect.objectContaining({ method: 'POST' }),
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          therapistId: 'therapist-1',
+          appointmentDate: initialWeekStart,
+          hour: 9,
+        }),
+      }),
     );
   });
 
-  test('shows booked slots without exposing customer details', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        Response.json([
+  test('shows the current state when another customer took the hour first', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(
+      async (_url: string, options?: RequestInit) => {
+        if (options?.method !== 'POST') return Response.json(slots);
+
+        slots = [{ ...availableSlot, status: 'BOOKED' }];
+        return Response.json(
           {
-            therapistId: 'therapist-1',
-            appointmentDate: initialWeekStart,
-            hour: 9,
+            error: 'Appointment slot is unavailable',
+            errorCode: 'AppointmentSlotUnavailableError',
           },
-        ]),
-      ),
+          { status: 409 },
+        );
+      },
     );
-    renderSchedule();
+    renderSchedule({ isBookable: true });
+
+    await user.click(
+      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+    );
+    await user.click(screen.getByRole('button', { name: 'confirm' }));
 
     await waitFor(() =>
       expect(screen.getByText('occupied')).toBeInTheDocument(),
     );
-    expect(screen.queryByText('casey@example.com')).not.toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith('slotUnavailable');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('shows booked slots without exposing customer details', () => {
+    slots = [{ ...availableSlot, status: 'BOOKED' }];
+    renderSchedule({ isBookable: true });
+
+    expect(screen.getByText('occupied')).toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: /days\.1 9:00/i }),
     ).not.toBeInTheDocument();
   });
 
-  test('shows appointment details when the owning therapist selects an occupied slot', async () => {
-    const user = userEvent.setup();
-    const appointmentDetails: TherapistAppointmentDetails[] = [
-      {
-        appointmentDate: initialWeekStart,
-        hour: 9,
-        status: 'BOOKED',
-        customerName: 'Casey Customer',
-        customerEmail: 'casey@example.com',
-      },
-    ];
-    const bookedSlots = [
-      {
-        therapistId: 'therapist-1',
-        appointmentDate: initialWeekStart,
-        hour: 9,
-      },
-    ];
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockImplementation(async (url: string) =>
-          url.includes('/therapist-details')
-            ? Response.json(appointmentDetails)
-            : Response.json(bookedSlots),
-        ),
-    );
-    renderSchedule({
-      isEditable: true,
-      initialBookedSlots: bookedSlots,
-      initialTherapistAppointments: appointmentDetails,
-    });
+  test('shows blocked hours as unavailable', () => {
+    slots = [{ ...availableSlot, status: 'BLOCKED' }];
+    renderSchedule({ isBookable: true });
 
-    await user.click(
-      screen.getByRole('button', {
-        name: /days\.1 9:00, occupied/i,
-      }),
-    );
+    expect(screen.getAllByText('unavailable')).toHaveLength(50);
+    expect(
+      screen.queryByRole('button', { name: /days\.1 9:00/i }),
+    ).not.toBeInTheDocument();
+  });
 
-    expect(screen.getByText('Casey Customer')).toBeInTheDocument();
-    expect(screen.getByText('casey@example.com')).toBeInTheDocument();
-    expect(screen.getByText('appointmentDetailsTitle')).toBeInTheDocument();
+  test('ignores the hours of other therapists', () => {
+    slots = [{ ...availableSlot, therapistId: 'therapist-2' }];
+    renderSchedule({ isBookable: true });
+
+    expect(screen.getAllByText('unavailable')).toHaveLength(50);
   });
 });

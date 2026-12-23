@@ -15,17 +15,18 @@ export interface PublicTherapistSchedule {
   slots: ScheduleSlot[];
 }
 
-export interface BookedAppointmentSlot {
+export interface AppointmentSlot {
   therapistId: string;
   appointmentDate: string;
   hour: number;
 }
 
-export interface AvailableAppointmentSlot {
-  therapistId: string;
+export interface ScheduledAppointmentSlot extends AppointmentSlot {
+  status: 'AVAILABLE' | 'BOOKED' | 'BLOCKED';
+}
+
+export interface AvailableAppointmentSlot extends AppointmentSlot {
   therapistName: string;
-  appointmentDate: string;
-  hour: number;
 }
 
 export type AppointmentBookingConfirmation = Pick<

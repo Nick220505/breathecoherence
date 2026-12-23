@@ -4,38 +4,70 @@ import {
   appointmentWeekQuerySchema,
   customerAppointmentChangeSchema,
   createAppointmentSchema,
+  updateScheduleBlocksSchema,
   updateScheduleSchema,
 } from './validators';
 
-const validSlots = Array.from({ length: 60 }, (_, index) => ({
-  dayOfWeek: (index % 6) + 1,
-  hour: 7 + Math.floor(index / 6),
+const validSlots = Array.from({ length: 50 }, (_, index) => ({
+  dayOfWeek: (index % 5) + 1,
+  hour: 7 + Math.floor(index / 5),
   isAvailable: index % 2 === 0,
 }));
 
 describe('Appointment validators', () => {
-  test('accepts a complete Monday-to-Saturday schedule', () => {
+  test('accepts a complete Monday-to-Friday schedule', () => {
     const result = updateScheduleSchema.safeParse({ slots: validSlots });
 
     expect(result.success).toBe(true);
   });
 
-  test('rejects schedules with an invalid day or hour', () => {
+  test.each([
+    ['Sunday', { dayOfWeek: 0 }],
+    ['Saturday', { dayOfWeek: 6 }],
+    ['an hour before 7:00', { hour: 6 }],
+    ['an appointment that ends after 17:00', { hour: 17 }],
+  ])('rejects schedules with %s', (_description, invalidFields) => {
     const result = updateScheduleSchema.safeParse({
       slots: validSlots.map((slot, index) =>
-        index === 0 ? { ...slot, dayOfWeek: 0 } : slot,
+        index === 0 ? { ...slot, ...invalidFields } : slot,
       ),
     });
 
     expect(result.success).toBe(false);
   });
 
-  test('requires exactly sixty one-hour slots', () => {
+  test('requires exactly fifty one-hour slots', () => {
     const result = updateScheduleSchema.safeParse({
-      slots: validSlots.slice(0, 59),
+      slots: validSlots.slice(0, 49),
     });
 
     expect(result.success).toBe(false);
+  });
+
+  test('accepts blocking one or several hours of a date', () => {
+    expect(
+      updateScheduleBlocksSchema.safeParse({
+        blockDate: '2027-01-04',
+        hours: [9, 10],
+        isBlocked: true,
+      }).success,
+    ).toBe(true);
+  });
+
+  test.each([
+    ['no hours', { hours: [] }],
+    ['repeated hours', { hours: [9, 9] }],
+    ['an hour outside the workday', { hours: [17] }],
+    ['an invalid date', { blockDate: '2027-02-30' }],
+  ])('rejects schedule blocks with %s', (_description, invalidFields) => {
+    expect(
+      updateScheduleBlocksSchema.safeParse({
+        blockDate: '2027-01-04',
+        hours: [9],
+        isBlocked: true,
+        ...invalidFields,
+      }).success,
+    ).toBe(false);
   });
 
   test('accepts a customer booking request with a calendar date and valid hour', () => {

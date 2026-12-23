@@ -24,16 +24,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  addCalendarDays,
   getCurrentDateInFlorida,
-  getDayOfWeek,
-  isFutureAppointment,
+  getWeekStart,
 } from '@/features/appointments/dates';
 import type {
-  BookedAppointmentSlot,
   CustomerAppointment,
   ManageAppointmentResult,
-  PublicTherapistSchedule,
+  ScheduledAppointmentSlot,
 } from '@/features/appointments/types';
 import {
   rescheduleAppointmentSchema,
@@ -45,7 +42,6 @@ import type { ErrorResponse } from '@/lib/types';
 
 interface CustomerAppointmentsProps {
   appointments: CustomerAppointment[];
-  schedules: PublicTherapistSchedule[];
 }
 
 interface AppointmentAction {
@@ -55,14 +51,14 @@ interface AppointmentAction {
 
 export function CustomerAppointments({
   appointments: initialAppointments,
-  schedules,
 }: Readonly<CustomerAppointmentsProps>) {
   const t = useTranslations('CustomerAppointments');
   const locale = useLocale();
   const [appointments, setAppointments] = useState(initialAppointments);
   const [selectedAction, setSelectedAction] =
     useState<AppointmentAction | null>(null);
-  const [bookedSlots, setBookedSlots] = useState<BookedAppointmentSlot[]>([]);
+  const [slots, setSlots] = useState<ScheduledAppointmentSlot[]>([]);
+  const [refreshCount, setRefreshCount] = useState(0);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
   const [isAvailabilityUnavailable, setIsAvailabilityUnavailable] =
     useState(false);
@@ -81,38 +77,18 @@ export function CustomerAppointments({
     name: 'appointmentDate',
   });
 
-  const selectedDay = selectedDate ? getDayOfWeek(selectedDate) : 0;
-  const selectedTherapistSchedule = schedules.find(
-    (schedule) =>
-      schedule.therapistId === selectedAction?.appointment.therapistId,
-  );
-  const availableHours = useMemo(() => {
-    if (!selectedAction || !selectedDate || selectedDay === 0) return [];
-
-    return (
-      selectedTherapistSchedule?.slots
+  const availableHours = useMemo(
+    () =>
+      slots
         .filter(
           (slot) =>
-            slot.dayOfWeek === selectedDay &&
-            slot.isAvailable &&
-            isFutureAppointment(selectedDate, slot.hour) &&
-            !bookedSlots.some(
-              (bookedSlot) =>
-                bookedSlot.therapistId ===
-                  selectedAction.appointment.therapistId &&
-                bookedSlot.appointmentDate === selectedDate &&
-                bookedSlot.hour === slot.hour,
-            ),
+            slot.status === 'AVAILABLE' &&
+            slot.therapistId === selectedAction?.appointment.therapistId &&
+            slot.appointmentDate === selectedDate,
         )
-        .map((slot) => slot.hour) ?? []
-    );
-  }, [
-    bookedSlots,
-    selectedAction,
-    selectedDate,
-    selectedDay,
-    selectedTherapistSchedule,
-  ]);
+        .map((slot) => slot.hour),
+    [selectedAction, selectedDate, slots],
+  );
 
   useEffect(() => {
     if (selectedAction?.action !== 'reschedule' || !selectedDate) {
@@ -120,8 +96,7 @@ export function CustomerAppointments({
     }
 
     let isActive = true;
-    const daysSinceMonday = selectedDay === 0 ? -6 : 1 - selectedDay;
-    const weekStart = addCalendarDays(selectedDate, daysSinceMonday);
+    const weekStart = getWeekStart(selectedDate);
 
     const loadAvailability = async () => {
       try {
@@ -132,9 +107,8 @@ export function CustomerAppointments({
         if (!response.ok)
           throw new Error('Failed to load appointment availability');
 
-        const currentBookedSlots: BookedAppointmentSlot[] =
-          await response.json();
-        if (isActive) setBookedSlots(currentBookedSlots);
+        const currentSlots: ScheduledAppointmentSlot[] = await response.json();
+        if (isActive) setSlots(currentSlots);
       } catch (error) {
         if (isActive) {
           console.error('Error loading appointment availability:', error);
@@ -149,7 +123,7 @@ export function CustomerAppointments({
     return () => {
       isActive = false;
     };
-  }, [selectedAction, selectedDate, selectedDay]);
+  }, [refreshCount, selectedAction, selectedDate]);
 
   useEffect(() => {
     if (
@@ -160,9 +134,12 @@ export function CustomerAppointments({
       return;
     }
 
-    if (!availableHours.includes(getValues('hour'))) {
-      setValue('hour', availableHours[0], { shouldValidate: true });
-    }
+    const selectedHour = getValues('hour');
+    setValue(
+      'hour',
+      availableHours.includes(selectedHour) ? selectedHour : availableHours[0],
+      { shouldValidate: true },
+    );
   }, [
     availableHours,
     getValues,
@@ -175,6 +152,13 @@ export function CustomerAppointments({
     formatDate(new Date(`${date}T12:00:00.000Z`), locale, {
       withTime: false,
     });
+
+  const reloadAvailability = () => {
+    setSlots([]);
+    setIsLoadingAvailability(true);
+    setIsAvailabilityUnavailable(false);
+    setRefreshCount((currentCount) => currentCount + 1);
+  };
 
   const closeDialog = () => {
     if (isSubmitting) return;
@@ -200,11 +184,12 @@ export function CustomerAppointments({
 
       if (!response.ok) {
         const errorResponse: ErrorResponse = await response.json();
-        toast.error(
-          errorResponse.errorCode === 'AppointmentSlotUnavailableError'
-            ? t('slotUnavailable')
-            : t('changeError'),
-        );
+        if (errorResponse.errorCode === 'AppointmentSlotUnavailableError') {
+          toast.error(t('slotUnavailable'));
+          if (change.action === 'reschedule') reloadAvailability();
+        } else {
+          toast.error(t('changeError'));
+        }
         return;
       }
 
@@ -248,9 +233,7 @@ export function CustomerAppointments({
   ) => {
     setSelectedAction({ appointment, action });
     if (action === 'reschedule') {
-      setBookedSlots([]);
-      setIsLoadingAvailability(true);
-      setIsAvailabilityUnavailable(false);
+      reloadAvailability();
       form.reset({
         appointmentDate: appointment.appointmentDate,
         hour: appointment.hour,
@@ -382,9 +365,8 @@ export function CustomerAppointments({
                   {...appointmentDateField}
                   onChange={(event) => {
                     void appointmentDateField.onChange(event);
-                    setBookedSlots([]);
-                    setIsLoadingAvailability(true);
-                    setIsAvailabilityUnavailable(false);
+                    if (event.target.value) reloadAvailability();
+                    else setSlots([]);
                   }}
                 />
                 {form.formState.errors.appointmentDate && (

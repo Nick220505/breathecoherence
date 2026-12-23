@@ -1,3 +1,5 @@
+import { WORKING_DAYS, WORKING_HOURS } from './constants';
+
 export const APPOINTMENT_TIME_ZONE = 'America/New_York';
 
 export function getCurrentDateInFlorida(now = new Date()): string {
@@ -29,26 +31,15 @@ export function getDayOfWeek(date: string): number {
   return new Date(`${date}T00:00:00.000Z`).getUTCDay();
 }
 
-export function getCurrentWeekStart(now = new Date()): string {
-  const dateParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: APPOINTMENT_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(now);
-  const year = dateParts.find((part) => part.type === 'year')?.value;
-  const month = dateParts.find((part) => part.type === 'month')?.value;
-  const day = dateParts.find((part) => part.type === 'day')?.value;
-
-  if (!year || !month || !day) {
-    throw new Error('Could not determine the current date in Florida');
-  }
-
-  const localDate = `${year}-${month}-${day}`;
-  const dayOfWeek = getDayOfWeek(localDate);
+export function getWeekStart(date: string): string {
+  const dayOfWeek = getDayOfWeek(date);
   const daysSinceMonday = dayOfWeek === 0 ? 6 : dayOfWeek - 1;
 
-  return addCalendarDays(localDate, -daysSinceMonday);
+  return addCalendarDays(date, -daysSinceMonday);
+}
+
+export function getCurrentWeekStart(now = new Date()): string {
+  return getWeekStart(getCurrentDateInFlorida(now));
 }
 
 export function isFutureAppointment(
@@ -79,4 +70,14 @@ export function isFutureAppointment(
   }
 
   return hour > Number(currentHour);
+}
+
+export function getInitialWeekStart(now = new Date()): string {
+  const weekStart = getCurrentWeekStart(now);
+  const lastWorkingDate = addCalendarDays(weekStart, WORKING_DAYS.length - 1);
+  const lastWorkingHour = WORKING_HOURS[WORKING_HOURS.length - 1];
+
+  return isFutureAppointment(lastWorkingDate, lastWorkingHour, now)
+    ? weekStart
+    : addCalendarDays(weekStart, 7);
 }

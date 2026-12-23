@@ -19,9 +19,9 @@ vi.mock('@/features/auth/service', () => ({
   authService: { getSession: mockGetSession },
 }));
 
-const validSlots = Array.from({ length: 60 }, (_, index) => ({
-  dayOfWeek: (index % 6) + 1,
-  hour: 7 + Math.floor(index / 6),
+const validSlots = Array.from({ length: 50 }, (_, index) => ({
+  dayOfWeek: (index % 5) + 1,
+  hour: 7 + Math.floor(index / 5),
   isAvailable: index % 2 === 0,
 }));
 
@@ -119,7 +119,7 @@ describe('Therapeutic appointment schedule API', () => {
       test: async ({ fetch }) => {
         const response = await fetch({
           method: 'PUT',
-          body: JSON.stringify({ slots: validSlots.slice(0, 59) }),
+          body: JSON.stringify({ slots: validSlots.slice(0, 49) }),
         });
 
         expect(response.status).toBe(400);

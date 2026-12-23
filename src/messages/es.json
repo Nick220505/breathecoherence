@@ -826,7 +826,10 @@
   },
   "TherapeuticAppointmentsPage": {
     "title": "Citas Terapéuticas",
-    "description": "Elige las horas en las que estás disponible de lunes a sábado."
+    "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00.",
+    "therapistDescription": "Consulta tu agenda, bloquea horas puntuales y define las horas en que atiendes cada semana.",
+    "signInToBook": "<link>Inicia sesión</link> para reservar una de las horas disponibles.",
+    "empty": "Todavía no hay terapeutas con horarios publicados."
   },
   "TherapistSchedule": {
     "days": {
@@ -834,13 +837,8 @@
       "2": "Martes",
       "3": "Miércoles",
       "4": "Jueves",
-      "5": "Viernes",
-      "6": "Sábado"
+      "5": "Viernes"
     },
-    "save": "Guardar jornada",
-    "saving": "Guardando jornada...",
-    "saved": "Jornada guardada correctamente.",
-    "saveError": "No se pudo guardar la jornada.",
     "previousWeek": "Semana anterior",
     "nextWeek": "Siguiente semana",
     "available": "Disponible",
@@ -848,7 +846,6 @@
     "occupied": "Ocupado",
     "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
     "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas.",
-    "appointmentDetailsError": "No se pudieron actualizar los detalles privados de las citas.",
     "confirmTitle": "Confirma tu cita",
     "confirmDescription": "Revisa tu cita con {therapistName}.",
     "cashAppointmentFee": "Precio de la cita: {price} (USD)",
@@ -858,14 +855,56 @@
     "cancel": "Cancelar",
     "bookingConfirmed": "Tu cita quedó confirmada.",
     "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
-    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
-    "appointmentDetailsTitle": "Detalles de la cita",
-    "appointmentDetailsDescription": "Solo tú, como terapeuta, puedes ver estos detalles.",
-    "appointmentDateLabel": "Fecha",
-    "appointmentTimeLabel": "Hora",
-    "customerNameLabel": "Cliente",
-    "customerEmailLabel": "Correo del cliente",
-    "statusLabel": "Estado"
+    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible."
+  },
+  "TherapistAgenda": {
+    "title": "Mi agenda",
+    "description": "Selecciona una cita para ver sus detalles o una hora libre para bloquearla. La agenda se actualiza sola.",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Siguiente semana",
+    "available": "Disponible",
+    "blocked": "Bloqueado",
+    "unavailable": "No disponible",
+    "loadError": "No se pudo actualizar tu agenda. Es posible que la información no esté al día.",
+    "blockSaved": "Horario bloqueado. Los clientes ya no pueden reservarlo.",
+    "blockRemoved": "Horario disponible de nuevo.",
+    "blockNotAllowed": "Ya no es posible bloquear ese horario. Puede que se acabe de reservar.",
+    "blockError": "No se pudo actualizar tu agenda. Inténtalo de nuevo."
+  },
+  "WeeklyScheduleForm": {
+    "title": "Mi jornada semanal",
+    "description": "Marca las horas en que atiendes cada semana, de lunes a viernes entre las 7:00 y las 17:00. Las citas ya reservadas no cambian.",
+    "notSavedYet": "Todavía no has publicado tu jornada. Revísala y guárdala para que los clientes puedan reservar contigo.",
+    "days": {
+      "1": "Lunes",
+      "2": "Martes",
+      "3": "Miércoles",
+      "4": "Jueves",
+      "5": "Viernes"
+    },
+    "save": "Guardar jornada",
+    "saving": "Guardando...",
+    "saved": "Jornada guardada correctamente.",
+    "saveError": "No se pudo guardar tu jornada. Inténtalo de nuevo."
+  },
+  "ScheduleBlockDialog": {
+    "blockTitle": "Bloquear horario",
+    "blockDescription": "Los clientes no pueden reservar las horas bloqueadas. Las citas ya reservadas se mantienen.",
+    "blockHour": "Bloquear esta hora",
+    "blockDay": "Bloquear todas las horas libres",
+    "unblockTitle": "Quitar el bloqueo",
+    "unblockDescription": "Los clientes podrán volver a reservar este horario.",
+    "unblockHour": "Desbloquear esta hora",
+    "unblockDay": "Desbloquear todo el día",
+    "cancel": "Cancelar"
+  },
+  "AppointmentDetailsDialog": {
+    "title": "Detalles de la cita",
+    "description": "Solo tú, como terapeuta, puedes ver estos detalles.",
+    "date": "Fecha",
+    "time": "Hora",
+    "customerName": "Cliente",
+    "customerEmail": "Correo del cliente"
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",

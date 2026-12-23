@@ -1,27 +1,28 @@
 import 'server-only';
 
-import { APPOINTMENT_PRICE_CENTS } from './constants';
+import { APPOINTMENT_PRICE_CENTS, WORKING_DAYS } from './constants';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
-  getCurrentWeekStart,
   getDayOfWeek,
   isFutureAppointment,
 } from './dates';
 import {
   AppointmentNotFoundError,
   AppointmentSlotUnavailableError,
+  ScheduleBlockNotAllowedError,
 } from './errors';
 import { appointmentRepository } from './repository';
 import type {
   AppointmentBookingConfirmation,
   AppointmentNotification,
+  AppointmentSlot,
   AvailableAppointmentSlot,
-  BookedAppointmentSlot,
   CustomerAppointment,
   DailyAppointmentDemand,
   ManageAppointmentResult,
   PublicTherapistSchedule,
+  ScheduledAppointmentSlot,
   ScheduleSlot,
   TherapistAppointmentDetails,
 } from './types';
@@ -29,7 +30,57 @@ import type {
   CreateAppointment,
   CustomerAppointmentChange,
   UpdateSchedule,
+  UpdateScheduleBlocks,
 } from './validators';
+
+const getSlotKey = ({ therapistId, appointmentDate, hour }: AppointmentSlot) =>
+  [therapistId, appointmentDate, hour].join(':');
+
+const getSlotsByStatus = async ({
+  startDate,
+  endDate,
+}: {
+  startDate: string;
+  endDate: string;
+}) => {
+  const [schedules, bookedSlots, blockedSlots] = await Promise.all([
+    appointmentRepository.findPublicSchedules(),
+    appointmentRepository.findBookedSlots({ startDate, endDate }),
+    appointmentRepository.findBlockedSlots({ startDate, endDate }),
+  ]);
+  const takenSlotKeys = new Set(
+    [...bookedSlots, ...blockedSlots].map(getSlotKey),
+  );
+  const availableSlots: AvailableAppointmentSlot[] = [];
+
+  for (
+    let appointmentDate = startDate;
+    appointmentDate <= endDate;
+    appointmentDate = addCalendarDays(appointmentDate, 1)
+  ) {
+    const dayOfWeek = getDayOfWeek(appointmentDate);
+
+    for (const schedule of schedules) {
+      const slot = {
+        therapistId: schedule.therapistId,
+        therapistName: schedule.therapistName,
+        appointmentDate,
+        hour: schedule.hour,
+      };
+
+      if (
+        schedule.isAvailable &&
+        schedule.dayOfWeek === dayOfWeek &&
+        isFutureAppointment(appointmentDate, schedule.hour) &&
+        !takenSlotKeys.has(getSlotKey(slot))
+      ) {
+        availableSlots.push(slot);
+      }
+    }
+  }
+
+  return { availableSlots, bookedSlots, blockedSlots };
+};
 
 export const appointmentService = {
   async getBookedCount(): Promise<number> {
@@ -84,69 +135,34 @@ export const appointmentService = {
     return [...schedulesByTherapist.values()];
   },
 
-  async getBookedSlotsForWeek(
+  async getSlotsForWeek(
     weekStart: string,
-  ): Promise<BookedAppointmentSlot[]> {
-    const bookedSlots = await appointmentRepository.findBookedSlotsForWeek({
-      weekStart,
-      weekEnd: addCalendarDays(weekStart, 5),
-    });
-    return bookedSlots;
+  ): Promise<ScheduledAppointmentSlot[]> {
+    const { availableSlots, bookedSlots, blockedSlots } =
+      await getSlotsByStatus({
+        startDate: weekStart,
+        endDate: addCalendarDays(weekStart, 6),
+      });
+    return [
+      ...availableSlots.map(({ therapistId, appointmentDate, hour }) => ({
+        therapistId,
+        appointmentDate,
+        hour,
+        status: 'AVAILABLE' as const,
+      })),
+      ...bookedSlots.map((slot) => ({ ...slot, status: 'BOOKED' as const })),
+      ...blockedSlots
+        .filter((slot) => isFutureAppointment(slot.appointmentDate, slot.hour))
+        .map((slot) => ({ ...slot, status: 'BLOCKED' as const })),
+    ];
   },
 
   async getUpcomingAvailability(): Promise<AvailableAppointmentSlot[]> {
-    const currentDate = getCurrentDateInFlorida();
-    const lastAppointmentDate = addCalendarDays(currentDate, 27);
-    const weekStarts = Array.from({ length: 5 }, (_, weekIndex) =>
-      addCalendarDays(getCurrentWeekStart(), weekIndex * 7),
-    );
-    const [therapists, bookedSlotsByWeek] = await Promise.all([
-      this.getPublicSchedules(),
-      Promise.all(
-        weekStarts.map((weekStart) => this.getBookedSlotsForWeek(weekStart)),
-      ),
-    ]);
-    const bookedSlotKeys = new Set(
-      bookedSlotsByWeek
-        .flat()
-        .map(({ therapistId, appointmentDate, hour }) =>
-          [therapistId, appointmentDate, hour].join(':'),
-        ),
-    );
-    const availableSlots: AvailableAppointmentSlot[] = [];
-
-    for (const weekStart of weekStarts) {
-      for (let dayOffset = 0; dayOffset < 6; dayOffset += 1) {
-        const appointmentDate = addCalendarDays(weekStart, dayOffset);
-        if (appointmentDate > lastAppointmentDate) continue;
-        const dayOfWeek = getDayOfWeek(appointmentDate);
-
-        for (const therapist of therapists) {
-          for (const slot of therapist.slots) {
-            const slotKey = [
-              therapist.therapistId,
-              appointmentDate,
-              slot.hour,
-            ].join(':');
-
-            if (
-              slot.dayOfWeek === dayOfWeek &&
-              slot.isAvailable &&
-              isFutureAppointment(appointmentDate, slot.hour) &&
-              !bookedSlotKeys.has(slotKey)
-            ) {
-              availableSlots.push({
-                therapistId: therapist.therapistId,
-                therapistName: therapist.therapistName,
-                appointmentDate,
-                hour: slot.hour,
-              });
-            }
-          }
-        }
-      }
-    }
-
+    const startDate = getCurrentDateInFlorida();
+    const { availableSlots } = await getSlotsByStatus({
+      startDate,
+      endDate: addCalendarDays(startDate, 27),
+    });
     return availableSlots;
   },
 
@@ -158,7 +174,7 @@ export const appointmentService = {
       await appointmentRepository.findTherapistAppointmentsForWeek({
         therapistId,
         weekStart,
-        weekEnd: addCalendarDays(weekStart, 5),
+        weekEnd: addCalendarDays(weekStart, 6),
       });
     return appointments;
   },
@@ -224,8 +240,7 @@ export const appointmentService = {
   ): Promise<AppointmentBookingConfirmation> {
     const dayOfWeek = getDayOfWeek(appointmentDate);
     if (
-      dayOfWeek < 1 ||
-      dayOfWeek > 6 ||
+      !WORKING_DAYS.includes(dayOfWeek) ||
       !isFutureAppointment(appointmentDate, hour)
     ) {
       throw new AppointmentSlotUnavailableError();
@@ -292,8 +307,7 @@ export const appointmentService = {
 
     const dayOfWeek = getDayOfWeek(change.appointmentDate);
     if (
-      dayOfWeek < 1 ||
-      dayOfWeek > 6 ||
+      !WORKING_DAYS.includes(dayOfWeek) ||
       !isFutureAppointment(change.appointmentDate, change.hour) ||
       (currentAppointment.appointmentDate === change.appointmentDate &&
         currentAppointment.hour === change.hour)
@@ -335,5 +349,35 @@ export const appointmentService = {
       hour,
       isAvailable,
     }));
+  },
+
+  async updateScheduleBlocks(
+    therapistId: string,
+    { blockDate, hours, isBlocked }: UpdateScheduleBlocks,
+  ): Promise<void> {
+    if (!isBlocked) {
+      await appointmentRepository.deleteScheduleBlocks({
+        therapistId,
+        blockDate,
+        hours,
+      });
+      return;
+    }
+
+    const dayOfWeek = getDayOfWeek(blockDate);
+    if (
+      !WORKING_DAYS.includes(dayOfWeek) ||
+      hours.some((hour) => !isFutureAppointment(blockDate, hour))
+    ) {
+      throw new ScheduleBlockNotAllowedError();
+    }
+
+    const blocksCreated = await appointmentRepository.createScheduleBlocks({
+      therapistId,
+      blockDate,
+      dayOfWeek,
+      hours,
+    });
+    if (!blocksCreated) throw new ScheduleBlockNotAllowedError();
   },
 };

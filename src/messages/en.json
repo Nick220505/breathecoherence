@@ -826,7 +826,10 @@
   },
   "TherapeuticAppointmentsPage": {
     "title": "Therapeutic Appointments",
-    "description": "Choose the hours when you are available from Monday to Saturday."
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
+    "therapistDescription": "Check your agenda, block specific hours and define the hours you work each week.",
+    "signInToBook": "<link>Sign in</link> to book one of the available hours.",
+    "empty": "There are no therapists with published hours yet."
   },
   "TherapistSchedule": {
     "days": {
@@ -834,13 +837,8 @@
       "2": "Tuesday",
       "3": "Wednesday",
       "4": "Thursday",
-      "5": "Friday",
-      "6": "Saturday"
+      "5": "Friday"
     },
-    "save": "Save schedule",
-    "saving": "Saving schedule...",
-    "saved": "Schedule saved successfully.",
-    "saveError": "Could not save the schedule.",
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "available": "Available",
@@ -848,7 +846,6 @@
     "occupied": "Occupied",
     "timezone": "Appointment times use Eastern Time (Florida).",
     "availabilityError": "Could not refresh availability. Booking is temporarily disabled.",
-    "appointmentDetailsError": "Could not refresh private appointment details.",
     "confirmTitle": "Confirm your appointment",
     "confirmDescription": "Review your appointment with {therapistName}.",
     "cashAppointmentFee": "Appointment fee: {price} USD",
@@ -858,14 +855,56 @@
     "cancel": "Cancel",
     "bookingConfirmed": "Your appointment has been confirmed.",
     "bookingError": "Could not book this appointment. Please try again.",
-    "slotUnavailable": "This time was just booked or is no longer available.",
-    "appointmentDetailsTitle": "Appointment details",
-    "appointmentDetailsDescription": "These details are only visible to you as the therapist.",
-    "appointmentDateLabel": "Date",
-    "appointmentTimeLabel": "Time",
-    "customerNameLabel": "Customer",
-    "customerEmailLabel": "Customer email",
-    "statusLabel": "Status"
+    "slotUnavailable": "This time was just booked or is no longer available."
+  },
+  "TherapistAgenda": {
+    "title": "My agenda",
+    "description": "Select an appointment to see its details, or a free hour to block it. The agenda updates by itself.",
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "available": "Available",
+    "blocked": "Blocked",
+    "unavailable": "Unavailable",
+    "loadError": "Could not refresh your agenda. The information may be out of date.",
+    "blockSaved": "Hours blocked. Customers can no longer book them.",
+    "blockRemoved": "Hours available again.",
+    "blockNotAllowed": "These hours can no longer be blocked. They may have just been booked.",
+    "blockError": "Could not update your agenda. Please try again."
+  },
+  "WeeklyScheduleForm": {
+    "title": "My weekly hours",
+    "description": "Mark the hours you work every week, from Monday to Friday between 7:00 and 17:00. Appointments that are already booked do not change.",
+    "notSavedYet": "You have not published your hours yet. Review them and save so customers can book with you.",
+    "days": {
+      "1": "Monday",
+      "2": "Tuesday",
+      "3": "Wednesday",
+      "4": "Thursday",
+      "5": "Friday"
+    },
+    "save": "Save weekly hours",
+    "saving": "Saving...",
+    "saved": "Weekly hours saved.",
+    "saveError": "Could not save your weekly hours. Please try again."
+  },
+  "ScheduleBlockDialog": {
+    "blockTitle": "Block this time",
+    "blockDescription": "Customers cannot book blocked hours. Appointments that are already booked are kept.",
+    "blockHour": "Block this hour",
+    "blockDay": "Block all free hours",
+    "unblockTitle": "Remove the block",
+    "unblockDescription": "Customers will be able to book this time again.",
+    "unblockHour": "Unblock this hour",
+    "unblockDay": "Unblock the whole day",
+    "cancel": "Cancel"
+  },
+  "AppointmentDetailsDialog": {
+    "title": "Appointment details",
+    "description": "These details are only visible to you as the therapist.",
+    "date": "Date",
+    "time": "Time",
+    "customerName": "Customer",
+    "customerEmail": "Customer email"
   },
   "OrderDetailPage": {
     "backToOrders": "Back to Orders",

@@ -5,7 +5,10 @@ import {
   getCurrentDateInFlorida,
   getCurrentWeekStart,
 } from './dates';
-import { AppointmentSlotUnavailableError } from './errors';
+import {
+  AppointmentSlotUnavailableError,
+  ScheduleBlockNotAllowedError,
+} from './errors';
 import { appointmentRepository } from './repository';
 import { appointmentService } from './service';
 
@@ -13,7 +16,8 @@ vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
   appointmentRepository: {
     findSchedule: vi.fn(),
-    findBookedSlotsForWeek: vi.fn(),
+    findBookedSlots: vi.fn(),
+    findBlockedSlots: vi.fn(),
     findTherapistAppointmentsForWeek: vi.fn(),
     findUpcomingForCustomer: vi.fn(),
     findAppointmentsForReminder: vi.fn(),
@@ -24,12 +28,17 @@ vi.mock('./repository', () => ({
     cancelBooking: vi.fn(),
     rescheduleBooking: vi.fn(),
     findPublicSchedules: vi.fn(),
+    createScheduleBlocks: vi.fn(),
+    deleteScheduleBlocks: vi.fn(),
   },
 }));
 
 describe('AppointmentService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(appointmentRepository.findPublicSchedules).mockResolvedValue([]);
+    vi.mocked(appointmentRepository.findBookedSlots).mockResolvedValue([]);
+    vi.mocked(appointmentRepository.findBlockedSlots).mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -84,73 +93,100 @@ describe('AppointmentService', () => {
     ]);
   });
 
-  test('returns only occupied slot information for a week', async () => {
-    const bookedSlots = [
-      {
+  test('returns the state of every slot of a week without customer information', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2027-01-05T15:00:00.000Z'));
+    vi.mocked(appointmentRepository.findPublicSchedules).mockResolvedValue(
+      [
+        { dayOfWeek: 1, hour: 9, isAvailable: true },
+        { dayOfWeek: 3, hour: 9, isAvailable: true },
+        { dayOfWeek: 3, hour: 10, isAvailable: true },
+        { dayOfWeek: 3, hour: 11, isAvailable: true },
+        { dayOfWeek: 3, hour: 12, isAvailable: false },
+      ].map((slot) => ({
         therapistId: 'therapist-1',
-        appointmentDate: '2027-01-04',
-        hour: 9,
-      },
-    ];
-    vi.mocked(appointmentRepository.findBookedSlotsForWeek).mockResolvedValue(
-      bookedSlots,
+        therapistName: 'Alex',
+        ...slot,
+      })),
     );
+    vi.mocked(appointmentRepository.findBookedSlots).mockResolvedValue([
+      { therapistId: 'therapist-1', appointmentDate: '2027-01-06', hour: 10 },
+    ]);
+    vi.mocked(appointmentRepository.findBlockedSlots).mockResolvedValue([
+      { therapistId: 'therapist-1', appointmentDate: '2027-01-04', hour: 9 },
+      { therapistId: 'therapist-1', appointmentDate: '2027-01-06', hour: 11 },
+    ]);
 
     await expect(
-      appointmentService.getBookedSlotsForWeek('2027-01-04'),
-    ).resolves.toEqual(bookedSlots);
-    expect(appointmentRepository.findBookedSlotsForWeek).toHaveBeenCalledWith({
-      weekStart: '2027-01-04',
-      weekEnd: '2027-01-09',
-    });
-  });
-
-  test('returns only future available slots that are not booked', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-13T15:00:00.000Z'));
-    vi.mocked(appointmentRepository.findPublicSchedules).mockResolvedValue([
+      appointmentService.getSlotsForWeek('2027-01-04'),
+    ).resolves.toEqual([
       {
         therapistId: 'therapist-1',
-        therapistName: 'Alex',
-        dayOfWeek: 1,
+        appointmentDate: '2027-01-06',
         hour: 9,
-        isAvailable: true,
+        status: 'AVAILABLE',
       },
       {
         therapistId: 'therapist-1',
-        therapistName: 'Alex',
-        dayOfWeek: 1,
+        appointmentDate: '2027-01-06',
         hour: 10,
-        isAvailable: true,
+        status: 'BOOKED',
+      },
+      {
+        therapistId: 'therapist-1',
+        appointmentDate: '2027-01-06',
+        hour: 11,
+        status: 'BLOCKED',
       },
     ]);
-    vi.mocked(appointmentRepository.findBookedSlotsForWeek).mockImplementation(
-      async ({ weekStart }) =>
-        weekStart === '2026-12-14'
-          ? [
-              {
-                therapistId: 'therapist-1',
-                appointmentDate: '2026-12-14',
-                hour: 9,
-              },
-            ]
-          : [],
+    const week = { startDate: '2027-01-04', endDate: '2027-01-10' };
+    expect(appointmentRepository.findBookedSlots).toHaveBeenCalledWith(week);
+    expect(appointmentRepository.findBlockedSlots).toHaveBeenCalledWith(week);
+  });
+
+  test('offers the free hours of the next four weeks', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-13T15:00:00.000Z'));
+    vi.mocked(appointmentRepository.findPublicSchedules).mockResolvedValue(
+      [9, 10, 11].map((hour) => ({
+        therapistId: 'therapist-1',
+        therapistName: 'Alex',
+        dayOfWeek: 1,
+        hour,
+        isAvailable: true,
+      })),
     );
+    vi.mocked(appointmentRepository.findBookedSlots).mockResolvedValue([
+      { therapistId: 'therapist-1', appointmentDate: '2026-12-14', hour: 9 },
+    ]);
+    vi.mocked(appointmentRepository.findBlockedSlots).mockResolvedValue([
+      { therapistId: 'therapist-1', appointmentDate: '2026-12-14', hour: 11 },
+    ]);
 
     const availableSlots = await appointmentService.getUpcomingAvailability();
 
-    expect(availableSlots).toContainEqual({
+    expect(
+      availableSlots.map(
+        ({ appointmentDate, hour }) => `${appointmentDate} ${hour}`,
+      ),
+    ).toEqual([
+      '2026-12-14 10',
+      '2026-12-21 9',
+      '2026-12-21 10',
+      '2026-12-21 11',
+      '2026-12-28 9',
+      '2026-12-28 10',
+      '2026-12-28 11',
+      '2027-01-04 9',
+      '2027-01-04 10',
+      '2027-01-04 11',
+    ]);
+    expect(availableSlots[0]).toEqual({
       therapistId: 'therapist-1',
       therapistName: 'Alex',
       appointmentDate: '2026-12-14',
       hour: 10,
     });
-    expect(availableSlots).not.toContainEqual(
-      expect.objectContaining({ appointmentDate: '2026-12-14', hour: 9 }),
-    );
-    expect(availableSlots).not.toContainEqual(
-      expect.objectContaining({ appointmentDate: '2027-01-11' }),
-    );
   });
 
   test('returns appointment details scoped to the requested therapist and week', async () => {
@@ -178,7 +214,7 @@ describe('AppointmentService', () => {
     ).toHaveBeenCalledWith({
       therapistId: 'therapist-1',
       weekStart: '2027-01-04',
-      weekEnd: '2027-01-09',
+      weekEnd: '2027-01-10',
     });
   });
 
@@ -511,6 +547,7 @@ describe('AppointmentService', () => {
   });
 
   test.each([
+    ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
     ['Sunday', addCalendarDays(getCurrentWeekStart(), 13)],
     ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
   ])('rejects appointments on %s', async (_description, appointmentDate) => {
@@ -521,6 +558,104 @@ describe('AppointmentService', () => {
       ),
     ).rejects.toBeInstanceOf(AppointmentSlotUnavailableError);
     expect(appointmentRepository.createBooking).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
+    ['Sunday', addCalendarDays(getCurrentWeekStart(), 13)],
+    ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
+  ])(
+    'rejects moving an appointment to %s',
+    async (_description, appointmentDate) => {
+      vi.mocked(appointmentRepository.findBookingForCustomer).mockResolvedValue(
+        {
+          id: 'appointment-1',
+          therapistId: 'therapist-1',
+          customerId: 'customer-1',
+          appointmentDate: addCalendarDays(getCurrentWeekStart(), 7),
+          hour: 9,
+          status: 'BOOKED',
+          priceCents: 5_000,
+          reminderSentAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      );
+
+      await expect(
+        appointmentService.manageCustomerBooking({
+          appointmentId: 'appointment-1',
+          customerId: 'customer-1',
+          change: { action: 'reschedule', appointmentDate, hour: 10 },
+        }),
+      ).rejects.toBeInstanceOf(AppointmentSlotUnavailableError);
+      expect(appointmentRepository.rescheduleBooking).not.toHaveBeenCalled();
+    },
+  );
+
+  test('blocks free future hours of a working day', async () => {
+    const blockDate = addCalendarDays(getCurrentWeekStart(), 8);
+    vi.mocked(appointmentRepository.createScheduleBlocks).mockResolvedValue(
+      true,
+    );
+
+    await appointmentService.updateScheduleBlocks('therapist-1', {
+      blockDate,
+      hours: [9, 10],
+      isBlocked: true,
+    });
+
+    expect(appointmentRepository.createScheduleBlocks).toHaveBeenCalledWith({
+      therapistId: 'therapist-1',
+      blockDate,
+      dayOfWeek: 2,
+      hours: [9, 10],
+    });
+    expect(appointmentRepository.deleteScheduleBlocks).not.toHaveBeenCalled();
+  });
+
+  test('does not block hours that already have an appointment', async () => {
+    vi.mocked(appointmentRepository.createScheduleBlocks).mockResolvedValue(
+      false,
+    );
+
+    await expect(
+      appointmentService.updateScheduleBlocks('therapist-1', {
+        blockDate: addCalendarDays(getCurrentWeekStart(), 7),
+        hours: [9],
+        isBlocked: true,
+      }),
+    ).rejects.toBeInstanceOf(ScheduleBlockNotAllowedError);
+  });
+
+  test.each([
+    ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
+    ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
+  ])('does not block hours on %s', async (_description, blockDate) => {
+    await expect(
+      appointmentService.updateScheduleBlocks('therapist-1', {
+        blockDate,
+        hours: [9],
+        isBlocked: true,
+      }),
+    ).rejects.toBeInstanceOf(ScheduleBlockNotAllowedError);
+    expect(appointmentRepository.createScheduleBlocks).not.toHaveBeenCalled();
+  });
+
+  test('removes blocks without checking the date', async () => {
+    const blockDate = addCalendarDays(getCurrentWeekStart(), -7);
+
+    await appointmentService.updateScheduleBlocks('therapist-1', {
+      blockDate,
+      hours: [9],
+      isBlocked: false,
+    });
+
+    expect(appointmentRepository.deleteScheduleBlocks).toHaveBeenCalledWith({
+      therapistId: 'therapist-1',
+      blockDate,
+      hours: [9],
+    });
   });
 
   test('rejects a slot taken by a concurrent booking', async () => {
