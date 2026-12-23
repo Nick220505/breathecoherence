@@ -37,11 +37,20 @@
             "type": "number",
             "nullable": true
           },
+          "isUnread": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           }
         },
-        "required": ["type", "counterpartyName", "priceCents", "createdAt"]
+        "required": [
+          "type",
+          "counterpartyName",
+          "priceCents",
+          "isUnread",
+          "createdAt"
+        ]
       },
       "AppointmentSlot": {
         "type": "object",
@@ -897,11 +906,20 @@
                 "type": "number",
                 "nullable": true
               },
+              "isUnread": {
+                "type": "boolean"
+              },
               "createdAt": {
                 "type": "string"
               }
             },
-            "required": ["type", "counterpartyName", "priceCents", "createdAt"]
+            "required": [
+              "type",
+              "counterpartyName",
+              "priceCents",
+              "isUnread",
+              "createdAt"
+            ]
           }
         ]
       },
@@ -1372,6 +1390,36 @@
           }
         },
         "required": ["therapistId", "therapistName", "slots"]
+      },
+      "ReadAppointmentNotifications": {
+        "type": "object",
+        "properties": {
+          "notificationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": ["notificationIds"]
+      },
+      "readAppointmentNotificationsSchema": {
+        "type": "object",
+        "properties": {
+          "notificationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": ["notificationIds"]
       },
       "registerSchema": {
         "type": "object",
@@ -2597,6 +2645,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/notifications": {
+      "patch": {
+        "operationId": "patch-therapeutic-appointments-notifications",
+        "summary": "Mark appointment notifications as read",
+        "description": "Mark appointment notifications of the authenticated user as read. Notifications of other users are ignored.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadAppointmentNotifications"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }

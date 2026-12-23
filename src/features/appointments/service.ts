@@ -29,6 +29,7 @@ import type {
 import type {
   CreateAppointment,
   CustomerAppointmentChange,
+  ReadAppointmentNotifications,
   UpdateSchedule,
   UpdateScheduleBlocks,
 } from './validators';
@@ -229,6 +230,7 @@ export const appointmentService = {
         notification.recipientId === notification.therapistId
           ? notification.customerName
           : notification.therapistName,
+      isUnread: notification.readAt === null,
       createdAt: notification.createdAt.toISOString(),
     }));
     return notifications;
@@ -334,6 +336,16 @@ export const appointmentService = {
       previousAppointmentDate: rescheduledAppointment.previousAppointmentDate,
       previousHour: rescheduledAppointment.previousHour,
     };
+  },
+
+  async markNotificationsAsRead(
+    recipientId: string,
+    { notificationIds }: ReadAppointmentNotifications,
+  ): Promise<void> {
+    await appointmentRepository.updateNotificationsAsRead({
+      recipientId,
+      notificationIds,
+    });
   },
 
   async updateSchedule(

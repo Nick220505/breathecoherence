@@ -28,6 +28,14 @@ export const updateScheduleBlocksSchema = z.object({
 
 export type UpdateScheduleBlocks = z.infer<typeof updateScheduleBlocksSchema>;
 
+export const readAppointmentNotificationsSchema = z.object({
+  notificationIds: z.array(z.string().min(1)).min(1).max(20),
+});
+
+export type ReadAppointmentNotifications = z.infer<
+  typeof readAppointmentNotificationsSchema
+>;
+
 export const createAppointmentSchema = z.object({
   therapistId: z.string().min(1),
   appointmentDate: z.iso.date(),

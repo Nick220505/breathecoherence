@@ -1067,6 +1067,7 @@
     "title": "Notificaciones",
     "description": "Pedidos, citas, devoluciones y alertas de inventario recientes",
     "empty": "Todavía no hay notificaciones.",
+    "new": "Nueva",
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
       "pending": "Pendiente",
@@ -1091,7 +1092,9 @@
       "booked": "Se agendó una cita con {person}.",
       "cancelled": "Se canceló una cita con {person}.",
       "rescheduled": "Se reprogramó una cita con {person}.",
-      "reminder": "Mañana tienes una cita con {person} a las {time}."
+      "reminder": "Recordatorio de tu cita con {person} a las {time}.",
+      "reminderToday": "Hoy tienes una cita con {person} a las {time}.",
+      "reminderTomorrow": "Mañana tienes una cita con {person} a las {time}."
     },
     "appointmentCashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita.",
     "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",

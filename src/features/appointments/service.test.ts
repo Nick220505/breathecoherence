@@ -24,6 +24,7 @@ vi.mock('./repository', () => ({
     createReminderNotification: vi.fn(),
     findBookingForCustomer: vi.fn(),
     findNotificationsForUser: vi.fn(),
+    updateNotificationsAsRead: vi.fn(),
     createBooking: vi.fn(),
     cancelBooking: vi.fn(),
     rescheduleBooking: vi.fn(),
@@ -289,6 +290,7 @@ describe('AppointmentService', () => {
           priceCents: 5_000,
           previousAppointmentDate: '2027-01-04',
           previousHour: 9,
+          readAt: null,
           createdAt: new Date('2026-12-12T12:00:00.000Z'),
           recipientId: 'therapist-1',
           customerId: 'customer-1',
@@ -312,6 +314,7 @@ describe('AppointmentService', () => {
         previousAppointmentDate: '2027-01-04',
         previousHour: 9,
         counterpartyName: 'Casey Customer',
+        isUnread: true,
         createdAt: '2026-12-12T12:00:00.000Z',
       },
     ]);
@@ -341,6 +344,7 @@ describe('AppointmentService', () => {
           priceCents: 5_000,
           previousAppointmentDate: '2027-01-04',
           previousHour: 9,
+          readAt: null,
           createdAt: new Date('2026-12-12T12:00:00.000Z'),
           recipientId,
           customerId: 'customer-1',
@@ -363,6 +367,7 @@ describe('AppointmentService', () => {
           previousAppointmentDate: '2027-01-04',
           previousHour: 9,
           counterpartyName,
+          isUnread: true,
           createdAt: '2026-12-12T12:00:00.000Z',
         },
       ]);
@@ -379,6 +384,7 @@ describe('AppointmentService', () => {
           hour: 10,
           previousAppointmentDate: null,
           previousHour: null,
+          readAt: null,
           createdAt: new Date('2026-12-12T12:00:00.000Z'),
           recipientId: 'customer-1',
           status: 'CANCELLED',
@@ -668,5 +674,18 @@ describe('AppointmentService', () => {
         'customer-1',
       ),
     ).rejects.toBeInstanceOf(AppointmentSlotUnavailableError);
+  });
+
+  test('marks only the notifications of the recipient as read', async () => {
+    await appointmentService.markNotificationsAsRead('therapist-1', {
+      notificationIds: ['notification-1'],
+    });
+
+    expect(
+      appointmentRepository.updateNotificationsAsRead,
+    ).toHaveBeenCalledWith({
+      recipientId: 'therapist-1',
+      notificationIds: ['notification-1'],
+    });
   });
 });

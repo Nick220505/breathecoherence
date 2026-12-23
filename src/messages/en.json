@@ -1067,6 +1067,7 @@
     "title": "Notifications",
     "description": "Recent orders, appointments, return requests, and inventory alerts",
     "empty": "No notifications yet.",
+    "new": "New",
     "orderTitle": "Order #{id}",
     "orderStatus": {
       "pending": "Pending",
@@ -1091,7 +1092,9 @@
       "booked": "Appointment with {person} was booked.",
       "cancelled": "Appointment with {person} was cancelled.",
       "rescheduled": "Appointment with {person} was rescheduled.",
-      "reminder": "Your appointment with {person} is tomorrow at {time}."
+      "reminder": "Reminder of your appointment with {person} at {time}.",
+      "reminderToday": "You have an appointment with {person} today at {time}.",
+      "reminderTomorrow": "You have an appointment with {person} tomorrow at {time}."
     },
     "appointmentCashPayment": "Appointment fee: {price} USD. Pay in cash at the appointment.",
     "appointmentRescheduledFrom": "Previously: {date} at {time}",

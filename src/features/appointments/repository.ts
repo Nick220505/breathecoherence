@@ -10,6 +10,8 @@ import {
   inArray,
   isNull,
   lte,
+  ne,
+  or,
   sql,
   sum,
 } from 'drizzle-orm';
@@ -387,6 +389,7 @@ export const appointmentRepository = {
         previousAppointmentDate:
           appointmentNotifications.previousAppointmentDate,
         previousHour: appointmentNotifications.previousHour,
+        readAt: appointmentNotifications.readAt,
         createdAt: appointmentNotifications.createdAt,
         recipientId: appointmentNotifications.recipientId,
         status: therapeuticAppointments.status,
@@ -409,7 +412,15 @@ export const appointmentRepository = {
         appointmentTherapist,
         eq(therapeuticAppointments.therapistId, appointmentTherapist.id),
       )
-      .where(eq(appointmentNotifications.recipientId, recipientId))
+      .where(
+        and(
+          eq(appointmentNotifications.recipientId, recipientId),
+          or(
+            ne(appointmentNotifications.event, 'REMINDER'),
+            eq(therapeuticAppointments.status, 'BOOKED'),
+          ),
+        ),
+      )
       .orderBy(desc(appointmentNotifications.createdAt))
       .limit(20);
     return notifications;
@@ -455,6 +466,25 @@ export const appointmentRepository = {
       return createdAppointment;
     });
     return appointment;
+  },
+
+  async updateNotificationsAsRead({
+    recipientId,
+    notificationIds,
+  }: {
+    recipientId: string;
+    notificationIds: string[];
+  }): Promise<void> {
+    await db
+      .update(appointmentNotifications)
+      .set({ readAt: new Date() })
+      .where(
+        and(
+          eq(appointmentNotifications.recipientId, recipientId),
+          inArray(appointmentNotifications.id, notificationIds),
+          isNull(appointmentNotifications.readAt),
+        ),
+      );
   },
 
   async cancelBooking({

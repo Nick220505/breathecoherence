@@ -239,6 +239,7 @@ describe('OrderService', () => {
           previousHour: null,
           counterpartyName: 'Casey Customer',
           priceCents: 5_000,
+          isUnread: true,
           createdAt: '2026-12-12T12:00:00.000Z',
         },
       ];

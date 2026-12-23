@@ -159,6 +159,7 @@ export const appointmentNotifications = pgTable(
       mode: 'string',
     }),
     previousHour: integer('previous_hour'),
+    readAt: timestamp('read_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()
