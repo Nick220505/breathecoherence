@@ -16,7 +16,8 @@ import { TherapistAgenda } from './therapist-agenda';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'en-US',
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { count: number }) =>
+    values ? `${key}:${values.count}` : key,
 }));
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -44,11 +45,11 @@ const getSlot = (
   status,
 });
 
-const renderAgenda = () =>
+const renderAgenda = (initialDate = monday) =>
   render(
     <TherapistAgenda
       therapistId="therapist-1"
-      initialWeekStart={monday}
+      initialDate={initialDate}
       initialSlots={slots}
       initialAppointments={appointments}
     />,
@@ -92,6 +93,70 @@ describe('TherapistAgenda', () => {
     );
 
     expect(screen.getByRole('dialog')).toHaveTextContent('casey@example.com');
+  });
+
+  test('shows the agenda of today and moves between days', async () => {
+    const user = userEvent.setup();
+    const tuesday = addCalendarDays(monday, 1);
+    vi.setSystemTime(new Date(`${tuesday}T15:00:00.000Z`));
+    const wednesday = addCalendarDays(monday, 2);
+    appointments = [
+      { ...appointment, appointmentDate: tuesday },
+      { ...appointment, appointmentDate: wednesday, customerName: 'Robin' },
+    ];
+    renderAgenda(tuesday);
+    expect(screen.getByRole('button', { name: 'week' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(screen.getByRole('button', { name: 'day' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Tuesday 09:00, Casey Customer' }),
+    ).toHaveTextContent('casey@example.com');
+    expect(screen.queryByText('Robin')).not.toBeInTheDocument();
+    expect(screen.getByText('appointmentCount:1')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'nextDay' }));
+    expect(
+      screen.getByRole('button', { name: 'Wednesday 09:00, Robin' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Casey Customer')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'today' }));
+    expect(screen.getByText('Casey Customer')).toBeInTheDocument();
+  });
+
+  test('opens the day view on today when the week view starts on the next week', async () => {
+    const user = userEvent.setup();
+    const friday = addCalendarDays(monday, -3);
+    vi.setSystemTime(new Date(`${friday}T21:05:00.000Z`));
+    appointments = [{ ...appointment, appointmentDate: friday, hour: 16 }];
+    renderAgenda(monday);
+
+    await user.click(screen.getByRole('button', { name: 'day' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Friday 16:00, Casey Customer' }),
+    ).toBeVisible();
+  });
+
+  test('loads the next week when the day view leaves the current one', async () => {
+    const user = userEvent.setup();
+    const sunday = addCalendarDays(monday, 6);
+    vi.setSystemTime(new Date(`${sunday}T15:00:00.000Z`));
+    renderAgenda(sunday);
+    await user.click(screen.getByRole('button', { name: 'day' }));
+
+    await user.click(screen.getByRole('button', { name: 'nextDay' }));
+
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        `/api/therapeutic-appointments/therapist-details?weekStart=${addCalendarDays(monday, 7)}`,
+        { cache: 'no-store' },
+      ),
+    );
   });
 
   test('blocks a single free hour', async () => {
