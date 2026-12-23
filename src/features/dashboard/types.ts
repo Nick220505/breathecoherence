@@ -26,43 +26,61 @@ export interface RecentActivityData {
   amountCents?: number;
 }
 
-export type RevenueCategory =
-  'essences' | 'geometry' | 'therapeuticAppointments';
-
-export interface MonthlyRevenueData {
-  month: string;
-  essencesCents: number;
-  geometryCents: number;
-  appointmentsCents: number;
-  taxCents: number;
-  appointments: number;
+export interface ReportDateRange {
+  startDate: string;
+  endDate: string;
 }
 
-export interface DailyRevenueData {
+export interface RevenueCategory {
+  id: string;
+  name: string;
+}
+
+export interface RevenueChartPoint {
   date: string;
-  essencesCents: number;
-  geometryCents: number;
+  categoryCents: Record<string, number>;
+  uncategorizedCents: number;
   appointmentsCents: number;
-  taxCents: number;
-  appointments: number;
 }
+
+export interface RevenueChartData {
+  granularity: 'day' | 'month';
+  points: RevenueChartPoint[];
+}
+
+export interface ReportTotals {
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  appointmentsCents: number;
+}
+
+export type MonthlyReportTotals = ReportTotals & { month: string };
 
 export interface SalesHistoryRow {
   id: string;
+  type: 'PRODUCT' | 'APPOINTMENTS';
   date: string;
   customerEmail: string | null;
   description: string;
+  customBlendEssenceNames: string[] | null;
   quantity: number;
-  category: RevenueCategory;
+  categoryId: string | null;
+  categoryName: string | null;
   subtotalCents: number;
   taxCents: number;
   totalCents: number;
 }
 
-export interface ReportData {
-  dailyRevenue: DailyRevenueData[];
-  monthlyRevenue: MonthlyRevenueData[];
+export interface ReportData extends ReportDateRange {
+  totals: ReportTotals;
+  monthlyTotals: MonthlyReportTotals[];
+  categories: RevenueCategory[];
+  revenueChart: RevenueChartData;
   salesHistory: SalesHistoryRow[];
-  totalRevenueCents: number;
-  totalTaxCents: number;
+}
+
+export interface MonthlyServiceDemand {
+  month: string;
+  appointments: number;
 }

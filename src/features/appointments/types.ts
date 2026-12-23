@@ -129,6 +129,11 @@ export type ManageAppointmentResult =
       previousHour: number;
     };
 
+export interface BookedAppointmentCounts {
+  upcoming: number;
+  currentMonth: number;
+}
+
 export interface DailyAppointmentDemand {
   date: string;
   appointments: number;

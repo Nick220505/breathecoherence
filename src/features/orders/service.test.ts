@@ -191,8 +191,8 @@ describe('OrderService', () => {
   describe('getDailyPaidTotals', () => {
     test('passes the date window through to the repository', async () => {
       const dateRange = {
-        startDate: new Date('2026-01-01T00:00:00Z'),
-        endDate: new Date('2026-02-01T00:00:00Z'),
+        startDate: '2026-01-01',
+        endDate: '2026-01-31',
       };
       vi.mocked(orderRepository.sumPaidByDay).mockResolvedValue([]);
 

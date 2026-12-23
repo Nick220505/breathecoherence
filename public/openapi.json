@@ -1463,6 +1463,50 @@
         },
         "required": ["userId"]
       },
+      "reportFilterSchema": {
+        "type": "object",
+        "discriminator": {
+          "propertyName": "period"
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "string",
+                "enum": [
+                  "this-month",
+                  "last-month",
+                  "this-quarter",
+                  "last-quarter",
+                  "this-year",
+                  "last-year",
+                  "last-12-months"
+                ]
+              }
+            },
+            "required": ["period"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "string",
+                "enum": ["custom"]
+              },
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": ["period", "from", "to"]
+          }
+        ]
+      },
       "rescheduleAppointmentSchema": {
         "type": "object",
         "properties": {

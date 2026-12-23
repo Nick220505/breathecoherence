@@ -6,11 +6,26 @@ import {
   getCurrentWeekStart,
   getDayOfWeek,
   getInitialWeekStart,
+  getMonthEnd,
+  getMonthStart,
   getWeekStart,
   isFutureAppointment,
 } from './dates';
 
 describe('Appointment date helpers', () => {
+  test.each([
+    ['2026-12-23', 0, '2026-12-01', '2026-12-31'],
+    ['2026-12-23', 1, '2027-01-01', '2027-01-31'],
+    ['2028-03-31', -1, '2028-02-01', '2028-02-29'],
+    ['2026-01-15', -11, '2025-02-01', '2025-02-28'],
+  ])(
+    'finds the limits of the month of %s moved by %i months',
+    (date, monthOffset, monthStart, monthEnd) => {
+      expect(getMonthStart(date, monthOffset)).toBe(monthStart);
+      expect(getMonthEnd(date, monthOffset)).toBe(monthEnd);
+    },
+  );
+
   test('calculates the current week in Florida time', () => {
     expect(getCurrentWeekStart(new Date('2026-12-13T04:30:00.000Z'))).toBe(
       '2026-12-07',

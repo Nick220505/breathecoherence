@@ -11,7 +11,7 @@ vi.mock('next-intl/server', () => ({
 
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: {
-    getBookedCount: vi.fn(),
+    getBookedCounts: vi.fn(),
   },
 }));
 
@@ -24,14 +24,17 @@ describe('AppointmentsCard', () => {
     vi.clearAllMocks();
   });
 
-  test('renders the booked appointment count', async () => {
-    vi.mocked(appointmentService.getBookedCount).mockResolvedValue(4);
+  test('labels the upcoming and the current month appointments', async () => {
+    vi.mocked(appointmentService.getBookedCounts).mockResolvedValue({
+      upcoming: 4,
+      currentMonth: 9,
+    });
 
-    const component = await AppointmentsCard();
-    render(component);
+    render(await AppointmentsCard());
 
-    expect(screen.getByText('4')).toBeInTheDocument();
-    expect(screen.getByText('appointmentsLabel')).toBeInTheDocument();
-    expect(appointmentService.getBookedCount).toHaveBeenCalledOnce();
+    expect(screen.getByText('upcoming').parentElement).toHaveTextContent('4');
+    expect(screen.getByText('currentMonth').parentElement).toHaveTextContent(
+      '9',
+    );
   });
 });

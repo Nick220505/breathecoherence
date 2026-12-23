@@ -15,6 +15,8 @@ import {
   addCalendarDays,
   getCurrentDateInFlorida,
   getDayOfWeek,
+  getMonthEnd,
+  getMonthStart,
   isFutureAppointment,
 } from './dates';
 import {
@@ -31,6 +33,7 @@ import type {
   AppointmentReminderRunResult,
   AppointmentSlot,
   AvailableAppointmentSlot,
+  BookedAppointmentCounts,
   CustomerAppointment,
   DailyAppointmentDemand,
   ManageAppointmentResult,
@@ -160,9 +163,16 @@ const getSlotsByStatus = async ({
 };
 
 export const appointmentService = {
-  async getBookedCount(): Promise<number> {
-    const appointmentCount = await appointmentRepository.countBooked();
-    return appointmentCount;
+  async getBookedCounts(): Promise<BookedAppointmentCounts> {
+    const today = getCurrentDateInFlorida();
+    const [upcoming, currentMonth] = await Promise.all([
+      appointmentRepository.countBooked({ startDate: today }),
+      appointmentRepository.countBooked({
+        startDate: getMonthStart(today),
+        endDate: getMonthEnd(today),
+      }),
+    ]);
+    return { upcoming, currentMonth };
   },
 
   async getDailyDemand(

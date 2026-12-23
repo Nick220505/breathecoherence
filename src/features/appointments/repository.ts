@@ -143,10 +143,22 @@ const isSlotOpen = async (
 };
 
 export const appointmentRepository = {
-  countBooked(): Promise<number> {
+  countBooked({
+    startDate,
+    endDate,
+  }: {
+    startDate: string;
+    endDate?: string;
+  }): Promise<number> {
     return db.$count(
       therapeuticAppointments,
-      eq(therapeuticAppointments.status, 'BOOKED'),
+      and(
+        eq(therapeuticAppointments.status, 'BOOKED'),
+        gte(therapeuticAppointments.appointmentDate, startDate),
+        endDate
+          ? lte(therapeuticAppointments.appointmentDate, endDate)
+          : undefined,
+      ),
     );
   },
 

@@ -14,7 +14,6 @@ import {
 } from 'drizzle-orm';
 
 import { users } from '@/features/auth/schema';
-import { categories } from '@/features/categories/schema';
 import { products } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
 
@@ -127,6 +126,8 @@ const returnToStock = async (
   }
 };
 
+const orderDateInFlorida = sql<string>`to_char(${orders.createdAt} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
+
 export const orderRepository = {
   findSalesReportRows({
     startDate,
@@ -134,13 +135,15 @@ export const orderRepository = {
   }: OrderDateRange): Promise<SalesReportRow[]> {
     return db
       .select({
+        id: orderItems.id,
         orderId: orders.id,
-        createdAt: orders.createdAt,
+        date: orderDateInFlorida,
+        orderTotalCents: orders.totalCents,
         customerEmail: users.email,
+        productId: orderItems.productId,
         productName: orderItems.productName,
-        categoryName: categories.name,
+        categoryId: products.categoryId,
         quantity: orderItems.quantity,
-        priceCents: orderItems.priceCents,
         subtotalCents:
           sql<number>`${orderItems.priceCents} * ${orderItems.quantity}`.mapWith(
             Number,
@@ -150,12 +153,17 @@ export const orderRepository = {
       .from(orders)
       .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
       .leftJoin(users, eq(orders.userId, users.id))
-      .leftJoin(products, eq(orderItems.productId, products.id))
-      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .leftJoin(
+        products,
+        eq(
+          products.id,
+          sql`coalesce(${orderItems.productId}, ${orderItems.customBlendEssenceIds} ->> 0)`,
+        ),
+      )
       .where(
         and(
-          gte(orders.createdAt, startDate),
-          lte(orders.createdAt, endDate),
+          gte(orderDateInFlorida, startDate),
+          lte(orderDateInFlorida, endDate),
           inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
@@ -188,24 +196,22 @@ export const orderRepository = {
     startDate,
     endDate,
   }: OrderDateRange): Promise<DailyOrderTotal[]> {
-    const orderDate = sql<string>`to_char(${orders.createdAt}, 'YYYY-MM-DD')`;
-
     return db
       .select({
-        date: orderDate,
+        date: orderDateInFlorida,
         revenueCents: sum(orders.totalCents).mapWith(Number),
         orders: count(),
       })
       .from(orders)
       .where(
         and(
-          gte(orders.createdAt, startDate),
-          lte(orders.createdAt, endDate),
+          gte(orderDateInFlorida, startDate),
+          lte(orderDateInFlorida, endDate),
           inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
-      .groupBy(orderDate)
-      .orderBy(orderDate);
+      .groupBy(orderDateInFlorida)
+      .orderBy(orderDateInFlorida);
   },
 
   findReturnRequestsForUser(

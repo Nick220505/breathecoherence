@@ -31,6 +31,7 @@ vi.mock('@/components/email-templates/appointment-email', () => ({
 }));
 vi.mock('./repository', () => ({
   appointmentRepository: {
+    countBooked: vi.fn(),
     findSchedule: vi.fn(),
     findBookedSlots: vi.fn(),
     findBlockedSlots: vi.fn(),
@@ -64,6 +65,25 @@ describe('AppointmentService', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  test('counts upcoming and current month appointments with Florida dates', async () => {
+    vi.useFakeTimers({ now: new Date('2027-01-01T00:30:00.000Z') });
+    vi.mocked(appointmentRepository.countBooked)
+      .mockResolvedValueOnce(4)
+      .mockResolvedValueOnce(9);
+
+    await expect(appointmentService.getBookedCounts()).resolves.toEqual({
+      upcoming: 4,
+      currentMonth: 9,
+    });
+    expect(appointmentRepository.countBooked).toHaveBeenNthCalledWith(1, {
+      startDate: '2026-12-31',
+    });
+    expect(appointmentRepository.countBooked).toHaveBeenNthCalledWith(2, {
+      startDate: '2026-12-01',
+      endDate: '2026-12-31',
+    });
   });
 
   test('returns only the schedule fields for a therapist', async () => {
