@@ -500,14 +500,14 @@
   },
   "ChatBot": {
     "welcome": "Welcome to the Breathe Coherence assistant! 👋\n\nI can help you with:\n\n**Products**\n- Sacred Geometry products and Bach Flower Remedies\n- Product information, prices, and recommendations\n\n**Therapeutic appointments**\n- How to book and check open time slots in the appointment calendar\n- Appointments cost $50 USD and are paid in cash at the appointment\n\n**Physical location**\n- Customer service hours: 7:00–18:00 Eastern Time (Florida)\n\nHow can I help you today?",
-    "error": "I'm sorry, I'm having trouble connecting right now. Please try again later.",
-    "validationError": "Your message is too long or chat history is full. Please shorten your message or start a new conversation.",
+    "error": "We could not answer your message. Check your connection and try again.",
     "ChatProcessingError": "The assistant is temporarily unavailable. Please try again shortly.",
-    "ProductFetchError": "Failed to fetch product information for chat context"
+    "ProductFetchError": "We could not look up the products of the store. Please try again shortly."
   },
   "ChatHeader": {
     "title": "Breathe Coherence Assistant",
-    "close": "Close chat"
+    "close": "Close chat",
+    "newConversation": "New conversation"
   },
   "ChatInput": {
     "placeholder": "Type your message...",
@@ -518,7 +518,8 @@
     "recommendedProducts": "Recommended Products:"
   },
   "ProductRecommendation": {
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "outOfStock": "Out of stock"
   },
   "TypingIndicator": {
     "typing": "Typing..."

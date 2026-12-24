@@ -4,10 +4,8 @@ import {
   customBlendBaseEnum,
   createProductSchema,
   updateProductSchema,
-  productSummarySchema,
   type CreateProduct,
   type UpdateProduct,
-  type ProductSummary,
 } from './validators';
 
 describe('Product Validators', () => {
@@ -181,61 +179,6 @@ describe('Product Validators', () => {
       if (result.success) {
         expect(result.data).toEqual(validData);
       }
-    });
-  });
-
-  describe('productSummarySchema', () => {
-    const validData: ProductSummary = {
-      id: 'prod-1',
-      name: 'Product 1',
-      priceCents: 10_000,
-      imageBase64: null,
-      category: { name: 'Electronics' },
-    };
-
-    test('accepts valid product summary', () => {
-      const result = productSummarySchema.safeParse(validData);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data).toEqual(validData);
-      }
-    });
-
-    test('accepts product summary without category', () => {
-      const result = productSummarySchema.safeParse({
-        id: 'prod-1',
-        name: 'Product 1',
-        priceCents: 10_000,
-        imageBase64: null,
-      });
-      expect(result.success).toBe(true);
-    });
-
-    test('rejects missing id', () => {
-      const result = productSummarySchema.safeParse({
-        name: 'Product 1',
-        priceCents: 10_000,
-        imageBase64: null,
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects missing name', () => {
-      const result = productSummarySchema.safeParse({
-        id: 'prod-1',
-        priceCents: 10_000,
-        imageBase64: null,
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects missing price', () => {
-      const result = productSummarySchema.safeParse({
-        id: 'prod-1',
-        name: 'Product 1',
-        imageBase64: null,
-      });
-      expect(result.success).toBe(false);
     });
   });
 });

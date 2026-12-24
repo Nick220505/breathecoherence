@@ -6,30 +6,42 @@ import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
-import type { Message } from '@/features/chat/types';
+import {
+  MAX_HISTORY_MESSAGE_LENGTH,
+  MAX_HISTORY_MESSAGES,
+} from '@/features/chat/constants';
+import type { ChatResponse, Message } from '@/features/chat/types';
 import {
   chatMessageFormSchema,
-  chatRequestSchema,
   type ChatMessageForm,
-  type ChatResponse,
+  type ChatRequest,
 } from '@/features/chat/validators';
+import { authClient } from '@/lib/auth-client';
 import type { ErrorResponse } from '@/lib/types';
 
 import { ChatButton } from './chat-button';
 import { ChatWindow } from './chat-window';
 
+interface Conversation {
+  id: number;
+  messages: Message[];
+  isTyping: boolean;
+  draft: string;
+}
+
 export function ChatBot() {
   const t = useTranslations('ChatBot');
   const locale = useLocale();
+  const { data: session, isPending: isSessionPending } =
+    authClient.useSession();
   const [isOpen, setIsOpen] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    {
-      id: 'welcome',
-      role: 'assistant',
-      content: t('welcome'),
-    },
-  ]);
-  const [isTyping, setIsTyping] = useState(false);
+  const [conversation, setConversation] = useState<Conversation>({
+    id: 0,
+    messages: [],
+    isTyping: false,
+    draft: '',
+  });
+  const [knownUserId, setKnownUserId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageIdCounter = useRef(0);
 
@@ -38,10 +50,44 @@ export function ChatBot() {
     defaultValues: { message: '' },
   });
 
+  const startNewConversation = () => {
+    setConversation(({ id }) => ({
+      id: id + 1,
+      messages: [],
+      isTyping: false,
+      draft: '',
+    }));
+  };
+
+  const currentUserId = session?.user.id ?? null;
+  if (!isSessionPending && currentUserId !== knownUserId) {
+    setKnownUserId(currentUserId);
+    if (knownUserId) startNewConversation();
+  }
+
+  const messages: Message[] = [
+    { id: 'welcome', role: 'assistant', content: t('welcome') },
+    ...conversation.messages,
+  ];
+
   const generateId = () => {
     messageIdCounter.current += 1;
     return `msg-${messageIdCounter.current}`;
   };
+
+  const buildChatHistory = (): ChatRequest['chatHistory'] =>
+    conversation.messages
+      .filter(
+        (message, index, allMessages) =>
+          !message.isError && !allMessages[index + 1]?.isError,
+      )
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map(({ role, content, products = [] }) => ({
+        role,
+        content: (
+          content || products.map((product) => product.name).join(', ')
+        ).slice(0, MAX_HISTORY_MESSAGE_LENGTH),
+      }));
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -57,97 +103,76 @@ export function ChatBot() {
   }, [isOpen, form]);
 
   useEffect(() => {
+    form.reset({ message: conversation.draft });
     scrollToBottom();
-  }, [messages]);
+  }, [conversation, form]);
+
+  const handleNewConversation = () => {
+    startNewConversation();
+    setTimeout(() => form.setFocus('message'), 100);
+  };
 
   const handleSubmit = async ({ message }: ChatMessageForm) => {
-    if (isTyping) return;
+    if (conversation.isTyping) return;
 
-    const chatHistory = messages.map(({ role, content }) => ({
-      role,
-      content,
-    }));
-
-    const validation = chatRequestSchema.safeParse({
+    const chatRequest: ChatRequest = {
       message,
-      chatHistory,
+      chatHistory: buildChatHistory(),
+    };
+
+    const addReply = (reply: Omit<Message, 'id' | 'role'>) => {
+      const replyId = generateId();
+      setConversation((current) =>
+        current.id === conversation.id
+          ? {
+              ...current,
+              messages: [
+                ...current.messages,
+                { id: replyId, role: 'assistant', ...reply },
+              ],
+              isTyping: false,
+              draft: reply.isError ? message : '',
+            }
+          : current,
+      );
+    };
+
+    setConversation({
+      ...conversation,
+      messages: [
+        ...conversation.messages,
+        { id: generateId(), role: 'user', content: message },
+      ],
+      isTyping: true,
+      draft: '',
     });
-
-    if (!validation.success) {
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: generateId(),
-          role: 'assistant',
-          content: t('validationError'),
-        },
-      ]);
-      return;
-    }
-
-    form.reset();
-    setMessages((prev) => [
-      ...prev,
-      { id: generateId(), role: 'user', content: message },
-    ]);
-    setIsTyping(true);
 
     try {
       const chatResponse = await fetch(`/api/chat?locale=${locale}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message,
-          chatHistory,
-        }),
+        body: JSON.stringify(chatRequest),
       });
 
       if (!chatResponse.ok) {
         const { errorCode }: ErrorResponse = await chatResponse.json();
-        if (errorCode && t.has(errorCode)) {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: generateId(),
-              role: 'assistant',
-              content: t(errorCode),
-            },
-          ]);
-        } else {
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: generateId(),
-              role: 'assistant',
-              content: t('error'),
-            },
-          ]);
-        }
+        addReply({
+          content: errorCode && t.has(errorCode) ? t(errorCode) : t('error'),
+          isError: true,
+        });
         return;
       }
 
       const { response, recommendedProducts }: ChatResponse =
         await chatResponse.json();
-
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: generateId(),
-          role: 'assistant',
-          content: response,
-          products: recommendedProducts,
-        },
-      ]);
+      addReply({ content: response, products: recommendedProducts });
     } catch {
-      setMessages((prev) => [
-        ...prev,
-        { id: generateId(), role: 'assistant', content: t('error') },
-      ]);
+      addReply({ content: t('error'), isError: true });
     } finally {
-      setIsTyping(false);
       setTimeout(() => form.setFocus('message'), 100);
     }
   };
+
   return (
     <AnimatePresence mode="wait">
       {!isOpen ? (
@@ -157,9 +182,10 @@ export function ChatBot() {
           key="chat-window"
           form={form}
           messages={messages}
-          isTyping={isTyping}
+          isTyping={conversation.isTyping}
           messagesEndRef={messagesEndRef}
           onClose={() => setIsOpen(false)}
+          onNewConversation={handleNewConversation}
           onSubmit={handleSubmit}
         />
       )}

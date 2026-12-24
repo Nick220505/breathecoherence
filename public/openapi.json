@@ -138,6 +138,21 @@
         },
         "required": ["currentPassword", "newPassword", "confirmPassword"]
       },
+      "chatAnswerSchema": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "string"
+          },
+          "recommendedProductIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["response", "recommendedProductIds"]
+      },
       "chatHistoryMessageSchema": {
         "type": "object",
         "properties": {
@@ -208,22 +223,35 @@
           "recommendedProducts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/productSummarySchema"
-            }
-          }
-        },
-        "required": ["response", "recommendedProducts"]
-      },
-      "chatResponseSchema": {
-        "type": "object",
-        "properties": {
-          "response": {
-            "type": "string"
-          },
-          "recommendedProducts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/productSummarySchema"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceCents": {
+                  "type": "number"
+                },
+                "stock": {
+                  "type": "number"
+                },
+                "category": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "defaultName": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["name", "defaultName"],
+                  "nullable": true
+                }
+              },
+              "required": ["id", "name", "priceCents", "stock", "category"]
             }
           }
         },
@@ -1357,34 +1385,6 @@
           "price"
         ]
       },
-      "productSummarySchema": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "priceCents": {
-            "type": "integer"
-          },
-          "imageBase64": {
-            "type": "string",
-            "nullable": true
-          },
-          "category": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": ["name"]
-          }
-        },
-        "required": ["id", "name", "priceCents", "imageBase64"]
-      },
       "PublicTherapistSchedule": {
         "type": "object",
         "properties": {
@@ -1432,6 +1432,37 @@
           }
         },
         "required": ["notificationIds"]
+      },
+      "RecommendedProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "number"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "category": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "defaultName": {
+                "type": "string"
+              }
+            },
+            "required": ["name", "defaultName"],
+            "nullable": true
+          }
+        },
+        "required": ["id", "name", "priceCents", "stock", "category"]
       },
       "registerSchema": {
         "type": "object",
@@ -2045,7 +2076,7 @@
         },
         "responses": {
           "200": {
-            "description": "AI response with message and updated chat history",
+            "description": "Answer of the assistant and the catalog products that it recommends",
             "content": {
               "application/json": {
                 "schema": {

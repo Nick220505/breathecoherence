@@ -17,6 +17,7 @@ interface ChatWindowProps {
   isTyping: boolean;
   messagesEndRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
+  onNewConversation: () => void;
   onSubmit: (values: ChatMessageForm) => Promise<void>;
 }
 
@@ -26,6 +27,7 @@ export function ChatWindow({
   isTyping,
   messagesEndRef,
   onClose,
+  onNewConversation,
   onSubmit,
 }: ChatWindowProps) {
   return (
@@ -37,8 +39,8 @@ export function ChatWindow({
       className="fixed right-4 bottom-4 z-50"
     >
       <Form {...form}>
-        <Card className="bg-background/95 flex h-[600px] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-purple-500/20 py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
-          <ChatHeader onClose={onClose} />
+        <Card className="bg-background/95 flex h-[600px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-purple-500/20 py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
+          <ChatHeader onClose={onClose} onNewConversation={onNewConversation} />
           <ChatMessages
             messages={messages}
             isTyping={isTyping}

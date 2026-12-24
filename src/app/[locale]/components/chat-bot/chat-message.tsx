@@ -29,7 +29,8 @@ export function ChatMessage({ message }: ChatMessageProps) {
     >
       <div
         className={cn(
-          'max-w-[80%] rounded-lg p-3',
+          'rounded-lg p-3',
+          message.products?.length ? 'w-full' : 'max-w-[80%]',
           isAssistant
             ? 'bg-secondary text-secondary-foreground'
             : 'bg-primary text-primary-foreground',

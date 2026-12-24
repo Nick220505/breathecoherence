@@ -1,23 +1,47 @@
+import type { Locale } from 'next-intl';
+
 import type { AvailableAppointmentSlot } from '@/features/appointments/types';
 import type { OrderStatus, PaymentMethod } from '@/features/orders/schema';
-import type { ProductSummary } from '@/features/products/validators';
+import type { CatalogProduct } from '@/features/products/types';
+
+export interface RecommendedProduct {
+  id: string;
+  name: string;
+  priceCents: number;
+  stock: number;
+  category: { name: string; defaultName: string } | null;
+}
+
+export interface ChatResponse {
+  response: string;
+  recommendedProducts: RecommendedProduct[];
+}
 
 export interface Message {
   role: 'user' | 'assistant';
   content: string;
   id: string;
-  products?: ProductSummary[];
+  isError?: boolean;
+  products?: RecommendedProduct[];
 }
 
 export interface ChatOrderSummary {
   id: string;
   status: OrderStatus;
   paymentMethod: PaymentMethod | null;
-  createdAt: string;
+  createdAt: Date;
+}
+
+export interface ChatCustomerOrders {
+  latest: ChatOrderSummary[];
+  hasOlderOrders: boolean;
 }
 
 export interface ChatContext {
+  locale: Locale;
+  now: Date;
+  products: CatalogProduct[];
   availableAppointments: AvailableAppointmentSlot[] | null;
-  customerOrders: ChatOrderSummary[] | null;
   isAuthenticatedCustomer: boolean;
+  customerOrders: ChatCustomerOrders | null;
 }

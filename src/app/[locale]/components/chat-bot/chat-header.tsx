@@ -1,4 +1,4 @@
-import { Bot, X } from 'lucide-react';
+import { Bot, MessageSquarePlus, X } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
@@ -6,9 +6,10 @@ import { Button } from '@/components/ui/button';
 
 interface ChatHeaderProps {
   onClose: () => void;
+  onNewConversation: () => void;
 }
 
-export function ChatHeader({ onClose }: ChatHeaderProps) {
+export function ChatHeader({ onClose, onNewConversation }: ChatHeaderProps) {
   const t = useTranslations('ChatHeader');
 
   return (
@@ -19,18 +20,29 @@ export function ChatHeader({ onClose }: ChatHeaderProps) {
       transition={{ delay: 0.2 }}
     >
       <div className="flex items-center gap-2">
-        <Bot className="h-5 w-5" />
+        <Bot className="h-5 w-5 shrink-0" />
         <h2 className="font-semibold">{t('title')}</h2>
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 transition-colors duration-200 hover:bg-white/20"
-        onClick={onClose}
-        title={t('close')}
-      >
-        <X className="h-4 w-4" />
-      </Button>
+      <div className="flex shrink-0 items-center gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 transition-colors duration-200 hover:bg-white/20"
+          onClick={onNewConversation}
+          title={t('newConversation')}
+        >
+          <MessageSquarePlus className="h-4 w-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 transition-colors duration-200 hover:bg-white/20"
+          onClick={onClose}
+          title={t('close')}
+        >
+          <X className="h-4 w-4" />
+        </Button>
+      </div>
     </motion.div>
   );
 }

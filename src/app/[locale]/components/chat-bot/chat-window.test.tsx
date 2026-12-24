@@ -62,6 +62,7 @@ describe('ChatWindow', () => {
         isTyping={false}
         messagesEndRef={messagesEndRef}
         onClose={vi.fn()}
+        onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );
@@ -84,6 +85,7 @@ describe('ChatWindow', () => {
         isTyping={false}
         messagesEndRef={messagesEndRef}
         onClose={onClose}
+        onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );

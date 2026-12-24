@@ -1,28 +1,35 @@
 import { z } from 'zod';
 
-import { productSummarySchema } from '@/features/products/validators';
-
-const chatHistoryMessageSchema = z.object({
-  role: z.enum(['user', 'assistant']),
-  content: z.string().max(2000),
-});
-
-export const chatRequestSchema = z.object({
-  message: z.string().min(1, 'Message cannot be empty').max(1000),
-  chatHistory: z.array(chatHistoryMessageSchema).max(20),
-});
-
-export type ChatRequest = z.infer<typeof chatRequestSchema>;
+import {
+  MAX_HISTORY_MESSAGE_LENGTH,
+  MAX_HISTORY_MESSAGES,
+  MAX_MESSAGE_LENGTH,
+} from './constants';
 
 export const chatMessageFormSchema = z.object({
-  message: z.string().trim().min(1, 'Message cannot be empty').max(1000),
+  message: z
+    .string()
+    .trim()
+    .min(1, 'Message cannot be empty')
+    .max(MAX_MESSAGE_LENGTH),
 });
 
 export type ChatMessageForm = z.infer<typeof chatMessageFormSchema>;
 
-export const chatResponseSchema = z.object({
-  response: z.string(),
-  recommendedProducts: z.array(productSummarySchema),
+const chatHistoryMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().max(MAX_HISTORY_MESSAGE_LENGTH),
 });
 
-export type ChatResponse = z.infer<typeof chatResponseSchema>;
+export const chatRequestSchema = chatMessageFormSchema.extend({
+  chatHistory: z.array(chatHistoryMessageSchema).max(MAX_HISTORY_MESSAGES),
+});
+
+export type ChatRequest = z.infer<typeof chatRequestSchema>;
+
+export const chatAnswerSchema = z.object({
+  response: z.string().trim(),
+  recommendedProductIds: z.array(z.string()),
+});
+
+export type ChatAnswer = z.infer<typeof chatAnswerSchema>;

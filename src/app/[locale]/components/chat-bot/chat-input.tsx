@@ -6,6 +6,7 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { MAX_MESSAGE_LENGTH } from '@/features/chat/constants';
 import type { ChatMessageForm } from '@/features/chat/validators';
 
 interface ChatInputProps {
@@ -17,7 +18,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
   const t = useTranslations('ChatInput');
   const form = useFormContext<ChatMessageForm>();
   const message = useWatch({ control: form.control, name: 'message' });
-  const remaining = 1000 - message.length;
+  const remaining = MAX_MESSAGE_LENGTH - message.length;
   const isNearLimit = remaining <= 100;
 
   return (
@@ -41,7 +42,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
                   <Input
                     placeholder={t('placeholder')}
                     disabled={disabled}
-                    maxLength={1000}
+                    maxLength={MAX_MESSAGE_LENGTH}
                     className="bg-background/50 rounded-xl border-purple-500/20 text-sm focus:border-purple-500"
                     {...field}
                   />

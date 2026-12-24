@@ -18,6 +18,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
   productRepository: {
     findMany: vi.fn(),
+    findCatalog: vi.fn(),
     findByCategory: vi.fn(),
     findStockLevels: vi.fn(),
     findLowStock: vi.fn(),
@@ -214,30 +215,43 @@ describe('ProductService', () => {
     });
   });
 
-  describe('getSummaries', () => {
-    test('never includes base64 image data in the summary', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
-
-      const [summary] = await productService.getSummaries('en');
-
-      expect(summary.imageBase64).toBeNull();
-      expect(summary).toEqual({
+  describe('getCatalog', () => {
+    test('translates products and categories and keeps price, stock and description', async () => {
+      const catalogProduct = {
         id: 'product-1',
         name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
         priceCents: 2125,
-        imageBase64: null,
-        category: { name: 'Sacred Geometry' },
-      });
-    });
-
-    test('omits the category key when the product has no category', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([
-        buildProduct({ category: null }),
+        stock: 0,
+        category,
+      };
+      vi.mocked(productRepository.findCatalog).mockResolvedValue([
+        catalogProduct,
       ]);
+      vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+        async (entities, _locale, { entityType }) =>
+          entities.map((entity) => ({
+            ...entity,
+            name:
+              entityType === 'Category'
+                ? 'Geometría Sagrada'
+                : 'Colgante de Turmalina',
+          })),
+      );
 
-      const [summary] = await productService.getSummaries('en');
+      const catalog = await productService.getCatalog('es');
 
-      expect(summary.category).toBeUndefined();
+      expect(catalog).toEqual([
+        {
+          ...catalogProduct,
+          name: 'Colgante de Turmalina',
+          category: {
+            ...category,
+            name: 'Geometría Sagrada',
+            defaultName: 'Sacred Geometry',
+          },
+        },
+      ]);
     });
   });
 

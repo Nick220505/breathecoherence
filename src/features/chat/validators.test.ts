@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
 import {
+  chatAnswerSchema,
   chatRequestSchema,
-  chatResponseSchema,
+  type ChatAnswer,
   type ChatRequest,
-  type ChatResponse,
 } from './validators';
 
 describe('Chat Validators', () => {
@@ -43,6 +43,15 @@ describe('Chat Validators', () => {
       if (!result.success) {
         expect(result.error.issues[0].path).toContain('message');
       }
+    });
+
+    test('rejects a message with only spaces', () => {
+      const result = chatRequestSchema.safeParse({
+        ...validData,
+        message: '   ',
+      });
+
+      expect(result.success).toBe(false);
     });
 
     test('rejects message longer than 1000 characters', () => {
@@ -96,50 +105,28 @@ describe('Chat Validators', () => {
     });
   });
 
-  describe('chatResponseSchema', () => {
-    const validData: ChatResponse = {
-      response: 'Here are some product recommendations',
-      recommendedProducts: [],
-    };
-
-    test('accepts valid chat response', () => {
-      const result = chatResponseSchema.safeParse(validData);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data).toEqual(validData);
-      }
-    });
-
-    test('accepts response with recommended products', () => {
-      const dataWithProducts: ChatResponse = {
+  describe('chatAnswerSchema', () => {
+    test('accepts a text with recommended product ids', () => {
+      const answer: ChatAnswer = {
         response: 'Here are some products',
-        recommendedProducts: [
-          {
-            id: 'prod-1',
-            name: 'Product 1',
-            priceCents: 10_000,
-            imageBase64: null,
-            category: { name: 'Electronics' },
-          },
-        ],
+        recommendedProductIds: ['prod-1'],
       };
-      const result = chatResponseSchema.safeParse(dataWithProducts);
-      expect(result.success).toBe(true);
+
+      expect(chatAnswerSchema.parse(answer)).toEqual(answer);
     });
 
-    test('accepts empty response string', () => {
-      const result = chatResponseSchema.safeParse({
-        ...validData,
-        response: '',
+    test('trims a blank text so that it counts as empty', () => {
+      const answer = chatAnswerSchema.parse({
+        response: ' \n ',
+        recommendedProductIds: [],
       });
-      expect(result.success).toBe(true);
+
+      expect(answer.response).toBe('');
     });
 
-    test('requires recommendedProducts to be an array', () => {
-      const result = chatResponseSchema.safeParse({
-        ...validData,
-        recommendedProducts: null,
-      });
+    test('requires the recommended product ids', () => {
+      const result = chatAnswerSchema.safeParse({ response: 'Hello' });
+
       expect(result.success).toBe(false);
     });
   });

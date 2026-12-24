@@ -20,6 +20,7 @@ import { productRepository } from './repository';
 import type { Product } from './schema';
 import type {
   CartItemInput,
+  CatalogProduct,
   LocalizedProduct,
   LowStockProduct,
   ProductStockInfo,
@@ -27,11 +28,7 @@ import type {
   ProductWithCategory,
   ValidatedCartItem,
 } from './types';
-import type {
-  CreateProduct,
-  ProductSummary,
-  UpdateProduct,
-} from './validators';
+import type { CreateProduct, UpdateProduct } from './validators';
 
 export const productService = {
   translationConfig: {
@@ -39,10 +36,12 @@ export const productService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
-  async translateAllWithCategory(
-    products: ProductWithCategory[],
+  async translateAllWithCategory<
+    T extends Pick<ProductWithCategory, 'id' | 'category'>,
+  >(
+    products: T[],
     locale: string,
-  ): Promise<LocalizedProduct[]> {
+  ): Promise<(T & Pick<LocalizedProduct, 'category'>)[]> {
     const categoriesById = new Map<string, Category>();
 
     for (const product of products) {
@@ -119,23 +118,14 @@ export const productService = {
     return translatedProducts;
   },
 
-  async getSummaries(locale: string): Promise<ProductSummary[]> {
-    const products = await productRepository.findMany();
+  async getCatalog(locale: string): Promise<CatalogProduct[]> {
+    const products = await productRepository.findCatalog();
 
-    const translatedProducts = await translationService.getTranslatedEntities(
+    const translatedProducts = await this.translateAllWithCategory(
       products,
       locale,
-      this.translationConfig,
     );
-
-    const productSummaries = translatedProducts.map((product) => ({
-      id: product.id,
-      name: product.name,
-      priceCents: product.priceCents,
-      imageBase64: null,
-      category: product.category ? { name: product.category.name } : undefined,
-    }));
-    return productSummaries;
+    return translatedProducts;
   },
 
   async getStockLevels(locale: string): Promise<ProductStockLevel[]> {
