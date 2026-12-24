@@ -28,6 +28,16 @@ export interface PayPalRefund {
   status: string;
 }
 
+export interface PayPalWebhookInput {
+  webhookId: string;
+  body: string;
+  authAlgorithm: string;
+  certificateUrl: string;
+  transmissionId: string;
+  transmissionSignature: string;
+  transmissionTime: string;
+}
+
 export interface PayPalOrder {
   id: string;
   status: string;

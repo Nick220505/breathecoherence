@@ -20,6 +20,7 @@ import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { getOrderReceipt } from '@/features/checkout/pricing';
 import type { OrderReceipt } from '@/features/checkout/types';
+import { RESERVATION_DAYS } from '@/features/orders/constants';
 import type { LocalizedOrder } from '@/features/orders/types';
 import type { PaymentDetails } from '@/features/payments/types';
 import { Link } from '@/i18n/navigation';
@@ -140,7 +141,10 @@ export function CheckoutSuccess() {
 
   const getHeading = () => {
     if (isPhysicalPayment) {
-      return { title: t('physicalTitle'), subtitle: t('physicalSubtitle') };
+      return {
+        title: t('physicalTitle'),
+        subtitle: t('physicalSubtitle', { days: RESERVATION_DAYS }),
+      };
     }
     if (isConfirmingPayment) {
       return { title: t('confirmingTitle'), subtitle: t('confirmingSubtitle') };

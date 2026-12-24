@@ -23,6 +23,7 @@ vi.mock('./repository', () => ({
     findByOrder: vi.fn(),
     findUnfinished: vi.fn(),
     findById: vi.fn(),
+    findByProviderRefundId: vi.fn(),
     recordProviderRefund: vi.fn(),
     recordRejection: vi.fn(),
     restart: vi.fn(),
@@ -317,6 +318,43 @@ describe('refundService.applyAction', () => {
     vi.mocked(refundRepository.findById).mockResolvedValue(undefined);
 
     await expect(retry()).rejects.toThrow(RefundNotFoundError);
+  });
+});
+
+describe('refundService.recordPayPalRefund', () => {
+  test('records a refund that failed later with the state PayPal reports now', async () => {
+    vi.mocked(refundRepository.findByProviderRefundId).mockResolvedValue(
+      buildRefund({ status: 'SUCCEEDED', attempt: 2 }),
+    );
+    vi.mocked(refundRepository.recordProviderRefund).mockResolvedValue(
+      buildRefund({ status: 'FAILED' }),
+    );
+    paypal.getRefund.mockResolvedValue({
+      id: 'paypal-refund-1',
+      status: 'FAILED',
+    });
+
+    await refundService.recordPayPalRefund('paypal-refund-1');
+
+    expect(refundRepository.recordProviderRefund).toHaveBeenCalledWith({
+      id: 'refund-1',
+      attempt: 2,
+      providerRefundId: 'paypal-refund-1',
+      status: 'FAILED',
+      failureReason: 'FAILED',
+    });
+    expect(reportError).toHaveBeenCalledOnce();
+  });
+
+  test('ignores a refund made in the PayPal dashboard', async () => {
+    vi.mocked(refundRepository.findByProviderRefundId).mockResolvedValue(
+      undefined,
+    );
+
+    await refundService.recordPayPalRefund('paypal-refund-9');
+
+    expect(paypal.getRefund).not.toHaveBeenCalled();
+    expect(refundRepository.recordProviderRefund).not.toHaveBeenCalled();
   });
 });
 

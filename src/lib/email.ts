@@ -11,6 +11,22 @@ type SendEmailOptions = EmailContent & {
   idempotencyKey?: string;
 };
 
+const REPEATED_EMAIL_ERRORS = [
+  'invalid_idempotent_request',
+  'concurrent_idempotent_requests',
+];
+
+export function isRepeatedEmail(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    typeof error.cause === 'object' &&
+    error.cause !== null &&
+    'name' in error.cause &&
+    typeof error.cause.name === 'string' &&
+    REPEATED_EMAIL_ERRORS.includes(error.cause.name)
+  );
+}
+
 export async function sendEmail({
   to,
   subject,

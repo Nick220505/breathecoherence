@@ -1,5 +1,5 @@
 import type Stripe from 'stripe';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   OrderEmailSendFailedError,
@@ -9,12 +9,14 @@ import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { refundService } from '@/features/refunds/service';
+import { userService } from '@/features/users/service';
 
 import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalWebhookIdMissingError,
   StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentRepository } from './repository';
@@ -23,13 +25,17 @@ import { paymentService } from './service';
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
 vi.mock('@/features/refunds/service', () => ({
-  refundService: { recordStripeRefund: vi.fn() },
+  refundService: { recordPayPalRefund: vi.fn(), recordStripeRefund: vi.fn() },
+}));
+vi.mock('@/features/users/service', () => ({
+  userService: { getLocale: vi.fn() },
 }));
 vi.mock('./repository', () => ({ paymentRepository: { create: vi.fn() } }));
 const mockRetrieve = vi.hoisted(() => vi.fn());
 const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockPayPalGetOrder = vi.hoisted(() => vi.fn());
 const mockPayPalCaptureOrder = vi.hoisted(() => vi.fn());
+const mockIsWebhookAuthentic = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/stripe', () => ({
   stripe: {
@@ -41,6 +47,7 @@ vi.mock('@/lib/paypal', () => ({
   paypal: {
     getOrder: mockPayPalGetOrder,
     captureOrder: mockPayPalCaptureOrder,
+    isWebhookAuthentic: mockIsWebhookAuthentic,
   },
 }));
 
@@ -59,6 +66,7 @@ const buildOrder = (
   shippingState: null,
   shippingZipCode: null,
   notes: null,
+  reservedUntil: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -1066,5 +1074,169 @@ describe('paymentService.capturePayPalOrder', () => {
 
     expect(confirmation.orderId).toBe('order-1');
     expect(mockPayPalCaptureOrder).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('paymentService.processPayPalWebhook', () => {
+  const signature = {
+    authAlgorithm: 'SHA256withRSA',
+    certificateUrl: 'https://api.sandbox.paypal.com/certs/1',
+    transmissionId: 'transmission-1',
+    transmissionSignature: 'signature-1',
+    transmissionTime: '2026-12-24T12:00:00Z',
+  };
+  const buildEvent = (eventType: string, resource: object = {}) =>
+    JSON.stringify({
+      event_type: eventType,
+      resource: { id: 'resource-1', ...resource },
+    });
+  const captureCompleted = buildEvent('PAYMENT.CAPTURE.COMPLETED', {
+    supplementary_data: { related_ids: { order_id: 'paypal-order-1' } },
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.stubEnv('PAYPAL_WEBHOOK_ID', 'webhook-1');
+    mockIsWebhookAuthentic.mockResolvedValue(true);
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({
+        status: 'COMPLETED',
+        capture: { id: 'capture-1', amountCents: 2125 },
+      }),
+    );
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ status: 'PENDING' }),
+    );
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+      buildOrder(storedDeliveryDetails),
+    );
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue(
+      undefined,
+    );
+    vi.mocked(userService.getLocale).mockResolvedValue('es');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.mocked(console.error).mockRestore();
+  });
+
+  test('confirms the order of a customer who closed the page after paying', async () => {
+    await paymentService.processPayPalWebhook(captureCompleted, signature);
+
+    expect(mockIsWebhookAuthentic).toHaveBeenCalledExactlyOnceWith({
+      ...signature,
+      webhookId: 'webhook-1',
+      body: captureCompleted,
+    });
+    expect(mockPayPalGetOrder).toHaveBeenCalledWith('paypal-order-1');
+    expect(paymentRepository.create).toHaveBeenCalledExactlyOnceWith({
+      orderId: 'order-1',
+      provider: 'PAYPAL',
+      providerPaymentId: 'capture-1',
+      amountCents: 2125,
+    });
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith({
+      orderId: 'order-1',
+      ...storedRecipient,
+      locale: 'es',
+    });
+  });
+
+  test('changes nothing when PayPal did not sign the event', async () => {
+    mockIsWebhookAuthentic.mockResolvedValue(false);
+
+    await expect(
+      paymentService.processPayPalWebhook(captureCompleted, signature),
+    ).rejects.toThrow(InvalidWebhookSignatureError);
+    expect(mockPayPalGetOrder).not.toHaveBeenCalled();
+    expect(paymentRepository.create).not.toHaveBeenCalled();
+  });
+
+  test('throws when the webhook id is not configured', async () => {
+    vi.stubEnv('PAYPAL_WEBHOOK_ID', '');
+
+    await expect(
+      paymentService.processPayPalWebhook(captureCompleted, signature),
+    ).rejects.toThrow(PayPalWebhookIdMissingError);
+    expect(mockIsWebhookAuthentic).not.toHaveBeenCalled();
+  });
+
+  test.each(['PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.REFUND.FAILED'])(
+    'records the refund of a %s event',
+    async (eventType) => {
+      await paymentService.processPayPalWebhook(
+        buildEvent(eventType),
+        signature,
+      );
+
+      expect(refundService.recordPayPalRefund).toHaveBeenCalledExactlyOnceWith(
+        'resource-1',
+      );
+    },
+  );
+
+  test('ignores other events', async () => {
+    await paymentService.processPayPalWebhook(
+      buildEvent('CHECKOUT.ORDER.APPROVED'),
+      signature,
+    );
+
+    expect(mockPayPalGetOrder).not.toHaveBeenCalled();
+    expect(refundService.recordPayPalRefund).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    {
+      reason: 'the capture names no PayPal order',
+      event: buildEvent('PAYMENT.CAPTURE.COMPLETED'),
+      paypalOrder: buildPayPalOrder(),
+    },
+    {
+      reason: 'the PayPal order names no order of the store',
+      event: captureCompleted,
+      paypalOrder: buildPayPalOrder({
+        customId: undefined,
+        capture: { id: 'capture-1', amountCents: 2125 },
+      }),
+    },
+  ])('asks for a review when $reason', async ({ event, paypalOrder }) => {
+    mockPayPalGetOrder.mockResolvedValue(paypalOrder);
+
+    await paymentService.processPayPalWebhook(event, signature);
+
+    expect(paymentRepository.create).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledWith(
+      expect.stringContaining('manual review required'),
+    );
+  });
+
+  test.each([
+    { error: new OrderNotFoundError(), message: 'missing order order-1' },
+    { error: new InsufficientStockError(), message: 'Insufficient stock' },
+  ])(
+    'does not ask PayPal to repeat an event that cannot succeed: $message',
+    async ({ error, message }) => {
+      vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(error);
+
+      await paymentService.processPayPalWebhook(captureCompleted, signature);
+
+      expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining(message),
+      );
+    },
+  );
+
+  test('rethrows unexpected errors so PayPal repeats the event', async () => {
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
+      new Error('Database down'),
+    );
+
+    await expect(
+      paymentService.processPayPalWebhook(captureCompleted, signature),
+    ).rejects.toThrow('Database down');
   });
 });

@@ -115,6 +115,20 @@ describe('recording the answer of the provider', () => {
   });
 });
 
+describe('finding the refund of a provider', () => {
+  test('finds only the refund that was sent with that id', async () => {
+    const id = await createRefund();
+    await refundRepository.recordProviderRefund(succeeded(id));
+
+    await expect(
+      refundRepository.findByProviderRefundId('re_1'),
+    ).resolves.toMatchObject({ id });
+    await expect(
+      refundRepository.findByProviderRefundId('re_2'),
+    ).resolves.toBeUndefined();
+  });
+});
+
 describe('finishing a refund', () => {
   test('two people who retry at once start one new attempt', async () => {
     const id = await createRefund();

@@ -83,6 +83,22 @@ export interface CreateOrderInput extends DeliveryDetails {
   items: CreateOrderItem[];
 }
 
+export type OrderInsertInput = CreateOrderInput & Pick<Order, 'reservedUntil'>;
+
+export interface OrderCreationPeriod {
+  createdAfter: Date;
+  createdBefore: Date;
+}
+
+export interface ReservationExpiryRunResult {
+  cancelledOrders: number;
+}
+
+export interface ConfirmationRetryRunResult {
+  confirmationsSent: number;
+  confirmationsFailed: number;
+}
+
 export interface OrderFilters {
   userId?: string;
   limit?: number;

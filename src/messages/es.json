@@ -525,7 +525,7 @@
     "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
     "physicalPayment": "Pago en punto físico",
-    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
+    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico. Lo reservamos durante {days} días.",
     "placePhysicalOrder": "Realizar Pedido",
     "placingPhysicalOrder": "Realizando pedido..."
   },
@@ -842,7 +842,7 @@
     "title": "¡Pago Completado!",
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
     "physicalTitle": "¡Pedido Confirmado!",
-    "physicalSubtitle": "Tu pedido está reservado. Paga cuando lo recojas en nuestro punto físico.",
+    "physicalSubtitle": "Tu pedido está reservado durante {days} días. Paga cuando lo recojas en nuestro punto físico.",
     "confirmingTitle": "Comprobando tu pago",
     "confirmingSubtitle": "Solo tomará un momento.",
     "processingTitle": "Pago en Proceso",
@@ -1054,6 +1054,7 @@
     "deliveryDetails": "Detalles de Entrega",
     "notes": "Notas del Pedido",
     "paymentIncomplete": "No hemos registrado ningún pago para este pedido. Si acabas de pagar, espera unos minutos y recarga la página. Si no terminaste la compra, no se te cobró este pedido.",
+    "reservedUntil": "Tus productos están reservados hasta el {date}. Págalos cuando los recojas en nuestro punto físico. Después de ese día, el pedido se cancela automáticamente.",
     "paidWithoutStock": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos."
   },
   "RequestReturnButton": {
@@ -1541,6 +1542,7 @@
     "products": "Productos",
     "units": "{quantity} ×",
     "paymentMethod": "Método de Pago",
+    "reservedUntil": "Reservado Hasta",
     "customer": "Cliente",
     "address": "Dirección",
     "notes": "Notas del Pedido",
@@ -1599,6 +1601,7 @@
     "greetingWithoutName": "Hola:",
     "processingMessage": "¡Gracias por tu pedido! Nos alegra confirmarte que lo recibimos y lo estamos procesando.",
     "reservedMessage": "¡Gracias por tu pedido! Tus productos están reservados. Págalos cuando los recojas en nuestro punto físico.",
+    "reservedUntil": "Los reservamos hasta el {date}. Después de ese día, el pedido se cancela automáticamente.",
     "orderNumber": "Pedido #{orderId}",
     "product": "Producto",
     "customBlend": "Mezcla Personalizada ({essences})",

@@ -52,6 +52,10 @@ export const refundSchema = z.object({
   status: z.string().min(1),
 });
 
+export const webhookVerificationSchema = z.object({
+  verification_status: z.string().min(1),
+});
+
 export const apiErrorResponseSchema = z.object({
   message: z.string().min(1).optional(),
   error_description: z.string().min(1).optional(),

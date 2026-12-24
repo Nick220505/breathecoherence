@@ -16,7 +16,7 @@ import {
 
 import { orderRepository } from './repository';
 import { orderItems, orders, type Order } from './schema';
-import type { CreateOrderInput } from './types';
+import type { OrderInsertInput } from './types';
 
 vi.mock('server-only', () => ({}));
 
@@ -40,7 +40,7 @@ const getStatus = async (orderId: string) => {
 };
 
 const createOrder = async (
-  overrides: Pick<CreateOrderInput, 'items'> & Partial<CreateOrderInput>,
+  overrides: Pick<OrderInsertInput, 'items'> & Partial<OrderInsertInput>,
 ): Promise<Order> => {
   const order = await orderRepository.create(
     buildTestOrder({ userId: customer.id, ...overrides }),
@@ -252,6 +252,101 @@ describe('cancelling a reservation', () => {
     expect(cancellations.filter(Boolean)).toHaveLength(1);
     expect(await getStock(product.id)).toBe(5);
     expect(await getStatus(order.id)).toBe('CANCELLED');
+  });
+
+  test('an order paid while its reservation expires is either paid or cancelled', async () => {
+    const product = await createTestProduct({ stock: 5 });
+    const order = await createOrder({
+      paymentMethod: 'PHYSICAL',
+      items: [buildTestOrderItem({ productId: product.id, quantity: 2 })],
+    });
+
+    const [paymentResult, cancelledOrder] = await Promise.all([
+      orderRepository.executePaymentTransaction(order.id),
+      orderRepository.cancelReservation(order.id),
+    ]);
+
+    const isPaid = paymentResult === 'paid';
+    expect(Boolean(cancelledOrder)).toBe(!isPaid);
+    expect(await getStatus(order.id)).toBe(isPaid ? 'PAID' : 'CANCELLED');
+    expect(await getStock(product.id)).toBe(isPaid ? 3 : 5);
+  });
+
+  test('only unpaid reservations whose last day is over expire', async () => {
+    const reserve = (overrides: Partial<OrderInsertInput>) =>
+      createOrder({
+        paymentMethod: 'PHYSICAL',
+        items: [buildTestOrderItem()],
+        ...overrides,
+      });
+    const expired = await reserve({ reservedUntil: '2026-12-30' });
+    await reserve({ reservedUntil: '2026-12-31' });
+    await reserve({ reservedUntil: null });
+    const collected = await reserve({ reservedUntil: '2026-12-30' });
+    await orderRepository.executePaymentTransaction(collected.id);
+
+    await expect(
+      orderRepository.findExpiredReservationIds('2026-12-31'),
+    ).resolves.toEqual([expired.id]);
+  });
+});
+
+describe('finding missing confirmations', () => {
+  const period = {
+    createdAfter: new Date('2026-12-24T12:00:00Z'),
+    createdBefore: new Date('2026-12-31T12:00:00Z'),
+  };
+
+  const createOrderAt = async (
+    createdAt: string,
+    overrides: Partial<OrderInsertInput> = {},
+  ) => {
+    const order = await createOrder({
+      items: [buildTestOrderItem()],
+      ...overrides,
+    });
+    await db
+      .update(orders)
+      .set({ createdAt: new Date(createdAt) })
+      .where(eq(orders.id, order.id));
+    return order.id;
+  };
+
+  test('lists the recent orders that should have got one', async () => {
+    const reserved = await createOrderAt('2026-12-25T12:00:00Z', {
+      paymentMethod: 'PHYSICAL',
+    });
+    const paid = await createOrderAt('2026-12-26T12:00:00Z');
+    await orderRepository.executePaymentTransaction(paid);
+
+    await expect(
+      orderRepository.findMissingConfirmationIds(period),
+    ).resolves.toEqual([reserved, paid]);
+  });
+
+  test('leaves out every order that needs none', async () => {
+    const [confirmed, tooOld, tooRecent, withoutEmail] = await Promise.all([
+      createOrderAt('2026-12-26T12:00:00Z'),
+      createOrderAt('2026-12-23T12:00:00Z'),
+      createOrderAt('2026-12-31T12:05:00Z'),
+      createOrderAt('2026-12-26T12:00:00Z'),
+    ]);
+    for (const id of [confirmed, tooOld, tooRecent, withoutEmail])
+      await orderRepository.executePaymentTransaction(id);
+    await orderRepository.recordConfirmationEmail(confirmed);
+    await db
+      .update(orders)
+      .set({ customerEmail: null })
+      .where(eq(orders.id, withoutEmail));
+    await createOrderAt('2026-12-26T12:00:00Z');
+    const cancelled = await createOrderAt('2026-12-26T12:00:00Z', {
+      paymentMethod: 'PHYSICAL',
+    });
+    await orderRepository.cancelReservation(cancelled);
+
+    await expect(
+      orderRepository.findMissingConfirmationIds(period),
+    ).resolves.toEqual([]);
   });
 });
 

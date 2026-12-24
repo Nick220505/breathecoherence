@@ -3,8 +3,8 @@ import { sql } from 'drizzle-orm';
 import { users, type User } from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
 import type {
-  CreateOrderInput,
   CreateOrderItem,
+  OrderInsertInput,
 } from '@/features/orders/types';
 import {
   products,
@@ -66,9 +66,9 @@ export function buildTestOrderItem(
 }
 
 export function buildTestOrder(
-  overrides: Pick<CreateOrderInput, 'userId' | 'items'> &
-    Partial<CreateOrderInput>,
-): CreateOrderInput {
+  overrides: Pick<OrderInsertInput, 'userId' | 'items'> &
+    Partial<OrderInsertInput>,
+): OrderInsertInput {
   return {
     paymentMethod: 'CARD',
     totalCents: 2_650,
@@ -79,6 +79,7 @@ export function buildTestOrder(
     shippingState: 'FL',
     shippingZipCode: '33101',
     notes: null,
+    reservedUntil: null,
     ...overrides,
   };
 }

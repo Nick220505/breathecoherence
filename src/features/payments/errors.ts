@@ -26,6 +26,13 @@ export class StripeWebhookSecretMissingError extends Error {
   }
 }
 
+export class PayPalWebhookIdMissingError extends Error {
+  constructor() {
+    super('PAYPAL_WEBHOOK_ID is not configured');
+    this.name = 'PayPalWebhookIdMissingError';
+  }
+}
+
 export class PayPalCaptureFailedError extends Error {
   constructor() {
     super('Failed to capture the PayPal payment');

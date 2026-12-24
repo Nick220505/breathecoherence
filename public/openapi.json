@@ -467,6 +467,18 @@
         },
         "required": ["name", "email", "address", "city", "state", "postalCode"]
       },
+      "ConfirmationRetryRunResult": {
+        "type": "object",
+        "properties": {
+          "confirmationsSent": {
+            "type": "number"
+          },
+          "confirmationsFailed": {
+            "type": "number"
+          }
+        },
+        "required": ["confirmationsSent", "confirmationsFailed"]
+      },
       "confirmEmailChangeSchema": {
         "type": "object",
         "properties": {
@@ -1708,6 +1720,72 @@
         },
         "required": ["paypalOrderId"]
       },
+      "paypalWebhookEventSchema": {
+        "type": "object",
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "resource": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1
+              },
+              "supplementary_data": {
+                "type": "object",
+                "properties": {
+                  "related_ids": {
+                    "type": "object",
+                    "properties": {
+                      "order_id": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["id"]
+          }
+        },
+        "required": ["event_type", "resource"]
+      },
+      "paypalWebhookSignatureSchema": {
+        "type": "object",
+        "properties": {
+          "paypal-auth-algo": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paypal-cert-url": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paypal-transmission-id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paypal-transmission-sig": {
+            "type": "string",
+            "minLength": 1
+          },
+          "paypal-transmission-time": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "paypal-auth-algo",
+          "paypal-cert-url",
+          "paypal-transmission-id",
+          "paypal-transmission-sig",
+          "paypal-transmission-time"
+        ]
+      },
       "priceCentsSchema": {
         "type": "integer",
         "minimum": 1,
@@ -1966,6 +2044,15 @@
           }
         },
         "required": ["appointmentDate", "hour"]
+      },
+      "ReservationExpiryRunResult": {
+        "type": "object",
+        "properties": {
+          "cancelledOrders": {
+            "type": "number"
+          }
+        },
+        "required": ["cancelledOrders"]
       },
       "resetPasswordSchema": {
         "type": "object",
@@ -2867,6 +2954,48 @@
         }
       }
     },
+    "/cron/expired-reservations": {
+      "get": {
+        "operationId": "get-cron-expired-reservations",
+        "summary": "Cancel the orders that nobody collected in time",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Cancels the unpaid orders whose reservation ended before today and puts their items back in stock.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReservationExpiryRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cron/order-confirmations": {
+      "get": {
+        "operationId": "get-cron-order-confirmations",
+        "summary": "Send the order confirmations that failed",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Sends the confirmation of the recent orders that never got theirs.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmationRetryRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "operationId": "get-notifications",
@@ -3184,6 +3313,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PayPalOrderResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paypal/webhooks": {
+      "post": {
+        "operationId": "post-paypal-webhooks",
+        "summary": "PayPal webhook handler",
+        "description": "Process PayPal webhook events for captures and refunds. Public endpoint, authenticated by the PayPal signature instead of a session.",
+        "tags": ["Paypal"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Webhook processing confirmation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookResponse"
                 }
               }
             }

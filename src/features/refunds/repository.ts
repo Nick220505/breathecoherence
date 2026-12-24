@@ -58,6 +58,16 @@ export const refundRepository = {
     return refund;
   },
 
+  async findByProviderRefundId(
+    providerRefundId: string,
+  ): Promise<Refund | undefined> {
+    const [refund] = await db
+      .select()
+      .from(refunds)
+      .where(eq(refunds.providerRefundId, providerRefundId));
+    return refund;
+  },
+
   async recordProviderRefund({
     id,
     attempt,

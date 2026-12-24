@@ -16,6 +16,7 @@ const completeEnvironment = {
   STRIPE_WEBHOOK_SECRET: 'set',
   NEXT_PUBLIC_PAYPAL_CLIENT_ID: 'set',
   PAYPAL_CLIENT_SECRET: 'set',
+  PAYPAL_WEBHOOK_ID: 'set',
   BLOB_STORE_ID: 'set',
 };
 

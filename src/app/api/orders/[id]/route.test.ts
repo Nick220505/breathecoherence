@@ -49,6 +49,7 @@ const buildOrder = (
   shippingState: null,
   shippingZipCode: null,
   notes: null,
+  reservedUntil: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),

@@ -17,10 +17,11 @@ import type {
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { refundService } from '@/features/refunds/service';
+import { userService } from '@/features/users/service';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
 import { paypal } from '@/lib/paypal';
-import type { PayPalOrder } from '@/lib/paypal/types';
+import type { PayPalCapture, PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
 
 import {
@@ -28,6 +29,7 @@ import {
   PaymentAccessDeniedError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalWebhookIdMissingError,
   StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentRepository } from './repository';
@@ -41,6 +43,9 @@ import type {
 import {
   type PaymentIntentMetadata,
   paymentIntentMetadataSchema,
+  type PayPalWebhookEvent,
+  paypalWebhookEventSchema,
+  type PayPalWebhookSignature,
 } from './validators';
 
 export const paymentService = {
@@ -114,12 +119,7 @@ export const paymentService = {
           `PayPal did not return the capture of order ${order.id}; a refund will have to be made by hand.`,
         );
       const paidOrder = capture
-        ? await confirmPayment({
-            orderId: order.id,
-            provider: 'PAYPAL',
-            providerPaymentId: capture.id,
-            amountCents: capture.amountCents,
-          })
+        ? await confirmPayment(toPayPalPayment(capture, order.id))
         : await orderService.confirmOnlinePayment(order.id);
       await this.sendPayPalConfirmationEmail(paidOrder, paypalOrder, locale);
 
@@ -240,6 +240,41 @@ export const paymentService = {
     }
   },
 
+  async processPayPalWebhook(
+    payload: string,
+    signature: PayPalWebhookSignature,
+  ): Promise<void> {
+    const webhookId = process.env.PAYPAL_WEBHOOK_ID;
+
+    if (!webhookId) throw new PayPalWebhookIdMissingError();
+
+    const isAuthentic = await paypal.isWebhookAuthentic({
+      ...signature,
+      webhookId,
+      body: payload,
+    });
+    if (!isAuthentic) {
+      reportError('PayPal webhook signature verification failed');
+      throw new InvalidWebhookSignatureError();
+    }
+
+    const { event_type: eventType, resource } = paypalWebhookEventSchema.parse(
+      JSON.parse(payload),
+    );
+
+    switch (eventType) {
+      case 'PAYMENT.CAPTURE.COMPLETED':
+        await this.handlePayPalCaptureCompleted(resource);
+        break;
+      case 'PAYMENT.CAPTURE.REFUNDED':
+      case 'PAYMENT.REFUND.FAILED':
+        await refundService.recordPayPalRefund(resource.id);
+        break;
+      default:
+        break;
+    }
+  },
+
   async handlePaymentIntentSucceeded(
     paymentIntent: Stripe.PaymentIntent,
   ): Promise<void> {
@@ -285,6 +320,49 @@ export const paymentService = {
       reportError(`Invalid metadata on payment intent ${paymentIntent.id}`);
     }
   },
+
+  async handlePayPalCaptureCompleted({
+    id: captureId,
+    supplementary_data: relatedData,
+  }: PayPalWebhookEvent['resource']): Promise<void> {
+    const paypalOrderId = relatedData?.related_ids?.order_id;
+    const paypalOrder = paypalOrderId
+      ? await paypal.getOrder(paypalOrderId)
+      : undefined;
+    const orderId = paypalOrder?.customId;
+
+    if (!paypalOrder?.capture || !orderId) {
+      reportError(
+        `PayPal capture ${captureId} does not belong to an order; manual review required.`,
+      );
+      return;
+    }
+
+    try {
+      const paidOrder = await confirmPayment(
+        toPayPalPayment(paypalOrder.capture, orderId),
+      );
+      await this.sendPayPalConfirmationEmail(
+        paidOrder,
+        paypalOrder,
+        await userService.getLocale(paidOrder.userId),
+      );
+    } catch (error) {
+      if (error instanceof OrderNotFoundError) {
+        reportError(
+          `PayPal payment succeeded for missing order ${orderId} (capture ${captureId}); manual review required.`,
+        );
+        return;
+      }
+      if (error instanceof InsufficientStockError) {
+        reportError(
+          `Insufficient stock for paid PayPal capture on order ${orderId}; Manual refund review required.`,
+        );
+        return;
+      }
+      throw error;
+    }
+  },
 };
 
 const getCardPayment = async (
@@ -319,6 +397,16 @@ const toCardPayment = (
 ): PaymentInsert => ({
   orderId,
   provider: 'STRIPE',
+  providerPaymentId: id,
+  amountCents,
+});
+
+const toPayPalPayment = (
+  { id, amountCents }: PayPalCapture,
+  orderId: string,
+): PaymentInsert => ({
+  orderId,
+  provider: 'PAYPAL',
   providerPaymentId: id,
   amountCents,
 });

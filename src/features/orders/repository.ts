@@ -9,6 +9,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   ne,
   or,
@@ -36,12 +37,13 @@ import {
 } from './schema';
 import type {
   CancelledPayment,
-  CreateOrderInput,
   CreateReturnRequestInput,
   CreateReturnRequestResult,
   DeliveryDetails,
+  OrderCreationPeriod,
   OrderDateRange,
   OrderFilters,
+  OrderInsertInput,
   OrderReturnRequest,
   OrderStatusCount,
   OrderWithItemsAndProducts,
@@ -323,6 +325,49 @@ export const orderRepository = {
       .orderBy(desc(orders.paidWithoutStockAt));
   },
 
+  async findExpiredReservationIds(currentDate: string): Promise<string[]> {
+    const expiredOrders = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.status, 'PENDING'),
+          eq(orders.paymentMethod, 'PHYSICAL'),
+          lt(orders.reservedUntil, currentDate),
+        ),
+      );
+    return expiredOrders.map(({ id }) => id);
+  },
+
+  async findMissingConfirmationIds({
+    createdAfter,
+    createdBefore,
+  }: OrderCreationPeriod): Promise<string[]> {
+    const unconfirmedOrders = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          isNull(orders.confirmationEmailSentAt),
+          isNotNull(orders.customerEmail),
+          gte(orders.createdAt, createdAfter),
+          lte(orders.createdAt, createdBefore),
+          or(
+            and(
+              eq(orders.status, 'PENDING'),
+              eq(orders.paymentMethod, 'PHYSICAL'),
+            ),
+            and(
+              eq(orders.status, 'PAID'),
+              inArray(orders.paymentMethod, ['CARD', 'PAYPAL']),
+            ),
+          ),
+        ),
+      )
+      .orderBy(orders.createdAt);
+    return unconfirmedOrders.map(({ id }) => id);
+  },
+
   findReturnRequestsForUser(
     requesterId: string,
   ): Promise<ReturnRequestWithCustomer[]> {
@@ -497,7 +542,7 @@ export const orderRepository = {
   async create({
     items,
     ...order
-  }: CreateOrderInput): Promise<Order | undefined> {
+  }: OrderInsertInput): Promise<Order | undefined> {
     try {
       const createdOrder = await db.transaction(async (tx) => {
         const [insertedOrder] = await tx
