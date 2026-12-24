@@ -11,6 +11,7 @@ import {
   ProductNotFoundError,
   ProductStockChangedError,
 } from './errors';
+import { deleteProductImage, uploadProductImage } from './image-storage';
 import { productRepository } from './repository';
 import type { Product } from './schema';
 import { productService } from './service';
@@ -22,6 +23,10 @@ import type {
 } from './types';
 
 vi.mock('server-only', () => ({}));
+vi.mock('./image-storage', () => ({
+  uploadProductImage: vi.fn(),
+  deleteProductImage: vi.fn(),
+}));
 vi.mock('./repository', () => ({
   productRepository: {
     findMany: vi.fn(),
@@ -66,6 +71,12 @@ const category = {
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
 
+const savedImageUrl =
+  'https://store.public.blob.vercel-storage.com/products/saved.webp';
+const newImageUrl =
+  'https://store.public.blob.vercel-storage.com/products/new.webp';
+const newImage = 'data:image/webp;base64,AAAA';
+
 const buildProduct = (
   overrides: Partial<ProductWithCategory> = {},
 ): ProductWithCategory => ({
@@ -76,7 +87,7 @@ const buildProduct = (
   stock: 5,
   minStock: 5,
   isActive: true,
-  imageBase64: 'data:image/png;base64,AAAA',
+  imageUrl: savedImageUrl,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   categoryId: 'category-1',
@@ -100,7 +111,6 @@ const productData = {
   description: 'A protective pendant',
   priceCents: 2125,
   minStock: 5,
-  imageBase64: null,
   categoryId: 'category-1',
 };
 
@@ -582,12 +592,17 @@ describe('ProductService', () => {
       const created: Product = buildProduct();
       vi.mocked(productRepository.create).mockResolvedValue(created);
 
-      await productService.create({ ...productData, stock: 5 }, 'en');
+      await productService.create(
+        { ...productData, image: null, stock: 5 },
+        'en',
+      );
 
       expect(productRepository.create).toHaveBeenCalledWith({
         ...productData,
         stock: 5,
+        imageUrl: null,
       });
+      expect(uploadProductImage).not.toHaveBeenCalled();
       expect(translationService.saveTranslations).toHaveBeenCalledWith(
         'product-1',
         translations,
@@ -598,9 +613,54 @@ describe('ProductService', () => {
       vi.mocked(productRepository.create).mockResolvedValue(undefined);
 
       await expect(
-        productService.create({ ...productData, stock: 5 }, 'en'),
+        productService.create({ ...productData, image: null, stock: 5 }, 'en'),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
       expect(translationService.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    test('uploads the photo and saves only its URL', async () => {
+      vi.mocked(uploadProductImage).mockResolvedValue(newImageUrl);
+      vi.mocked(productRepository.create).mockResolvedValue(buildProduct());
+
+      await productService.create(
+        { ...productData, image: newImage, stock: 5 },
+        'en',
+      );
+
+      expect(uploadProductImage).toHaveBeenCalledWith(newImage);
+      expect(productRepository.create).toHaveBeenCalledWith({
+        ...productData,
+        stock: 5,
+        imageUrl: newImageUrl,
+      });
+      expect(deleteProductImage).not.toHaveBeenCalled();
+    });
+
+    test('deletes the uploaded photo when the product was not created', async () => {
+      vi.mocked(uploadProductImage).mockResolvedValue(newImageUrl);
+      vi.mocked(productRepository.create).mockResolvedValue(undefined);
+
+      await expect(
+        productService.create(
+          { ...productData, image: newImage, stock: 5 },
+          'en',
+        ),
+      ).rejects.toThrow(ProductNameAlreadyExistsError);
+      expect(deleteProductImage).toHaveBeenCalledWith(newImageUrl);
+    });
+
+    test('saves nothing when the photo cannot be uploaded', async () => {
+      vi.mocked(uploadProductImage).mockRejectedValue(
+        new Error('Storage is not available'),
+      );
+
+      await expect(
+        productService.create(
+          { ...productData, image: newImage, stock: 5 },
+          'en',
+        ),
+      ).rejects.toThrow('Storage is not available');
+      expect(productRepository.create).not.toHaveBeenCalled();
     });
 
     test('saves nothing when the translation fails', async () => {
@@ -609,7 +669,7 @@ describe('ProductService', () => {
       );
 
       await expect(
-        productService.create({ ...productData, stock: 5 }, 'en'),
+        productService.create({ ...productData, image: null, stock: 5 }, 'en'),
       ).rejects.toThrow('Translation is not available');
       expect(productRepository.create).not.toHaveBeenCalled();
     });
@@ -646,6 +706,57 @@ describe('ProductService', () => {
         unchangedTextData,
         undefined,
       );
+    });
+
+    test('keeps the saved photo when no photo is sent', async () => {
+      await productService.update('product-1', productData, 'en');
+
+      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      expect(writtenData.imageUrl).toBeUndefined();
+      expect(deleteProductImage).not.toHaveBeenCalled();
+    });
+
+    test('replaces the photo and deletes the earlier one', async () => {
+      vi.mocked(uploadProductImage).mockResolvedValue(newImageUrl);
+
+      await productService.update(
+        'product-1',
+        { ...productData, image: newImage },
+        'en',
+      );
+
+      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      expect(writtenData.imageUrl).toBe(newImageUrl);
+      expect(vi.mocked(deleteProductImage).mock.calls).toEqual([
+        [savedImageUrl],
+      ]);
+    });
+
+    test('removes the photo and its file', async () => {
+      await productService.update(
+        'product-1',
+        { ...productData, image: null },
+        'en',
+      );
+
+      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      expect(writtenData.imageUrl).toBeNull();
+      expect(uploadProductImage).not.toHaveBeenCalled();
+      expect(deleteProductImage).toHaveBeenCalledWith(savedImageUrl);
+    });
+
+    test('deletes only the new photo when the product could not be saved', async () => {
+      vi.mocked(uploadProductImage).mockResolvedValue(newImageUrl);
+      vi.mocked(productRepository.update).mockResolvedValue(undefined);
+
+      await expect(
+        productService.update(
+          'product-1',
+          { ...productData, image: newImage },
+          'en',
+        ),
+      ).rejects.toThrow(ProductStockChangedError);
+      expect(vi.mocked(deleteProductImage).mock.calls).toEqual([[newImageUrl]]);
     });
 
     test('writes only the changed text and its translations', async () => {
@@ -779,6 +890,7 @@ describe('ProductService', () => {
       expect(result.id).toBe('product-1');
       expect(translationService.deleteTranslations).toHaveBeenCalledTimes(1);
       expect(productRepository.delete).toHaveBeenCalledWith('product-1');
+      expect(deleteProductImage).toHaveBeenCalledWith(savedImageUrl);
     });
 
     test('throws ProductHasOrdersError and does not delete', async () => {
@@ -790,6 +902,7 @@ describe('ProductService', () => {
       );
 
       expect(productRepository.delete).not.toHaveBeenCalled();
+      expect(deleteProductImage).not.toHaveBeenCalled();
       expect(translationService.deleteTranslations).not.toHaveBeenCalled();
     });
 

@@ -16,6 +16,7 @@
 - **UI:** shadcn/ui (New York style) + Tailwind CSS v4 + Radix UI
 - **Forms:** React Hook Form + Zod validation (see [UI Components](#ui-components))
 - **i18n:** next-intl (English + other languages)
+- **Product photos:** Vercel Blob
 - **Deployment:** Vercel
 
 ---
@@ -850,6 +851,18 @@ Stripe and PayPal integration for payment processing:
 - **No PayPal webhook:** capture is client-initiated and verified server-side by re-fetching the order.
 - **PayPal UI:** `src/components/providers/paypal-provider.tsx` (JavaScript SDK v6, mounted only by the checkout page so other pages never load the PayPal script) and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
 - **PayPal env vars:** `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET` and `PAYPAL_ENV`. `live` selects production; unset or any other value uses the sandbox. `src/lib/paypal/environment.ts` resolves it once for both the REST API and the browser SDK, so the client ID must belong to the same environment.
+
+---
+
+## Product Photos
+
+Photos are files in a public Vercel Blob store, and `products.image_url` stores only their URL. Never store or return an encoded image from the database.
+
+- **Blob client:** `src/lib/blob.ts` (the only place in `src` that calls `@vercel/blob`)
+- **Product rules:** `src/features/products/image-storage.ts` decodes, names and deletes the file of a photo. Only `productService` calls it.
+- **New photos:** the browser shrinks the photo (`read-product-image.ts`) and sends it encoded in `image`. In an update, a missing `image` keeps the saved photo and `null` removes it. The API never accepts a URL.
+- **Replaced photos:** every upload gets a new name, so the URL can be cached for a year. The earlier file is deleted after the product is saved, and the new one is deleted when saving fails.
+- **Display:** `getProductImage` falls back to the picture of the category. `next/image` serves the photos through `images.remotePatterns` in `next.config.ts`.
 
 ---
 

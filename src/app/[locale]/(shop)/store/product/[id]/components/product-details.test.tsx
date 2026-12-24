@@ -51,7 +51,7 @@ describe('ProductDetails', () => {
       stock: 5,
       minStock: 5,
       isActive: true,
-      imageBase64: '',
+      imageUrl: null,
       createdAt: new Date(),
       updatedAt: new Date(),
       category: {
@@ -95,7 +95,7 @@ describe('ProductDetails', () => {
             stock: 5,
             minStock: 5,
             isActive: true,
-            imageBase64: '',
+            imageUrl: null,
             createdAt: new Date(),
             updatedAt: new Date(),
             category: {
@@ -133,7 +133,7 @@ describe('ProductDetails', () => {
           stock: 5,
           minStock: 0,
           isActive: true,
-          imageBase64: '',
+          imageUrl: null,
           createdAt: new Date(),
           updatedAt: new Date(),
           category: {

@@ -67,18 +67,26 @@ export function CreateProductDialog({
       price: '',
       stock: '',
       minStock: DEFAULT_MIN_STOCK,
-      imageBase64: '',
+      image: '',
     },
   });
 
-  const handleSubmit = async ({ price, ...productData }: ProductForm) => {
+  const handleSubmit = async ({
+    price,
+    image,
+    ...productData
+  }: ProductForm) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch(`/api/products?locale=${locale}`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...productData, priceCents: toCents(price) }),
+          body: JSON.stringify({
+            ...productData,
+            image: image || null,
+            priceCents: toCents(price),
+          }),
         });
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();

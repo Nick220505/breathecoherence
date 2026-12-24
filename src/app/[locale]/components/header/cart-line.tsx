@@ -42,9 +42,9 @@ export function CartLine({ item }: Readonly<CartLineProps>) {
     <Card className="bg-card/50 p-4 transition-shadow duration-300 hover:shadow-lg">
       <div className="flex gap-4">
         <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg border-2 border-dashed">
-          {item.imageBase64 ? (
+          {item.imageUrl ? (
             <Image
-              src={item.imageBase64}
+              src={item.imageUrl}
               alt={accessibleName}
               fill
               sizes="80px"

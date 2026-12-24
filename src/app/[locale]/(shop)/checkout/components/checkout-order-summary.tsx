@@ -33,12 +33,12 @@ export function CheckoutOrderSummary({
         {cartItems.map((item) => (
           <div key={getCartLineId(item)} className="flex gap-4">
             <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-dashed">
-              {item.imageBase64 ? (
+              {item.imageUrl ? (
                 <Image
                   fill
                   sizes="64px"
                   alt={item.name}
-                  src={item.imageBase64}
+                  src={item.imageUrl}
                   className="object-cover"
                 />
               ) : (

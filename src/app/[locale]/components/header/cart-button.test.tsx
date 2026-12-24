@@ -31,7 +31,7 @@ const olive: CartItem = {
   description: 'Esencia de olivo',
   priceCents: 1200,
   stock: 3,
-  imageBase64: null,
+  imageUrl: null,
   categoryId: 'category-1',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),

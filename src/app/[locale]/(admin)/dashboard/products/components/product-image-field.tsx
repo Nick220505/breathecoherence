@@ -41,7 +41,7 @@ export function ProductImageField({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const showImageError = (message: string) =>
-    form.setError('imageBase64', { message });
+    form.setError('image', { message });
 
   const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,
@@ -61,8 +61,8 @@ export function ProductImageField({
 
     onReadingImageChange(true);
     try {
-      form.setValue('imageBase64', await readProductImage(file));
-      form.clearErrors('imageBase64');
+      form.setValue('image', await readProductImage(file));
+      form.clearErrors('image');
     } catch (error) {
       console.error('Error reading the product image:', error);
       showImageError(t('unreadable'));
@@ -72,14 +72,14 @@ export function ProductImageField({
   };
 
   const handleRemove = () => {
-    form.setValue('imageBase64', '');
-    form.clearErrors('imageBase64');
+    form.setValue('image', '');
+    form.clearErrors('image');
   };
 
   return (
     <FormField
       control={form.control}
-      name="imageBase64"
+      name="image"
       render={({ field }) => (
         <FormItem>
           <FormLabel className="flex items-center gap-2">

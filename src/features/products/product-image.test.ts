@@ -16,10 +16,11 @@ describe('getProductImage', () => {
     expect(
       getProductImage({
         id: 'product-1',
-        imageBase64: 'data:image/png;base64,AAAA',
+        imageUrl:
+          'https://store.public.blob.vercel-storage.com/products/a.webp',
         category: buildCategory('flower-essence'),
       }),
-    ).toBe('data:image/png;base64,AAAA');
+    ).toBe('https://store.public.blob.vercel-storage.com/products/a.webp');
   });
 
   test.each([
@@ -30,7 +31,7 @@ describe('getProductImage', () => {
     expect(
       getProductImage({
         id: 'product-1',
-        imageBase64: '',
+        imageUrl: null,
         category: buildCategory(slug),
       }),
     ).toBe(expectedImage);

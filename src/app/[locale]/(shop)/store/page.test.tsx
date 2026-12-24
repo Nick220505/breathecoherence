@@ -34,7 +34,7 @@ const { categories, products } = vi.hoisted(() => {
     stock: 10,
     minStock: 5,
     isActive: true,
-    imageBase64: null,
+    imageUrl: null,
     categoryId: category.id,
     category,
     ...dates,

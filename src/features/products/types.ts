@@ -22,7 +22,7 @@ export type CatalogProduct = Pick<
 
 export interface ProductImageSource {
   id: string;
-  imageBase64?: string | null;
+  imageUrl?: string | null;
   category: Pick<Category, 'slug'> | null;
 }
 

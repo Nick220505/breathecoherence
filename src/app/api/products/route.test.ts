@@ -43,7 +43,7 @@ describe('Products API Route', () => {
         minStock: 5,
         isActive: true,
         categoryId: 'cat-1',
-        imageBase64: null,
+        imageUrl: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         updatedAt: new Date('2026-01-01T00:00:00.000Z'),
         category: {
@@ -118,7 +118,7 @@ describe('Products API Route', () => {
         minStock: 5,
         isActive: true,
         categoryId: 'cat-1',
-        imageBase64: null,
+        imageUrl: null,
         createdAt: new Date('2026-01-02T00:00:00.000Z'),
         updatedAt: new Date('2026-01-02T00:00:00.000Z'),
       });
@@ -142,7 +142,7 @@ describe('Products API Route', () => {
                 stock: 20,
                 minStock: 5,
                 categoryId: 'cat-1',
-                imageBase64: null,
+                image: null,
               }),
             });
 
@@ -176,7 +176,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -202,7 +202,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -229,7 +229,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -279,7 +279,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 

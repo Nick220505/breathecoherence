@@ -122,28 +122,16 @@ export function ProductTable({
             </TableRow>
           )}
           {orderedProducts.map((product) => {
-            const imageToDisplay = getProductImage(product);
-
             return (
               <TableRow key={product.id}>
                 <TableCell>
                   <div className="relative h-16 w-16">
                     <Image
-                      src={imageToDisplay}
+                      src={getProductImage(product)}
                       alt={product.name}
                       fill
                       className="rounded-lg object-cover"
                       sizes="64px"
-                      placeholder={
-                        imageToDisplay.startsWith('data:image')
-                          ? 'blur'
-                          : 'empty'
-                      }
-                      blurDataURL={
-                        imageToDisplay.startsWith('data:image')
-                          ? imageToDisplay
-                          : ''
-                      }
                     />
                   </div>
                 </TableCell>

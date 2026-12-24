@@ -119,7 +119,7 @@ const buildOrderWithItems = (
         name: 'Tourmaline Pendant',
         description: 'A pendant',
         priceCents: 2125,
-        imageBase64: null,
+        imageUrl: null,
         categoryId: 'category-1',
       },
     },

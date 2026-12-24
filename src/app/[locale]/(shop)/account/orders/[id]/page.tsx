@@ -150,14 +150,13 @@ export default async function OrderDetailPage({
                 <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-md">
                   <Image
                     src={
-                      item.product?.imageBase64 &&
-                      item.product.imageBase64.trim() !== ''
-                        ? item.product.imageBase64
-                        : (item.productImageBase64 ??
-                          '/products/flower-essence.svg')
+                      item.product?.imageUrl ??
+                      item.productImageBase64 ??
+                      '/products/flower-essence.svg'
                     }
                     alt={item.productName}
                     fill
+                    sizes="80px"
                     className="object-cover"
                   />
                 </div>

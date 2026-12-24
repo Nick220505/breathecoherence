@@ -26,7 +26,7 @@ export const products = pgTable(
     stock: integer('stock').notNull(),
     minStock: integer('min_stock').notNull().default(DEFAULT_MIN_STOCK),
     isActive: boolean('is_active').notNull().default(true),
-    imageBase64: text('image_base64'),
+    imageUrl: text('image_url'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()

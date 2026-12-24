@@ -43,7 +43,7 @@ describe('ProductCard', () => {
     stock: 10,
     minStock: 5,
     isActive: true,
-    imageBase64: '',
+    imageUrl: null,
     categoryId: 'cat-1',
     category: {
       id: 'cat-1',
