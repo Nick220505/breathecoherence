@@ -18,7 +18,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
   return (
     <div
       key={product.id}
-      className="bg-background/50 hover:bg-background/80 flex items-center justify-between gap-3 rounded-lg border border-purple-500/20 p-3 transition-colors"
+      className="bg-background/50 hover:bg-background/80 border-brand-500/20 flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors"
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Image
@@ -49,7 +49,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
         asChild
         size="sm"
         variant="outline"
-        className="h-auto w-18 shrink-0 border-purple-500/30 px-2 py-2 text-center text-xs leading-tight whitespace-normal hover:bg-purple-500/10"
+        className="border-brand-500/30 hover:bg-brand-500/10 h-auto w-18 shrink-0 px-2 py-2 text-center text-xs leading-tight whitespace-normal"
       >
         <Link
           href={{ pathname: '/store/product/[id]', params: { id: product.id } }}

@@ -13,6 +13,7 @@ import {
   Tailwind,
   Text,
 } from 'react-email';
+import colors from 'tailwindcss/colors';
 
 import { COMPANY_NAME } from '@/features/auth/constants';
 
@@ -31,7 +32,12 @@ export async function EmailLayout({
 
   return (
     <Html lang={locale}>
-      <Tailwind config={{ presets: [pixelBasedPreset] }}>
+      <Tailwind
+        config={{
+          presets: [pixelBasedPreset],
+          theme: { extend: { colors: { brand: colors.purple } } },
+        }}
+      >
         <Head />
         <Body lang={locale} className="font-sans">
           <Preview>{preview}</Preview>

@@ -49,13 +49,13 @@ export function HeroSection() {
           animate="animate"
         >
           <motion.h1
-            className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text px-4 text-4xl leading-normal font-bold text-transparent md:text-5xl lg:text-6xl dark:from-purple-400 dark:to-blue-400"
+            className="text-brand-gradient px-4 text-4xl leading-normal font-bold md:text-5xl lg:text-6xl"
             variants={fadeInUp}
           >
             {t('title')}
           </motion.h1>
           <motion.div
-            className="mx-auto h-1 w-24 rounded-full bg-linear-to-r from-purple-600 to-blue-600"
+            className="bg-brand-gradient mx-auto h-1 w-24 rounded-full"
             variants={fadeInUp}
           />
           <motion.p
@@ -66,8 +66,9 @@ export function HeroSection() {
           </motion.p>
           <motion.div className="pt-8" variants={fadeInUp}>
             <Button
+              variant="brand"
               size="lg"
-              className="h-auto transform bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg transition-transform duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 dark:from-purple-500 dark:to-blue-500 dark:hover:from-purple-600 dark:hover:to-blue-600"
+              className="dark:from-brand-500 dark:to-brand-accent-500 dark:hover:from-brand-600 dark:hover:to-brand-accent-600 h-auto transform px-8 py-6 text-lg shadow-lg transition-transform duration-300 hover:scale-105"
               asChild
             >
               <Link href="/store">{t('cta')}</Link>

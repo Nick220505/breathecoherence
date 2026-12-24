@@ -31,7 +31,7 @@ export default function LoginLoading() {
           </Link>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-purple-500/10 bg-white/10 shadow-xl backdrop-blur-lg dark:bg-gray-950/50">
+        <div className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 shadow-xl backdrop-blur-lg dark:bg-gray-950/50">
           <div className="flex flex-col items-center justify-center space-y-6 p-8">
             <motion.div
               animate={{ rotate: 360 }}
@@ -41,7 +41,7 @@ export default function LoginLoading() {
                 ease: 'linear',
               }}
             >
-              <Loader2 className="h-12 w-12 text-purple-600 dark:text-purple-400" />
+              <Loader2 className="text-brand-600 dark:text-brand-400 h-12 w-12" />
             </motion.div>
             <p className="text-center text-gray-600 dark:text-gray-400">
               {t('loading')}...

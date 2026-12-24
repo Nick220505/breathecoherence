@@ -3,6 +3,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import importX from 'eslint-plugin-import-x';
 
+import { noHardcodedBrandColors } from './eslint-rules/no-hardcoded-brand-colors';
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
 const eslintConfig = defineConfig([
@@ -15,6 +16,7 @@ const eslintConfig = defineConfig([
     plugins: {
       local: {
         rules: {
+          'no-hardcoded-brand-colors': noHardcodedBrandColors,
           'translation-namespace-matches-component':
             translationNamespaceMatchesComponent,
         },
@@ -114,6 +116,12 @@ const eslintConfig = defineConfig([
         { allowInterfaces: 'with-single-extends' },
       ],
       'local/translation-namespace-matches-component': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'local/no-hardcoded-brand-colors': 'error',
     },
   },
   {

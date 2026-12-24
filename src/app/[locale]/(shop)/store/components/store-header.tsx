@@ -29,7 +29,7 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
       <div className="space-y-6">
         <h1
           className={cn(
-            'bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text pb-2 leading-tight font-bold text-transparent dark:from-purple-400 dark:to-blue-400',
+            'text-brand-gradient pb-2 leading-tight font-bold',
             'text-5xl md:text-6xl lg:text-7xl',
           )}
         >
@@ -48,8 +48,8 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
         )}
 
         <div className="relative">
-          <div className="absolute -top-2 left-1/2 h-6 w-6 -translate-x-1/2 rounded-full bg-linear-to-r from-purple-600 to-blue-600 opacity-50 blur-lg" />
-          <div className="mx-auto h-1 w-24 rounded-full bg-linear-to-r from-purple-600 to-blue-600" />
+          <div className="bg-brand-gradient absolute -top-2 left-1/2 h-6 w-6 -translate-x-1/2 rounded-full opacity-50 blur-lg" />
+          <div className="bg-brand-gradient mx-auto h-1 w-24 rounded-full" />
         </div>
 
         <p className="text-muted-foreground mx-auto max-w-2xl text-lg leading-relaxed">

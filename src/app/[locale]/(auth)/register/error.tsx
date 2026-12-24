@@ -57,8 +57,9 @@ export default function RegisterError({ reset }: Readonly<RegisterErrorProps>) {
             </div>
 
             <Button
+              variant="brand"
               onClick={reset}
-              className="flex transform items-center gap-2 bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
+              className="flex transform items-center gap-2 shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
             >
               <RefreshCw className="h-4 w-4" />
               {t('tryAgain')}

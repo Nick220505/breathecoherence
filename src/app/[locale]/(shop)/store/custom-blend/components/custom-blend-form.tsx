@@ -132,7 +132,7 @@ export function CustomBlendForm({
                 <Sparkles className="mr-2 h-4 w-4" />
                 {t('subtitle')}
               </div>
-              <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-4xl font-bold text-transparent md:text-5xl dark:from-purple-400 dark:to-blue-400">
+              <h1 className="text-brand-gradient text-4xl font-bold md:text-5xl">
                 {t('title')}
               </h1>
               <p className="text-primary text-3xl font-bold">
@@ -152,14 +152,14 @@ export function CustomBlendForm({
             <div className="mb-12">
               <Button
                 variant="outline"
-                className="w-full border-purple-500/20 hover:bg-purple-500/5"
+                className="border-brand-500/20 hover:bg-brand-500/5 w-full"
                 asChild
               >
                 <Link href="/store/flower-essences">{t('learnMore')}</Link>
               </Button>
             </div>
 
-            <div className="space-y-6 rounded-xl border border-purple-500/10 bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
+            <div className="border-brand-500/10 space-y-6 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
               <div className="space-y-2">
                 <label
                   htmlFor={`${fieldId}-base`}
@@ -280,7 +280,8 @@ export function CustomBlendForm({
 
             <Button
               onClick={() => void form.handleSubmit(handleAddToCart)()}
-              className="w-full bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
+              variant="brand"
+              className="w-full shadow-lg transition-all duration-300 hover:shadow-xl"
               size="lg"
               disabled={
                 !isSelectionComplete || !hasRemainingUnits || isSubmitting

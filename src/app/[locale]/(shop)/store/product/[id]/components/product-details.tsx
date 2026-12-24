@@ -143,7 +143,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text py-1 text-4xl leading-tight font-bold text-transparent md:text-5xl md:leading-tight dark:from-purple-400 dark:to-blue-400"
+                className="text-brand-gradient py-1 text-4xl leading-tight font-bold md:text-5xl md:leading-tight"
               >
                 {product.name}
               </motion.h1>
@@ -183,7 +183,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.6 }}
-                className="space-y-4 rounded-xl border border-purple-500/10 bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5"
+                className="border-brand-500/10 space-y-4 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5"
               >
                 <div className="space-y-2">
                   <label
@@ -229,7 +229,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
                 disabled={isFlowerEssence && !selectedBase}
-                className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
+                className="w-full transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
               />
             </motion.div>
           </motion.div>

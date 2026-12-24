@@ -56,7 +56,7 @@ export function FeaturesSection() {
           <h2 className="text-3xl font-bold md:text-4xl dark:text-white">
             {t('title')}
           </h2>
-          <div className="mx-auto h-1 w-24 rounded-full bg-linear-to-r from-purple-600 to-blue-600" />
+          <div className="bg-brand-gradient mx-auto h-1 w-24 rounded-full" />
         </motion.div>
 
         <motion.div
@@ -68,7 +68,7 @@ export function FeaturesSection() {
         >
           {features.map((feature) => (
             <motion.div key={feature.id} variants={fadeInUp}>
-              <Card className="transform border-purple-500/10 bg-white/5 shadow-lg backdrop-blur-xs transition-transform duration-300 hover:scale-105 dark:bg-white/5">
+              <Card className="border-brand-500/10 transform bg-white/5 shadow-lg backdrop-blur-xs transition-transform duration-300 hover:scale-105 dark:bg-white/5">
                 <CardContent className="p-8 text-center">
                   <motion.div
                     className="mb-6 flex justify-center text-5xl"
@@ -84,7 +84,7 @@ export function FeaturesSection() {
                   >
                     {feature.icon}
                   </motion.div>
-                  <h3 className="mb-4 bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-xl font-semibold text-transparent">
+                  <h3 className="text-brand-gradient mb-4 text-xl font-semibold">
                     {feature.title}
                   </h3>
                   <p className="leading-relaxed text-gray-600 dark:text-gray-300">

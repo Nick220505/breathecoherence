@@ -41,7 +41,7 @@ export function ChatWindow({
       className="fixed right-4 bottom-4 z-50"
     >
       <Form {...form}>
-        <Card className="bg-background/95 flex h-[600px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-purple-500/20 py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
+        <Card className="bg-background/95 border-brand-500/20 flex h-[600px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
           <ChatHeader onClose={onClose} onNewConversation={onNewConversation} />
           <ChatMessages
             key={conversationId}

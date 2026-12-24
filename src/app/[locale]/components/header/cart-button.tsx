@@ -56,7 +56,7 @@ export function CartButton() {
       </SheetTrigger>
       <SheetContent className="bg-background/95 fixed top-0 right-0 flex h-full w-full flex-col border-l backdrop-blur-lg sm:max-w-md">
         <SheetHeader>
-          <SheetTitle className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent">
+          <SheetTitle className="text-brand-gradient text-2xl font-bold">
             {t('title')}
           </SheetTitle>
           <SheetDescription className="text-muted-foreground">
@@ -132,8 +132,9 @@ export function CartButton() {
                 </p>
               </div>
               <Button
+                variant="brand"
                 onClick={handleCheckout}
-                className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
+                className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
               >
                 {t('checkout')}
               </Button>

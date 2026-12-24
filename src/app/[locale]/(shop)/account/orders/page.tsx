@@ -70,7 +70,7 @@ export default async function OrderHistoryPage({
     <div className="container mx-auto px-4 py-8 md:py-12">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
-          <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-3xl font-bold text-transparent">
+          <h1 className="text-brand-gradient text-3xl font-bold">
             {isGuestView ? t('guestOrderTitle') : t('title')}
           </h1>
           <p className="text-muted-foreground mt-2">

@@ -257,7 +257,7 @@ export function Checkout() {
       >
         <div className="mb-8 flex items-center gap-2">
           <Lock className="h-5 w-5 text-green-500" />
-          <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-3xl font-bold text-transparent">
+          <h1 className="text-brand-gradient text-3xl font-bold">
             {t('title')}
           </h1>
         </div>

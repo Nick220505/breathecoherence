@@ -16,17 +16,17 @@ export function TypingIndicator() {
             <motion.div
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1, repeat: Infinity }}
-              className="h-2 w-2 rounded-full bg-purple-500"
+              className="bg-brand-500 h-2 w-2 rounded-full"
             />
             <motion.div
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1, repeat: Infinity, delay: 0.2 }}
-              className="h-2 w-2 rounded-full bg-purple-500"
+              className="bg-brand-500 h-2 w-2 rounded-full"
             />
             <motion.div
               animate={{ scale: [1, 1.2, 1] }}
               transition={{ duration: 1, repeat: Infinity, delay: 0.4 }}
-              className="h-2 w-2 rounded-full bg-purple-500"
+              className="bg-brand-500 h-2 w-2 rounded-full"
             />
           </div>
           <span className="text-muted-foreground text-sm">{t('typing')}</span>
