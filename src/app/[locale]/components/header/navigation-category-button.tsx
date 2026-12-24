@@ -27,7 +27,7 @@ export function NavigationCategoryButton({
         pathname: '/store',
         query: { [paramKey]: categoryKey },
       }}
-      className="w-full"
+      className="w-full md:w-auto"
     >
       <Button
         variant="ghost"

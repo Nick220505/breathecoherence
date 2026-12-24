@@ -169,7 +169,10 @@ export function ShippingFormFields({
                 void trigger('state');
               }}
             >
-              <SelectTrigger className={cn(errors.state && 'border-red-500')}>
+              <SelectTrigger
+                id="state"
+                className={cn(errors.state && 'border-red-500')}
+              >
                 <SelectValue placeholder={t('placeholder.state')} />
               </SelectTrigger>
               <SelectContent>

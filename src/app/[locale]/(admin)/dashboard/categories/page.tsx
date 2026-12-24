@@ -24,7 +24,9 @@ export default async function CategoriesPage() {
     <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle>{t('title')}</CardTitle>
+          <CardTitle>
+            <h1>{t('title')}</h1>
+          </CardTitle>
           {canManageCategories && <CreateCategoryButton />}
         </div>
       </CardHeader>

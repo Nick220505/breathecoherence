@@ -10,7 +10,13 @@ import { Button } from '@/components/ui/button';
 import type { CartChange } from '@/features/products/validators';
 import { formatMoney } from '@/lib/money';
 
-export function CartChangesNotice() {
+interface CartChangesNoticeProps {
+  onDismiss?: () => void;
+}
+
+export function CartChangesNotice({
+  onDismiss,
+}: Readonly<CartChangesNoticeProps>) {
   const t = useTranslations('CartChangesNotice');
   const locale = useLocale();
   const { cartChanges, dismissCartChanges } = useCart();
@@ -26,12 +32,20 @@ export function CartChangesNotice() {
     t.rich(`change.${kind}`, {
       item: () => (
         <strong>
-          <OrderItemName item={{ productName: name, essenceNames, base }} />
+          <OrderItemName
+            item={{ productName: name, essenceNames, base }}
+            isInline
+          />
         </strong>
       ),
       quantity,
       price: formatMoney(priceCents, locale),
     });
+
+  const handleDismiss = () => {
+    dismissCartChanges();
+    onDismiss?.();
+  };
 
   if (cartChanges.length === 0) return null;
 
@@ -51,7 +65,7 @@ export function CartChangesNotice() {
           type="button"
           size="sm"
           variant="outline"
-          onClick={dismissCartChanges}
+          onClick={handleDismiss}
         >
           {t('dismiss')}
         </Button>

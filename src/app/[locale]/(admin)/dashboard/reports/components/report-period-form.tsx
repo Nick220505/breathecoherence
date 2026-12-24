@@ -71,7 +71,10 @@ export function ReportPeriodForm({
 
   const handleSubmit = (filter: ReportFilter) => {
     startTransition(() => {
-      router.push({ pathname: '/dashboard/reports', query: filter });
+      router.push(
+        { pathname: '/dashboard/reports', query: filter },
+        { scroll: false },
+      );
     });
   };
 

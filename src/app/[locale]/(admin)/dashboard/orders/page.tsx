@@ -23,7 +23,9 @@ export default async function OrdersPage() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div>
-            <CardTitle>{t('title')}</CardTitle>
+            <CardTitle>
+              <h1>{t('title')}</h1>
+            </CardTitle>
           </div>
         </div>
       </CardHeader>

@@ -51,7 +51,7 @@ export const userRepository = {
     const query = db
       .select(userSummaryColumns)
       .from(users)
-      .orderBy(desc(users.createdAt))
+      .orderBy(desc(users.createdAt), asc(users.id))
       .$dynamic();
 
     return limit ? query.limit(limit) : query;

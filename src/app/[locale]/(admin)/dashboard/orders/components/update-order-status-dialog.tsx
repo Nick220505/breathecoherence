@@ -79,8 +79,11 @@ export function UpdateOrderStatusDialog({
           const { errorCode }: ErrorResponse = await response.json();
           const errorMessage =
             errorCode && t.has(errorCode) ? t(errorCode) : t('error');
-          form.setError('root', { message: errorMessage });
+          if (errorCode === 'OrderStatusTransitionError') {
+            form.resetField('status');
+          }
           if (response.status === 409) router.refresh();
+          form.setError('root', { message: errorMessage });
           return;
         }
         const updatedOrder: OrderWithItemsAndProducts = await response.json();
@@ -114,6 +117,7 @@ export function UpdateOrderStatusDialog({
   };
 
   const paymentWarning = getPaymentWarning();
+  const nextStatuses = getNextOrderStatuses(order);
   const hasReturns =
     order.returnedUnits > 0 ||
     order.exchangedUnits > 0 ||
@@ -153,14 +157,18 @@ export function UpdateOrderStatusDialog({
                       <Package className="h-4 w-4" />
                       {t('statusLabel')}
                     </FormLabel>
-                    <Select onValueChange={field.onChange}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ?? ''}
+                      disabled={nextStatuses.length === 0}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('statusPlaceholder')} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {getNextOrderStatuses(order).map((status) => (
+                        {nextStatuses.map((status) => (
                           <SelectItem key={status} value={status}>
                             {t(`status.${status.toLowerCase()}`)}
                           </SelectItem>

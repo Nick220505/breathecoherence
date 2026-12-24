@@ -154,7 +154,7 @@ export function CheckoutPaymentMethod({
           <Button
             type="button"
             className="w-full"
-            disabled={!isValid || isSubmitting}
+            disabled={isSubmitting}
             onClick={() => void onPlacePhysicalOrder()}
           >
             {isSubmitting ? t('placingPhysicalOrder') : t('placePhysicalOrder')}

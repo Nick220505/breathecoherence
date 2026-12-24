@@ -14,7 +14,10 @@ vi.mock('next-intl/server', () => ({
   getLocale: () => Promise.resolve('en'),
   getTranslations: () => Promise.resolve((key: string) => key),
 }));
-vi.mock('@/i18n/navigation', () => ({ redirect: mockRedirect }));
+vi.mock('@/i18n/navigation', () => ({
+  redirect: mockRedirect,
+  useRouter: () => ({ refresh: vi.fn() }),
+}));
 vi.mock('@/features/auth/service', () => ({
   authService: { getSession: mockGetSession },
 }));

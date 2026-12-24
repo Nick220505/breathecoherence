@@ -137,7 +137,7 @@ export default async function AccountPage() {
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
                   <UserRound className="h-5 w-5" />
                 </span>
                 <div>
@@ -156,7 +156,7 @@ export default async function AccountPage() {
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
                   <Mail className="h-5 w-5" />
                 </span>
                 <div>
@@ -176,7 +176,7 @@ export default async function AccountPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600">
                 <KeyRound className="h-5 w-5" />
               </span>
               <div>

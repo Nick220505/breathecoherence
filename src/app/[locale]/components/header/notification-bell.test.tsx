@@ -549,6 +549,62 @@ describe('NotificationBell', () => {
     });
   });
 
+  test('replaces the staff notices at once when the role changes', async () => {
+    const customerRequest = Promise.withResolvers<Response>();
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([returnNotification]))
+        .mockReturnValueOnce(customerRequest.promise),
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(<NotificationBell />);
+    await user.click(screen.getByRole('button', { name: 'open' }));
+    await screen.findByRole('button', { name: 'approve' });
+
+    mockUseSession.mockReturnValue({
+      data: { user: { id: 'employee-1', role: 'USER' } },
+    });
+    rerender(<NotificationBell />);
+
+    expect(await screen.findByText('empty')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    customerRequest.resolve(Response.json([appointmentNotification]));
+    expect(
+      await screen.findByText('appointmentEvent.rescheduled:Alex Therapist'),
+    ).toBeInTheDocument();
+  });
+
+  test('says when another person already reviewed the request and drops it', async () => {
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([returnNotification]))
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: 'x', errorCode: 'ReturnRequestAlreadyResolvedError' },
+            { status: 409 },
+          ),
+        )
+        .mockResolvedValueOnce(Response.json([])),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    await user.click(await screen.findByRole('button', { name: 'approve' }));
+
+    expect(await screen.findByText('empty')).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith('alreadyReviewed');
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(mockRouter.refresh).toHaveBeenCalledOnce();
+  });
+
   test.each([
     { requestType: 'RETURN', message: 'approvedToast' },
     { requestType: 'EXCHANGE', message: 'exchangeApprovedToast' },

@@ -66,6 +66,50 @@ describe('UserMenu', () => {
     expect(screen.getByText('orders')).toBeInTheDocument();
   });
 
+  test.each([
+    { option: 'orders', path: '/account/orders', signedIn: true },
+    { option: 'login', path: '/login', signedIn: false },
+    { option: 'register', path: '/register', signedIn: false },
+  ])(
+    'closes the menu and follows $option with the keyboard',
+    async ({ option, path, signedIn }) => {
+      mockUseSession.mockReturnValue({
+        data: signedIn ? { user: { name: 'Test User' } } : null,
+      });
+      const user = userEvent.setup();
+      render(<UserMenu />);
+      await user.click(screen.getByRole('button'));
+      const link = await screen.findByRole('menuitem', { name: option });
+      const handleClick = vi.fn((event: Event) => event.preventDefault());
+      link.addEventListener('click', handleClick);
+
+      expect(link).toHaveAttribute('href', path);
+      link.focus();
+      await user.keyboard('{Enter}');
+
+      expect(handleClick).toHaveBeenCalledOnce();
+    },
+  );
+
+  test.each([
+    { option: 'orders', signedIn: true },
+    { option: 'login', signedIn: false },
+    { option: 'register', signedIn: false },
+  ])('closes after choosing $option', async ({ option, signedIn }) => {
+    mockUseSession.mockReturnValue({
+      data: signedIn ? { user: { name: 'Test User' } } : null,
+    });
+    const user = userEvent.setup();
+    render(<UserMenu />);
+
+    await user.click(screen.getByRole('button'));
+    await user.click(await screen.findByText(option));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument(),
+    );
+  });
+
   test('renders user menu button', () => {
     mockUseSession.mockReturnValue({ data: null });
     render(<UserMenu />);

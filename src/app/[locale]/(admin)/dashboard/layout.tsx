@@ -58,7 +58,7 @@ export default async function DashboardLayout({
             </SheetContent>
           </Sheet>
         </div>
-        <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+        <main className="flex flex-1 flex-col gap-4 p-4 pt-16 pb-20 md:pt-4 lg:gap-6 lg:p-6 lg:pb-20">
           {children}
         </main>
       </div>

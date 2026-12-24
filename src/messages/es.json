@@ -370,7 +370,7 @@
     "cta": "Explora Nuestras Esencias Florales"
   },
   "DashboardPage": {
-    "title": "Panel de Control de Administrador",
+    "title": "Panel de Control",
     "metadataDescription": "Administra tus productos e inventario"
   },
   "ReportsPage": {
@@ -800,7 +800,7 @@
     "createdAt": "Creado en",
     "actions": "Acciones",
     "paymentMethod": "Método de Pago",
-    "itemCount": "Cantidad de Artículos"
+    "itemCount": "Unidades"
   },
   "AdminDashboardLink": {
     "dashboard": "Panel de Control"
@@ -830,8 +830,8 @@
   "CartChangesNotice": {
     "title": "Tu carrito cambió",
     "change": {
-      "REMOVED": "Quitamos <item></item> porque ya no está disponible.",
-      "REDUCED": "Ahora solo hay {quantity} disponibles de <item></item>. Ajustamos la cantidad.",
+      "REMOVED": "Quitamos <item></item> porque no quedan más unidades disponibles.",
+      "REDUCED": "{quantity, plural, one {Ahora solo hay # disponible} other {Ahora solo hay # disponibles}} de <item></item>. Ajustamos la cantidad.",
       "PRICE_CHANGED": "El precio de <item></item> ahora es {price}.",
       "BASE_REQUIRED": "Quitamos <item></item> porque le falta la base. Agrégala de nuevo desde la tienda y elige brandy o agua."
     },
@@ -1202,7 +1202,7 @@
     "users": "Usuarios"
   },
   "SidebarHeader": {
-    "panel": "Panel de Administrador"
+    "panel": "Panel de Control"
   },
   "UserMenu": {
     "signout": "Cerrar Sesión",
@@ -1216,9 +1216,10 @@
   "NotificationBell": {
     "open": "Abrir notificaciones",
     "title": "Notificaciones",
-    "description": "Pedidos, citas, devoluciones y alertas de inventario recientes",
-    "empty": "Todavía no hay notificaciones.",
+    "description": "Tus avisos más recientes",
+    "empty": "No tienes notificaciones.",
     "new": "Nueva",
+    "appointmentNoticeDate": "Aviso del {date}",
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
       "pending": "Pendiente",
@@ -1271,6 +1272,7 @@
     "approvedToast": "Devolución aprobada. Las unidades volvieron al inventario.",
     "exchangeApprovedToast": "Cambio aprobado. El inventario no cambió.",
     "rejectedToast": "Solicitud rechazada.",
+    "alreadyReviewed": "Otra persona ya revisó esta solicitud. Actualizamos la lista.",
     "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo.",
     "loadError": "No se pudieron cargar las notificaciones. Lo intentaremos de nuevo en unos segundos."
   },
@@ -1290,6 +1292,7 @@
     "rescheduleDescription": "Elige una fecha futura y un horario disponible.",
     "date": "Fecha",
     "time": "Horario disponible",
+    "chooseTime": "Elige una hora",
     "invalidDate": "Selecciona una fecha válida para la cita.",
     "noAvailableTimes": "No hay horarios disponibles para esta fecha.",
     "loadingAvailability": "Consultando disponibilidad...",
@@ -1415,7 +1418,7 @@
   },
   "SalesOverviewTooltip": {
     "revenue": "Ingresos",
-    "orders": "pedidos"
+    "orders": "Pedidos"
   },
   "OrderStatusBadge": {
     "status": {
@@ -1439,7 +1442,8 @@
     }
   },
   "OrderStatusChart": {
-    "title": "Estado de Pedidos"
+    "title": "Estado de Pedidos",
+    "noOrders": "Todavía no hay pedidos."
   },
   "OrderStatusPieChart": {
     "status": {

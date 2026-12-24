@@ -74,10 +74,10 @@ export function UserMenu() {
                   <span className="font-medium">{t('account')}</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link
                   href={{ pathname: '/account/orders' }}
-                  className="flex w-full items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <Package className="h-4 w-4" />
                   {t('orders')}
@@ -93,19 +93,19 @@ export function UserMenu() {
             </>
           ) : (
             <>
-              <DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link
                   href={{ pathname: '/login' }}
-                  className="flex w-full items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <User className="h-4 w-4" />
                   {t('login')}
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link
                   href={{ pathname: '/register' }}
-                  className="flex w-full items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <User className="h-4 w-4" />
                   {t('register')}

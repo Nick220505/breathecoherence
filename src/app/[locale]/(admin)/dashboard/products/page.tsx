@@ -5,6 +5,7 @@ import { authService } from '@/features/auth/service';
 import { productService } from '@/features/products/service';
 import { redirect } from '@/i18n/navigation';
 
+import { AutoRefresh } from '../components/auto-refresh';
 import { CreateProductButton } from './components/create-product-button';
 import { ProductTable } from './components/product-table';
 
@@ -21,9 +22,12 @@ export default async function ProductsPage() {
 
   return (
     <Card>
+      <AutoRefresh />
       <CardHeader>
         <div className="flex items-center justify-between gap-4">
-          <CardTitle>{t('title')}</CardTitle>
+          <CardTitle>
+            <h1>{t('title')}</h1>
+          </CardTitle>
           <CreateProductButton />
         </div>
       </CardHeader>

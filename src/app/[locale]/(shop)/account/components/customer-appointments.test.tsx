@@ -143,8 +143,12 @@ describe('CustomerAppointments', () => {
     await waitFor(() =>
       expect(
         screen.getAllByRole('option').map((option) => option.textContent),
-      ).toEqual(['10:00']),
+      ).toEqual(['chooseTime', '10:00']),
     );
+    expect(
+      screen.getByRole('button', { name: 'confirmReschedule' }),
+    ).toBeDisabled();
+    await user.selectOptions(screen.getByLabelText('time'), '10:00');
     await user.click(screen.getByRole('button', { name: 'confirmReschedule' }));
 
     await waitFor(() =>
@@ -193,6 +197,7 @@ describe('CustomerAppointments', () => {
       target: { value: newAppointmentDate },
     });
     await screen.findByRole('option', { name: '10:00' });
+    await user.selectOptions(screen.getByLabelText('time'), '10:00');
     fireEvent.change(screen.getByLabelText('date'), {
       target: { value: secondDate },
     });
@@ -242,6 +247,7 @@ describe('CustomerAppointments', () => {
       target: { value: newAppointmentDate },
     });
     await screen.findByRole('option', { name: '10:00' });
+    await user.selectOptions(screen.getByLabelText('time'), '10:00');
     await user.click(screen.getByRole('button', { name: 'confirmReschedule' }));
 
     expect(
@@ -251,5 +257,9 @@ describe('CustomerAppointments', () => {
       screen.queryByRole('option', { name: '10:00' }),
     ).not.toBeInTheDocument();
     expect(toast.error).toHaveBeenCalledWith('slotUnavailable');
+    expect(screen.getByLabelText('time')).toHaveDisplayValue('chooseTime');
+    expect(
+      screen.getByRole('button', { name: 'confirmReschedule' }),
+    ).toBeDisabled();
   });
 });

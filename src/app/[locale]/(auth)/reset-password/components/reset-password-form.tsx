@@ -91,7 +91,11 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <form
+        onSubmit={form.handleSubmit(handleSubmit)}
+        onChange={() => form.clearErrors('root')}
+        className="space-y-6"
+      >
         <p className="text-center text-sm text-gray-600 dark:text-gray-400">
           {t('codeSentTo')}{' '}
           <span className="font-bold text-gray-900 dark:text-gray-100">

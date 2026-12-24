@@ -132,7 +132,7 @@ describe('CartButton', () => {
     const notice = await screen.findByRole('status');
     expect(notice).toHaveTextContent('Tu carrito cambió');
     expect(notice).toHaveTextContent(
-      /Ahora solo hay 1 disponibles de OlivoBase: Agua/,
+      /Ahora solo hay 1 disponible de Olivo · Base: Agua/,
     );
     expect(notice).toHaveTextContent(/El precio de Olivo.* ahora es 15,00/);
 
