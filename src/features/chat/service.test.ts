@@ -8,7 +8,17 @@ import type { OrderWithUser } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import type { CatalogProduct } from '@/features/products/types';
 
-import { ChatProcessingError, ProductFetchError } from './errors';
+import {
+  MAX_STORE_MESSAGES_PER_DAY,
+  MAX_VISITOR_MESSAGES_PER_HOUR,
+} from './constants';
+import {
+  ChatDailyLimitError,
+  ChatProcessingError,
+  ChatVisitorLimitError,
+  ProductFetchError,
+} from './errors';
+import { chatRepository } from './repository';
 import { chatService } from './service';
 
 const { generate } = vi.hoisted(() => ({
@@ -16,6 +26,9 @@ const { generate } = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('./repository', () => ({
+  chatRepository: { recordMessage: vi.fn(), deleteUsageBefore: vi.fn() },
+}));
 vi.mock('@/lib/gemini', () => ({
   model: new MockLanguageModelV4({
     doGenerate: (options) => generate(options),
@@ -30,6 +43,13 @@ vi.mock('@/features/orders/service', () => ({
 vi.mock('@/features/products/service', () => ({
   productService: { getCatalog: vi.fn() },
 }));
+
+const visitor = { ipAddress: '203.0.113.7' };
+const customer = {
+  ...visitor,
+  userId: 'customer-1',
+  customerId: 'customer-1',
+};
 
 const chatRequest = {
   message: 'Can you help me?',
@@ -105,6 +125,7 @@ describe('ChatService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(chatRepository.recordMessage).mockResolvedValue(2);
     vi.mocked(productService.getCatalog).mockResolvedValue([buildProduct()]);
     vi.mocked(appointmentService.getUpcomingAvailability).mockResolvedValue([
       {
@@ -127,7 +148,7 @@ describe('ChatService', () => {
   });
 
   test('provides the catalog, availability and only the orders of the signed-in customer', async () => {
-    await chatService.processChat(chatRequest, 'es', 'customer-1');
+    await chatService.processChat(chatRequest, 'es', customer);
 
     expect(productService.getCatalog).toHaveBeenCalledWith('es');
     expect(orderService.getAll).toHaveBeenCalledWith({
@@ -145,7 +166,7 @@ describe('ChatService', () => {
   test('gives the current date to the assistant for every message', async () => {
     vi.useFakeTimers({ now: new Date('2026-12-23T19:05:00.000Z') });
 
-    await chatService.processChat(chatRequest, 'es');
+    await chatService.processChat(chatRequest, 'es', visitor);
 
     expect(getInstructions()).toContain('It is now Wednesday 2026-12-23');
   });
@@ -160,6 +181,7 @@ describe('ChatService', () => {
         ],
       },
       'en',
+      visitor,
     );
 
     expect(
@@ -174,7 +196,7 @@ describe('ChatService', () => {
       Array.from({ length: 11 }, (_, index) => buildOrder(index)),
     );
 
-    await chatService.processChat(chatRequest, 'es', 'customer-1');
+    await chatService.processChat(chatRequest, 'es', customer);
 
     const instructions = getInstructions();
     expect(instructions).toContain('Order #order-9');
@@ -183,7 +205,7 @@ describe('ChatService', () => {
   });
 
   test('does not request or disclose orders for an anonymous visitor', async () => {
-    await chatService.processChat(chatRequest, 'en');
+    await chatService.processChat(chatRequest, 'en', visitor);
 
     expect(orderService.getAll).not.toHaveBeenCalled();
     expect(getInstructions()).toContain('not signed in');
@@ -194,7 +216,7 @@ describe('ChatService', () => {
       new Error('Orders unavailable'),
     );
 
-    await chatService.processChat(chatRequest, 'en', 'customer-1');
+    await chatService.processChat(chatRequest, 'en', customer);
 
     expect(getInstructions()).toContain('customer order lookup failed');
   });
@@ -204,7 +226,9 @@ describe('ChatService', () => {
       new Error('Database unavailable'),
     );
 
-    await expect(chatService.processChat(chatRequest, 'en')).resolves.toEqual({
+    await expect(
+      chatService.processChat(chatRequest, 'en', visitor),
+    ).resolves.toEqual({
       response: 'Here is the information.',
       recommendedProducts: [],
     });
@@ -221,7 +245,11 @@ describe('ChatService', () => {
       recommendedProductIds: ['product-2', 'made-up', 'product-1', 'product-2'],
     });
 
-    const chatResponse = await chatService.processChat(chatRequest, 'es');
+    const chatResponse = await chatService.processChat(
+      chatRequest,
+      'es',
+      visitor,
+    );
 
     expect(chatResponse.recommendedProducts).toEqual([
       {
@@ -244,7 +272,11 @@ describe('ChatService', () => {
   test('accepts an answer that only has recommended products', async () => {
     mockAnswer({ response: '', recommendedProductIds: ['product-1'] });
 
-    const chatResponse = await chatService.processChat(chatRequest, 'es');
+    const chatResponse = await chatService.processChat(
+      chatRequest,
+      'es',
+      visitor,
+    );
 
     expect(chatResponse.recommendedProducts).toHaveLength(1);
   });
@@ -257,9 +289,9 @@ describe('ChatService', () => {
     async (answer) => {
       mockAnswer(answer);
 
-      await expect(chatService.processChat(chatRequest, 'en')).rejects.toThrow(
-        ChatProcessingError,
-      );
+      await expect(
+        chatService.processChat(chatRequest, 'en', visitor),
+      ).rejects.toThrow(ChatProcessingError);
     },
   );
 
@@ -268,9 +300,9 @@ describe('ChatService', () => {
       new Error('Catalog unavailable'),
     );
 
-    await expect(chatService.processChat(chatRequest, 'en')).rejects.toThrow(
-      ProductFetchError,
-    );
+    await expect(
+      chatService.processChat(chatRequest, 'en', visitor),
+    ).rejects.toThrow(ProductFetchError);
     expect(generate).not.toHaveBeenCalled();
   });
 
@@ -284,18 +316,18 @@ describe('ChatService', () => {
       }),
     );
 
-    await expect(chatService.processChat(chatRequest, 'en')).rejects.toThrow(
-      ChatProcessingError,
-    );
+    await expect(
+      chatService.processChat(chatRequest, 'en', visitor),
+    ).rejects.toThrow(ChatProcessingError);
     expect(generate).toHaveBeenCalledTimes(1);
   });
 
   test('throws ChatProcessingError when the answer does not match the schema', async () => {
     generate.mockResolvedValue(buildGeneration('not a JSON answer'));
 
-    await expect(chatService.processChat(chatRequest, 'en')).rejects.toThrow(
-      ChatProcessingError,
-    );
+    await expect(
+      chatService.processChat(chatRequest, 'en', visitor),
+    ).rejects.toThrow(ChatProcessingError);
   });
 
   test('throws ChatProcessingError when the AI does not answer in 20 seconds', async () => {
@@ -312,12 +344,64 @@ describe('ChatService', () => {
         }),
     );
 
-    const chatResponse = chatService.processChat(chatRequest, 'en');
+    const chatResponse = chatService.processChat(chatRequest, 'en', visitor);
     await vi.waitFor(() => expect(generate).toHaveBeenCalled());
     timeout.abort(new DOMException('The operation timed out', 'TimeoutError'));
 
     await expect(chatResponse).rejects.toThrow(ChatProcessingError);
     expect(timeoutSpy).toHaveBeenCalledWith(20_000);
     expect(generate).toHaveBeenCalledTimes(1);
+  });
+
+  describe('usage limits', () => {
+    const getSenders = () =>
+      vi
+        .mocked(chatRepository.recordMessage)
+        .mock.calls.map(([{ sender }]) => sender);
+
+    test('counts a signed-in person by account and never stores an address', async () => {
+      await chatService.processChat(chatRequest, 'en', customer);
+      await chatService.processChat(chatRequest, 'en', visitor);
+
+      const [personSender, , visitorSender] = getSenders();
+      expect(personSender).toBe('user:customer-1');
+      expect(visitorSender).toMatch(/^visitor:[0-9a-f]{64}$/);
+    });
+
+    test('answers the last message allowed and refuses the next one', async () => {
+      vi.mocked(chatRepository.recordMessage)
+        .mockResolvedValueOnce(MAX_VISITOR_MESSAGES_PER_HOUR)
+        .mockResolvedValueOnce(MAX_STORE_MESSAGES_PER_DAY)
+        .mockResolvedValueOnce(MAX_VISITOR_MESSAGES_PER_HOUR + 1);
+
+      await chatService.processChat(chatRequest, 'en', visitor);
+      await expect(
+        chatService.processChat(chatRequest, 'en', visitor),
+      ).rejects.toThrow(ChatVisitorLimitError);
+
+      expect(generate).toHaveBeenCalledTimes(1);
+      expect(getSenders()).toHaveLength(3);
+    });
+
+    test('stops paying for answers when the store reaches its daily limit', async () => {
+      vi.mocked(chatRepository.recordMessage)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(MAX_STORE_MESSAGES_PER_DAY + 1);
+
+      await expect(
+        chatService.processChat(chatRequest, 'en', visitor),
+      ).rejects.toThrow(ChatDailyLimitError);
+      expect(generate).not.toHaveBeenCalled();
+    });
+
+    test('deletes old counters once a day', async () => {
+      vi.mocked(chatRepository.recordMessage)
+        .mockResolvedValueOnce(5)
+        .mockResolvedValueOnce(1);
+      await chatService.processChat(chatRequest, 'en', visitor);
+      await chatService.processChat(chatRequest, 'en', visitor);
+
+      expect(chatRepository.deleteUsageBefore).toHaveBeenCalledTimes(1);
+    });
   });
 });

@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
+import {
+  ChatDailyLimitError,
+  ChatProcessingError,
+  ChatVisitorLimitError,
+  ProductFetchError,
+} from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
 import type { ChatResponse } from '@/features/chat/types';
 import { chatRequestSchema } from '@/features/chat/validators';
@@ -12,9 +17,12 @@ import type { ErrorResponse } from '@/lib/types';
 
 export const maxDuration = 60;
 
+const getIpAddress = (request: NextRequest): string =>
+  request.headers.get('x-real-ip') ?? 'unknown';
+
 /**
  * AI chat endpoint
- * @description Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`).
+ * @description Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`). Limited per visitor and per day.
  * @body ChatRequest
  * @response ChatResponse
  * @responseDescription Answer of the assistant and the catalog products that it recommends
@@ -34,16 +42,28 @@ export async function POST(request: NextRequest) {
 
     const locale = getRequestLocale(request);
     const session = await authService.getSession();
-    const customerId =
-      session?.user.role === 'USER' ? session.user.id : undefined;
-    const chatResponse = await chatService.processChat(
-      data,
-      locale,
-      customerId,
-    );
+    const userId = session?.user.id;
+    const chatResponse = await chatService.processChat(data, locale, {
+      userId,
+      customerId: session?.user.role === 'USER' ? userId : undefined,
+      ipAddress: getIpAddress(request),
+    });
 
     return NextResponse.json<ChatResponse>(chatResponse);
   } catch (error) {
+    if (error instanceof ChatVisitorLimitError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 429 },
+      );
+    }
+    if (error instanceof ChatDailyLimitError) {
+      reportError('The chat reached its daily message limit');
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 503 },
+      );
+    }
     if (error instanceof ProductFetchError) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

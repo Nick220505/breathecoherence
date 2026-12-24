@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { createHmac } from 'node:crypto';
+
 import { generateText, Output } from 'ai';
 import type { Locale } from 'next-intl';
 
@@ -11,12 +13,23 @@ import type { CatalogProduct } from '@/features/products/types';
 import { reportError } from '@/lib/error-alerts';
 import { model } from '@/lib/gemini';
 
-import { MAX_ORDERS_IN_PROMPT } from './constants';
-import { ChatProcessingError, ProductFetchError } from './errors';
+import {
+  MAX_ORDERS_IN_PROMPT,
+  MAX_STORE_MESSAGES_PER_DAY,
+  MAX_VISITOR_MESSAGES_PER_HOUR,
+} from './constants';
+import {
+  ChatDailyLimitError,
+  ChatProcessingError,
+  ChatVisitorLimitError,
+  ProductFetchError,
+} from './errors';
 import { createSystemPrompt } from './prompts';
+import { chatRepository } from './repository';
 import type {
   ChatCustomerOrders,
   ChatResponse,
+  ChatVisitor,
   RecommendedProduct,
 } from './types';
 import {
@@ -24,6 +37,19 @@ import {
   type ChatAnswer,
   type ChatRequest,
 } from './validators';
+
+const HOUR_IN_MILLISECONDS = 60 * 60 * 1_000;
+const DAY_IN_MILLISECONDS = 24 * HOUR_IN_MILLISECONDS;
+const WHOLE_STORE = 'store';
+
+const getSender = ({ userId, ipAddress }: ChatVisitor): string => {
+  if (userId) return `user:${userId}`;
+
+  const addressHash = createHmac('sha256', process.env.BETTER_AUTH_SECRET ?? '')
+    .update(ipAddress)
+    .digest('hex');
+  return `visitor:${addressHash}`;
+};
 
 const getCatalog = async (locale: Locale): Promise<CatalogProduct[]> => {
   try {
@@ -92,11 +118,36 @@ const getRecommendedProducts = (
   });
 
 export const chatService = {
+  async enforceUsageLimits(visitor: ChatVisitor): Promise<void> {
+    const now = new Date();
+    const visitorMessageCount = await chatRepository.recordMessage({
+      sender: getSender(visitor),
+      now,
+      periodStart: new Date(now.getTime() - HOUR_IN_MILLISECONDS),
+    });
+    if (visitorMessageCount > MAX_VISITOR_MESSAGES_PER_HOUR)
+      throw new ChatVisitorLimitError();
+
+    const yesterday = new Date(now.getTime() - DAY_IN_MILLISECONDS);
+    const storeMessageCount = await chatRepository.recordMessage({
+      sender: WHOLE_STORE,
+      now,
+      periodStart: yesterday,
+    });
+    if (storeMessageCount === 1)
+      await chatRepository.deleteUsageBefore(yesterday);
+    if (storeMessageCount > MAX_STORE_MESSAGES_PER_DAY)
+      throw new ChatDailyLimitError();
+  },
+
   async processChat(
     { message, chatHistory }: ChatRequest,
     locale: Locale,
-    customerId?: string,
+    visitor: ChatVisitor,
   ): Promise<ChatResponse> {
+    await this.enforceUsageLimits(visitor);
+
+    const { customerId } = visitor;
     const [products, availableAppointments, customerOrders] = await Promise.all(
       [
         getCatalog(locale),

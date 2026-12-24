@@ -39,6 +39,18 @@ export interface ChatCustomerOrders {
   hasOlderOrders: boolean;
 }
 
+export interface ChatVisitor {
+  customerId?: string;
+  userId?: string;
+  ipAddress: string;
+}
+
+export interface ChatUsageEntry {
+  sender: string;
+  now: Date;
+  periodStart: Date;
+}
+
 export interface ChatContext {
   locale: Locale;
   now: Date;

@@ -52,8 +52,8 @@ src/
 
 A module includes only the files its domain requires, and a file with nothing to hold is omitted rather than created empty. `service.ts` is the only file every module has:
 
-- **`schema.ts`** - only when the module owns database tables. The `users` feature has none because Better Auth's `auth/schema.ts` owns the `users` table; `checkout`, `payments`, `chat` and `dashboard` own no tables at all.
-- **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `payments`, `chat`, `dashboard`) have none.
+- **`schema.ts`** - only when the module owns database tables. The `users` feature has none because Better Auth's `auth/schema.ts` owns the `users` table; `checkout`, `payments` and `dashboard` own no tables at all.
+- **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `payments`, `dashboard`) have none.
 - **`validators.ts`** - only when the module validates input of its own. `checkout` has none because the route that drives it validates with `orders/validators`; `translations` validates nothing.
 - **`types.ts`** - only when enriched/derived types exist. `categories` has one because the store needs `LocalizedCategory`, a category that keeps its default-language name next to the translated one.
 - **`errors.ts`** - only when the module throws error classes of its own. `translations` and `dashboard` have none.
@@ -830,6 +830,8 @@ The platform includes an AI chatbot powered by Google Gemini:
 - **Prompts:** `src/features/chat/prompts.ts`
 - **Types:** `src/features/chat/types.ts`
 - **API Route:** `src/app/api/chat/route.ts`
+- **Model:** `src/lib/gemini.ts`. Use a stable model, never a preview one: Google shuts previews down within weeks and every answer fails from then on.
+- **Usage limits:** every message costs money and the endpoint is public, so `chatService.enforceUsageLimits` counts it in `chat_usage` before calling the model: 30 messages an hour per visitor and 1,000 a day for the whole store (`src/features/chat/constants.ts`). A visitor over the limit does not use up the messages of the store. Visitors without a session are counted by a keyed hash of their address, never by the address. Reaching the daily limit sends an error alert.
 
 The chatbot uses the AI SDK with Google Gemini provider and supports context-aware conversations for product recommendations and customer support.
 

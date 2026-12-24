@@ -2686,7 +2686,7 @@
       "post": {
         "operationId": "post-chat",
         "summary": "AI chat endpoint",
-        "description": "Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`). Limited per visitor and per day.",
         "tags": ["Chat"],
         "parameters": [],
         "requestBody": {
