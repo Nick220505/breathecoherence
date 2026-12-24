@@ -22,7 +22,7 @@ export default async function ProductsPage() {
   return (
     <Card>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-4">
           <CardTitle>{t('title')}</CardTitle>
           <CreateProductButton />
         </div>
@@ -30,7 +30,7 @@ export default async function ProductsPage() {
       <CardContent>
         <ProductTable
           products={products}
-          canDeleteProducts={session.user.role === 'ADMIN'}
+          isAdmin={session.user.role === 'ADMIN'}
         />
       </CardContent>
     </Card>

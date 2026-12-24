@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import type { RecommendedProduct } from '@/features/chat/types';
+import { getProductImage } from '@/features/products/product-image';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
@@ -21,11 +22,7 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
     >
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <Image
-          src={
-            product.category?.defaultName === 'Sacred Geometry'
-              ? '/products/sacred-geometry.svg'
-              : '/products/flower-essence.svg'
-          }
+          src={getProductImage(product)}
           alt={product.name}
           width={50}
           height={50}

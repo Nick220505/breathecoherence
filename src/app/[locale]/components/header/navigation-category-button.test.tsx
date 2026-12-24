@@ -11,7 +11,7 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => (
-    <a href={String(href)}>{children}</a>
+    <a href={JSON.stringify(href)}>{children}</a>
   ),
 }));
 
@@ -22,18 +22,31 @@ afterEach(() => {
 describe('NavigationCategoryButton', () => {
   test('renders category button with name', () => {
     render(
-      <NavigationCategoryButton categoryName="Flower Essence" locale="en" />,
+      <NavigationCategoryButton
+        categoryKey="flower-essence"
+        categoryName="Esencia floral"
+        locale="es"
+      />,
     );
 
-    expect(screen.getByText('Flower Essence')).toBeInTheDocument();
+    expect(screen.getByText('Esencia floral')).toBeInTheDocument();
   });
 
   test('renders button with correct href', () => {
     render(
-      <NavigationCategoryButton categoryName="Flower Essence" locale="en" />,
+      <NavigationCategoryButton
+        categoryKey="flower-essence"
+        categoryName="Esencia floral"
+        locale="es"
+      />,
     );
 
-    const link = screen.getByRole('link');
-    expect(link).toBeInTheDocument();
+    expect(screen.getByRole('link')).toHaveAttribute(
+      'href',
+      JSON.stringify({
+        pathname: '/store',
+        query: { categoria: 'flower-essence' },
+      }),
+    );
   });
 });

@@ -54,6 +54,7 @@ export function DeleteProductDialog({
         });
         onOpenChange?.(false);
         router.refresh();
+        window.dispatchEvent(new Event('notifications:refresh'));
       } catch (error) {
         console.error('Error deleting product:', error);
         toast.error(t('error'));

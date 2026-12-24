@@ -35,6 +35,7 @@ export default async function ProductsLoading() {
               <TableHead>{t('category')}</TableHead>
               <TableHead>{t('price')}</TableHead>
               <TableHead>{t('stock')}</TableHead>
+              <TableHead>{t('minStock')}</TableHead>
               <TableHead>{t('createdAt')}</TableHead>
               <TableHead>{t('updatedAt')}</TableHead>
               <TableHead className="text-right">{t('actions')}</TableHead>
@@ -56,6 +57,9 @@ export default async function ProductsLoading() {
                   </TableCell>
                   <TableCell>
                     <div className="bg-muted h-4 w-16 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <div className="bg-muted h-4 w-12 animate-pulse rounded" />
                   </TableCell>
                   <TableCell>
                     <div className="bg-muted h-4 w-12 animate-pulse rounded" />

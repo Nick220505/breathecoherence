@@ -44,6 +44,8 @@ describe('ProductDetails', () => {
       categoryId: 'cat1',
       priceCents: 1_000,
       stock: 5,
+      minStock: 5,
+      isActive: true,
       imageBase64: '',
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -52,6 +54,7 @@ describe('ProductDetails', () => {
         name: 'Category',
         defaultName: 'Category',
         description: '',
+        slug: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -64,19 +67,18 @@ describe('ProductDetails', () => {
   test.each([
     {
       name: 'Geometría sagrada',
-      defaultName: 'Sacred Geometry',
-      label: 'category.sacredGeometry',
+      slug: 'sacred-geometry',
       asksForBase: false,
     },
     {
       name: 'Esencia floral',
-      defaultName: 'Flower Essence',
-      label: 'category.flowerEssence',
+      slug: 'flower-essence',
       asksForBase: true,
     },
+    { name: 'Velas', slug: null, asksForBase: false },
   ])(
-    'recognizes the translated category $name',
-    ({ name, defaultName, label, asksForBase }) => {
+    'shows the category $name and offers a base only for flower essences',
+    ({ name, slug, asksForBase }) => {
       render(
         <ProductDetails
           product={{
@@ -86,14 +88,17 @@ describe('ProductDetails', () => {
             categoryId: 'cat1',
             priceCents: 1_000,
             stock: 5,
+            minStock: 5,
+            isActive: true,
             imageBase64: '',
             createdAt: new Date(),
             updatedAt: new Date(),
             category: {
               id: 'cat1',
               name,
-              defaultName,
+              defaultName: 'Any name',
               description: '',
+              slug,
               createdAt: new Date(),
               updatedAt: new Date(),
             },
@@ -101,7 +106,7 @@ describe('ProductDetails', () => {
         />,
       );
 
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(name)).toBeInTheDocument();
       expect(screen.queryAllByText('base.label')).toHaveLength(
         asksForBase ? 1 : 0,
       );

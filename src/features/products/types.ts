@@ -20,12 +20,25 @@ export type CatalogProduct = Pick<
   'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
 >;
 
+export interface ProductImageSource {
+  id: string;
+  imageBase64?: string | null;
+  category: Pick<Category, 'slug'> | null;
+}
+
 export interface CustomBlendSelection {
   base: CustomBlendBase;
   essenceIds: string[];
 }
 
-export type CartProduct = Product & {
+export type StockStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'IN_STOCK';
+
+export interface ProductFilters {
+  categorySlug?: string;
+  isActive?: boolean;
+}
+
+export type CartProduct = Omit<Product, 'minStock' | 'isActive'> & {
   customBlend?: CustomBlendSelection;
 };
 
@@ -53,9 +66,7 @@ export type ProductStockInfo = Pick<
   'stock' | 'name' | 'description' | 'priceCents'
 >;
 
-export type ProductStockLevel = Pick<Product, 'id' | 'name' | 'stock'>;
-
-export type LowStockProduct = Pick<
+export type ProductStockLevel = Pick<
   Product,
-  'id' | 'name' | 'stock' | 'updatedAt'
+  'id' | 'name' | 'stock' | 'minStock' | 'updatedAt'
 >;

@@ -173,7 +173,8 @@
   },
   "StockStatusBadge": {
     "outOfStock": "Out of stock",
-    "inStockWithCount": "In stock ({count})"
+    "inStockWithCount": "In stock ({count})",
+    "lowStockWithCount": "Low stock ({count})"
   },
   "AddToCartButton": {
     "addToCart": "Add to Cart",
@@ -189,9 +190,7 @@
     "imageAlt": "Custom blend bottle with flowers"
   },
   "ProductCard": {
-    "viewDetails": "View Details",
-    "sacredGeometry": "Sacred Geometry",
-    "flowerEssence": "Flower Essence"
+    "viewDetails": "View Details"
   },
   "ProductsPage": {
     "title": "Product Management"
@@ -209,7 +208,8 @@
     "stock": "Stock",
     "createdAt": "Created At",
     "updatedAt": "Updated At",
-    "actions": "Actions"
+    "actions": "Actions",
+    "minStock": "Minimum stock"
   },
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Delete Product",
@@ -221,7 +221,26 @@
     "deletedDescription": "The product \"{name}\" has been deleted successfully.",
     "error": "Failed to delete product. Please try again.",
     "ProductNotFoundError": "Product not found. It may have been already deleted.",
-    "ProductHasOrdersError": "This product has orders and cannot be deleted."
+    "ProductHasOrdersError": "This product has orders and cannot be deleted. You can deactivate it to stop selling it."
+  },
+  "ProductStatusDialog": {
+    "cancel": "Cancel",
+    "error": "Failed to change the product status. Please try again.",
+    "ProductNotFoundError": "Product not found. It may have been deleted.",
+    "deactivate": {
+      "title": "Deactivate Product",
+      "description": "\"{name}\" will no longer appear in the store and nobody will be able to buy it. Its previous orders are kept, and you can activate it again at any time.",
+      "confirm": "Deactivate",
+      "doneTitle": "Product Deactivated",
+      "doneDescription": "The product \"{name}\" is no longer offered in the store."
+    },
+    "activate": {
+      "title": "Activate Product",
+      "description": "\"{name}\" will appear in the store again and customers will be able to buy it.",
+      "confirm": "Activate",
+      "doneTitle": "Product Activated",
+      "doneDescription": "The product \"{name}\" is offered in the store again."
+    }
   },
   "CategoriesError": {
     "title": "Something went wrong",
@@ -243,49 +262,53 @@
   "CreateProductDialog": {
     "addProduct": "Add Product",
     "formDescription": "Form to add a new product",
-    "name": "Product Name",
-    "description": "Description",
-    "category": "Category",
-    "price": "Price",
-    "stock": "Stock",
-    "image": "Product Image",
-    "categoriesLabel": "Categories",
-    "placeholder": {
-      "name": "Enter product name",
-      "description": "Enter product description",
-      "category": "Select category",
-      "price": "0.00",
-      "stock": "0"
-    },
-    "uploadingImage": "Uploading image...",
-    "preview": "Image preview",
-    "chooseFile": "Choose File",
     "createdTitle": "Product Created",
     "createdDescription": "The product \"{name}\" has been created successfully.",
     "adding": "Creating product...",
     "add": "Create",
     "cancel": "Cancel",
     "validation": {
-      "nameMin": "Name must be at least 3 characters",
-      "descriptionMin": "Description must be at least 10 characters",
-      "categoryRequired": "Please select a category",
-      "priceMin": "Price must be at least 0",
-      "stockMin": "Stock must be at least 0"
+      "name": "Name must be between 3 and 255 characters",
+      "description": "Description must be at least 10 characters",
+      "categoryId": "Please select a category",
+      "price": "Price must be between {minPrice} and {maxPrice}",
+      "stock": "Stock must be a whole number between 0 and {maxStock, number}",
+      "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
+      "imageBase64": "The image is not valid. Choose another one or remove it."
     },
     "error": "Failed to create product. Please try again.",
-    "imageTooLarge": "Image is too large. Maximum size is 5MB.",
-    "imageUploadError": "Failed to upload image. Please try again.",
     "ProductNameAlreadyExistsError": "A product with this name already exists."
   },
   "EditProductDialog": {
     "editProduct": "Edit Product",
     "editFormDescription": "Form to edit an existing product",
+    "updatedTitle": "Product Updated",
+    "updatedDescription": "The product \"{name}\" has been updated successfully.",
+    "editing": "Saving changes...",
+    "edit": "Save Changes",
+    "cancel": "Cancel",
+    "validation": {
+      "name": "Name must be between 3 and 255 characters",
+      "description": "Description must be at least 10 characters",
+      "categoryId": "Please select a category",
+      "price": "Price must be between {minPrice} and {maxPrice}",
+      "stock": "Stock must be a whole number between 0 and {maxStock, number}",
+      "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
+      "imageBase64": "The image is not valid. Choose another one or remove it."
+    },
+    "error": "Failed to update product. Please try again.",
+    "ProductNotFoundError": "Product not found. It may have been deleted.",
+    "ProductNameAlreadyExistsError": "A product with this name already exists.",
+    "ProductStockChangedError": "The stock changed while you were editing this product. Close this window and open it again to see the current quantity."
+  },
+  "ProductFormFields": {
     "name": "Product Name",
     "description": "Description",
     "category": "Category",
     "price": "Price",
     "stock": "Stock",
-    "image": "Product Image",
+    "minStock": "Minimum stock",
+    "minStockHelp": "We alert the staff when the stock reaches this quantity or drops below it.",
     "categoriesLabel": "Categories",
     "placeholder": {
       "name": "Enter product name",
@@ -294,26 +317,20 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploadingImage": "Uploading image...",
+    "noCategories": "There are no categories yet and every product needs one. An administrator must create the first one.",
+    "goToCategories": "Go to Categories",
+    "categoriesError": "Failed to load categories. Please try again."
+  },
+  "ProductImageField": {
+    "image": "Product Image",
     "preview": "Image preview",
     "chooseFile": "Choose File",
-    "updatedTitle": "Product Updated",
-    "updatedDescription": "The product \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
-    "validation": {
-      "nameMin": "Name must be at least 3 characters",
-      "descriptionMin": "Description must be at least 10 characters",
-      "categoryRequired": "Please select a category",
-      "priceMin": "Price must be at least 0",
-      "stockMin": "Stock must be at least 0"
-    },
-    "error": "Failed to update product. Please try again.",
-    "imageTooLarge": "Image is too large. Maximum size is 5MB.",
-    "imageUploadError": "Failed to upload image. Please try again.",
-    "ProductNotFoundError": "Product not found. It may have been deleted.",
-    "ProductNameAlreadyExistsError": "A product with this name already exists."
+    "readingImage": "Processing image...",
+    "removeImage": "Remove Image",
+    "help": "PNG, JPEG or WebP, up to {maxMegabytes} MB.",
+    "invalidType": "This format is not allowed. Choose a PNG, JPEG or WebP image.",
+    "tooLarge": "Image is too large. Maximum size is {maxMegabytes} MB.",
+    "unreadable": "We could not read the image. Choose another file."
   },
   "ProductTable": {
     "image": "Image",
@@ -324,10 +341,14 @@
     "createdAt": "Created At",
     "updatedAt": "Updated At",
     "actions": "Actions",
-    "outOfStock": "Out of stock",
     "sortStock": "Sort by stock",
     "editTooltip": "Edit product",
-    "deleteTooltip": "Delete product"
+    "deleteTooltip": "Delete product",
+    "minStock": "Minimum stock",
+    "inactive": "Inactive",
+    "empty": "There are no products yet. Use the Add Product button to create the first one.",
+    "deactivateTooltip": "Deactivate product",
+    "activateTooltip": "Activate product"
   },
   "ProductNotFound": {
     "title": "Product Not Found",
@@ -564,8 +585,8 @@
     "add": "Create",
     "cancel": "Cancel",
     "validation": {
-      "nameMin": "Name must be at least 3 characters",
-      "descriptionMin": "Description must be at least 10 characters"
+      "name": "Name must be between 3 and 255 characters",
+      "description": "Description must be at least 10 characters"
     },
     "error": "Failed to create category. Please try again.",
     "CategoryNameAlreadyExistsError": "A category with this name already exists."
@@ -585,8 +606,8 @@
     "edit": "Save Changes",
     "cancel": "Cancel",
     "validation": {
-      "nameMin": "Name must be at least 3 characters",
-      "descriptionMin": "Description must be at least 10 characters"
+      "name": "Name must be between 3 and 255 characters",
+      "description": "Description must be at least 10 characters"
     },
     "error": "Failed to update category. Please try again.",
     "CategoryNotFoundError": "Category not found. It may have been deleted.",
@@ -1064,10 +1085,6 @@
       "water": "Water"
     },
     "outOfStock": "Out of stock",
-    "category": {
-      "sacredGeometry": "Sacred Geometry",
-      "flowerEssence": "Flower Essence"
-    },
     "cart": {
       "name": "{name} - {base} Base",
       "description": "Base: {base}. {description}"
@@ -1143,7 +1160,7 @@
     "viewProducts": "View products",
     "resolveLowStock": "Mark inventory alert as resolved",
     "lowStock": "{product} has reached the minimum stock level.",
-    "lowStockQuantity": "Available stock: {stock}",
+    "lowStockQuantity": "Available stock: {stock} · Minimum: {minStock}",
     "returnRequest": "{customer} requested a return for order #{id}.",
     "returnStatus": "Return request for order #{id}: {status}",
     "returnStatusLabel": {
@@ -1167,7 +1184,8 @@
     "processing": "Processing...",
     "approvedToast": "Return approved and stock restored.",
     "rejectedToast": "Return request declined.",
-    "error": "Could not update notifications. Please try again."
+    "error": "Could not update notifications. Please try again.",
+    "loadError": "Notifications could not be loaded. We will try again in a few seconds."
   },
   "CustomerAppointments": {
     "title": "My appointments",
@@ -1350,7 +1368,6 @@
   "ProductStockTooltip": {
     "inStock": "In Stock",
     "lowStock": "Low Stock",
-    "mediumStock": "Medium Stock",
     "outOfStock": "Out of Stock",
     "stock": "Stock: {stock, plural, one {# unit} other {# units}}"
   },

@@ -21,4 +21,13 @@ export interface TranslationFieldKey extends TranslationLocaleKey {
   field: string;
 }
 
+export type TranslatedField = Omit<TranslationFieldKey, 'entityId'> & {
+  value: string;
+};
+
+export interface TranslatedFields {
+  defaultLocaleData: TranslatableFields;
+  translations: TranslatedField[];
+}
+
 export type TranslatableEntity = Record<string, unknown> & { id: string };

@@ -173,7 +173,8 @@
   },
   "StockStatusBadge": {
     "outOfStock": "Sin stock",
-    "inStockWithCount": "En stock ({count})"
+    "inStockWithCount": "En stock ({count})",
+    "lowStockWithCount": "Stock bajo ({count})"
   },
   "AddToCartButton": {
     "addToCart": "Agregar al Carrito",
@@ -189,9 +190,7 @@
     "imageAlt": "Botella de mezcla personalizada con flores"
   },
   "ProductCard": {
-    "viewDetails": "Ver Detalles",
-    "sacredGeometry": "Geometría Sagrada",
-    "flowerEssence": "Esencia Floral"
+    "viewDetails": "Ver Detalles"
   },
   "ProductsPage": {
     "title": "Gestión de Productos"
@@ -209,7 +208,8 @@
     "stock": "Stock",
     "createdAt": "Creado en",
     "updatedAt": "Actualizado en",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "minStock": "Stock mínimo"
   },
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Eliminar Producto",
@@ -221,7 +221,26 @@
     "deletedDescription": "El producto \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
     "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
-    "ProductHasOrdersError": "Este producto tiene pedidos y no se puede eliminar."
+    "ProductHasOrdersError": "Este producto tiene pedidos y no se puede eliminar. Puedes desactivarlo para dejar de venderlo."
+  },
+  "ProductStatusDialog": {
+    "cancel": "Cancelar",
+    "error": "Error al cambiar el estado del producto. Por favor, inténtalo de nuevo.",
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
+    "deactivate": {
+      "title": "Desactivar Producto",
+      "description": "\"{name}\" dejará de aparecer en la tienda y no se podrá comprar. Sus pedidos anteriores se conservan y puedes activarlo de nuevo cuando quieras.",
+      "confirm": "Desactivar",
+      "doneTitle": "Producto Desactivado",
+      "doneDescription": "El producto \"{name}\" ya no se ofrece en la tienda."
+    },
+    "activate": {
+      "title": "Activar Producto",
+      "description": "\"{name}\" volverá a aparecer en la tienda y se podrá comprar.",
+      "confirm": "Activar",
+      "doneTitle": "Producto Activado",
+      "doneDescription": "El producto \"{name}\" se ofrece de nuevo en la tienda."
+    }
   },
   "CategoriesError": {
     "title": "Algo salió mal",
@@ -243,49 +262,53 @@
   "CreateProductDialog": {
     "addProduct": "Agregar Producto",
     "formDescription": "Formulario para agregar un nuevo producto",
-    "name": "Nombre del Producto",
-    "description": "Descripción",
-    "category": "Categoría",
-    "price": "Precio",
-    "stock": "Stock",
-    "image": "Imagen del Producto",
-    "categoriesLabel": "Categorías",
-    "placeholder": {
-      "name": "Ingresa el nombre del producto",
-      "description": "Ingresa la descripción del producto",
-      "category": "Selecciona la categoría",
-      "price": "0.00",
-      "stock": "0"
-    },
-    "uploadingImage": "Subiendo imagen...",
-    "preview": "Vista previa de imagen",
-    "chooseFile": "Elegir Archivo",
     "createdTitle": "Producto Creado",
     "createdDescription": "El producto \"{name}\" ha sido creado exitosamente.",
     "adding": "Creando producto...",
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres",
-      "categoryRequired": "Por favor, selecciona una categoría",
-      "priceMin": "El precio debe ser al menos 0",
-      "stockMin": "El stock debe ser al menos 0"
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres",
+      "categoryId": "Por favor, selecciona una categoría",
+      "price": "El precio debe estar entre {minPrice} y {maxPrice}",
+      "stock": "El stock debe ser un número entero entre 0 y {maxStock, number}",
+      "minStock": "El stock mínimo debe ser un número entero entre 0 y {maxStock, number}",
+      "imageBase64": "La imagen no es válida. Elige otra o quítala."
     },
     "error": "Error al crear el producto. Por favor, inténtalo de nuevo.",
-    "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
-    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
     "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
   },
   "EditProductDialog": {
     "editProduct": "Editar Producto",
     "editFormDescription": "Formulario para editar un producto existente",
+    "updatedTitle": "Producto Actualizado",
+    "updatedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
+    "editing": "Guardando cambios...",
+    "edit": "Guardar Cambios",
+    "cancel": "Cancelar",
+    "validation": {
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres",
+      "categoryId": "Por favor, selecciona una categoría",
+      "price": "El precio debe estar entre {minPrice} y {maxPrice}",
+      "stock": "El stock debe ser un número entero entre 0 y {maxStock, number}",
+      "minStock": "El stock mínimo debe ser un número entero entre 0 y {maxStock, number}",
+      "imageBase64": "La imagen no es válida. Elige otra o quítala."
+    },
+    "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
+    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre.",
+    "ProductStockChangedError": "El stock cambió mientras editabas este producto. Cierra esta ventana y vuelve a abrirla para ver la cantidad actual."
+  },
+  "ProductFormFields": {
     "name": "Nombre del Producto",
     "description": "Descripción",
     "category": "Categoría",
     "price": "Precio",
     "stock": "Stock",
-    "image": "Imagen del Producto",
+    "minStock": "Stock mínimo",
+    "minStockHelp": "Avisamos al personal cuando el stock llegue a esta cantidad o baje de ella.",
     "categoriesLabel": "Categorías",
     "placeholder": {
       "name": "Ingresa el nombre del producto",
@@ -294,26 +317,20 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploadingImage": "Subiendo imagen...",
+    "noCategories": "Todavía no hay categorías y cada producto necesita una. Un administrador debe crear la primera.",
+    "goToCategories": "Ir a Categorías",
+    "categoriesError": "No se pudieron cargar las categorías. Por favor, inténtalo de nuevo."
+  },
+  "ProductImageField": {
+    "image": "Imagen del Producto",
     "preview": "Vista previa de imagen",
     "chooseFile": "Elegir Archivo",
-    "updatedTitle": "Producto Actualizado",
-    "updatedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
-    "editing": "Guardando cambios...",
-    "edit": "Guardar Cambios",
-    "cancel": "Cancelar",
-    "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres",
-      "categoryRequired": "Por favor, selecciona una categoría",
-      "priceMin": "El precio debe ser al menos 0",
-      "stockMin": "El stock debe ser al menos 0"
-    },
-    "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
-    "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
-    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
-    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
-    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
+    "readingImage": "Procesando imagen...",
+    "removeImage": "Quitar Imagen",
+    "help": "PNG, JPEG o WebP de máximo {maxMegabytes} MB.",
+    "invalidType": "Formato no permitido. Elige una imagen PNG, JPEG o WebP.",
+    "tooLarge": "La imagen es demasiado grande. El tamaño máximo es {maxMegabytes} MB.",
+    "unreadable": "No pudimos leer la imagen. Elige otro archivo."
   },
   "ProductTable": {
     "image": "Imagen",
@@ -324,10 +341,14 @@
     "createdAt": "Creado en",
     "updatedAt": "Actualizado en",
     "actions": "Acciones",
-    "outOfStock": "Sin stock",
     "sortStock": "Ordenar por stock",
     "editTooltip": "Editar producto",
-    "deleteTooltip": "Eliminar producto"
+    "deleteTooltip": "Eliminar producto",
+    "minStock": "Stock mínimo",
+    "inactive": "Inactivo",
+    "empty": "Todavía no hay productos. Usa el botón Agregar Producto para crear el primero.",
+    "deactivateTooltip": "Desactivar producto",
+    "activateTooltip": "Activar producto"
   },
   "ProductNotFound": {
     "title": "Producto No Encontrado",
@@ -564,8 +585,8 @@
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres"
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al crear la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
@@ -585,8 +606,8 @@
     "edit": "Guardar Cambios",
     "cancel": "Cancelar",
     "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres"
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
@@ -1064,10 +1085,6 @@
       "water": "Agua"
     },
     "outOfStock": "Sin stock",
-    "category": {
-      "sacredGeometry": "Geometría Sagrada",
-      "flowerEssence": "Esencia Floral"
-    },
     "cart": {
       "name": "{name} - Base {base}",
       "description": "Base: {base}. {description}"
@@ -1143,7 +1160,7 @@
     "viewProducts": "Ver productos",
     "resolveLowStock": "Marcar alerta de inventario como resuelta",
     "lowStock": "{product} alcanzó el nivel mínimo de stock.",
-    "lowStockQuantity": "Stock disponible: {stock}",
+    "lowStockQuantity": "Stock disponible: {stock} · Mínimo: {minStock}",
     "returnRequest": "{customer} solicitó devolver el pedido #{id}.",
     "returnStatus": "Solicitud de devolución del pedido #{id}: {status}",
     "returnStatusLabel": {
@@ -1167,7 +1184,8 @@
     "processing": "Procesando...",
     "approvedToast": "Devolución aprobada y stock restituido.",
     "rejectedToast": "Solicitud de devolución rechazada.",
-    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
+    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo.",
+    "loadError": "No se pudieron cargar las notificaciones. Lo intentaremos de nuevo en unos segundos."
   },
   "CustomerAppointments": {
     "title": "Mis citas",
@@ -1350,7 +1368,6 @@
   "ProductStockTooltip": {
     "inStock": "En Stock",
     "lowStock": "Stock Bajo",
-    "mediumStock": "Stock Medio",
     "outOfStock": "Sin Stock",
     "stock": "Stock: {stock, plural, one {# unidad} other {# unidades}}"
   },

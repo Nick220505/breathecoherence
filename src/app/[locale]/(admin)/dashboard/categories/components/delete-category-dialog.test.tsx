@@ -29,6 +29,7 @@ describe('DeleteCategoryDialog', () => {
     id: '1',
     name: 'Test Category',
     description: 'Test Description',
+    slug: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

@@ -23,6 +23,7 @@ const product: ChatContext['products'][number] = {
     id: 'category-1',
     name: 'Geometría Sagrada',
     defaultName: 'Sacred Geometry',
+    slug: 'sacred-geometry',
     description: 'Shapes',
     createdAt: new Date('2026-01-01T00:00:00Z'),
     updatedAt: new Date('2026-01-01T00:00:00Z'),

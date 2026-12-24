@@ -3,6 +3,7 @@ import 'server-only';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 
+import { SLUGS_BY_DEFAULT_NAME } from './constants';
 import {
   CategoryHasProductsError,
   CategoryNameAlreadyExistsError,
@@ -12,6 +13,14 @@ import { categoryRepository } from './repository';
 import type { Category } from './schema';
 import type { LocalizedCategory } from './types';
 import type { CreateCategory, UpdateCategory } from './validators';
+
+const findFreeSlug = async (defaultName: string): Promise<string | null> => {
+  const slug = SLUGS_BY_DEFAULT_NAME.get(defaultName);
+  if (!slug) return null;
+
+  const slugOwner = await categoryRepository.findBySlug(slug);
+  return slugOwner ? null : slug;
+};
 
 export const categoryService = {
   translationConfig: {
@@ -53,24 +62,22 @@ export const categoryService = {
   },
 
   async create(data: CreateCategory, locale: string): Promise<Category> {
-    const defaultLocaleData = await translationService.getDefaultLocaleData(
-      data,
-      locale,
-      this.translationConfig,
-    );
+    const { defaultLocaleData, translations } =
+      await translationService.translateFields(
+        data,
+        locale,
+        this.translationConfig,
+      );
+    const slug = await findFreeSlug(defaultLocaleData.name);
 
     const newCategory = await categoryRepository.create({
-      name: defaultLocaleData.name,
-      description: defaultLocaleData.description,
+      ...data,
+      ...defaultLocaleData,
+      slug,
     });
     if (!newCategory) throw new CategoryNameAlreadyExistsError();
 
-    await translationService.createTranslations(
-      newCategory.id,
-      data,
-      locale,
-      this.translationConfig,
-    );
+    await translationService.saveTranslations(newCategory.id, translations);
 
     const translatedCategory = await translationService.getTranslatedEntity(
       newCategory,
@@ -85,30 +92,41 @@ export const categoryService = {
     data: UpdateCategory,
     locale: string,
   ): Promise<Category> {
-    const defaultLocaleData = await translationService.getDefaultLocaleData(
+    const currentCategory = await this.getById(id, locale);
+    const changedFields = translationService.getChangedFields(
+      currentCategory,
       data,
-      locale,
       this.translationConfig,
     );
+    if (Object.keys(changedFields).length === 0) return currentCategory;
 
-    const existingCategory = await categoryRepository.findByName(
-      defaultLocaleData.name,
-    );
-    if (existingCategory && existingCategory.id !== id)
-      throw new CategoryNameAlreadyExistsError();
+    const { defaultLocaleData, translations } =
+      await translationService.translateFields(
+        changedFields,
+        locale,
+        this.translationConfig,
+      );
 
+    if (defaultLocaleData.name) {
+      const existingCategory = await categoryRepository.findByName(
+        defaultLocaleData.name,
+      );
+      if (existingCategory && existingCategory.id !== id)
+        throw new CategoryNameAlreadyExistsError();
+    }
+
+    const slug =
+      currentCategory.slug ??
+      (defaultLocaleData.name
+        ? await findFreeSlug(defaultLocaleData.name)
+        : null);
     const updatedCategory = await categoryRepository.update(id, {
-      ...data,
       ...defaultLocaleData,
+      slug,
     });
     if (!updatedCategory) throw new CategoryNotFoundError();
 
-    await translationService.updateTranslations(
-      id,
-      data,
-      locale,
-      this.translationConfig,
-    );
+    await translationService.saveTranslations(id, translations);
 
     const translatedCategory = await translationService.getTranslatedEntity(
       updatedCategory,
@@ -124,8 +142,8 @@ export const categoryService = {
     const hasProducts = await categoryRepository.hasProducts(id);
     if (hasProducts) throw new CategoryHasProductsError();
 
-    await translationService.deleteTranslations(id, this.translationConfig);
     await categoryRepository.delete(id);
+    await translationService.deleteTranslations(id, this.translationConfig);
 
     return translatedCategory;
   },

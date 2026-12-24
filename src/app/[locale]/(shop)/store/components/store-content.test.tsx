@@ -25,30 +25,60 @@ afterEach(() => {
   cleanup();
 });
 
+const buildCategory = (slug: string | null) => ({
+  id: 'category-1',
+  name: 'Any name',
+  description: 'Any description',
+  slug,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+});
+
 describe('StoreContent', () => {
   test('renders skeletons when loading', () => {
-    render(<StoreContent products={[]} category="" isLoading />);
+    render(<StoreContent products={[]} isLoading />);
 
     expect(screen.getAllByTestId('product-skeleton')).toHaveLength(6);
   });
 
   test('renders skeletons when loading and category is Flower Essence', () => {
-    render(<StoreContent products={[]} category="Flower Essence" isLoading />);
+    render(
+      <StoreContent
+        products={[]}
+        category={buildCategory('flower-essence')}
+        isLoading
+      />,
+    );
 
     expect(screen.getAllByTestId('product-skeleton')).toHaveLength(6);
   });
 
   test('renders skeletons when loading and category is not Flower Essence', () => {
-    render(<StoreContent products={[]} category="Other" isLoading />);
+    render(
+      <StoreContent products={[]} category={buildCategory(null)} isLoading />,
+    );
 
     expect(screen.getAllByTestId('product-skeleton')).toHaveLength(5);
   });
 
   test('renders empty state when no products and not showing custom blend', () => {
-    render(<StoreContent products={[]} category="Other" isLoading={false} />);
+    render(
+      <StoreContent
+        products={[]}
+        category={buildCategory(null)}
+        isLoading={false}
+      />,
+    );
 
     expect(screen.getByText('noProducts')).toBeInTheDocument();
     expect(screen.getByText('tryAdjusting')).toBeInTheDocument();
+  });
+
+  test('explains that there are no products next to the custom blend card', () => {
+    render(<StoreContent products={[]} isLoading={false} />);
+
+    expect(screen.getByTestId('custom-blend-card')).toBeInTheDocument();
+    expect(screen.getByText('noProducts')).toBeInTheDocument();
   });
 
   test('renders custom blend card when no category', () => {
@@ -59,6 +89,8 @@ describe('StoreContent', () => {
         description: 'Description',
         priceCents: 10_000,
         stock: 10,
+        minStock: 5,
+        isActive: true,
         categoryId: '1',
         category: null,
         imageBase64: null,
@@ -67,9 +99,7 @@ describe('StoreContent', () => {
       },
     ];
 
-    render(
-      <StoreContent products={mockProducts} category="" isLoading={false} />,
-    );
+    render(<StoreContent products={mockProducts} isLoading={false} />);
 
     expect(screen.getByTestId('custom-blend-card')).toBeInTheDocument();
   });
@@ -82,6 +112,8 @@ describe('StoreContent', () => {
         description: 'Description',
         priceCents: 10_000,
         stock: 10,
+        minStock: 5,
+        isActive: true,
         categoryId: '1',
         category: null,
         imageBase64: null,
@@ -93,7 +125,7 @@ describe('StoreContent', () => {
     render(
       <StoreContent
         products={mockProducts}
-        category="Flower Essence"
+        category={buildCategory('flower-essence')}
         isLoading={false}
       />,
     );
@@ -109,6 +141,8 @@ describe('StoreContent', () => {
         description: 'Description',
         priceCents: 10_000,
         stock: 10,
+        minStock: 5,
+        isActive: true,
         categoryId: '1',
         category: null,
         imageBase64: null,
@@ -121,6 +155,8 @@ describe('StoreContent', () => {
         description: 'Description',
         priceCents: 20_000,
         stock: 20,
+        minStock: 5,
+        isActive: true,
         categoryId: '1',
         category: null,
         imageBase64: null,
@@ -129,9 +165,7 @@ describe('StoreContent', () => {
       },
     ];
 
-    render(
-      <StoreContent products={mockProducts} category="" isLoading={false} />,
-    );
+    render(<StoreContent products={mockProducts} isLoading={false} />);
 
     expect(screen.getAllByTestId('product-card')).toHaveLength(2);
   });

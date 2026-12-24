@@ -14,7 +14,8 @@ class ResizeObserverMock {
 global.ResizeObserver = ResizeObserverMock;
 
 vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+  useTranslations: () => (key: string, values?: { count: number }) =>
+    values ? `${key}:${values.count}` : key,
   useLocale: () => 'en',
 }));
 
@@ -38,6 +39,12 @@ vi.mock('./delete-product-dialog', () => ({
       <div>Dialog open: {open.toString()}</div>
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>
+  ),
+}));
+
+vi.mock('./product-status-dialog', () => ({
+  ProductStatusDialog: ({ product }: { product: { name: string } }) => (
+    <div data-testid="product-status-dialog">{product.name}</div>
   ),
 }));
 
@@ -68,6 +75,8 @@ describe('ProductTable', () => {
       description: 'Description A',
       priceCents: 1_000,
       stock: 15,
+      minStock: 5,
+      isActive: true,
       imageBase64: 'data:image/png;base64,test',
       categoryId: 'cat1',
       category: {
@@ -75,6 +84,7 @@ describe('ProductTable', () => {
         name: 'Category A',
         defaultName: 'Category A',
         description: '',
+        slug: null,
         createdAt: new Date('2024-01-01'),
         updatedAt: new Date('2024-01-01'),
       },
@@ -87,6 +97,8 @@ describe('ProductTable', () => {
       description: 'Description B',
       priceCents: 2_000,
       stock: 0,
+      minStock: 5,
+      isActive: true,
       imageBase64: '',
       categoryId: 'cat2',
       category: {
@@ -94,6 +106,7 @@ describe('ProductTable', () => {
         name: 'Category B',
         defaultName: 'Category B',
         description: '',
+        slug: null,
         createdAt: new Date('2024-01-02'),
         updatedAt: new Date('2024-01-02'),
       },
@@ -103,7 +116,7 @@ describe('ProductTable', () => {
   ];
 
   test('renders table with products', () => {
-    render(<ProductTable products={mockProducts} canDeleteProducts />);
+    render(<ProductTable products={mockProducts} isAdmin />);
 
     expect(screen.getByText('Product A')).toBeInTheDocument();
     expect(screen.getByText('Product B')).toBeInTheDocument();
@@ -112,30 +125,30 @@ describe('ProductTable', () => {
   });
 
   test('shows out of stock badge for zero stock', () => {
-    render(<ProductTable products={mockProducts} canDeleteProducts />);
+    render(<ProductTable products={mockProducts} isAdmin />);
 
     expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });
 
   test('toggles stock order between lowest and highest first', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} canDeleteProducts />);
+    render(<ProductTable products={mockProducts} isAdmin />);
 
     let cells = screen.getAllByRole('cell');
 
     expect(cells[1]).toHaveTextContent('Product B');
-    expect(cells[9]).toHaveTextContent('Product A');
+    expect(cells[10]).toHaveTextContent('Product A');
 
     await user.click(screen.getByRole('button', { name: 'sortStock' }));
 
     cells = screen.getAllByRole('cell');
     expect(cells[1]).toHaveTextContent('Product A');
-    expect(cells[9]).toHaveTextContent('Product B');
+    expect(cells[10]).toHaveTextContent('Product B');
   });
 
   test('opens edit dialog when edit button is clicked', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} canDeleteProducts />);
+    render(<ProductTable products={mockProducts} isAdmin />);
 
     await user.click(screen.getAllByRole('button', { name: 'editTooltip' })[0]);
 
@@ -144,7 +157,7 @@ describe('ProductTable', () => {
 
   test('opens delete dialog when delete button is clicked', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} canDeleteProducts />);
+    render(<ProductTable products={mockProducts} isAdmin />);
 
     await user.click(
       screen.getAllByRole('button', { name: 'deleteTooltip' })[0],
@@ -153,14 +166,60 @@ describe('ProductTable', () => {
     expect(screen.getByTestId('delete-product-dialog')).toBeInTheDocument();
   });
 
+  test('shows the stock state with the minimum of every product', () => {
+    render(
+      <ProductTable
+        products={[
+          { ...mockProducts[0], stock: 15, minStock: 20 },
+          { ...mockProducts[1], stock: 6, minStock: 5 },
+        ]}
+        isAdmin
+      />,
+    );
+
+    expect(screen.getByText('lowStockWithCount:15')).toBeInTheDocument();
+    expect(screen.getByText('inStockWithCount:6')).toBeInTheDocument();
+    expect(screen.getByRole('cell', { name: '20' })).toBeInTheDocument();
+  });
+
+  test('marks an inactive product and lets an administrator activate it', async () => {
+    const user = userEvent.setup();
+    render(
+      <ProductTable
+        products={[{ ...mockProducts[0], isActive: false }, mockProducts[1]]}
+        isAdmin
+      />,
+    );
+
+    expect(screen.getAllByText('inactive')).toHaveLength(1);
+    expect(
+      screen.getByRole('button', { name: 'deactivateTooltip' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'activateTooltip' }));
+
+    expect(screen.getByTestId('product-status-dialog')).toHaveTextContent(
+      'Product A',
+    );
+  });
+
+  test('explains that there are no products yet', () => {
+    render(<ProductTable products={[]} isAdmin />);
+
+    expect(screen.getByText('empty')).toBeInTheDocument();
+  });
+
   test('lets staff who cannot delete products edit them', () => {
-    render(<ProductTable products={mockProducts} canDeleteProducts={false} />);
+    render(<ProductTable products={mockProducts} isAdmin={false} />);
 
     expect(screen.getAllByRole('button', { name: 'editTooltip' })).toHaveLength(
       mockProducts.length,
     );
     expect(
       screen.queryByRole('button', { name: 'deleteTooltip' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'deactivateTooltip' }),
     ).not.toBeInTheDocument();
   });
 });

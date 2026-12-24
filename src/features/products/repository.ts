@@ -1,16 +1,15 @@
 import 'server-only';
 
-import { asc, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
 
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
-import { LOW_STOCK_THRESHOLD } from './constants';
 import { products, type Product, type ProductInsert } from './schema';
 import type {
   CatalogProductWithCategory,
-  LowStockProduct,
+  ProductFilters,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -22,6 +21,8 @@ const productWithCategoryColumns = {
   description: products.description,
   priceCents: products.priceCents,
   stock: products.stock,
+  minStock: products.minStock,
+  isActive: products.isActive,
   imageBase64: products.imageBase64,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
@@ -30,26 +31,28 @@ const productWithCategoryColumns = {
     id: categories.id,
     name: categories.name,
     description: categories.description,
+    slug: categories.slug,
     createdAt: categories.createdAt,
     updatedAt: categories.updatedAt,
   },
 };
 
 export const productRepository = {
-  findMany(): Promise<ProductWithCategory[]> {
+  findMany({ categorySlug, isActive }: ProductFilters = {}): Promise<
+    ProductWithCategory[]
+  > {
     return db
       .select(productWithCategoryColumns)
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
-      .orderBy(desc(products.createdAt));
-  },
-
-  findByCategory(categoryName: string): Promise<ProductWithCategory[]> {
-    return db
-      .select(productWithCategoryColumns)
-      .from(products)
-      .leftJoin(categories, eq(products.categoryId, categories.id))
-      .where(eq(categories.name, categoryName))
+      .where(
+        and(
+          categorySlug === undefined
+            ? undefined
+            : eq(categories.slug, categorySlug),
+          isActive === undefined ? undefined : eq(products.isActive, isActive),
+        ),
+      )
       .orderBy(desc(products.createdAt));
   },
 
@@ -65,6 +68,7 @@ export const productRepository = {
       })
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(eq(products.isActive, true))
       .orderBy(asc(products.name));
   },
 
@@ -74,21 +78,11 @@ export const productRepository = {
         id: products.id,
         name: products.name,
         stock: products.stock,
-      })
-      .from(products)
-      .orderBy(asc(products.stock));
-  },
-
-  findLowStock(): Promise<LowStockProduct[]> {
-    return db
-      .select({
-        id: products.id,
-        name: products.name,
-        stock: products.stock,
+        minStock: products.minStock,
         updatedAt: products.updatedAt,
       })
       .from(products)
-      .where(lte(products.stock, LOW_STOCK_THRESHOLD))
+      .where(eq(products.isActive, true))
       .orderBy(asc(products.stock), asc(products.name));
   },
 
@@ -114,7 +108,7 @@ export const productRepository = {
         priceCents: products.priceCents,
       })
       .from(products)
-      .where(eq(products.id, id));
+      .where(and(eq(products.id, id), eq(products.isActive, true)));
     return product;
   },
 
@@ -129,7 +123,10 @@ export const productRepository = {
   async hasOrders(productId: string): Promise<boolean> {
     const orderItemCount = await db.$count(
       orderItems,
-      eq(orderItems.productId, productId),
+      or(
+        eq(orderItems.productId, productId),
+        sql`${orderItems.customBlendEssenceIds} @> ${JSON.stringify([productId])}::jsonb`,
+      ),
     );
     return orderItemCount > 0;
   },
@@ -146,11 +143,19 @@ export const productRepository = {
   async update(
     id: string,
     data: Partial<ProductInsert>,
+    expectedStock?: number,
   ): Promise<Product | undefined> {
     const [updated] = await db
       .update(products)
       .set(data)
-      .where(eq(products.id, id))
+      .where(
+        and(
+          eq(products.id, id),
+          expectedStock === undefined
+            ? undefined
+            : eq(products.stock, expectedStock),
+        ),
+      )
       .returning();
     return updated;
   },

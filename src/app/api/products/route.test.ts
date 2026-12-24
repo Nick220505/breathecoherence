@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -16,10 +17,12 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('@/features/products/service', () => ({
   productService: {
-    getAll: vi.fn(),
+    getActive: vi.fn(),
     create: vi.fn(),
   },
 }));
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 
@@ -30,13 +33,15 @@ vi.mock('@/features/auth/service', () => ({
 describe('Products API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(productService.getAll).mockResolvedValue([
+    vi.mocked(productService.getActive).mockResolvedValue([
       {
         id: 'prod-1',
         name: 'Product 1',
         description: 'Product description',
         priceCents: 10_000,
         stock: 10,
+        minStock: 5,
+        isActive: true,
         categoryId: 'cat-1',
         imageBase64: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -46,6 +51,7 @@ describe('Products API Route', () => {
           name: 'Electronics',
           defaultName: 'Electronics',
           description: 'Electronic devices',
+          slug: null,
           createdAt: new Date('2026-01-01T00:00:00.000Z'),
           updatedAt: new Date('2026-01-01T00:00:00.000Z'),
         },
@@ -63,7 +69,7 @@ describe('Products API Route', () => {
 
           expect(response.status).toBe(200);
           expect(await response.json()).toHaveLength(1);
-          expect(productService.getAll).toHaveBeenCalledWith('es');
+          expect(productService.getActive).toHaveBeenCalledWith('es');
         },
       });
     });
@@ -75,13 +81,13 @@ describe('Products API Route', () => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
-          expect(productService.getAll).toHaveBeenCalledWith('en');
+          expect(productService.getActive).toHaveBeenCalledWith('en');
         },
       });
     });
 
     test('handles service errors', async () => {
-      vi.mocked(productService.getAll).mockRejectedValue(
+      vi.mocked(productService.getActive).mockRejectedValue(
         new Error('Database error'),
       );
 
@@ -109,6 +115,8 @@ describe('Products API Route', () => {
         description: 'Product 2 description',
         priceCents: 20_000,
         stock: 20,
+        minStock: 5,
+        isActive: true,
         categoryId: 'cat-1',
         imageBase64: null,
         createdAt: new Date('2026-01-02T00:00:00.000Z'),
@@ -132,12 +140,14 @@ describe('Products API Route', () => {
                 description: 'Product 2 description',
                 priceCents: 20_000,
                 stock: 20,
+                minStock: 5,
                 categoryId: 'cat-1',
                 imageBase64: null,
               }),
             });
 
             expect(response.status).toBe(201);
+            expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
             const json = await response.json();
             expect(json.name).toBe('Product 2');
             expect(productService.create).toHaveBeenCalledWith(
@@ -164,6 +174,7 @@ describe('Products API Route', () => {
               description: 'Product 2 description',
               priceCents: 20_000,
               stock: 20,
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -189,6 +200,7 @@ describe('Products API Route', () => {
               description: 'Product 2 description',
               priceCents: 20_000,
               stock: 20,
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -215,6 +227,7 @@ describe('Products API Route', () => {
               description: 'Product 2 description',
               priceCents: 20_000,
               stock: 20,
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -264,6 +277,7 @@ describe('Products API Route', () => {
               description: 'Product 2 description',
               priceCents: 20_000,
               stock: 20,
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),

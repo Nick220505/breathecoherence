@@ -21,6 +21,20 @@ describe('Category Validators', () => {
       }
     });
 
+    test('trims the texts and rejects a name over 255 characters', () => {
+      const trimmed = createCategorySchema.safeParse({
+        ...validData,
+        name: '  Electronics ',
+      });
+      const long = createCategorySchema.safeParse({
+        ...validData,
+        name: 'a'.repeat(256),
+      });
+
+      expect(trimmed.data?.name).toBe('Electronics');
+      expect(long.error?.issues[0].path).toEqual(['name']);
+    });
+
     test('rejects name shorter than 3 characters', () => {
       const result = createCategorySchema.safeParse({
         ...validData,

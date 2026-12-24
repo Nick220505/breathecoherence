@@ -57,7 +57,8 @@ describe('CreateProductButton', () => {
     const closeButton = screen.getByText('Close');
     await user.click(closeButton);
 
-    const dialog = screen.getByTestId('create-product-dialog');
-    expect(dialog).toHaveTextContent('Dialog open: false');
+    expect(
+      screen.queryByTestId('create-product-dialog'),
+    ).not.toBeInTheDocument();
   });
 });

@@ -12,6 +12,13 @@ export class ProductNotFoundError extends Error {
   }
 }
 
+export class ProductStockChangedError extends Error {
+  constructor() {
+    super('The stock of this product changed while it was being edited');
+    this.name = 'ProductStockChangedError';
+  }
+}
+
 export class InsufficientStockError extends Error {
   constructor(productName?: string, available?: number, requested?: number) {
     super(

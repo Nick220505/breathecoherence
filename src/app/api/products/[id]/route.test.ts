@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -5,10 +6,11 @@ import {
   ProductHasOrdersError,
   ProductNameAlreadyExistsError,
   ProductNotFoundError,
+  ProductStockChangedError,
 } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 
-import { GET, PUT, DELETE } from './route';
+import { GET, PUT, PATCH, DELETE } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/i18n/routing', () => ({
@@ -20,11 +22,14 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('@/features/products/service', () => ({
   productService: {
-    getById: vi.fn(),
+    getActiveById: vi.fn(),
     update: vi.fn(),
+    updateStatus: vi.fn(),
     delete: vi.fn(),
   },
 }));
+
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 
@@ -35,12 +40,14 @@ vi.mock('@/features/auth/service', () => ({
 describe('Products [id] API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(productService.getById).mockResolvedValue({
+    vi.mocked(productService.getActiveById).mockResolvedValue({
       id: 'prod-1',
       name: 'Product 1',
       description: 'Product description',
       priceCents: 10_000,
       stock: 10,
+      minStock: 5,
+      isActive: true,
       categoryId: 'cat-1',
       imageBase64: null,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -50,6 +57,7 @@ describe('Products [id] API Route', () => {
         name: 'Electronics',
         defaultName: 'Electronics',
         description: 'Electronic devices',
+        slug: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       },
@@ -68,7 +76,10 @@ describe('Products [id] API Route', () => {
           expect(response.status).toBe(200);
           const json = await response.json();
           expect(json.id).toBe('prod-1');
-          expect(productService.getById).toHaveBeenCalledWith('prod-1', 'es');
+          expect(productService.getActiveById).toHaveBeenCalledWith(
+            'prod-1',
+            'es',
+          );
         },
       });
     });
@@ -81,13 +92,16 @@ describe('Products [id] API Route', () => {
           const response = await fetch();
 
           expect(response.status).toBe(200);
-          expect(productService.getById).toHaveBeenCalledWith('prod-1', 'en');
+          expect(productService.getActiveById).toHaveBeenCalledWith(
+            'prod-1',
+            'en',
+          );
         },
       });
     });
 
     test('returns 404 when product not found', async () => {
-      vi.mocked(productService.getById).mockRejectedValue(
+      vi.mocked(productService.getActiveById).mockRejectedValue(
         new ProductNotFoundError(),
       );
 
@@ -106,7 +120,7 @@ describe('Products [id] API Route', () => {
     });
 
     test('handles service errors', async () => {
-      vi.mocked(productService.getById).mockRejectedValue(
+      vi.mocked(productService.getActiveById).mockRejectedValue(
         new Error('Database error'),
       );
 
@@ -135,6 +149,8 @@ describe('Products [id] API Route', () => {
         description: 'Updated description',
         priceCents: 15_000,
         stock: 15,
+        minStock: 5,
+        isActive: true,
         categoryId: 'cat-1',
         imageBase64: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -158,18 +174,23 @@ describe('Products [id] API Route', () => {
                 name: 'Updated Product',
                 description: 'Updated description',
                 priceCents: 15_000,
-                stock: 15,
+                stockChange: { from: 10, to: 15 },
+                minStock: 5,
                 categoryId: 'cat-1',
                 imageBase64: null,
               }),
             });
 
             expect(response.status).toBe(200);
+            expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
             const json = await response.json();
             expect(json.name).toBe('Updated Product');
             expect(productService.update).toHaveBeenCalledWith(
               'prod-1',
-              expect.objectContaining({ name: 'Updated Product' }),
+              expect.objectContaining({
+                name: 'Updated Product',
+                stockChange: { from: 10, to: 15 },
+              }),
               'es',
             );
           },
@@ -190,7 +211,8 @@ describe('Products [id] API Route', () => {
               name: 'Updated Product',
               description: 'Updated description',
               priceCents: 15_000,
-              stock: 15,
+              stockChange: { from: 10, to: 15 },
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -217,7 +239,8 @@ describe('Products [id] API Route', () => {
               name: 'Updated Product',
               description: 'Updated description',
               priceCents: 15_000,
-              stock: 15,
+              stockChange: { from: 10, to: 15 },
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -268,7 +291,8 @@ describe('Products [id] API Route', () => {
               name: 'Updated Product',
               description: 'Updated description',
               priceCents: 15_000,
-              stock: 15,
+              stockChange: { from: 10, to: 15 },
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -281,10 +305,11 @@ describe('Products [id] API Route', () => {
       });
     });
 
-    test('returns 409 when the product name already exists', async () => {
-      vi.mocked(productService.update).mockRejectedValue(
-        new ProductNameAlreadyExistsError(),
-      );
+    test.each([
+      new ProductNameAlreadyExistsError(),
+      new ProductStockChangedError(),
+    ])('returns 409 for $name', async (conflictError) => {
+      vi.mocked(productService.update).mockRejectedValue(conflictError);
 
       await testApiHandler({
         appHandler: { PUT },
@@ -296,7 +321,8 @@ describe('Products [id] API Route', () => {
               name: 'Updated Product',
               description: 'Updated description',
               priceCents: 15_000,
-              stock: 15,
+              stockChange: { from: 10, to: 15 },
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -304,7 +330,8 @@ describe('Products [id] API Route', () => {
 
           expect(response.status).toBe(409);
           const json = await response.json();
-          expect(json.errorCode).toBe('ProductNameAlreadyExistsError');
+          expect(json.errorCode).toBe(conflictError.name);
+          expect(revalidatePath).not.toHaveBeenCalled();
         },
       });
     });
@@ -324,7 +351,8 @@ describe('Products [id] API Route', () => {
               name: 'Updated Product',
               description: 'Updated description',
               priceCents: 15_000,
-              stock: 15,
+              stockChange: { from: 10, to: 15 },
+              minStock: 5,
               categoryId: 'cat-1',
               imageBase64: null,
             }),
@@ -335,6 +363,83 @@ describe('Products [id] API Route', () => {
           expect(json).toHaveProperty('error');
         },
       });
+    });
+  });
+
+  describe('PATCH', () => {
+    const updateStatus = (body: unknown, expectedStatus: number) =>
+      testApiHandler({
+        appHandler: { PATCH },
+        params: { id: 'prod-1' },
+        url: '/api/products/prod-1?locale=es',
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'PATCH',
+            body: JSON.stringify(body),
+          });
+          expect(response.status).toBe(expectedStatus);
+        },
+      });
+
+    beforeEach(() => {
+      mockGetSession.mockResolvedValue({
+        user: { id: 'admin-1', role: 'ADMIN' },
+      });
+      vi.mocked(productService.updateStatus).mockResolvedValue({
+        id: 'prod-1',
+        name: 'Product 1',
+        description: 'Product description',
+        priceCents: 10_000,
+        stock: 10,
+        minStock: 5,
+        isActive: false,
+        categoryId: 'cat-1',
+        imageBase64: null,
+        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+        updatedAt: new Date('2026-01-02T00:00:00.000Z'),
+      });
+    });
+
+    test('deactivates a product as an administrator', async () => {
+      await updateStatus({ isActive: false }, 200);
+
+      expect(productService.updateStatus).toHaveBeenCalledWith(
+        'prod-1',
+        { isActive: false },
+        'es',
+      );
+      expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
+    });
+
+    test.each([
+      [401, null],
+      [403, { user: { id: 'employee-1', role: 'EMPLOYEE' } }],
+    ])(
+      'returns %i without an administrator session',
+      async (status, session) => {
+        mockGetSession.mockResolvedValue(session);
+
+        await updateStatus({ isActive: false }, status);
+
+        expect(productService.updateStatus).not.toHaveBeenCalled();
+      },
+    );
+
+    test('rejects a body without a valid state', async () => {
+      await updateStatus({ isActive: 'no' }, 400);
+
+      expect(productService.updateStatus).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      [404, new ProductNotFoundError()],
+      [500, new Error('Database error')],
+    ])('returns %i when the service fails', async (status, error) => {
+      vi.mocked(productService.updateStatus).mockRejectedValue(error);
+
+      await updateStatus({ isActive: true }, status);
+
+      expect(revalidatePath).not.toHaveBeenCalled();
     });
   });
 
@@ -349,6 +454,8 @@ describe('Products [id] API Route', () => {
         description: 'Product description',
         priceCents: 10_000,
         stock: 10,
+        minStock: 5,
+        isActive: true,
         categoryId: 'cat-1',
         imageBase64: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -365,6 +472,7 @@ describe('Products [id] API Route', () => {
           const response = await fetch({ method: 'DELETE' });
 
           expect(response.status).toBe(204);
+          expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
           expect(await response.text()).toBe('');
           expect(productService.delete).toHaveBeenCalledWith('prod-1', 'es');
         },

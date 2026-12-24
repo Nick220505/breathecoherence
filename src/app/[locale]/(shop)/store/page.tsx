@@ -23,13 +23,13 @@ export default async function StorePage(props: Readonly<PageProps>) {
 
   const [categories, products] = await Promise.all([
     categoryService.getAll(locale),
-    productService.getAll(locale),
+    productService.getActive(locale),
   ]);
 
-  const targetCategory = categories.find(({ name, defaultName }) =>
-    [name, defaultName].some(
-      (categoryName) =>
-        categoryName.toLowerCase() === categoryQueryParam.toLowerCase(),
+  const targetCategory = categories.find(({ name, defaultName, slug }) =>
+    [name, defaultName, slug].some(
+      (categoryKey) =>
+        categoryKey?.toLowerCase() === categoryQueryParam.toLowerCase(),
     ),
   );
 
@@ -52,7 +52,7 @@ export default async function StorePage(props: Readonly<PageProps>) {
           >
             <StoreContent
               products={filteredProducts}
-              category={targetCategory?.defaultName ?? ''}
+              category={targetCategory}
               isLoading={false}
             />
           </Suspense>

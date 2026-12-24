@@ -1,3 +1,4 @@
+import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -69,6 +70,7 @@ export async function POST(request: NextRequest) {
 
     const locale = getRequestLocale(request);
     const category = await categoryService.create(data, locale);
+    revalidatePath('/', 'layout');
 
     return NextResponse.json<Category>(category, { status: 201 });
   } catch (error) {

@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 
 import { db } from '@/lib/drizzle';
 
@@ -9,11 +9,7 @@ import {
   type Translation,
   type TranslationInsert,
 } from './schema';
-import type {
-  TranslationBatchKey,
-  TranslationFieldKey,
-  TranslationLocaleKey,
-} from './types';
+import type { TranslationBatchKey, TranslationLocaleKey } from './types';
 
 export const translationRepository = {
   findMany({
@@ -50,14 +46,10 @@ export const translationRepository = {
       );
   },
 
-  async createMany(translationData: TranslationInsert[]): Promise<void> {
-    await db.insert(translations).values(translationData);
-  },
-
-  async upsert(data: TranslationFieldKey & { value: string }): Promise<void> {
+  async upsertMany(translationData: TranslationInsert[]): Promise<void> {
     await db
       .insert(translations)
-      .values(data)
+      .values(translationData)
       .onConflictDoUpdate({
         target: [
           translations.entityType,
@@ -65,7 +57,7 @@ export const translationRepository = {
           translations.locale,
           translations.field,
         ],
-        set: { value: data.value, updatedAt: new Date() },
+        set: { value: sql`excluded.value`, updatedAt: new Date() },
       });
   },
 

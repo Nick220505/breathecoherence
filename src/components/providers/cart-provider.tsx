@@ -18,7 +18,6 @@ import {
   subscribeToCart,
   updateCartItems,
 } from '@/features/products/cart-store';
-import type { Product } from '@/features/products/schema';
 import type { CartItem, CartProduct } from '@/features/products/types';
 
 interface CartContextType {
@@ -33,7 +32,7 @@ interface CartContextType {
   updateQuantity: (itemId: string, quantity: number) => boolean;
   getTotalPrice: () => number;
   getTotalItems: () => number;
-  canAddToCart: (product: Product, additionalQuantity?: number) => boolean;
+  canAddToCart: (product: CartProduct, additionalQuantity?: number) => boolean;
   getAvailableStock: (productId: string, productStock: number) => number;
 }
 
@@ -67,7 +66,7 @@ export function CartProvider({ children }: CartProviderProps) {
   );
 
   const canAddToCart = useCallback(
-    (product: Product, additionalQuantity = 1) => {
+    (product: CartProduct, additionalQuantity = 1) => {
       const availableStock = getAvailableStock(product.id, product.stock);
       return availableStock >= additionalQuantity;
     },

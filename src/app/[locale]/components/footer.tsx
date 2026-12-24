@@ -3,6 +3,10 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
+import {
+  FLOWER_ESSENCE_SLUG,
+  SACRED_GEOMETRY_SLUG,
+} from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
 
 export function Footer() {
@@ -32,7 +36,7 @@ export function Footer() {
             <Link
               href={{
                 pathname: '/store',
-                query: { category: 'Sacred Geometry' },
+                query: { category: SACRED_GEOMETRY_SLUG },
               }}
               className="text-muted-foreground hover:text-foreground text-sm transition-colors"
             >
@@ -41,7 +45,7 @@ export function Footer() {
             <Link
               href={{
                 pathname: '/store',
-                query: { category: 'Flower Essence' },
+                query: { category: FLOWER_ESSENCE_SLUG },
               }}
               className="text-muted-foreground hover:text-foreground text-sm transition-colors"
             >

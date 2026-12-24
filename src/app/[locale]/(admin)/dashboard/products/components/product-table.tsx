@@ -6,12 +6,15 @@ import {
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
   Edit,
+  Power,
+  PowerOff,
   Trash2,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import {
   Table,
   TableBody,
@@ -25,23 +28,25 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { getProductImage } from '@/features/products/product-image';
 import type { LocalizedProduct } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { DeleteProductDialog } from './delete-product-dialog';
 import { EditProductDialog } from './edit-product-dialog';
+import { ProductStatusDialog } from './product-status-dialog';
 
 interface ProductTableProps {
   products: LocalizedProduct[];
-  canDeleteProducts: boolean;
+  isAdmin: boolean;
 }
 
 type StockSortDirection = 'ascending' | 'descending';
 
 export function ProductTable({
   products,
-  canDeleteProducts,
+  isAdmin,
 }: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
@@ -50,6 +55,9 @@ export function ProductTable({
   );
   const [deletingProduct, setDeletingProduct] =
     useState<LocalizedProduct | null>(null);
+  const [statusProduct, setStatusProduct] = useState<LocalizedProduct | null>(
+    null,
+  );
   const [stockSortDirection, setStockSortDirection] =
     useState<StockSortDirection>('ascending');
   const orderedProducts = products.toSorted((first, second) =>
@@ -92,34 +100,25 @@ export function ProductTable({
                 </Button>
               </div>
             </TableHead>
+            <TableHead>{t('minStock')}</TableHead>
             <TableHead>{t('createdAt')}</TableHead>
             <TableHead>{t('updatedAt')}</TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
+          {orderedProducts.length === 0 && (
+            <TableRow>
+              <TableCell
+                colSpan={9}
+                className="text-muted-foreground py-8 text-center whitespace-normal"
+              >
+                {t('empty')}
+              </TableCell>
+            </TableRow>
+          )}
           {orderedProducts.map((product) => {
-            let imageToDisplay: string;
-            const actualImageValue = product.imageBase64;
-            if (actualImageValue && actualImageValue.trim() !== '') {
-              imageToDisplay = actualImageValue;
-            } else if (product.category?.defaultName === 'Sacred Geometry') {
-              imageToDisplay = `/products/sacred-geometry.svg#${product.id}`;
-            } else {
-              imageToDisplay = '/products/flower-essence.svg';
-            }
-
-            let stockBadgeVariant: React.ComponentProps<
-              typeof Badge
-            >['variant'] = 'destructive';
-            if (product.stock > 10) {
-              stockBadgeVariant = 'default';
-            } else if (product.stock > 0) {
-              stockBadgeVariant = 'secondary';
-            }
-
-            const stockDisplay =
-              product.stock > 0 ? product.stock : t('outOfStock');
+            const imageToDisplay = getProductImage(product);
 
             return (
               <TableRow key={product.id}>
@@ -144,7 +143,14 @@ export function ProductTable({
                     />
                   </div>
                 </TableCell>
-                <TableCell className="font-medium">{product.name}</TableCell>
+                <TableCell className="font-medium">
+                  <div className="flex items-center gap-2">
+                    {product.name}
+                    {!product.isActive && (
+                      <Badge variant="outline">{t('inactive')}</Badge>
+                    )}
+                  </div>
+                </TableCell>
                 <TableCell>
                   <Badge variant="secondary">
                     {product.category?.name || 'N/A'}
@@ -156,8 +162,12 @@ export function ProductTable({
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <Badge variant={stockBadgeVariant}>{stockDisplay}</Badge>
+                  <StockStatusBadge
+                    stock={product.stock}
+                    minStock={product.minStock}
+                  />
                 </TableCell>
+                <TableCell>{product.minStock}</TableCell>
                 <TableCell>{formatDate(product.createdAt, locale)}</TableCell>
                 <TableCell>{formatDate(product.updatedAt, locale)}</TableCell>
                 <TableCell className="text-right">
@@ -176,7 +186,36 @@ export function ProductTable({
                         <p>{t('editTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
-                    {canDeleteProducts && (
+                    {isAdmin && (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            onClick={() => setStatusProduct(product)}
+                            aria-label={
+                              product.isActive
+                                ? t('deactivateTooltip')
+                                : t('activateTooltip')
+                            }
+                          >
+                            {product.isActive ? (
+                              <PowerOff className="h-4 w-4" />
+                            ) : (
+                              <Power className="h-4 w-4" />
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>
+                            {product.isActive
+                              ? t('deactivateTooltip')
+                              : t('activateTooltip')}
+                          </p>
+                        </TooltipContent>
+                      </Tooltip>
+                    )}
+                    {isAdmin && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -206,6 +245,14 @@ export function ProductTable({
           product={editingProduct}
           open={!!editingProduct}
           onOpenChange={(open) => !open && setEditingProduct(null)}
+        />
+      )}
+
+      {statusProduct && (
+        <ProductStatusDialog
+          product={statusProduct}
+          open={!!statusProduct}
+          onOpenChange={(open) => !open && setStatusProduct(null)}
         />
       )}
 

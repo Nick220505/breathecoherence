@@ -23,6 +23,7 @@ export function ProductStockBarChart({
         ? `${product.name.substring(0, 15)}...`
         : product.name,
     stock: product.stock,
+    minStock: product.minStock,
   }));
 
   if (chartData.length === 0) {

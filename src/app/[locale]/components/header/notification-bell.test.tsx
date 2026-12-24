@@ -11,7 +11,10 @@ import type { AppointmentNotification } from '@/features/appointments/types';
 
 import { NotificationBell } from './notification-bell';
 
-const mockUseSession = vi.hoisted(() => vi.fn());
+const { mockUseSession, mockRouter } = vi.hoisted(() => ({
+  mockUseSession: vi.fn(),
+  mockRouter: { refresh: vi.fn() },
+}));
 
 vi.mock('@/lib/auth-client', () => ({
   authClient: { useSession: mockUseSession },
@@ -21,13 +24,14 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en-US',
   useTranslations: () =>
     Object.assign(
-      (key: string, values?: Record<string, string>) =>
+      (key: string, values?: Record<string, string | number>) =>
         values ? `${key}:${Object.values(values).join(',')}` : key,
       { has: () => true },
     ),
 }));
 
 vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => mockRouter,
   Link: ({
     href,
     children,
@@ -89,6 +93,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
+  mockRouter.refresh.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -298,7 +304,7 @@ describe('NotificationBell', () => {
     isAvailable = false;
     window.dispatchEvent(new Event('notifications:refresh'));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('error');
+    expect(await screen.findByRole('alert')).toHaveTextContent('loadError');
     expect(
       screen.getByText('appointmentEvent.rescheduled:Alex Therapist'),
     ).toBeInTheDocument();
@@ -388,4 +394,158 @@ describe('NotificationBell', () => {
       }
     },
   );
+
+  describe('for staff', () => {
+    const buildLowStock = (
+      stock: number,
+      createdAt = '2026-12-12T12:00:00.000Z',
+    ) => ({
+      id: 'product-1',
+      type: 'LOW_STOCK',
+      productId: 'product-1',
+      productName: 'Rosa de cuarzo',
+      stock,
+      minStock: 15,
+      createdAt,
+    });
+
+    const mockNotifications = (notifications: unknown[]) =>
+      vi
+        .mocked(fetch)
+        .mockImplementation(async () => Response.json(notifications));
+
+    const refreshNotifications = async (notifications: unknown[]) => {
+      mockNotifications(notifications);
+      const previousCallCount = vi.mocked(fetch).mock.calls.length;
+      window.dispatchEvent(new Event('notifications:refresh'));
+      await waitFor(() =>
+        expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(
+          previousCallCount,
+        ),
+      );
+    };
+
+    const openPanel = async () => {
+      const user = userEvent.setup();
+      render(<NotificationBell />);
+      await user.click(screen.getByRole('button', { name: 'open' }));
+      return user;
+    };
+
+    beforeEach(() => {
+      mockUseSession.mockReturnValue({
+        data: { user: { id: 'admin-1', role: 'ADMIN' } },
+      });
+    });
+
+    test('shows the minimum of the product in the alert', async () => {
+      mockNotifications([buildLowStock(5)]);
+      await openPanel();
+
+      expect(
+        await screen.findByText(/lowStockQuantity:5,15/),
+      ).toBeInTheDocument();
+      expect(screen.getByText('lowStock:Rosa de cuarzo')).toBeInTheDocument();
+    });
+
+    test('shows a dismissed alert again when the stock drops again', async () => {
+      mockNotifications([buildLowStock(5)]);
+      const user = await openPanel();
+      await user.click(
+        await screen.findByRole('button', { name: 'resolveLowStock' }),
+      );
+      expect(screen.getByText('empty')).toBeInTheDocument();
+
+      await refreshNotifications([buildLowStock(5)]);
+      expect(screen.getByText('empty')).toBeInTheDocument();
+
+      await refreshNotifications([]);
+      await waitFor(() =>
+        expect(
+          window.localStorage.getItem(
+            'breathecoherence-dismissed-low-stock-admin-1',
+          ),
+        ).toBe('[]'),
+      );
+      await refreshNotifications([buildLowStock(5)]);
+
+      expect(
+        await screen.findByText('lowStock:Rosa de cuarzo'),
+      ).toBeInTheDocument();
+    });
+
+    test('shows a dismissed alert again when the stock drops further', async () => {
+      mockNotifications([buildLowStock(5)]);
+      const user = await openPanel();
+      await user.click(
+        await screen.findByRole('button', { name: 'resolveLowStock' }),
+      );
+
+      await refreshNotifications([
+        buildLowStock(4, '2026-12-13T12:00:00.000Z'),
+      ]);
+
+      expect(
+        await screen.findByText(/lowStockQuantity:4,15/),
+      ).toBeInTheDocument();
+    });
+
+    test('shows a dismissed alert again when the stock went up and down while the browser was closed', async () => {
+      mockNotifications([buildLowStock(5)]);
+      const user = await openPanel();
+      await user.click(
+        await screen.findByRole('button', { name: 'resolveLowStock' }),
+      );
+      expect(screen.getByText('empty')).toBeInTheDocument();
+      cleanup();
+
+      mockNotifications([buildLowStock(5, '2026-12-14T12:00:00.000Z')]);
+      await openPanel();
+
+      expect(
+        await screen.findByText('lowStock:Rosa de cuarzo'),
+      ).toBeInTheDocument();
+    });
+
+    test('keeps the last notifications and says when they cannot be loaded', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockNotifications([buildLowStock(5)]);
+      await openPanel();
+      await screen.findByText('lowStock:Rosa de cuarzo');
+
+      vi.mocked(fetch).mockImplementation(async () =>
+        Response.json({ error: 'Failed' }, { status: 500 }),
+      );
+      window.dispatchEvent(new Event('notifications:refresh'));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('loadError');
+      expect(screen.getByText('lowStock:Rosa de cuarzo')).toBeInTheDocument();
+
+      await refreshNotifications([]);
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText('empty')).toBeInTheDocument();
+    });
+
+    test('refreshes the page after it approves a return', async () => {
+      mockNotifications([
+        {
+          id: 'return-1',
+          type: 'RETURN_REQUEST',
+          orderId: 'order-1',
+          status: 'REQUESTED',
+          reason: 'It arrived broken',
+          createdAt: '2026-12-12T12:00:00.000Z',
+          customerName: 'Casey Customer',
+          customerEmail: 'casey@example.com',
+        },
+      ]);
+      const user = await openPanel();
+
+      await user.click(await screen.findByRole('button', { name: 'approve' }));
+
+      await waitFor(() => expect(mockRouter.refresh).toHaveBeenCalledTimes(1));
+    });
+  });
 });

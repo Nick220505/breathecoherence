@@ -261,15 +261,6 @@
                 },
                 "category": {
                   "type": "object",
-                  "properties": {
-                    "name": {
-                      "type": "string"
-                    },
-                    "defaultName": {
-                      "type": "string"
-                    }
-                  },
-                  "required": ["name", "defaultName"],
                   "nullable": true
                 }
               },
@@ -427,7 +418,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
@@ -441,7 +433,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
@@ -455,31 +448,17 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "minLength": 10
           },
-          "stock": {
-            "type": "integer",
-            "minimum": 0
-          },
           "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
-                "maxLength": 1400000
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
             "nullable": true
           },
           "categoryId": {
@@ -487,17 +466,23 @@
             "minLength": 1
           },
           "priceCents": {
-            "type": "integer",
-            "minimum": 0
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
           }
         },
         "required": [
           "name",
           "description",
-          "stock",
           "imageBase64",
           "categoryId",
-          "priceCents"
+          "priceCents",
+          "stock",
+          "minStock"
         ]
       },
       "createProductSchema": {
@@ -505,31 +490,17 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "minLength": 10
           },
-          "stock": {
-            "type": "integer",
-            "minimum": 0
-          },
           "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
-                "maxLength": 1400000
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
             "nullable": true
           },
           "categoryId": {
@@ -537,17 +508,23 @@
             "minLength": 1
           },
           "priceCents": {
-            "type": "integer",
-            "minimum": 0
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
           }
         },
         "required": [
           "name",
           "description",
-          "stock",
           "imageBase64",
           "categoryId",
-          "priceCents"
+          "priceCents",
+          "stock",
+          "minStock"
         ]
       },
       "CreateReturnRequest": {
@@ -774,6 +751,9 @@
           "stock": {
             "type": "number"
           },
+          "minStock": {
+            "type": "number"
+          },
           "createdAt": {
             "type": "string"
           }
@@ -784,6 +764,7 @@
           "productId",
           "productName",
           "stock",
+          "minStock",
           "createdAt"
         ]
       },
@@ -941,6 +922,9 @@
               "stock": {
                 "type": "number"
               },
+              "minStock": {
+                "type": "number"
+              },
               "createdAt": {
                 "type": "string"
               }
@@ -951,6 +935,7 @@
               "productId",
               "productName",
               "stock",
+              "minStock",
               "createdAt"
             ]
           },
@@ -1357,36 +1342,27 @@
         },
         "required": ["items", "shippingDetails"]
       },
+      "priceCentsSchema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 99999999
+      },
       "productFormSchema": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "minLength": 10
           },
-          "stock": {
-            "type": "integer",
-            "minimum": 0
-          },
           "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
-                "maxLength": 1400000
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
             "nullable": true
           },
           "categoryId": {
@@ -1394,17 +1370,23 @@
             "minLength": 1
           },
           "price": {
-            "type": "number",
-            "minimum": 0
+            "type": "number"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
           }
         },
         "required": [
           "name",
           "description",
-          "stock",
           "imageBase64",
           "categoryId",
-          "price"
+          "price",
+          "stock",
+          "minStock"
         ]
       },
       "PublicTherapistSchedule": {
@@ -1472,15 +1454,6 @@
           },
           "category": {
             "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              },
-              "defaultName": {
-                "type": "string"
-              }
-            },
-            "required": ["name", "defaultName"],
             "nullable": true
           }
         },
@@ -1743,6 +1716,11 @@
         },
         "required": ["name", "email", "password"]
       },
+      "stockUnitsSchema": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
+      },
       "storedCartSchema": {
         "type": "object",
         "properties": {
@@ -1843,10 +1821,124 @@
         "$ref": "#/components/schemas/createCategorySchema"
       },
       "UpdateProduct": {
-        "$ref": "#/components/schemas/createProductSchema"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "imageBase64": {
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priceCents": {
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "stockChange": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "$ref": "#/components/schemas/stockUnitsSchema"
+              }
+            },
+            "required": ["from", "to"]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "imageBase64",
+          "categoryId",
+          "priceCents",
+          "minStock"
+        ]
       },
       "updateProductSchema": {
-        "$ref": "#/components/schemas/createProductSchema"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "imageBase64": {
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priceCents": {
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "stockChange": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "$ref": "#/components/schemas/stockUnitsSchema"
+              }
+            },
+            "required": ["from", "to"]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "imageBase64",
+          "categoryId",
+          "priceCents",
+          "minStock"
+        ]
+      },
+      "UpdateProductStatus": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": ["isActive"]
+      },
+      "updateProductStatusSchema": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": ["isActive"]
       },
       "updateProfileSchema": {
         "type": "object",
@@ -2182,7 +2274,7 @@
       "get": {
         "operationId": "get-notifications",
         "summary": "Get notifications",
-        "description": "Get recent order notifications or pending return requests for the current role. Accepts an optional `locale` query parameter (`en` or `es`) with the language of the site.",
+        "description": "Get recent order notifications, or pending return requests and low stock alerts for staff. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Notifications"],
         "parameters": [],
         "responses": {
@@ -2504,7 +2596,7 @@
       "get": {
         "operationId": "get-products",
         "summary": "Get all products",
-        "description": "Retrieve a list of all products. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Retrieve a list of the products on sale. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [],
         "responses": {
@@ -2556,7 +2648,7 @@
       "get": {
         "operationId": "get-products-{id}",
         "summary": "Get product by ID",
-        "description": "Retrieve a single product by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Retrieve a single product on sale by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -2586,7 +2678,7 @@
       "put": {
         "operationId": "put-products-{id}",
         "summary": "Update product",
-        "description": "Update an existing product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Update an existing product (staff only). The stock changes only with `stockChange`, which fails when the current stock is not the one in `from`. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -2605,6 +2697,45 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProduct"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated product record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch-products-{id}",
+        "summary": "Update product status",
+        "description": "Activate or deactivate a product (admin only). Inactive products are not offered in the store. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "tags": ["Products"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductStatus"
               }
             }
           }

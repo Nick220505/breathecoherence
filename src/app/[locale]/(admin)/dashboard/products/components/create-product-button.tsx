@@ -19,7 +19,7 @@ export function CreateProductButton() {
         {t('addProduct')}
       </Button>
 
-      <CreateProductDialog open={isOpen} onOpenChange={setIsOpen} />
+      {isOpen && <CreateProductDialog open onOpenChange={setIsOpen} />}
     </>
   );
 }

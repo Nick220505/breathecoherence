@@ -8,7 +8,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get notifications
- * @description Get recent order notifications or pending return requests for the current role. Accepts an optional `locale` query parameter (`en` or `es`) with the language of the site.
+ * @description Get recent order notifications, or pending return requests and low stock alerts for staff. Accepts an optional `locale` query parameter (`en` or `es`).
  * @response Notification[]
  * @openapi
  */

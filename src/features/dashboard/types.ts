@@ -15,6 +15,7 @@ export interface ProductStockData {
   id: string;
   name: string;
   stock: number;
+  minStock: number;
 }
 
 export interface RecentActivityData {
