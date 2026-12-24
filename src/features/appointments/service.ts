@@ -88,6 +88,14 @@ const notifyAppointmentChange = async ({
       await appointmentRepository.findEmailRecord(appointmentId);
     if (!appointment) throw new AppointmentNotFoundError();
 
+    const tomorrow = addCalendarDays(getCurrentDateInFlorida(), 1);
+    if (kind !== 'cancelled' && appointment.appointmentDate === tomorrow) {
+      await appointmentRepository.createReminderNotification({
+        appointmentId,
+        appointmentDate: tomorrow,
+      });
+    }
+
     const schedule = {
       appointmentDate: appointment.appointmentDate,
       hour: appointment.hour,
@@ -282,24 +290,6 @@ export const appointmentService = {
       isFutureAppointment(appointment.appointmentDate, appointment.hour),
     );
     return upcomingAppointments;
-  },
-
-  async createReminderNotificationsForCustomer(
-    customerId: string,
-  ): Promise<void> {
-    const appointmentDate = addCalendarDays(getCurrentDateInFlorida(), 1);
-    const appointments =
-      await appointmentRepository.findAppointmentsForReminder({
-        appointmentDate,
-        customerId,
-      });
-
-    for (const appointment of appointments) {
-      await appointmentRepository.createReminderNotification({
-        appointmentId: appointment.id,
-        appointmentDate: appointment.appointmentDate,
-      });
-    }
   },
 
   async getNotificationsForUser(

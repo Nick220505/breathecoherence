@@ -1,8 +1,8 @@
 import { connection, NextRequest, NextResponse } from 'next/server';
 
 import { authService } from '@/features/auth/service';
-import { orderService } from '@/features/orders/service';
-import type { Notification } from '@/features/orders/types';
+import { notificationService } from '@/features/notifications/service';
+import type { Notification } from '@/features/notifications/types';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const notifications = await orderService.getNotifications(
+    const notifications = await notificationService.getForUser(
       session.user.id,
       session.user.role,
       getRequestLocale(request),

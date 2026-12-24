@@ -10,8 +10,6 @@ import {
   addCalendarDays,
   getCurrentDateInFlorida,
 } from '@/features/appointments/dates';
-import { appointmentService } from '@/features/appointments/service';
-import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
@@ -45,9 +43,9 @@ import type {
   ConfirmationRetryRunResult,
   CreateOrderInput,
   CreateReturnRequestInput,
+  CustomerReturnRequest,
   LocalizedOrder,
   LocalizedReturnRequest,
-  Notification,
   OrderConfirmationEmailData,
   OrderDateRange,
   OrderDetails,
@@ -57,11 +55,11 @@ import type {
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
+  PendingReturnRequest,
   ReservationExpiryRunResult,
   ResolvedReturnRequest,
-  ReturnRequestNotification,
-  ReturnRequestWithCustomer,
   SalesReportRow,
+  UnfulfilledPayment,
 } from './types';
 import type {
   Checkout,
@@ -83,6 +81,30 @@ export const orderService = {
     return orders;
   },
 
+  async getReturnRequestsForUser(
+    userId: string,
+    locale: Locale,
+  ): Promise<CustomerReturnRequest[]> {
+    const returnRequests =
+      await orderRepository.findReturnRequestsForUser(userId);
+    const localizedRequests = await addRequestedItems(returnRequests, locale);
+    return localizedRequests;
+  },
+
+  async getPendingReturnRequests(
+    locale: Locale,
+  ): Promise<PendingReturnRequest[]> {
+    const returnRequests = await orderRepository.findPendingReturnRequests();
+    const localizedRequests = await addRequestedItems(returnRequests, locale);
+    const requestsWithRefund = await addRefundAmounts(localizedRequests);
+    return requestsWithRefund;
+  },
+
+  async getUnfulfilledPayments(): Promise<UnfulfilledPayment[]> {
+    const unfulfilledPayments = await orderRepository.findUnfulfilledPayments();
+    return unfulfilledPayments;
+  },
+
   async getStatusCounts(): Promise<OrderStatusCount[]> {
     const statusCounts = await orderRepository.countByStatus();
     return statusCounts;
@@ -91,114 +113,6 @@ export const orderService = {
   async getCount(): Promise<number> {
     const orderCount = await orderRepository.count();
     return orderCount;
-  },
-
-  async getNotifications(
-    userId: string,
-    role: UserRole,
-    locale: Locale,
-  ): Promise<Notification[]> {
-    await userService.updateLocale(userId, locale);
-
-    if (role === 'THERAPIST') {
-      const appointmentNotifications =
-        await appointmentService.getNotificationsForUser(userId);
-      return appointmentNotifications;
-    }
-
-    if (role === 'USER') {
-      await appointmentService.createReminderNotificationsForCustomer(userId);
-
-      const [orders, returnRequests, appointmentNotifications] =
-        await Promise.all([
-          orderRepository.findMany({
-            userId,
-            limit: 10,
-            excludeUnpaid: true,
-          }),
-          orderRepository.findReturnRequestsForUser(userId),
-          appointmentService.getNotificationsForUser(userId),
-        ]);
-      const orderNotifications: Notification[] = orders.map((order) => ({
-        id: order.id,
-        type: 'ORDER',
-        orderId: order.id,
-        status: order.status,
-        isPaidWithoutStock: isPaidWithoutStock(order),
-        createdAt: order.createdAt.toISOString(),
-      }));
-      const requestNotifications = await buildReturnRequestNotifications(
-        returnRequests,
-        locale,
-      );
-
-      const notifications = [
-        ...orderNotifications,
-        ...requestNotifications,
-        ...appointmentNotifications,
-      ]
-        .toSorted(
-          (first, second) =>
-            new Date(second.createdAt).getTime() -
-            new Date(first.createdAt).getTime(),
-        )
-        .slice(0, 20);
-      return notifications;
-    }
-
-    const [
-      returnRequests,
-      unfulfilledPayments,
-      unfinishedRefunds,
-      lowStockProducts,
-    ] = await Promise.all([
-      orderRepository.findPendingReturnRequests(),
-      orderRepository.findUnfulfilledPayments(),
-      refundService.getUnfinished(),
-      productService.getLowStock(locale),
-    ]);
-    const requestNotifications = await buildReturnRequestNotifications(
-      returnRequests,
-      locale,
-    );
-    const requestsToReview = await addRefundAmounts(requestNotifications);
-
-    const notifications: Notification[] = [
-      ...requestsToReview,
-      ...unfinishedRefunds.map(
-        ({ id, orderId, amountCents, provider, status, createdAt }) => ({
-          id,
-          type: 'REFUND' as const,
-          orderId,
-          amountCents,
-          provider,
-          status,
-          createdAt: createdAt.toISOString(),
-        }),
-      ),
-      ...unfulfilledPayments.map((order) => ({
-        id: order.id,
-        type: 'UNFULFILLED_PAYMENT' as const,
-        orderId: order.id,
-        createdAt: (order.paidWithoutStockAt ?? new Date()).toISOString(),
-        customerName: order.customerName,
-        customerEmail: order.customerEmail,
-      })),
-      ...lowStockProducts.map((product) => ({
-        id: product.id,
-        type: 'LOW_STOCK' as const,
-        productId: product.id,
-        productName: product.name,
-        stock: product.stock,
-        minStock: product.minStock,
-        createdAt: product.updatedAt.toISOString(),
-      })),
-    ].toSorted(
-      (first, second) =>
-        new Date(second.createdAt).getTime() -
-        new Date(first.createdAt).getTime(),
-    );
-    return notifications;
   },
 
   async getById(
@@ -570,36 +484,16 @@ const addRequestedItems = async <Request extends OrderReturnRequest>(
   }));
 };
 
-const buildReturnRequestNotifications = async (
-  returnRequests: ReturnRequestWithCustomer[],
-  locale: Locale,
-): Promise<ReturnRequestNotification[]> => {
-  const requests = await addRequestedItems(returnRequests, locale);
-
-  return requests.map((request) => ({
-    id: request.id,
-    type: 'RETURN_REQUEST',
-    requestType: request.type,
-    items: request.items,
-    orderId: request.orderId,
-    status: request.status,
-    reason: request.reason,
-    refundCents: null,
-    createdAt: request.createdAt.toISOString(),
-    customerName: request.customerName,
-    customerEmail: request.customerEmail,
-  }));
-};
-
 const addRefundAmounts = async (
-  requests: ReturnRequestNotification[],
-): Promise<ReturnRequestNotification[]> => {
+  requests: CustomerReturnRequest[],
+): Promise<PendingReturnRequest[]> => {
   const returnIds = requests
-    .filter(({ requestType }) => requestType === 'RETURN')
+    .filter(({ type }) => type === 'RETURN')
     .map(({ id }) => id);
-  if (returnIds.length === 0) return requests;
-
-  const refundItems = await orderRepository.findRequestedRefundItems(returnIds);
+  const refundItems =
+    returnIds.length > 0
+      ? await orderRepository.findRequestedRefundItems(returnIds)
+      : [];
   const itemsByRequest = Map.groupBy(
     refundItems,
     ({ returnRequestId }) => returnRequestId,
@@ -607,11 +501,11 @@ const addRefundAmounts = async (
 
   return requests.map((request) => {
     const items = itemsByRequest.get(request.id);
-    return items
-      ? {
-          ...request,
-          refundCents: getRefundCents(items[0].orderTotalCents, items),
-        }
-      : request;
+    return {
+      ...request,
+      refundCents: items
+        ? getRefundCents(items[0].orderTotalCents, items)
+        : null,
+    };
   });
 };

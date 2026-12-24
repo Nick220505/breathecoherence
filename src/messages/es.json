@@ -1253,13 +1253,39 @@
     "signoutError": "No pudimos cerrar tu sesión y sigue abierta. Inténtalo de nuevo.",
     "openGuest": "Iniciar sesión o crear una cuenta"
   },
+  "AppointmentNotice": {
+    "new": "Nueva",
+    "appointmentNoticeDate": "Aviso del {date}",
+    "appointmentCashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita.",
+    "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
+    "viewAppointments": "Ver citas"
+  },
+  "AppointmentNoticeText": {
+    "appointmentEvent": {
+      "booked": "Se agendó una cita con {person}.",
+      "cancelled": "Se canceló una cita con {person}.",
+      "rescheduled": "Se reprogramó una cita con {person}.",
+      "reminder": "Recordatorio de tu cita con {person} a las {time}.",
+      "reminderToday": "Hoy tienes una cita con {person} a las {time}.",
+      "reminderTomorrow": "Mañana tienes una cita con {person} a las {time}."
+    }
+  },
+  "LowStockNotice": {
+    "lowStock": "{product} alcanzó el nivel mínimo de stock.",
+    "lowStockQuantity": "Stock disponible: {stock} · Mínimo: {minStock}",
+    "viewProducts": "Ver productos",
+    "resolveLowStock": "Marcar alerta de inventario como resuelta"
+  },
   "NotificationBell": {
     "open": "Abrir notificaciones",
     "title": "Notificaciones",
-    "description": "Tus avisos más recientes",
+    "description": "Tus avisos más recientes"
+  },
+  "NotificationList": {
     "empty": "No tienes notificaciones.",
-    "new": "Nueva",
-    "appointmentNoticeDate": "Aviso del {date}",
+    "loadError": "No se pudieron cargar las notificaciones. Lo intentaremos de nuevo en unos segundos."
+  },
+  "OrderNotice": {
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
       "pending": "Pendiente",
@@ -1269,28 +1295,17 @@
       "cancelled": "Cancelado"
     },
     "paidWithoutStock": "Pago recibido, sin stock",
-    "unfulfilledPayment": "Recibimos el pago del pedido #{id} de {customer}, pero no hay stock suficiente.",
-    "viewOrder": "Ver pedido",
-    "viewOrders": "Ver pedidos",
-    "viewProducts": "Ver productos",
-    "resolveLowStock": "Marcar alerta de inventario como resuelta",
-    "lowStock": "{product} alcanzó el nivel mínimo de stock.",
-    "lowStockQuantity": "Stock disponible: {stock} · Mínimo: {minStock}",
+    "viewOrder": "Ver pedido"
+  },
+  "RefundNotice": {
+    "refundByHand": "Devuelve {amount} a mano por el pedido #{id} y luego márcalo en los detalles del pedido.",
+    "unfinishedRefund": "El reembolso de {amount} del pedido #{id} no está completo. Abre los detalles del pedido para terminarlo.",
+    "viewOrders": "Ver pedidos"
+  },
+  "ReturnRequestNotice": {
     "requestTitle": {
       "RETURN": "{customer} solicitó la devolución de productos del pedido #{id}.",
       "EXCHANGE": "{customer} solicitó el cambio de productos del pedido #{id}."
-    },
-    "units": "{quantity} ×",
-    "reason": "Motivo: {reason}",
-    "approvalRefund": "Si la apruebas, estas unidades vuelven al inventario y el cliente recibe {amount} de vuelta. Los pagos con tarjeta y PayPal se reembolsan de inmediato.",
-    "refundSentToast": "Devolución aprobada. {amount} va de regreso al cliente.",
-    "refundByHandToast": "Devolución aprobada. Devuelve {amount} al cliente a mano y márcalo en los detalles del pedido.",
-    "refundFailedToast": "Devolución aprobada, pero el reembolso de {amount} no se completó. Inténtalo de nuevo desde los detalles del pedido.",
-    "refundByHand": "Devuelve {amount} a mano por el pedido #{id} y luego márcalo en los detalles del pedido.",
-    "unfinishedRefund": "El reembolso de {amount} del pedido #{id} no está completo. Abre los detalles del pedido para terminarlo.",
-    "approvalEffect": {
-      "RETURN": "Al aprobar, estas unidades vuelven al inventario.",
-      "EXCHANGE": "Al aprobar, el inventario no cambia: entra una unidad y sale otra del mismo producto."
     },
     "requestStatus": {
       "RETURN": "Solicitud de devolución del pedido #{id}: {status}",
@@ -1301,26 +1316,29 @@
       "approved": "Aprobada",
       "rejected": "Rechazada"
     },
-    "appointmentEvent": {
-      "booked": "Se agendó una cita con {person}.",
-      "cancelled": "Se canceló una cita con {person}.",
-      "rescheduled": "Se reprogramó una cita con {person}.",
-      "reminder": "Recordatorio de tu cita con {person} a las {time}.",
-      "reminderToday": "Hoy tienes una cita con {person} a las {time}.",
-      "reminderTomorrow": "Mañana tienes una cita con {person} a las {time}."
+    "units": "{quantity} ×",
+    "reason": "Motivo: {reason}",
+    "approvalRefund": "Si la apruebas, estas unidades vuelven al inventario y el cliente recibe {amount} de vuelta. Los pagos con tarjeta y PayPal se reembolsan de inmediato.",
+    "approvalEffect": {
+      "RETURN": "Al aprobar, estas unidades vuelven al inventario.",
+      "EXCHANGE": "Al aprobar, el inventario no cambia: entra una unidad y sale otra del mismo producto."
     },
-    "appointmentCashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita.",
-    "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
-    "viewAppointments": "Ver citas",
     "approve": "Aprobar",
     "reject": "Rechazar",
     "processing": "Procesando...",
+    "viewOrder": "Ver pedido",
     "approvedToast": "Devolución aprobada. Las unidades volvieron al inventario.",
     "exchangeApprovedToast": "Cambio aprobado. El inventario no cambió.",
+    "refundSentToast": "Devolución aprobada. {amount} va de regreso al cliente.",
+    "refundByHandToast": "Devolución aprobada. Devuelve {amount} al cliente a mano y márcalo en los detalles del pedido.",
+    "refundFailedToast": "Devolución aprobada, pero el reembolso de {amount} no se completó. Inténtalo de nuevo desde los detalles del pedido.",
     "rejectedToast": "Solicitud rechazada.",
     "alreadyReviewed": "Otra persona ya revisó esta solicitud. Actualizamos la lista.",
-    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo.",
-    "loadError": "No se pudieron cargar las notificaciones. Lo intentaremos de nuevo en unos segundos."
+    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
+  },
+  "UnfulfilledPaymentNotice": {
+    "unfulfilledPayment": "Recibimos el pago del pedido #{id} de {customer}, pero no hay stock suficiente.",
+    "viewOrders": "Ver pedidos"
   },
   "CustomerAppointments": {
     "title": "Mis citas",

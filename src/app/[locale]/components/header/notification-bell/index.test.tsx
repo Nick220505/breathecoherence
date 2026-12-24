@@ -9,7 +9,9 @@ import {
 } from '@/features/appointments/dates';
 import type { AppointmentNotification } from '@/features/appointments/types';
 
-import { NotificationBell } from './notification-bell';
+import { AppointmentNoticeText } from './appointment-notice-text';
+
+import { NotificationBell } from './index';
 
 const { mockUseSession, mockRouter } = vi.hoisted(() => ({
   mockUseSession: vi.fn(),
@@ -291,7 +293,12 @@ describe('NotificationBell', () => {
     expect(await screen.findByText('2')).toBeInTheDocument();
     expect(toast.info).toHaveBeenCalledOnce();
     expect(toast.info).toHaveBeenCalledWith(
-      'appointmentEvent.cancelled:Casey Customer',
+      expect.objectContaining({
+        type: AppointmentNoticeText,
+        props: {
+          notification: expect.objectContaining({ event: 'CANCELLED' }),
+        },
+      }),
       { description: 'Jan 5, 2027 · 10:00' },
     );
   });

@@ -1253,13 +1253,39 @@
     "signoutError": "We could not sign you out and your session is still open. Please try again.",
     "openGuest": "Sign in or create an account"
   },
+  "AppointmentNotice": {
+    "new": "New",
+    "appointmentNoticeDate": "Notice from {date}",
+    "appointmentCashPayment": "Appointment fee: {price} USD. Pay in cash at the appointment.",
+    "appointmentRescheduledFrom": "Previously: {date} at {time}",
+    "viewAppointments": "View appointments"
+  },
+  "AppointmentNoticeText": {
+    "appointmentEvent": {
+      "booked": "Appointment with {person} was booked.",
+      "cancelled": "Appointment with {person} was cancelled.",
+      "rescheduled": "Appointment with {person} was rescheduled.",
+      "reminder": "Reminder of your appointment with {person} at {time}.",
+      "reminderToday": "You have an appointment with {person} today at {time}.",
+      "reminderTomorrow": "You have an appointment with {person} tomorrow at {time}."
+    }
+  },
+  "LowStockNotice": {
+    "lowStock": "{product} has reached the minimum stock level.",
+    "lowStockQuantity": "Available stock: {stock} · Minimum: {minStock}",
+    "viewProducts": "View products",
+    "resolveLowStock": "Mark inventory alert as resolved"
+  },
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Your most recent notices",
+    "description": "Your most recent notices"
+  },
+  "NotificationList": {
     "empty": "You have no notifications.",
-    "new": "New",
-    "appointmentNoticeDate": "Notice from {date}",
+    "loadError": "Notifications could not be loaded. We will try again in a few seconds."
+  },
+  "OrderNotice": {
     "orderTitle": "Order #{id}",
     "orderStatus": {
       "pending": "Pending",
@@ -1269,28 +1295,17 @@
       "cancelled": "Cancelled"
     },
     "paidWithoutStock": "Paid, out of stock",
-    "unfulfilledPayment": "We received the payment for order #{id} from {customer}, but there is not enough stock.",
-    "viewOrder": "View order",
-    "viewOrders": "View orders",
-    "viewProducts": "View products",
-    "resolveLowStock": "Mark inventory alert as resolved",
-    "lowStock": "{product} has reached the minimum stock level.",
-    "lowStockQuantity": "Available stock: {stock} · Minimum: {minStock}",
+    "viewOrder": "View order"
+  },
+  "RefundNotice": {
+    "refundByHand": "Give {amount} back by hand for order #{id}, then mark it in the order details.",
+    "unfinishedRefund": "The refund of {amount} for order #{id} is not complete. Open the order details to finish it.",
+    "viewOrders": "View orders"
+  },
+  "ReturnRequestNotice": {
     "requestTitle": {
       "RETURN": "{customer} requested a return of products from order #{id}.",
       "EXCHANGE": "{customer} requested an exchange of products from order #{id}."
-    },
-    "units": "{quantity} ×",
-    "reason": "Reason: {reason}",
-    "approvalRefund": "If you approve, these units go back to the inventory and the customer gets {amount} back. Card and PayPal payments are refunded right away.",
-    "refundSentToast": "Return approved. {amount} is on its way back to the customer.",
-    "refundByHandToast": "Return approved. Give {amount} back to the customer by hand and mark it in the order details.",
-    "refundFailedToast": "Return approved, but the refund of {amount} did not go through. Try again from the order details.",
-    "refundByHand": "Give {amount} back by hand for order #{id}, then mark it in the order details.",
-    "unfinishedRefund": "The refund of {amount} for order #{id} is not complete. Open the order details to finish it.",
-    "approvalEffect": {
-      "RETURN": "If you approve, these units go back to the inventory.",
-      "EXCHANGE": "If you approve, the inventory does not change: one unit comes in and another of the same product goes out."
     },
     "requestStatus": {
       "RETURN": "Return request for order #{id}: {status}",
@@ -1301,26 +1316,29 @@
       "approved": "Approved",
       "rejected": "Declined"
     },
-    "appointmentEvent": {
-      "booked": "Appointment with {person} was booked.",
-      "cancelled": "Appointment with {person} was cancelled.",
-      "rescheduled": "Appointment with {person} was rescheduled.",
-      "reminder": "Reminder of your appointment with {person} at {time}.",
-      "reminderToday": "You have an appointment with {person} today at {time}.",
-      "reminderTomorrow": "You have an appointment with {person} tomorrow at {time}."
+    "units": "{quantity} ×",
+    "reason": "Reason: {reason}",
+    "approvalRefund": "If you approve, these units go back to the inventory and the customer gets {amount} back. Card and PayPal payments are refunded right away.",
+    "approvalEffect": {
+      "RETURN": "If you approve, these units go back to the inventory.",
+      "EXCHANGE": "If you approve, the inventory does not change: one unit comes in and another of the same product goes out."
     },
-    "appointmentCashPayment": "Appointment fee: {price} USD. Pay in cash at the appointment.",
-    "appointmentRescheduledFrom": "Previously: {date} at {time}",
-    "viewAppointments": "View appointments",
     "approve": "Approve",
     "reject": "Decline",
     "processing": "Processing...",
+    "viewOrder": "View order",
     "approvedToast": "Return approved. The units are back in the inventory.",
     "exchangeApprovedToast": "Exchange approved. The inventory did not change.",
+    "refundSentToast": "Return approved. {amount} is on its way back to the customer.",
+    "refundByHandToast": "Return approved. Give {amount} back to the customer by hand and mark it in the order details.",
+    "refundFailedToast": "Return approved, but the refund of {amount} did not go through. Try again from the order details.",
     "rejectedToast": "Request declined.",
     "alreadyReviewed": "Someone else already reviewed this request. We updated the list.",
-    "error": "Could not update notifications. Please try again.",
-    "loadError": "Notifications could not be loaded. We will try again in a few seconds."
+    "error": "Could not update notifications. Please try again."
+  },
+  "UnfulfilledPaymentNotice": {
+    "unfulfilledPayment": "We received the payment for order #{id} from {customer}, but there is not enough stock.",
+    "viewOrders": "View orders"
   },
   "CustomerAppointments": {
     "title": "My appointments",

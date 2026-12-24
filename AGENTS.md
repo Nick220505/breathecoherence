@@ -432,7 +432,7 @@ Every variable read in `src` is documented in `README.md` and listed with its pu
 - **Usage:** Import `useTranslations` from `next-intl` in components
 - **No prop drilling translations:** Each component must call `useTranslations` directly. Never pass translation objects or strings as props from parent to child.
 - **Namespace matches the component name:** The namespace passed to `useTranslations` / `getTranslations` MUST be the exact name of the component that calls it (`OrderStatusTooltip` uses `useTranslations('OrderStatusTooltip')`; a page component such as `AccountPage` uses `getTranslations('AccountPage')`). Never borrow a parent's or sibling's namespace. If two components need the same string, each gets its own key under its own namespace.
-- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, appointment emails use the language stored in `users.locale` (updated on every sign-in, on every appointment change and while a signed-in person uses the site), and the Stripe webhook uses the `locale` saved in the payment intent metadata.
+- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, appointment emails use the language stored in `users.locale` (updated on every sign-in, on every appointment change, and by `LocaleSaver` in the header when a signed-in person opens the site or changes the language), and the Stripe webhook uses the `locale` saved in the payment intent metadata.
 - **Locale type:** `src/global.ts` registers the locales from `src/i18n/routing.ts` with next-intl, so `Locale` from `next-intl` is `'en' | 'es'`. Use it for parameters and props that need one of those locales, never a hand-written union.
 - **Locale routing:** All pages under `/[locale]/` directory
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
@@ -865,6 +865,16 @@ The platform includes an AI chatbot powered by Google Gemini:
 - **Usage limits:** every message costs money and the endpoint is public, so `chatService.enforceUsageLimits` counts it in `chat_usage` before calling the model: 30 messages an hour per visitor and 1,000 a day for the whole store (`src/features/chat/constants.ts`). A visitor over the limit does not use up the messages of the store. Visitors without a session are counted by a keyed hash of their address, never by the address. Reaching the daily limit sends an error alert.
 
 The chatbot uses the AI SDK with Google Gemini provider and supports context-aware conversations for product recommendations and customer support.
+
+---
+
+## Notifications
+
+- **Service:** `notificationService.getForUser` in `src/features/notifications/service.ts` joins the notices of a customer, a therapist or the staff from the services that own the data. It only reads: the bell asks for them every 30 seconds, so nothing may be saved there.
+- **Reminders:** booking or moving an appointment to the next day creates its reminder at once. `appointmentService.sendDailyReminders` creates the others.
+- **Counter:** `isPendingNotification` in `src/features/notifications/pending.ts` is the only definition of what the bell counts.
+- **New type of notice:** add its type to the `Notification` union, its rule to `isPendingNotification`, and its component to `NotificationCard`. TypeScript fails in both places until it is added.
+- **Refresh:** a change that affects the notices dispatches the `notifications:refresh` event on `window`.
 
 ---
 

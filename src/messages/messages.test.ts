@@ -262,7 +262,7 @@ describe('Translation messages', () => {
         ),
       ),
       ...ORDER_STATUSES.map(
-        (status) => `NotificationBell.orderStatus.${status.toLowerCase()}`,
+        (status) => `OrderNotice.orderStatus.${status.toLowerCase()}`,
       ),
       ...paymentMethodEnum.enumValues.map(
         (method) => `PaymentMethodLabel.method.${method.toLowerCase()}`,

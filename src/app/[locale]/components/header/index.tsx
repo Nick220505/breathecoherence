@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { CartButton } from './cart-button';
 import { LanguageToggle } from './language-toggle';
 import { LanguageToggleLoading } from './language-toggle-loading';
+import { LocaleSaver } from './locale-saver';
 import { Logo } from './logo';
 import { MobileMenu } from './mobile-menu';
 import { NavigationItems } from './navigation-items';
@@ -17,6 +18,7 @@ export function Header() {
       <Suspense>
         <SessionRefresher />
       </Suspense>
+      <LocaleSaver />
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <div className="flex items-center space-x-8">
           <Logo />
