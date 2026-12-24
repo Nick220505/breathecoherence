@@ -1,19 +1,23 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import type { OrderReceipt } from '@/features/checkout/types';
+
 import { CheckoutSuccess } from './checkout-success';
 
-const { mockCompleteCheckout, mockFetch, searchParams } = vi.hoisted(() => ({
-  mockCompleteCheckout: vi.fn(),
-  mockFetch: vi.fn(),
-  searchParams: new URLSearchParams(),
-}));
-
-vi.mock('next-intl', () => ({
-  useTranslations: () =>
-    Object.assign((key: string) => key, {
+const { mockCompleteCheckout, mockFetch, searchParams, translate } = vi.hoisted(
+  () => ({
+    mockCompleteCheckout: vi.fn(),
+    mockFetch: vi.fn(),
+    searchParams: new URLSearchParams(),
+    translate: Object.assign((key: string) => key, {
       has: (key: string) => key === 'InsufficientStockError',
     }),
+  }),
+);
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => translate,
   useLocale: () => 'en',
 }));
 
@@ -28,6 +32,15 @@ vi.mock('@/components/providers/cart-provider', () => ({
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
+
+const receipt: OrderReceipt = {
+  orderId: 'order-1',
+  status: 'PAID',
+  subtotalCents: 1_999,
+  taxCents: 120,
+  totalCents: 2_119,
+  isConfirmationEmailSent: true,
+};
 
 describe('CheckoutSuccess', () => {
   beforeEach(() => {
@@ -92,7 +105,13 @@ describe('CheckoutSuccess', () => {
       searchParams.set('order_id', 'order-1');
       searchParams.set('payment_method', 'physical');
       mockFetch.mockImplementation(async () =>
-        Response.json({ id: 'order-1', status, totalCents: 2_119 }),
+        Response.json({
+          id: 'order-1',
+          status,
+          totalCents: 2_119,
+          confirmationEmailSentAt: '2026-01-01T00:00:00.000Z',
+          items: [{ priceCents: 1_999, quantity: 1 }],
+        }),
       );
 
       render(<CheckoutSuccess />);
@@ -101,32 +120,88 @@ describe('CheckoutSuccess', () => {
         await screen.findByText(`status.${status.toLowerCase()}`),
       ).toBeInTheDocument();
       expect(screen.getByText('physicalTitle')).toBeInTheDocument();
+      expect(screen.getByText('$19.99')).toBeInTheDocument();
+      expect(screen.getByText('$1.20')).toBeInTheDocument();
+      expect(screen.getByText('$21.19')).toBeInTheDocument();
       expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
     },
   );
 
   test.each([
-    { stripeStatus: 'succeeded', label: 'status.paid' },
-    { stripeStatus: 'processing', label: 'status.pending' },
+    {
+      stripeStatus: 'succeeded',
+      orderStatus: 'PAID',
+      label: 'status.paid',
+    },
+    {
+      stripeStatus: 'processing',
+      orderStatus: 'PENDING',
+      label: 'status.pending',
+    },
   ])(
     'shows $label for a card payment that is $stripeStatus',
-    async ({ stripeStatus, label }) => {
+    async ({ stripeStatus, orderStatus, label }) => {
       searchParams.set('payment_intent', 'pi_1');
       mockFetch.mockImplementation(async () =>
         Response.json({
           paymentIntentId: 'pi_1',
-          orderId: 'order-1',
           status: stripeStatus,
-          amountCents: 2_119,
+          receipt: { ...receipt, status: orderStatus },
         }),
       );
 
       render(<CheckoutSuccess />);
 
       expect(await screen.findByText(label)).toBeInTheDocument();
+      expect(screen.getByText('$19.99')).toBeInTheDocument();
+      expect(screen.getByText('$1.20')).toBeInTheDocument();
       expect(screen.getByText('$21.19')).toBeInTheDocument();
     },
   );
+
+  test('does not claim an email that could not be sent', async () => {
+    searchParams.set('payment_intent', 'pi_1');
+    mockFetch.mockImplementation(async () =>
+      Response.json({
+        paymentIntentId: 'pi_1',
+        status: 'succeeded',
+        receipt: { ...receipt, isConfirmationEmailSent: false },
+      }),
+    );
+
+    render(<CheckoutSuccess />);
+
+    expect(await screen.findByText('confirmationSending')).toBeInTheDocument();
+    expect(
+      await screen.findByText('confirmationNotSent', undefined, {
+        timeout: 4_000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('confirmationSent')).not.toBeInTheDocument();
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
+
+  test('confirms an email that was still being sent at the first look', async () => {
+    searchParams.set('payment_intent', 'pi_1');
+    const answerWith = (isConfirmationEmailSent: boolean) =>
+      Response.json({
+        paymentIntentId: 'pi_1',
+        status: 'succeeded',
+        receipt: { ...receipt, isConfirmationEmailSent },
+      });
+    mockFetch
+      .mockResolvedValueOnce(answerWith(false))
+      .mockResolvedValueOnce(answerWith(true));
+
+    render(<CheckoutSuccess />);
+
+    expect(
+      await screen.findByText('confirmationSent', undefined, {
+        timeout: 4_000,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('confirmationNotSent')).not.toBeInTheDocument();
+  });
 
   test.each([
     'requires_payment_method',
@@ -138,9 +213,8 @@ describe('CheckoutSuccess', () => {
     mockFetch.mockImplementation(async () =>
       Response.json({
         paymentIntentId: 'pi_1',
-        orderId: 'order-1',
         status: stripeStatus,
-        amountCents: 2_119,
+        receipt,
       }),
     );
 
@@ -169,9 +243,8 @@ describe('CheckoutSuccess', () => {
     paymentRequest.resolve(
       Response.json({
         paymentIntentId: 'pi_1',
-        orderId: 'order-1',
         status: 'succeeded',
-        amountCents: 2_119,
+        receipt,
       }),
     );
     expect(await screen.findByText('title')).toBeInTheDocument();
@@ -184,9 +257,8 @@ describe('CheckoutSuccess', () => {
     mockFetch.mockImplementation(async () =>
       Response.json({
         paymentIntentId: 'pi_1',
-        orderId: 'order-1',
         status: 'processing',
-        amountCents: 2_119,
+        receipt: { ...receipt, status: 'PENDING' },
       }),
     );
 

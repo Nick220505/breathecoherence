@@ -1,86 +1,124 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import type { DailyRevenueData } from '@/features/dashboard/types';
+import type { RevenueChartData } from '@/features/dashboard/types';
+import messages from '@/messages/es.json';
 
 import { RevenueChart } from './revenue-chart';
 
-vi.mock('next-intl', () => ({
-  useLocale: () => 'en-US',
-  useTranslations: () => (key: string) => key,
-}));
+interface MockBarChartProps {
+  data: { label: string }[];
+  children: React.ReactNode;
+}
 
 vi.mock('recharts', () => ({
-  BarChart: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="bar-chart">{children}</div>
+  BarChart: ({ data, children }: MockBarChartProps) => (
+    <div data-testid="bar-chart">
+      {data.map(({ label }) => (
+        <span key={label} data-testid="label">
+          {label}
+        </span>
+      ))}
+      {children}
+    </div>
   ),
-  Bar: () => <div data-testid="bar" />,
-  Legend: () => <div data-testid="legend" />,
-  Tooltip: () => <div data-testid="tooltip" />,
-  XAxis: () => <div data-testid="x-axis" />,
-  YAxis: () => <div data-testid="y-axis" />,
+  Bar: ({ name, fill }: { name: string; fill: string }) => (
+    <span data-testid="bar" data-fill={fill}>
+      {name}
+    </span>
+  ),
+  Legend: () => null,
+  Tooltip: () => null,
+  XAxis: () => null,
+  YAxis: () => null,
 }));
+
+const categories = [
+  { id: 'essences', name: 'Esencias Florales' },
+  { id: 'geometry', name: 'Geometría Sagrada' },
+  { id: 'candles', name: 'Velas' },
+];
+
+const renderChart = (data: RevenueChartData) =>
+  render(
+    <NextIntlClientProvider locale="es" messages={messages}>
+      <RevenueChart data={data} categories={categories} />
+    </NextIntlClientProvider>,
+  );
+
+const getBars = () =>
+  screen.getAllByTestId('bar').map(({ textContent, dataset }) => ({
+    name: textContent,
+    fill: dataset.fill,
+  }));
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
 });
 
 describe('RevenueChart', () => {
-  const revenue: DailyRevenueData[] = [
-    {
-      date: '2026-12-11',
-      essencesCents: 2_500,
-      geometryCents: 1_000,
-      appointmentsCents: 5_000,
-      taxCents: 200,
-      appointments: 1,
-    },
-    {
-      date: '2026-12-12',
-      essencesCents: 0,
-      geometryCents: 0,
-      appointmentsCents: 0,
-      taxCents: 0,
-      appointments: 0,
-    },
-  ];
+  test('draws the categories with income under their translated names', () => {
+    renderChart({
+      granularity: 'month',
+      points: [
+        {
+          date: '2026-03',
+          categoryCents: { essences: 1000, geometry: 500, candles: 300 },
+          uncategorizedCents: 200,
+          appointmentsCents: 5000,
+        },
+      ],
+    });
 
-  test('renders the colored revenue chart and period options', () => {
-    render(<RevenueChart data={revenue} />);
-
-    expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
-    expect(screen.getAllByTestId('bar')).toHaveLength(3);
-    expect(screen.getAllByRole('button')).toHaveLength(3);
-    expect(screen.getByRole('button', { name: 'year' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(getBars().map(({ name }) => name)).toEqual([
+      'Citas reservadas',
+      'Esencias Florales',
+      'Geometría Sagrada',
+      'Velas',
+      'Sin categoría',
+    ]);
+    expect(screen.getByTestId('label')).toHaveTextContent('mar 26');
   });
 
-  test('changes the selected reporting period', () => {
-    render(<RevenueChart data={revenue} />);
+  test('keeps the color of a category when others have no income', () => {
+    const point = {
+      date: '2026-03-31',
+      uncategorizedCents: 0,
+      appointmentsCents: 0,
+    };
+    renderChart({
+      granularity: 'day',
+      points: [{ ...point, categoryCents: { essences: 1000, candles: 300 } }],
+    });
+    const [, candlesNextToEssences] = getBars();
+    expect(screen.getByTestId('label')).toHaveTextContent('31 mar');
+    cleanup();
 
-    const weekButton = screen.getByRole('button', { name: 'week' });
-    fireEvent.click(weekButton);
+    renderChart({
+      granularity: 'day',
+      points: [{ ...point, categoryCents: { candles: 300 } }],
+    });
 
-    expect(weekButton).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'year' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
+    expect(getBars()).toEqual([candlesNextToEssences]);
   });
 
-  test('shows a clear empty state when the selected period has no revenue', () => {
-    const emptyRevenue = revenue.map((day) => ({
-      ...day,
-      essencesCents: 0,
-      geometryCents: 0,
-      appointmentsCents: 0,
-    }));
+  test('shows a message when the period has no income', () => {
+    renderChart({
+      granularity: 'month',
+      points: [
+        {
+          date: '2026-03',
+          categoryCents: {},
+          uncategorizedCents: 0,
+          appointmentsCents: 0,
+        },
+      ],
+    });
 
-    render(<RevenueChart data={emptyRevenue} />);
-
-    expect(screen.getByText('noRevenue')).toBeInTheDocument();
+    expect(
+      screen.getByText('No hay ingresos en este período'),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('bar-chart')).not.toBeInTheDocument();
   });
 });

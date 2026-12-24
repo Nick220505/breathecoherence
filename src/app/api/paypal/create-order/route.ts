@@ -2,12 +2,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
+import {
+  CheckoutTotalChangedError,
+  PayPalPaymentCreationFailedError,
+} from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PayPalOrderResponse } from '@/features/checkout/types';
-import { paymentIntentRequestSchema } from '@/features/orders/validators';
+import { checkoutRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
+  ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
 import type { ErrorResponse } from '@/lib/types';
@@ -15,7 +19,7 @@ import type { ErrorResponse } from '@/lib/types';
 /**
  * Create PayPal order
  * @description Create a pending order and a PayPal order for checkout with server-side pricing
- * @body PaymentIntentRequest
+ * @body CheckoutRequest
  * @response PayPalOrderResponse
  * @responseDescription PayPal order id for the buttons
  * @openapi
@@ -32,7 +36,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { success, data, error } = paymentIntentRequestSchema.safeParse(body);
+    const { success, data, error } = checkoutRequestSchema.safeParse(body);
 
     if (!success) {
       return NextResponse.json<ErrorResponse>(
@@ -54,7 +58,16 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
-    if (error instanceof InsufficientStockError) {
+    if (error instanceof ProductBaseRequiredError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 400 },
+      );
+    }
+    if (
+      error instanceof InsufficientStockError ||
+      error instanceof CheckoutTotalChangedError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },

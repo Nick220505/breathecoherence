@@ -5,25 +5,32 @@ import { translationService } from '@/features/translations/service';
 
 import {
   InsufficientStockError,
+  ProductBaseRequiredError,
   ProductHasOrdersError,
   ProductNameAlreadyExistsError,
   ProductNotFoundError,
+  ProductStockChangedError,
 } from './errors';
 import { productRepository } from './repository';
 import type { Product } from './schema';
 import { productService } from './service';
-import type { ProductWithCategory } from './types';
+import type {
+  CartItemInput,
+  ProductStockInfo,
+  ProductStockLevel,
+  ProductWithCategory,
+} from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
   productRepository: {
     findMany: vi.fn(),
-    findByCategory: vi.fn(),
+    findCatalog: vi.fn(),
     findStockLevels: vi.fn(),
-    findLowStock: vi.fn(),
     count: vi.fn(),
     findById: vi.fn(),
     findByIdWithStock: vi.fn(),
+    findNames: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     findByName: vi.fn(),
@@ -35,9 +42,9 @@ vi.mock('@/features/translations/service', () => ({
   translationService: {
     getTranslatedEntities: vi.fn(),
     getTranslatedEntity: vi.fn(),
-    getDefaultLocaleData: vi.fn(),
-    createTranslations: vi.fn(),
-    updateTranslations: vi.fn(),
+    getChangedFields: vi.fn(),
+    translateFields: vi.fn(),
+    saveTranslations: vi.fn(),
     deleteTranslations: vi.fn(),
   },
 }));
@@ -54,6 +61,7 @@ const category = {
   id: 'category-1',
   name: 'Sacred Geometry',
   description: 'Geometry items',
+  slug: 'sacred-geometry',
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
 };
@@ -66,6 +74,8 @@ const buildProduct = (
   description: 'A protective pendant',
   priceCents: 2125,
   stock: 5,
+  minStock: 5,
+  isActive: true,
   imageBase64: 'data:image/png;base64,AAAA',
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
@@ -73,6 +83,35 @@ const buildProduct = (
   category,
   ...overrides,
 });
+
+const buildStockLevel = (
+  overrides: Partial<ProductStockLevel> = {},
+): ProductStockLevel => ({
+  id: 'product-1',
+  name: 'Tourmaline Pendant',
+  stock: 2,
+  minStock: 5,
+  updatedAt: new Date('2026-01-03T00:00:00Z'),
+  ...overrides,
+});
+
+const productData = {
+  name: 'Tourmaline Pendant',
+  description: 'A protective pendant',
+  priceCents: 2125,
+  minStock: 5,
+  imageBase64: null,
+  categoryId: 'category-1',
+};
+
+const translations = [
+  {
+    entityType: 'Product',
+    locale: 'es',
+    field: 'name',
+    value: 'Colgante de turmalina',
+  },
+];
 
 describe('ProductService', () => {
   beforeEach(() => {
@@ -148,21 +187,57 @@ describe('ProductService', () => {
     });
   });
 
+  describe('getActive', () => {
+    test('leaves the inactive products out', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+
+      const result = await productService.getActive('en');
+
+      expect(result).toHaveLength(1);
+      expect(productRepository.findMany).toHaveBeenCalledWith({
+        isActive: true,
+      });
+    });
+  });
+
   describe('getByCategory', () => {
-    test('returns products for the given category name', async () => {
-      vi.mocked(productRepository.findByCategory).mockResolvedValue([
-        buildProduct(),
-      ]);
+    test('returns the active products of the category with the slug', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
 
       const result = await productService.getByCategory(
-        'Sacred Geometry',
+        'sacred-geometry',
         'en',
       );
 
       expect(result).toHaveLength(1);
-      expect(productRepository.findByCategory).toHaveBeenCalledWith(
-        'Sacred Geometry',
+      expect(productRepository.findMany).toHaveBeenCalledWith({
+        categorySlug: 'sacred-geometry',
+        isActive: true,
+      });
+    });
+  });
+
+  describe('getLowStock', () => {
+    test('returns the products at or below their own minimum with the translated name', async () => {
+      vi.mocked(productRepository.findStockLevels).mockResolvedValue([
+        buildStockLevel({ id: 'out', stock: 0, minStock: 0 }),
+        buildStockLevel({ id: 'at-minimum', stock: 5, minStock: 5 }),
+        buildStockLevel({ id: 'above-minimum', stock: 6, minStock: 5 }),
+        buildStockLevel({ id: 'high-minimum', stock: 30, minStock: 40 }),
+      ]);
+      vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+        async (entities) =>
+          entities.map((entity) => ({ ...entity, name: 'Colgante' })),
       );
+
+      const result = await productService.getLowStock('es');
+
+      expect(result.map(({ id }) => id)).toEqual([
+        'out',
+        'at-minimum',
+        'high-minimum',
+      ]);
+      expect(result[0].name).toBe('Colgante');
     });
   });
 
@@ -176,33 +251,32 @@ describe('ProductService', () => {
       expect(productRepository.findById).toHaveBeenCalledWith('product-1');
     });
 
-    describe('getLowStock', () => {
-      test('returns products at or below the minimum stock threshold', async () => {
-        const lowStockProducts = [
-          {
-            id: 'product-1',
-            name: 'Tourmaline Pendant',
-            stock: 5,
-            updatedAt: new Date('2026-01-03T00:00:00Z'),
-          },
-        ];
-        vi.mocked(productRepository.findLowStock).mockResolvedValue(
-          lowStockProducts,
-        );
-
-        const result = await productService.getLowStock();
-
-        expect(result).toEqual(lowStockProducts);
-        expect(productRepository.findLowStock).toHaveBeenCalledTimes(1);
-      });
-    });
-
     test('throws ProductNotFoundError when missing', async () => {
       vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
       await expect(productService.getById('missing', 'en')).rejects.toThrow(
         ProductNotFoundError,
       );
+    });
+  });
+
+  describe('getActiveById', () => {
+    test('returns an active product', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+
+      const result = await productService.getActiveById('product-1', 'en');
+
+      expect(result.id).toBe('product-1');
+    });
+
+    test('treats an inactive product as missing', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(
+        buildProduct({ isActive: false }),
+      );
+
+      await expect(
+        productService.getActiveById('product-1', 'en'),
+      ).rejects.toThrow(ProductNotFoundError);
     });
   });
 
@@ -214,38 +288,51 @@ describe('ProductService', () => {
     });
   });
 
-  describe('getSummaries', () => {
-    test('never includes base64 image data in the summary', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
-
-      const [summary] = await productService.getSummaries('en');
-
-      expect(summary.imageBase64).toBeNull();
-      expect(summary).toEqual({
+  describe('getCatalog', () => {
+    test('translates products and categories and keeps price, stock and description', async () => {
+      const catalogProduct = {
         id: 'product-1',
         name: 'Tourmaline Pendant',
+        description: 'A protective pendant',
         priceCents: 2125,
-        imageBase64: null,
-        category: { name: 'Sacred Geometry' },
-      });
-    });
-
-    test('omits the category key when the product has no category', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([
-        buildProduct({ category: null }),
+        stock: 0,
+        category,
+      };
+      vi.mocked(productRepository.findCatalog).mockResolvedValue([
+        catalogProduct,
       ]);
+      vi.mocked(translationService.getTranslatedEntities).mockImplementation(
+        async (entities, _locale, { entityType }) =>
+          entities.map((entity) => ({
+            ...entity,
+            name:
+              entityType === 'Category'
+                ? 'Geometría Sagrada'
+                : 'Colgante de Turmalina',
+          })),
+      );
 
-      const [summary] = await productService.getSummaries('en');
+      const catalog = await productService.getCatalog('es');
 
-      expect(summary.category).toBeUndefined();
+      expect(catalog).toEqual([
+        {
+          ...catalogProduct,
+          name: 'Colgante de Turmalina',
+          category: {
+            ...category,
+            name: 'Geometría Sagrada',
+            defaultName: 'Sacred Geometry',
+          },
+        },
+      ]);
     });
   });
 
   describe('getStockLevels', () => {
     test('returns the translated stock levels ordered by stock', async () => {
       const stockLevels = [
-        { id: 'product-1', name: 'Tourmaline Pendant', stock: 2 },
-        { id: 'product-2', name: 'Rose Quartz Bracelet', stock: 7 },
+        buildStockLevel(),
+        buildStockLevel({ id: 'product-2', stock: 7 }),
       ];
       vi.mocked(productRepository.findStockLevels).mockResolvedValue(
         stockLevels,
@@ -269,6 +356,7 @@ describe('ProductService', () => {
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
         priceCents: 2125,
+        categorySlug: 'sacred-geometry',
       });
 
       const result = await productService.getByIdWithStock('product-1');
@@ -278,6 +366,7 @@ describe('ProductService', () => {
         name: 'Tourmaline Pendant',
         description: 'A protective pendant',
         priceCents: 2125,
+        categorySlug: 'sacred-geometry',
       });
     });
 
@@ -293,80 +382,92 @@ describe('ProductService', () => {
   });
 
   describe('validateCartItems', () => {
-    test('combines duplicate items and returns current product data', async () => {
-      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
-        stock: 5,
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
-        priceCents: 2125,
-      });
+    const buildStockInfo = (
+      overrides: Partial<ProductStockInfo> = {},
+    ): ProductStockInfo => ({
+      stock: 5,
+      name: 'Olive Essence',
+      description: 'Olive essence',
+      priceCents: 1200,
+      categorySlug: 'flower-essence',
+      ...overrides,
+    });
+    const productsById = new Map<string, ProductStockInfo>();
+    const buildBlend = (
+      id: string,
+      quantity: number,
+      essenceIds = ['essence-1', 'essence-2'],
+    ): CartItemInput => ({
+      id,
+      quantity,
+      customBlend: { base: 'water', essenceIds },
+    });
 
+    beforeEach(() => {
+      productsById.clear();
+      productsById.set('essence-1', buildStockInfo());
+      productsById.set('essence-2', buildStockInfo({ name: 'Aspen Essence' }));
+      productsById.set(
+        'pendant-1',
+        buildStockInfo({
+          name: 'Tourmaline Pendant',
+          description: 'A protective pendant',
+          priceCents: 2125,
+          categorySlug: 'sacred-geometry',
+        }),
+      );
+      vi.mocked(productRepository.findByIdWithStock).mockImplementation((id) =>
+        Promise.resolve(productsById.get(id)),
+      );
+    });
+
+    test('returns the current product data and ignores the base of other products', async () => {
       const result = await productService.validateCartItems([
-        { id: 'product-1', quantity: 1 },
-        { id: 'product-1', quantity: 2 },
+        { id: 'pendant-1', quantity: 3, base: 'water' },
       ]);
 
       expect(result).toEqual([
         {
-          id: 'product-1',
-          productId: 'product-1',
+          id: 'pendant-1',
+          productId: 'pendant-1',
           quantity: 3,
           name: 'Tourmaline Pendant',
           description: 'A protective pendant',
           imageBase64: null,
           priceCents: 2125,
           customBlendEssenceIds: null,
+          base: null,
         },
       ]);
-      expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
-        'product-1',
-      );
     });
 
-    test('validates custom blends against their selected essence stock', async () => {
-      vi.mocked(productRepository.findByIdWithStock).mockImplementation(
-        async (id) => {
-          const productsById: Record<
-            string,
-            {
-              stock: number;
-              name: string;
-              description: string;
-              priceCents: number;
-            }
-          > = {
-            'essence-1': {
-              stock: 5,
-              name: 'Olive Essence',
-              description: 'Olive essence',
-              priceCents: 1200,
-            },
-            'essence-2': {
-              stock: 5,
-              name: 'Aspen Essence',
-              description: 'Aspen essence',
-              priceCents: 1300,
-            },
-          };
-
-          return productsById[id] ?? null;
-        },
-      );
-
+    test('keeps two bases of one essence as two lines', async () => {
       const result = await productService.validateCartItems([
-        {
-          id: 'custom-blend',
-          quantity: 1,
-          customBlend: {
-            base: 'water',
-            essenceIds: ['essence-1', 'essence-2'],
-          },
-        },
+        { id: 'essence-1', quantity: 1, base: 'water' },
+        { id: 'essence-1', quantity: 2, base: 'brandy' },
+      ]);
+
+      expect(result).toMatchObject([
+        { productId: 'essence-1', quantity: 1, base: 'water' },
+        { productId: 'essence-1', quantity: 2, base: 'brandy' },
+      ]);
+      expect(productRepository.findByIdWithStock).toHaveBeenCalledTimes(1);
+    });
+
+    test('requires the base of a flower essence', async () => {
+      await expect(
+        productService.validateCartItems([{ id: 'essence-1', quantity: 1 }]),
+      ).rejects.toThrow(ProductBaseRequiredError);
+    });
+
+    test('builds a custom blend from its essences', async () => {
+      const result = await productService.validateCartItems([
+        buildBlend('custom-blend-1', 1),
       ]);
 
       expect(result).toEqual([
         {
-          id: 'custom-blend',
+          id: 'custom-blend-1',
           productId: null,
           quantity: 1,
           name: 'Custom Blend (Olive Essence, Aspen Essence)',
@@ -374,140 +475,296 @@ describe('ProductService', () => {
           priceCents: 1999,
           imageBase64: '/images/custom-blend.jpg',
           customBlendEssenceIds: ['essence-1', 'essence-2'],
+          base: 'water',
         },
       ]);
-      expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
-        'essence-1',
-      );
-      expect(productRepository.findByIdWithStock).toHaveBeenCalledWith(
-        'essence-2',
-      );
-      expect(productRepository.findByIdWithStock).not.toHaveBeenCalledWith(
-        'custom-blend',
+    });
+
+    test.each<{ name: string; items: CartItemInput[] }>([
+      {
+        name: 'one product above its stock',
+        items: [{ id: 'pendant-1', quantity: 6 }],
+      },
+      {
+        name: 'two bases of one essence',
+        items: [
+          { id: 'essence-1', quantity: 3, base: 'water' },
+          { id: 'essence-1', quantity: 3, base: 'brandy' },
+        ],
+      },
+      {
+        name: 'two blends that share an essence',
+        items: [buildBlend('blend-1', 3), buildBlend('blend-2', 3)],
+      },
+      {
+        name: 'a blend and one of its essences',
+        items: [
+          buildBlend('blend-1', 3),
+          { id: 'essence-2', quantity: 3, base: 'water' },
+        ],
+      },
+    ])('adds up the units of $name', async ({ items }) => {
+      await expect(productService.validateCartItems(items)).rejects.toThrow(
+        InsufficientStockError,
       );
     });
 
-    test('rejects a cart quantity above current stock', async () => {
-      vi.mocked(productRepository.findByIdWithStock).mockResolvedValue({
-        stock: 2,
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
-        priceCents: 2125,
-      });
-
+    test('accepts a cart that uses exactly the available units', async () => {
       await expect(
-        productService.validateCartItems([{ id: 'product-1', quantity: 3 }]),
-      ).rejects.toThrow(InsufficientStockError);
+        productService.validateCartItems([
+          buildBlend('blend-1', 3),
+          { id: 'essence-2', quantity: 2, base: 'water' },
+        ]),
+      ).resolves.toHaveLength(2);
+    });
+
+    test('rejects a blend with a product that is not a flower essence', async () => {
+      await expect(
+        productService.validateCartItems([
+          buildBlend('blend-1', 1, ['essence-1', 'pendant-1']),
+        ]),
+      ).rejects.toThrow(ProductNotFoundError);
+    });
+
+    test.each([[['essence-1']], [['essence-1', 'essence-1']]])(
+      'rejects a blend with the essences %j',
+      async (essenceIds) => {
+        await expect(
+          productService.validateCartItems([
+            buildBlend('blend-1', 1, essenceIds),
+          ]),
+        ).rejects.toThrow(ProductNotFoundError);
+      },
+    );
+
+    test('shortens a long blend name to the size of the column', async () => {
+      productsById.set('essence-1', buildStockInfo({ name: 'a'.repeat(250) }));
+
+      const [{ name }] = await productService.validateCartItems([
+        buildBlend('blend-1', 1),
+      ]);
+
+      expect(name).toHaveLength(255);
+      expect(name.endsWith('...')).toBe(true);
+    });
+  });
+
+  describe('getNames', () => {
+    test('returns the translated and the default names', async () => {
+      vi.mocked(productRepository.findNames).mockResolvedValue([
+        { id: 'essence-1', name: 'Olive' },
+      ]);
+
+      await productService.getNames(['essence-1'], 'es');
+
+      expect(translationService.getTranslatedEntities).toHaveBeenCalledWith(
+        [{ id: 'essence-1', name: 'Olive', defaultName: 'Olive' }],
+        'es',
+        productService.translationConfig,
+      );
+    });
+
+    test('does not query without products', async () => {
+      await expect(productService.getNames([], 'es')).resolves.toEqual([]);
+      expect(productRepository.findNames).not.toHaveBeenCalled();
     });
   });
 
   describe('create', () => {
+    beforeEach(() => {
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Tourmaline Pendant' },
+        translations,
+      });
+    });
+
     test('creates the product and its translations', async () => {
       const created: Product = buildProduct();
       vi.mocked(productRepository.create).mockResolvedValue(created);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
+
+      await productService.create({ ...productData, stock: 5 }, 'en');
+
+      expect(productRepository.create).toHaveBeenCalledWith({
+        ...productData,
+        stock: 5,
       });
-
-      await productService.create(
-        {
-          name: 'Tourmaline Pendant',
-          description: 'A protective pendant',
-          priceCents: 2125,
-          stock: 5,
-          imageBase64: null,
-          categoryId: 'category-1',
-        },
-        'en',
+      expect(translationService.saveTranslations).toHaveBeenCalledWith(
+        'product-1',
+        translations,
       );
-
-      expect(productRepository.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          name: 'Tourmaline Pendant',
-          categoryId: 'category-1',
-          stock: 5,
-        }),
-      );
-      expect(translationService.createTranslations).toHaveBeenCalledTimes(1);
     });
 
     test('throws ProductNameAlreadyExistsError when the name is taken', async () => {
       vi.mocked(productRepository.create).mockResolvedValue(undefined);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
-      });
 
       await expect(
-        productService.create(
-          {
-            name: 'Tourmaline Pendant',
-            description: 'A protective pendant',
-            priceCents: 2125,
-            stock: 5,
-            imageBase64: null,
-            categoryId: 'category-1',
-          },
-          'en',
-        ),
+        productService.create({ ...productData, stock: 5 }, 'en'),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
-      expect(translationService.createTranslations).not.toHaveBeenCalled();
+      expect(translationService.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    test('saves nothing when the translation fails', async () => {
+      vi.mocked(translationService.translateFields).mockRejectedValue(
+        new Error('Translation is not available'),
+      );
+
+      await expect(
+        productService.create({ ...productData, stock: 5 }, 'en'),
+      ).rejects.toThrow('Translation is not available');
+      expect(productRepository.create).not.toHaveBeenCalled();
     });
   });
 
   describe('update', () => {
-    test('updates the product and its translations', async () => {
-      const updated: Product = buildProduct({ stock: 9 });
-      vi.mocked(productRepository.update).mockResolvedValue(updated);
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
+    beforeEach(() => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+      vi.mocked(productRepository.findByName).mockResolvedValue(undefined);
+      vi.mocked(productRepository.update).mockResolvedValue(buildProduct());
+      vi.mocked(translationService.getChangedFields).mockReturnValue({});
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: {},
+        translations: [],
+      });
+    });
+
+    test('does not write the stock or the texts when they did not change', async () => {
+      await productService.update('product-1', productData, 'en');
+
+      const { name, description, ...unchangedTextData } = productData;
+      expect(translationService.getChangedFields).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'product-1' }),
+        { name, description },
+        productService.translationConfig,
+      );
+      expect(translationService.translateFields).toHaveBeenCalledWith(
+        {},
+        'en',
+        productService.translationConfig,
+      );
+      expect(productRepository.update).toHaveBeenCalledWith(
+        'product-1',
+        unchangedTextData,
+        undefined,
+      );
+    });
+
+    test('writes only the changed text and its translations', async () => {
+      const changedFields = { name: 'Black Tourmaline' };
+      vi.mocked(translationService.getChangedFields).mockReturnValue(
+        changedFields,
+      );
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: changedFields,
+        translations,
       });
 
       await productService.update(
         'product-1',
-        {
-          name: 'Tourmaline Pendant',
-          description: 'A protective pendant',
-          priceCents: 2125,
-          stock: 9,
-          imageBase64: null,
-          categoryId: 'category-1',
-        },
+        { ...productData, name: 'Black Tourmaline' },
+        'en',
+      );
+
+      expect(translationService.translateFields).toHaveBeenCalledWith(
+        changedFields,
+        'en',
+        productService.translationConfig,
+      );
+      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      expect(writtenData.name).toBe('Black Tourmaline');
+      expect(writtenData).not.toHaveProperty('description');
+      expect(translationService.saveTranslations).toHaveBeenCalledWith(
+        'product-1',
+        translations,
+      );
+    });
+
+    test('writes the new stock only over the stock the person saw', async () => {
+      await productService.update(
+        'product-1',
+        { ...productData, stockChange: { from: 5, to: 9 } },
         'en',
       );
 
       expect(productRepository.update).toHaveBeenCalledWith(
         'product-1',
         expect.objectContaining({ stock: 9 }),
+        5,
       );
-      expect(translationService.updateTranslations).toHaveBeenCalledTimes(1);
     });
 
-    test('throws ProductNameAlreadyExistsError when another product has the name', async () => {
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Tourmaline Pendant',
-        description: 'A protective pendant',
-      });
-      vi.mocked(productRepository.findByName).mockResolvedValue(buildProduct());
+    test('throws ProductStockChangedError when the stock moved meanwhile', async () => {
+      vi.mocked(productRepository.update).mockResolvedValue(undefined);
 
       await expect(
         productService.update(
-          'product-2',
-          {
-            name: 'Tourmaline Pendant',
-            description: 'A protective pendant',
-            priceCents: 2125,
-            stock: 5,
-            imageBase64: null,
-            categoryId: 'category-1',
-          },
+          'product-1',
+          { ...productData, stockChange: { from: 5, to: 9 } },
           'en',
         ),
+      ).rejects.toThrow(ProductStockChangedError);
+      expect(translationService.saveTranslations).not.toHaveBeenCalled();
+    });
+
+    test('throws ProductNameAlreadyExistsError when another product has the name', async () => {
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Rose Quartz Bracelet' },
+        translations,
+      });
+      vi.mocked(productRepository.findByName).mockResolvedValue(
+        buildProduct({ id: 'product-2' }),
+      );
+
+      await expect(
+        productService.update('product-1', productData, 'en'),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
       expect(productRepository.update).not.toHaveBeenCalled();
-      expect(translationService.updateTranslations).not.toHaveBeenCalled();
+    });
+
+    test('saves nothing when the translation fails', async () => {
+      vi.mocked(translationService.translateFields).mockRejectedValue(
+        new Error('Translation is not available'),
+      );
+
+      await expect(
+        productService.update('product-1', productData, 'en'),
+      ).rejects.toThrow('Translation is not available');
+      expect(productRepository.update).not.toHaveBeenCalled();
+    });
+
+    test('throws ProductNotFoundError when the product is missing', async () => {
+      vi.mocked(productRepository.findById).mockResolvedValue(undefined);
+
+      await expect(
+        productService.update('missing', productData, 'en'),
+      ).rejects.toThrow(ProductNotFoundError);
+      expect(translationService.translateFields).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updateStatus', () => {
+    test('deactivates the product without touching anything else', async () => {
+      vi.mocked(productRepository.update).mockResolvedValue(
+        buildProduct({ isActive: false }),
+      );
+
+      const result = await productService.updateStatus(
+        'product-1',
+        { isActive: false },
+        'en',
+      );
+
+      expect(result.isActive).toBe(false);
+      expect(productRepository.update).toHaveBeenCalledWith('product-1', {
+        isActive: false,
+      });
+    });
+
+    test('throws ProductNotFoundError when the product is missing', async () => {
+      vi.mocked(productRepository.update).mockResolvedValue(undefined);
+
+      await expect(
+        productService.updateStatus('missing', { isActive: true }, 'en'),
+      ).rejects.toThrow(ProductNotFoundError);
     });
   });
 
@@ -542,33 +799,6 @@ describe('ProductService', () => {
       await expect(productService.delete('missing', 'en')).rejects.toThrow(
         ProductNotFoundError,
       );
-    });
-  });
-
-  describe('update', () => {
-    test('throws ProductNotFoundError and skips translations when the product is missing', async () => {
-      vi.mocked(translationService.getDefaultLocaleData).mockResolvedValue({
-        name: 'Name',
-        description: 'Description',
-      });
-      vi.mocked(productRepository.findByName).mockResolvedValue(undefined);
-      vi.mocked(productRepository.update).mockResolvedValue(undefined);
-
-      await expect(
-        productService.update(
-          'missing',
-          {
-            name: 'Name',
-            description: 'Description',
-            priceCents: 1000,
-            stock: 1,
-            imageBase64: null,
-            categoryId: 'category-1',
-          },
-          'en',
-        ),
-      ).rejects.toThrow(ProductNotFoundError);
-      expect(translationService.updateTranslations).not.toHaveBeenCalled();
     });
   });
 });

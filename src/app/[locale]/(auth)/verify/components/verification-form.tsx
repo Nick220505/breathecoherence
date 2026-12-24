@@ -169,7 +169,15 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   render={({ field }) => (
                     <FormItem className="flex flex-col items-center justify-center">
                       <FormControl>
-                        <InputOTP maxLength={6} {...field} disabled={isPending}>
+                        <InputOTP
+                          maxLength={6}
+                          {...field}
+                          onChange={(code) => {
+                            form.clearErrors('root');
+                            field.onChange(code);
+                          }}
+                          disabled={isPending}
+                        >
                           <InputOTPGroup>
                             <InputOTPSlot index={0} />
                             <InputOTPSlot index={1} />
@@ -215,6 +223,9 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   >
                     {t('resend')}
                   </Button>
+                </p>
+                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                  {t('existingAccount')}
                 </p>
               </form>
             </Form>

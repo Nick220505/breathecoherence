@@ -8,23 +8,24 @@ import { GET } from './route';
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: {
-    getBookedSlotsForWeek: vi.fn(),
+    getSlotsForWeek: vi.fn(),
   },
 }));
 
 describe('Therapeutic appointment availability API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(appointmentService.getBookedSlotsForWeek).mockResolvedValue([
+    vi.mocked(appointmentService.getSlotsForWeek).mockResolvedValue([
       {
         therapistId: 'therapist-1',
         appointmentDate: '2027-01-04',
         hour: 9,
+        status: 'BOOKED',
       },
     ]);
   });
 
-  test('returns occupied slots without customer information', async () => {
+  test('returns the slots of a week without customer information', async () => {
     await testApiHandler({
       appHandler: { GET },
       url: '/api/therapeutic-appointments/availability?weekStart=2027-01-04',
@@ -38,6 +39,7 @@ describe('Therapeutic appointment availability API', () => {
             therapistId: 'therapist-1',
             appointmentDate: '2027-01-04',
             hour: 9,
+            status: 'BOOKED',
           },
         ]);
         expect(JSON.stringify(responseBody)).not.toContain('customer');
@@ -53,7 +55,7 @@ describe('Therapeutic appointment availability API', () => {
         const response = await fetch();
 
         expect(response.status).toBe(400);
-        expect(appointmentService.getBookedSlotsForWeek).not.toHaveBeenCalled();
+        expect(appointmentService.getSlotsForWeek).not.toHaveBeenCalled();
       },
     });
   });
@@ -66,7 +68,7 @@ describe('Therapeutic appointment availability API', () => {
         const response = await fetch();
 
         expect(response.status).toBe(400);
-        expect(appointmentService.getBookedSlotsForWeek).not.toHaveBeenCalled();
+        expect(appointmentService.getSlotsForWeek).not.toHaveBeenCalled();
       },
     });
   });

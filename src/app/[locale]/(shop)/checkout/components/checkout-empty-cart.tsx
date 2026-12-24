@@ -4,6 +4,7 @@ import { ShoppingBag } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
+import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
@@ -17,6 +18,7 @@ export function CheckoutEmptyCart() {
         animate={{ opacity: 1, y: 0 }}
         className="mx-auto max-w-md space-y-8"
       >
+        <CartChangesNotice />
         <ShoppingBag className="text-muted-foreground/50 mx-auto h-12 w-12" />
         <h1 className="text-3xl font-bold">{t('emptyCart')}</h1>
         <p className="text-muted-foreground mb-6">{t('emptyCartMessage')}</p>

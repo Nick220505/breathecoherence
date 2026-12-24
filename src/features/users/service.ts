@@ -1,7 +1,24 @@
 import 'server-only';
 
+import type { Locale } from 'next-intl';
+
+import {
+  getCurrentDateInFlorida,
+  getCurrentHourInFlorida,
+} from '@/features/appointments/dates';
+import { resolveLocale } from '@/lib/locale';
+
+import {
+  AdminRoleRequiredError,
+  OwnAdminRoleError,
+  UserHasAppointmentHistoryError,
+  UserHasOrdersError,
+  UserHasReviewedReturnsError,
+  UserHasUpcomingAppointmentsError,
+} from './errors';
 import { userRepository } from './repository';
 import type { UserFilters, UserSummary } from './types';
+import type { SetUserRole } from './validators';
 
 export const userService = {
   async getAll(filters?: UserFilters): Promise<UserSummary[]> {
@@ -14,8 +31,71 @@ export const userService = {
     return userCount;
   },
 
-  async hasOrders(userId: string): Promise<boolean> {
-    const hasOrders = await userRepository.hasOrders(userId);
-    return hasOrders;
+  async getLocale(userId: string): Promise<Locale> {
+    const user = await userRepository.findById(userId);
+    return resolveLocale(user?.locale);
+  },
+
+  async isConfirmed(email: string): Promise<boolean> {
+    const user = await userRepository.findByEmail(email.toLowerCase());
+    return user?.emailVerified ?? false;
+  },
+
+  async checkDeletion(userId: string): Promise<void> {
+    const [isStillAttending, hasAppointments, hasOrders, hasReviewedReturns] =
+      await Promise.all([
+        userRepository.hasUpcomingAppointments({
+          userId,
+          currentDate: getCurrentDateInFlorida(),
+          currentHour: getCurrentHourInFlorida(),
+        }),
+        userRepository.hasAppointments(userId),
+        userRepository.hasOrders(userId),
+        userRepository.hasReviewedReturns(userId),
+      ]);
+
+    if (isStillAttending) throw new UserHasUpcomingAppointmentsError();
+    if (hasAppointments) throw new UserHasAppointmentHistoryError();
+    if (hasOrders) throw new UserHasOrdersError();
+    if (hasReviewedReturns) throw new UserHasReviewedReturnsError();
+  },
+
+  async changeRole(
+    { userId, role }: SetUserRole,
+    adminId: string,
+  ): Promise<void> {
+    const result = await userRepository.changeRole({
+      userId,
+      role,
+      adminId,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
+    });
+
+    if (result === 'admin-role-required') throw new AdminRoleRequiredError();
+    if (result === 'own-admin-role') throw new OwnAdminRoleError();
+    if (result === 'upcoming-appointments') {
+      throw new UserHasUpcomingAppointmentsError();
+    }
+  },
+
+  async updateLocale(userId: string, locale: Locale): Promise<void> {
+    await userRepository.updateLocale({ userId, locale });
+  },
+
+  async deleteUnconfirmed(email: string): Promise<void> {
+    const user = await userRepository.findByEmail(email.toLowerCase());
+    if (!user || user.emailVerified || user.banned || user.role !== 'USER') {
+      return;
+    }
+
+    const [hasAppointments, hasOrders, hasReviewedReturns] = await Promise.all([
+      userRepository.hasAppointments(user.id),
+      userRepository.hasOrders(user.id),
+      userRepository.hasReviewedReturns(user.id),
+    ]);
+    if (hasAppointments || hasOrders || hasReviewedReturns) return;
+
+    await userRepository.deleteUnconfirmed(user.id);
   },
 };

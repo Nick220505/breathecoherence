@@ -25,6 +25,7 @@ describe('Return request decision API Route', () => {
       id: 'return-1',
       orderId: 'order-1',
       requesterId: 'user-1',
+      type: 'RETURN',
       reason: 'The item arrived damaged',
       status: 'APPROVED',
       reviewedById: 'employee-1',

@@ -7,39 +7,46 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
+  isNull,
   lte,
+  ne,
+  or,
   sql,
   sum,
   TransactionRollbackError,
 } from 'drizzle-orm';
 
 import { users } from '@/features/auth/schema';
-import { categories } from '@/features/categories/schema';
 import { products } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
 
 import {
   orderItems,
   orders,
+  returnRequestItems,
   returnRequests,
   type Order,
   type OrderItem,
   type OrderStatus,
-  type ReturnRequest,
+  type ReturnRequestType,
 } from './schema';
 import type {
   CreateOrderInput,
-  DailyOrderTotal,
+  CreateReturnRequestInput,
+  CreateReturnRequestResult,
   DeliveryDetails,
   OrderDateRange,
-  OrderDelivery,
   OrderFilters,
+  OrderReturnRequest,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
   PaymentTransactionResult,
+  ReturnRequestItem,
   ReturnRequestWithCustomer,
   SalesReportRow,
+  UnfulfilledPayment,
 } from './types';
 import type { OrderEditableStatus } from './validators';
 
@@ -49,40 +56,57 @@ type StockItem = Pick<
   'productId' | 'customBlendEssenceIds' | 'quantity'
 >;
 
+const isRequestOfListedOrder = or(
+  eq(returnRequests.latestForOrderId, orders.id),
+  eq(returnRequests.supersededForOrderId, orders.id),
+);
+
+const selectApprovedUnits = (type: ReturnRequestType) =>
+  sql<number>`(select coalesce(sum(${returnRequestItems.quantity}), 0) from ${returnRequestItems} inner join ${returnRequests} on ${returnRequestItems.returnRequestId} = ${returnRequests.id} where ${and(
+    isRequestOfListedOrder,
+    eq(returnRequests.type, type),
+    eq(returnRequests.status, 'APPROVED'),
+  )})`.mapWith(Number);
+
 const orderWithUserColumns = {
   id: orders.id,
   totalCents: orders.totalCents,
   status: orders.status,
   paymentMethod: orders.paymentMethod,
+  paidWithoutStockAt: orders.paidWithoutStockAt,
   createdAt: orders.createdAt,
   user: users.email,
-  itemCount: db.$count(orderItems, eq(orderItems.orderId, orders.id)),
+  itemCount:
+    sql<number>`(select coalesce(sum(${orderItems.quantity}), 0) from ${orderItems} where ${orderItems.orderId} = ${orders.id})`.mapWith(
+      Number,
+    ),
+  returnedUnits: selectApprovedUnits('RETURN'),
+  exchangedUnits: selectApprovedUnits('EXCHANGE'),
+  hasOpenReturnRequest: sql<boolean>`exists (select 1 from ${returnRequests} where ${and(
+    isRequestOfListedOrder,
+    eq(returnRequests.status, 'REQUESTED'),
+  )})`,
 };
 
-const returnRequestWithCustomerColumns = {
+const returnRequestOrderId = sql<string>`coalesce(${returnRequests.latestForOrderId}, ${returnRequests.supersededForOrderId})`;
+
+const returnRequestColumns = {
   id: returnRequests.id,
-  orderId: returnRequests.orderId,
+  orderId: returnRequestOrderId,
   requesterId: returnRequests.requesterId,
+  type: returnRequests.type,
   reason: returnRequests.reason,
   status: returnRequests.status,
   reviewedById: returnRequests.reviewedById,
   reviewedAt: returnRequests.reviewedAt,
   createdAt: returnRequests.createdAt,
   updatedAt: returnRequests.updatedAt,
-  customerName: users.name,
-  customerEmail: users.email,
 };
 
-const orderDeliveryColumns = {
-  id: orders.id,
-  paymentMethod: orders.paymentMethod,
-  customerName: orders.customerName,
-  customerEmail: orders.customerEmail,
-  shippingAddress: orders.shippingAddress,
-  shippingCity: orders.shippingCity,
-  shippingState: orders.shippingState,
-  shippingZipCode: orders.shippingZipCode,
-  notes: orders.notes,
+const returnRequestWithCustomerColumns = {
+  ...returnRequestColumns,
+  customerName: users.name,
+  customerEmail: users.email,
 };
 
 const getProductQuantities = (items: StockItem[]): [string, number][] => {
@@ -127,20 +151,74 @@ const returnToStock = async (
   }
 };
 
+const orderDateInFlorida = sql<string>`to_char(${orders.createdAt} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
+
+const isRequestForOrder = (orderId: string) =>
+  or(
+    eq(returnRequests.latestForOrderId, orderId),
+    eq(returnRequests.supersededForOrderId, orderId),
+  );
+
+const isApprovedReturn = and(
+  eq(returnRequests.type, 'RETURN'),
+  eq(returnRequests.status, 'APPROVED'),
+);
+
+const selectReturnedUnits = async (
+  client: typeof db | Transaction,
+  orderId: string,
+): Promise<Map<string, number>> => {
+  const returnedItems = await client
+    .select({
+      orderItemId: returnRequestItems.orderItemId,
+      units: sum(returnRequestItems.quantity).mapWith(Number),
+    })
+    .from(returnRequestItems)
+    .innerJoin(
+      returnRequests,
+      eq(returnRequestItems.returnRequestId, returnRequests.id),
+    )
+    .where(and(isRequestForOrder(orderId), isApprovedReturn))
+    .groupBy(returnRequestItems.orderItemId);
+
+  return new Map(
+    returnedItems.map(({ orderItemId, units }) => [orderItemId, units]),
+  );
+};
+
 export const orderRepository = {
   findSalesReportRows({
     startDate,
     endDate,
   }: OrderDateRange): Promise<SalesReportRow[]> {
+    const returnedItems = db
+      .select({
+        orderItemId: returnRequestItems.orderItemId,
+        units: sum(returnRequestItems.quantity).as('returned_units'),
+      })
+      .from(returnRequestItems)
+      .innerJoin(
+        returnRequests,
+        eq(returnRequestItems.returnRequestId, returnRequests.id),
+      )
+      .where(isApprovedReturn)
+      .groupBy(returnRequestItems.orderItemId)
+      .as('returned_items');
+
     return db
       .select({
+        id: orderItems.id,
         orderId: orders.id,
-        createdAt: orders.createdAt,
+        date: orderDateInFlorida,
+        orderTotalCents: orders.totalCents,
         customerEmail: users.email,
+        productId: orderItems.productId,
         productName: orderItems.productName,
-        categoryName: categories.name,
+        categoryId: products.categoryId,
         quantity: orderItems.quantity,
-        priceCents: orderItems.priceCents,
+        returnedQuantity: sql`coalesce(${returnedItems.units}, 0)`.mapWith(
+          Number,
+        ),
         subtotalCents:
           sql<number>`${orderItems.priceCents} * ${orderItems.quantity}`.mapWith(
             Number,
@@ -150,24 +228,44 @@ export const orderRepository = {
       .from(orders)
       .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
       .leftJoin(users, eq(orders.userId, users.id))
-      .leftJoin(products, eq(orderItems.productId, products.id))
-      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .leftJoin(returnedItems, eq(returnedItems.orderItemId, orderItems.id))
+      .leftJoin(
+        products,
+        eq(
+          products.id,
+          sql`coalesce(${orderItems.productId}, ${orderItems.customBlendEssenceIds} ->> 0)`,
+        ),
+      )
       .where(
         and(
-          gte(orders.createdAt, startDate),
-          lte(orders.createdAt, endDate),
+          gte(orderDateInFlorida, startDate),
+          lte(orderDateInFlorida, endDate),
           inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
       .orderBy(desc(orders.createdAt));
   },
 
-  findMany({ userId, limit }: OrderFilters = {}): Promise<OrderWithUser[]> {
+  findMany({ userId, limit, excludeUnpaid }: OrderFilters = {}): Promise<
+    OrderWithUser[]
+  > {
     const query = db
       .select(orderWithUserColumns)
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
-      .where(userId ? eq(orders.userId, userId) : undefined)
+      .where(
+        and(
+          userId ? eq(orders.userId, userId) : undefined,
+          excludeUnpaid
+            ? or(
+                ne(orders.status, 'PENDING'),
+                isNull(orders.paymentMethod),
+                eq(orders.paymentMethod, 'PHYSICAL'),
+                isNotNull(orders.paidWithoutStockAt),
+              )
+            : undefined,
+        ),
+      )
       .orderBy(desc(orders.createdAt))
       .$dynamic();
 
@@ -184,28 +282,20 @@ export const orderRepository = {
       .groupBy(orders.status);
   },
 
-  sumPaidByDay({
-    startDate,
-    endDate,
-  }: OrderDateRange): Promise<DailyOrderTotal[]> {
-    const orderDate = sql<string>`to_char(${orders.createdAt}, 'YYYY-MM-DD')`;
-
+  findUnfulfilledPayments(): Promise<UnfulfilledPayment[]> {
     return db
       .select({
-        date: orderDate,
-        revenueCents: sum(orders.totalCents).mapWith(Number),
-        orders: count(),
+        id: orders.id,
+        paidWithoutStockAt: orders.paidWithoutStockAt,
+        customerName: users.name,
+        customerEmail: users.email,
       })
       .from(orders)
+      .innerJoin(users, eq(orders.userId, users.id))
       .where(
-        and(
-          gte(orders.createdAt, startDate),
-          lte(orders.createdAt, endDate),
-          inArray(orders.status, ['PAID', 'SHIPPED']),
-        ),
+        and(eq(orders.status, 'PENDING'), isNotNull(orders.paidWithoutStockAt)),
       )
-      .groupBy(orderDate)
-      .orderBy(orderDate);
+      .orderBy(desc(orders.paidWithoutStockAt));
   },
 
   findReturnRequestsForUser(
@@ -226,6 +316,63 @@ export const orderRepository = {
       .innerJoin(users, eq(returnRequests.requesterId, users.id))
       .where(eq(returnRequests.status, 'REQUESTED'))
       .orderBy(desc(returnRequests.createdAt));
+  },
+
+  findReturnRequestsByOrder({
+    orderId,
+    requesterId,
+  }: {
+    orderId: string;
+    requesterId: string;
+  }): Promise<OrderReturnRequest[]> {
+    return db
+      .select(returnRequestColumns)
+      .from(returnRequests)
+      .where(
+        and(
+          isRequestForOrder(orderId),
+          eq(returnRequests.requesterId, requesterId),
+        ),
+      )
+      .orderBy(desc(returnRequests.createdAt));
+  },
+
+  findReturnRequestItems(requestIds: string[]): Promise<ReturnRequestItem[]> {
+    return db
+      .select({
+        returnRequestId: returnRequests.id,
+        productId: orderItems.productId,
+        productName: orderItems.productName,
+        customBlendEssenceIds: orderItems.customBlendEssenceIds,
+        base: orderItems.base,
+        quantity:
+          sql<number>`coalesce(${returnRequestItems.quantity}, ${orderItems.quantity})`.mapWith(
+            Number,
+          ),
+      })
+      .from(returnRequests)
+      .innerJoin(orderItems, eq(orderItems.orderId, returnRequestOrderId))
+      .leftJoin(
+        returnRequestItems,
+        and(
+          eq(returnRequestItems.returnRequestId, returnRequests.id),
+          eq(returnRequestItems.orderItemId, orderItems.id),
+        ),
+      )
+      .where(
+        and(
+          inArray(returnRequests.id, requestIds),
+          or(
+            isNotNull(returnRequestItems.id),
+            sql`not exists (select 1 from ${returnRequestItems} requested where requested.return_request_id = ${returnRequests.id})`,
+          ),
+        ),
+      )
+      .orderBy(orderItems.createdAt, orderItems.id);
+  },
+
+  findReturnedUnits(orderId: string): Promise<Map<string, number>> {
+    return selectReturnedUnits(db, orderId);
   },
 
   count(): Promise<number> {
@@ -259,6 +406,7 @@ export const orderRepository = {
         productDescription: orderItems.productDescription,
         productImageBase64: orderItems.productImageBase64,
         customBlendEssenceIds: orderItems.customBlendEssenceIds,
+        base: orderItems.base,
         quantity: orderItems.quantity,
         priceCents: orderItems.priceCents,
         createdAt: orderItems.createdAt,
@@ -274,45 +422,19 @@ export const orderRepository = {
       })
       .from(orderItems)
       .leftJoin(products, eq(orderItems.productId, products.id))
-      .where(eq(orderItems.orderId, id));
+      .where(eq(orderItems.orderId, id))
+      .orderBy(orderItems.createdAt, orderItems.id);
 
     return { ...order, items };
   },
 
-  async findDelivery(id: string): Promise<OrderDelivery | undefined> {
-    const [delivery] = await db
-      .select(orderDeliveryColumns)
-      .from(orders)
-      .where(eq(orders.id, id));
-    return delivery;
-  },
-
-  async findReturnRequestById(id: string): Promise<ReturnRequest | undefined> {
+  async findReturnRequestById(
+    id: string,
+  ): Promise<OrderReturnRequest | undefined> {
     const [request] = await db
-      .select()
+      .select(returnRequestColumns)
       .from(returnRequests)
       .where(eq(returnRequests.id, id));
-    return request;
-  },
-
-  async findReturnRequestByOrder({
-    orderId,
-    requesterId,
-  }: {
-    orderId: string;
-    requesterId?: string;
-  }): Promise<ReturnRequest | undefined> {
-    const [request] = await db
-      .select()
-      .from(returnRequests)
-      .where(
-        requesterId
-          ? and(
-              eq(returnRequests.orderId, orderId),
-              eq(returnRequests.requesterId, requesterId),
-            )
-          : eq(returnRequests.orderId, orderId),
-      );
     return request;
   },
 
@@ -344,17 +466,68 @@ export const orderRepository = {
     }
   },
 
-  async createReturnRequest(data: {
-    orderId: string;
-    requesterId: string;
-    reason: string;
-  }): Promise<ReturnRequest | undefined> {
-    const [created] = await db
-      .insert(returnRequests)
-      .values(data)
-      .onConflictDoNothing({ target: returnRequests.orderId })
-      .returning();
-    return created;
+  createReturnRequest({
+    items: requestedItems,
+    orderId,
+    ...request
+  }: CreateReturnRequestInput): Promise<CreateReturnRequestResult> {
+    return db.transaction(async (tx): Promise<CreateReturnRequestResult> => {
+      const [order] = await tx
+        .select()
+        .from(orders)
+        .where(
+          and(eq(orders.id, orderId), eq(orders.userId, request.requesterId)),
+        )
+        .for('update');
+
+      if (!order || !['PAID', 'SHIPPED'].includes(order.status))
+        return { outcome: 'not-allowed' };
+
+      const [openRequest] = await tx
+        .select()
+        .from(returnRequests)
+        .where(
+          and(
+            eq(returnRequests.latestForOrderId, orderId),
+            eq(returnRequests.status, 'REQUESTED'),
+          ),
+        );
+      if (openRequest) return { outcome: 'already-requested' };
+
+      const items = await tx
+        .select()
+        .from(orderItems)
+        .where(eq(orderItems.orderId, orderId));
+      const returnedUnits = await selectReturnedUnits(tx, orderId);
+      const hasEnoughUnits = requestedItems.every(
+        ({ orderItemId, quantity }) => {
+          const item = items.find(({ id }) => id === orderItemId);
+          return (
+            item !== undefined &&
+            quantity <= item.quantity - (returnedUnits.get(orderItemId) ?? 0)
+          );
+        },
+      );
+      if (!hasEnoughUnits) return { outcome: 'quantity-exceeded' };
+
+      await tx
+        .update(returnRequests)
+        .set({ latestForOrderId: null, supersededForOrderId: orderId })
+        .where(eq(returnRequests.latestForOrderId, orderId));
+
+      const [returnRequest] = await tx
+        .insert(returnRequests)
+        .values({ ...request, latestForOrderId: orderId })
+        .returning(returnRequestColumns);
+      await tx.insert(returnRequestItems).values(
+        requestedItems.map((item) => ({
+          ...item,
+          returnRequestId: returnRequest.id,
+        })),
+      );
+
+      return { outcome: 'created', returnRequest };
+    });
   },
 
   async updateStatus({
@@ -382,7 +555,7 @@ export const orderRepository = {
     id: string;
     userId: string;
     deliveryDetails: DeliveryDetails;
-  }): Promise<OrderDelivery | undefined> {
+  }): Promise<Order | undefined> {
     const [updated] = await db
       .update(orders)
       .set(deliveryDetails)
@@ -394,8 +567,28 @@ export const orderRepository = {
           eq(orders.paymentMethod, 'CARD'),
         ),
       )
-      .returning(orderDeliveryColumns);
+      .returning();
     return updated;
+  },
+
+  async recordPaymentWithoutStock(id: string): Promise<void> {
+    await db
+      .update(orders)
+      .set({ paidWithoutStockAt: new Date() })
+      .where(
+        and(
+          eq(orders.id, id),
+          eq(orders.status, 'PENDING'),
+          isNull(orders.paidWithoutStockAt),
+        ),
+      );
+  },
+
+  async recordConfirmationEmail(id: string): Promise<void> {
+    await db
+      .update(orders)
+      .set({ confirmationEmailSentAt: new Date() })
+      .where(eq(orders.id, id));
   },
 
   cancelReservation(id: string): Promise<Order | undefined> {
@@ -432,7 +625,7 @@ export const orderRepository = {
     id: string;
     reviewerId: string;
     status: 'APPROVED' | 'REJECTED';
-  }): Promise<ReturnRequest | undefined> {
+  }): Promise<OrderReturnRequest | undefined> {
     return db.transaction(async (tx) => {
       const [request] = await tx
         .select()
@@ -440,29 +633,64 @@ export const orderRepository = {
         .where(eq(returnRequests.id, id))
         .for('update');
 
-      if (!request || request.status !== 'REQUESTED') return undefined;
+      if (!request?.latestForOrderId || request.status !== 'REQUESTED')
+        return undefined;
+
+      const orderId = request.latestForOrderId;
 
       if (status === 'APPROVED') {
         const [order] = await tx
           .select()
           .from(orders)
-          .where(eq(orders.id, request.orderId))
+          .where(eq(orders.id, orderId))
           .for('update');
 
         if (!order || !['PAID', 'SHIPPED'].includes(order.status)) {
           return undefined;
         }
 
-        const items = await tx
-          .select()
-          .from(orderItems)
-          .where(eq(orderItems.orderId, request.orderId));
-        await returnToStock(tx, items);
+        if (request.type === 'RETURN') {
+          const requestedItems = await tx
+            .select()
+            .from(returnRequestItems)
+            .where(eq(returnRequestItems.returnRequestId, id));
+          const items = await tx
+            .select()
+            .from(orderItems)
+            .where(eq(orderItems.orderId, orderId));
+          const returnedUnits = await selectReturnedUnits(tx, orderId);
 
-        await tx
-          .update(orders)
-          .set({ status: 'RETURNED' })
-          .where(eq(orders.id, request.orderId));
+          const itemsToRestock = items.map((item) => {
+            const requestedItem = requestedItems.find(
+              ({ orderItemId }) => orderItemId === item.id,
+            );
+            const requestedQuantity =
+              requestedItems.length === 0
+                ? item.quantity
+                : (requestedItem?.quantity ?? 0);
+            const remainingQuantity =
+              item.quantity - (returnedUnits.get(item.id) ?? 0);
+            return {
+              ...item,
+              remainingQuantity,
+              quantity: Math.min(requestedQuantity, remainingQuantity),
+            };
+          });
+          await returnToStock(
+            tx,
+            itemsToRestock.filter(({ quantity }) => quantity > 0),
+          );
+
+          const isFullyReturned = itemsToRestock.every(
+            ({ quantity, remainingQuantity }) => quantity === remainingQuantity,
+          );
+          if (isFullyReturned) {
+            await tx
+              .update(orders)
+              .set({ status: 'RETURNED' })
+              .where(eq(orders.id, orderId));
+          }
+        }
       }
 
       const [updatedRequest] = await tx
@@ -473,7 +701,7 @@ export const orderRepository = {
           reviewedAt: new Date(),
         })
         .where(eq(returnRequests.id, id))
-        .returning();
+        .returning(returnRequestColumns);
 
       return updatedRequest;
     });

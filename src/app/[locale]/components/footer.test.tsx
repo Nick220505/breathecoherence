@@ -9,7 +9,9 @@ vi.mock('next-intl', () => ({
 
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => (
-    <a href={String(href)}>{children}</a>
+    <a href={typeof href === 'string' ? href : JSON.stringify(href)}>
+      {children}
+    </a>
   ),
 }));
 
@@ -40,6 +42,17 @@ describe('Footer', () => {
 
     expect(screen.getByText('nav.sacredGeometry')).toBeInTheDocument();
     expect(screen.getByText('nav.flowerEssences')).toBeInTheDocument();
+  });
+
+  test('links to the categories by a value that survives a rename', () => {
+    render(<Footer />);
+
+    expect(
+      screen.getByText('nav.sacredGeometry').closest('a')?.getAttribute('href'),
+    ).toContain('sacred-geometry');
+    expect(
+      screen.getByText('nav.flowerEssences').closest('a')?.getAttribute('href'),
+    ).toContain('flower-essence');
   });
 
   test('renders logo link', () => {

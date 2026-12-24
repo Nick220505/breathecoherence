@@ -41,47 +41,67 @@ describe('ProductCard', () => {
     description: 'Test description',
     priceCents: 2_999,
     stock: 10,
+    minStock: 5,
+    isActive: true,
     imageBase64: '',
     categoryId: 'cat-1',
+    category: {
+      id: 'cat-1',
+      name: 'Velas',
+      defaultName: 'Candles',
+      description: 'Handmade candles',
+      slug: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    },
     createdAt: new Date(),
     updatedAt: new Date(),
   };
 
   test('renders product card with product details', () => {
-    render(
-      <ProductCard
-        product={mockProduct}
-        index={0}
-        categoryName="Flower Essence"
-      />,
-    );
+    render(<ProductCard product={mockProduct} index={0} />);
 
     expect(screen.getByText('Test Product')).toBeInTheDocument();
     expect(screen.getByText('Test description')).toBeInTheDocument();
     expect(screen.getByText('$29.99')).toBeInTheDocument();
   });
 
-  test('renders view details button', () => {
+  test('shows the real category and a neutral image for other categories', () => {
+    render(<ProductCard product={mockProduct} index={0} />);
+
+    expect(screen.getByText('Velas')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-image')).toHaveAttribute(
+      'data-src',
+      '/products/default.svg',
+    );
+  });
+
+  test('uses the image of the main category that has the slug', () => {
     render(
       <ProductCard
-        product={mockProduct}
+        product={{
+          ...mockProduct,
+          category: { ...mockProduct.category, slug: 'flower-essence' },
+        }}
         index={0}
-        categoryName="Flower Essence"
       />,
     );
+
+    expect(screen.getByTestId('mock-image')).toHaveAttribute(
+      'data-src',
+      '/products/flower-essence.svg',
+    );
+  });
+
+  test('renders view details button', () => {
+    render(<ProductCard product={mockProduct} index={0} />);
 
     expect(screen.getByText('viewDetails')).toBeInTheDocument();
   });
 
   test('disables button when out of stock', () => {
     const outOfStockProduct = { ...mockProduct, stock: 0 };
-    render(
-      <ProductCard
-        product={outOfStockProduct}
-        index={0}
-        categoryName="Flower Essence"
-      />,
-    );
+    render(<ProductCard product={outOfStockProduct} index={0} />);
 
     const button = screen.getByText('viewDetails');
     expect(button).toBeDisabled();

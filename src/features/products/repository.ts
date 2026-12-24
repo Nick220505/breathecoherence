@@ -1,15 +1,16 @@
 import 'server-only';
 
-import { asc, desc, eq, lte } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
-import { LOW_STOCK_THRESHOLD } from './constants';
 import { products, type Product, type ProductInsert } from './schema';
 import type {
-  LowStockProduct,
+  CatalogProductWithCategory,
+  ProductFilters,
+  ProductName,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -21,6 +22,8 @@ const productWithCategoryColumns = {
   description: products.description,
   priceCents: products.priceCents,
   stock: products.stock,
+  minStock: products.minStock,
+  isActive: products.isActive,
   imageBase64: products.imageBase64,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
@@ -29,27 +32,45 @@ const productWithCategoryColumns = {
     id: categories.id,
     name: categories.name,
     description: categories.description,
+    slug: categories.slug,
     createdAt: categories.createdAt,
     updatedAt: categories.updatedAt,
   },
 };
 
 export const productRepository = {
-  findMany(): Promise<ProductWithCategory[]> {
+  findMany({ categorySlug, isActive }: ProductFilters = {}): Promise<
+    ProductWithCategory[]
+  > {
     return db
       .select(productWithCategoryColumns)
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(
+        and(
+          categorySlug === undefined
+            ? undefined
+            : eq(categories.slug, categorySlug),
+          isActive === undefined ? undefined : eq(products.isActive, isActive),
+        ),
+      )
       .orderBy(desc(products.createdAt));
   },
 
-  findByCategory(categoryName: string): Promise<ProductWithCategory[]> {
+  findCatalog(): Promise<CatalogProductWithCategory[]> {
     return db
-      .select(productWithCategoryColumns)
+      .select({
+        id: products.id,
+        name: products.name,
+        description: products.description,
+        priceCents: products.priceCents,
+        stock: products.stock,
+        category: productWithCategoryColumns.category,
+      })
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
-      .where(eq(categories.name, categoryName))
-      .orderBy(desc(products.createdAt));
+      .where(eq(products.isActive, true))
+      .orderBy(asc(products.name));
   },
 
   findStockLevels(): Promise<ProductStockLevel[]> {
@@ -58,22 +79,19 @@ export const productRepository = {
         id: products.id,
         name: products.name,
         stock: products.stock,
-      })
-      .from(products)
-      .orderBy(asc(products.stock));
-  },
-
-  findLowStock(): Promise<LowStockProduct[]> {
-    return db
-      .select({
-        id: products.id,
-        name: products.name,
-        stock: products.stock,
+        minStock: products.minStock,
         updatedAt: products.updatedAt,
       })
       .from(products)
-      .where(lte(products.stock, LOW_STOCK_THRESHOLD))
+      .where(eq(products.isActive, true))
       .orderBy(asc(products.stock), asc(products.name));
+  },
+
+  findNames(ids: string[]): Promise<ProductName[]> {
+    return db
+      .select({ id: products.id, name: products.name })
+      .from(products)
+      .where(inArray(products.id, ids));
   },
 
   count(): Promise<number> {
@@ -96,9 +114,11 @@ export const productRepository = {
         name: products.name,
         description: products.description,
         priceCents: products.priceCents,
+        categorySlug: categories.slug,
       })
       .from(products)
-      .where(eq(products.id, id));
+      .leftJoin(categories, eq(products.categoryId, categories.id))
+      .where(and(eq(products.id, id), eq(products.isActive, true)));
     return product;
   },
 
@@ -113,7 +133,10 @@ export const productRepository = {
   async hasOrders(productId: string): Promise<boolean> {
     const orderItemCount = await db.$count(
       orderItems,
-      eq(orderItems.productId, productId),
+      or(
+        eq(orderItems.productId, productId),
+        sql`${orderItems.customBlendEssenceIds} @> ${JSON.stringify([productId])}::jsonb`,
+      ),
     );
     return orderItemCount > 0;
   },
@@ -130,11 +153,19 @@ export const productRepository = {
   async update(
     id: string,
     data: Partial<ProductInsert>,
+    expectedStock?: number,
   ): Promise<Product | undefined> {
     const [updated] = await db
       .update(products)
       .set(data)
-      .where(eq(products.id, id))
+      .where(
+        and(
+          eq(products.id, id),
+          expectedStock === undefined
+            ? undefined
+            : eq(products.stock, expectedStock),
+        ),
+      )
       .returning();
     return updated;
   },

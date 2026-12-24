@@ -3,6 +3,7 @@
 import { LogOut, Package, User } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -21,9 +22,19 @@ export function UserMenu() {
   const { data: session } = authClient.useSession();
 
   const handleSignOut = async () => {
-    await authClient.signOut();
-    router.push('/');
-    router.refresh();
+    try {
+      const { error } = await authClient.signOut();
+
+      if (error) {
+        toast.error(t('signoutError'));
+        return;
+      }
+
+      router.push('/');
+      router.refresh();
+    } catch {
+      toast.error(t('signoutError'));
+    }
   };
 
   return (
@@ -63,10 +74,10 @@ export function UserMenu() {
                   <span className="font-medium">{t('account')}</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link
                   href={{ pathname: '/account/orders' }}
-                  className="flex w-full items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <Package className="h-4 w-4" />
                   {t('orders')}
@@ -82,19 +93,19 @@ export function UserMenu() {
             </>
           ) : (
             <>
-              <DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link
                   href={{ pathname: '/login' }}
-                  className="flex w-full items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <User className="h-4 w-4" />
                   {t('login')}
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem>
+              <DropdownMenuItem asChild>
                 <Link
                   href={{ pathname: '/register' }}
-                  className="flex w-full items-center gap-2"
+                  className="flex items-center gap-2"
                 >
                   <User className="h-4 w-4" />
                   {t('register')}

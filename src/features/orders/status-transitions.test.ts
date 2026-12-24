@@ -26,9 +26,23 @@ describe('getNextOrderStatuses', () => {
   ])(
     'offers $nextStatuses for a $status $paymentMethod order',
     ({ status, paymentMethod, nextStatuses }) => {
-      expect(getNextOrderStatuses({ status, paymentMethod })).toEqual(
-        nextStatuses,
-      );
+      expect(
+        getNextOrderStatuses({
+          status,
+          paymentMethod,
+          paidWithoutStockAt: null,
+        }),
+      ).toEqual(nextStatuses);
     },
   );
+
+  test('lets the staff pay or cancel an online order that was paid without stock', () => {
+    expect(
+      getNextOrderStatuses({
+        status: 'PENDING',
+        paymentMethod: 'CARD',
+        paidWithoutStockAt: new Date(),
+      }),
+    ).toEqual(['PAID', 'CANCELLED']);
+  });
 });

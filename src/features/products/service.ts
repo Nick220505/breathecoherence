@@ -1,27 +1,29 @@
 import 'server-only';
 
+import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 
-import {
-  CUSTOM_BLEND_CART_ID,
-  CUSTOM_BLEND_CART_ID_PREFIX,
-  CUSTOM_BLEND_PRICE_CENTS,
-} from './constants';
+import { getProductUnits } from './cart-lines';
+import { CUSTOM_BLEND_PRICE_CENTS, PRODUCT_NAME_MAX_LENGTH } from './constants';
 import {
   InsufficientStockError,
+  ProductBaseRequiredError,
   ProductHasOrdersError,
   ProductNameAlreadyExistsError,
   ProductNotFoundError,
+  ProductStockChangedError,
 } from './errors';
 import { productRepository } from './repository';
 import type { Product } from './schema';
+import { getStockStatus } from './stock-status';
 import type {
   CartItemInput,
+  CatalogProduct,
   LocalizedProduct,
-  LowStockProduct,
+  LocalizedProductName,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -29,8 +31,8 @@ import type {
 } from './types';
 import type {
   CreateProduct,
-  ProductSummary,
   UpdateProduct,
+  UpdateProductStatus,
 } from './validators';
 
 export const productService = {
@@ -39,10 +41,12 @@ export const productService = {
     translatableFields: ['name', 'description'],
   } satisfies TranslationConfig,
 
-  async translateAllWithCategory(
-    products: ProductWithCategory[],
+  async translateAllWithCategory<
+    T extends Pick<ProductWithCategory, 'id' | 'category'>,
+  >(
+    products: T[],
     locale: string,
-  ): Promise<LocalizedProduct[]> {
+  ): Promise<(T & Pick<LocalizedProduct, 'category'>)[]> {
     const categoriesById = new Map<string, Category>();
 
     for (const product of products) {
@@ -106,11 +110,8 @@ export const productService = {
     return translatedProducts;
   },
 
-  async getByCategory(
-    categoryName: string,
-    locale: string,
-  ): Promise<LocalizedProduct[]> {
-    const products = await productRepository.findByCategory(categoryName);
+  async getActive(locale: string): Promise<LocalizedProduct[]> {
+    const products = await productRepository.findMany({ isActive: true });
 
     const translatedProducts = await this.translateAllWithCategory(
       products,
@@ -119,23 +120,30 @@ export const productService = {
     return translatedProducts;
   },
 
-  async getSummaries(locale: string): Promise<ProductSummary[]> {
-    const products = await productRepository.findMany();
+  async getByCategory(
+    categorySlug: string,
+    locale: string,
+  ): Promise<LocalizedProduct[]> {
+    const products = await productRepository.findMany({
+      categorySlug,
+      isActive: true,
+    });
 
-    const translatedProducts = await translationService.getTranslatedEntities(
+    const translatedProducts = await this.translateAllWithCategory(
       products,
       locale,
-      this.translationConfig,
     );
+    return translatedProducts;
+  },
 
-    const productSummaries = translatedProducts.map((product) => ({
-      id: product.id,
-      name: product.name,
-      priceCents: product.priceCents,
-      imageBase64: null,
-      category: product.category ? { name: product.category.name } : undefined,
-    }));
-    return productSummaries;
+  async getCatalog(locale: string): Promise<CatalogProduct[]> {
+    const products = await productRepository.findCatalog();
+
+    const translatedProducts = await this.translateAllWithCategory(
+      products,
+      locale,
+    );
+    return translatedProducts;
   },
 
   async getStockLevels(locale: string): Promise<ProductStockLevel[]> {
@@ -150,9 +158,32 @@ export const productService = {
     return translatedStockLevels;
   },
 
-  async getLowStock(): Promise<LowStockProduct[]> {
-    const products = await productRepository.findLowStock();
-    return products;
+  async getLowStock(locale: string): Promise<ProductStockLevel[]> {
+    const stockLevels = await this.getStockLevels(locale);
+    const lowStockProducts = stockLevels.filter(
+      (product) => getStockStatus(product) !== 'IN_STOCK',
+    );
+    return lowStockProducts;
+  },
+
+  async getNames(
+    ids: string[],
+    locale: string,
+  ): Promise<LocalizedProductName[]> {
+    if (ids.length === 0) return [];
+
+    const products = await productRepository.findNames(ids);
+    const productNames = products.map((product) => ({
+      ...product,
+      defaultName: product.name,
+    }));
+
+    const translatedNames = await translationService.getTranslatedEntities(
+      productNames,
+      locale,
+      this.translationConfig,
+    );
+    return translatedNames;
   },
 
   async getCount(): Promise<number> {
@@ -168,6 +199,12 @@ export const productService = {
     return translatedProduct;
   },
 
+  async getActiveById(id: string, locale: string): Promise<LocalizedProduct> {
+    const product = await this.getById(id, locale);
+    if (!product.isActive) throw new ProductNotFoundError();
+    return product;
+  },
+
   async getByIdWithStock(id: string): Promise<ProductStockInfo> {
     const product = await productRepository.findByIdWithStock(id);
     if (!product) throw new ProductNotFoundError();
@@ -177,104 +214,54 @@ export const productService = {
   async validateCartItems(
     items: CartItemInput[],
   ): Promise<ValidatedCartItem[]> {
-    const quantities = new Map<string, number>();
-    const customBlendItems: CartItemInput[] = [];
-
-    for (const item of items) {
-      if (
-        item.id === CUSTOM_BLEND_CART_ID ||
-        item.id.startsWith(CUSTOM_BLEND_CART_ID_PREFIX)
-      ) {
-        customBlendItems.push(item);
-        continue;
-      }
-
-      quantities.set(item.id, (quantities.get(item.id) ?? 0) + item.quantity);
-    }
-
-    const validatedItems: ValidatedCartItem[] = [];
-    for (const [id, quantity] of quantities) {
+    const units = getProductUnits(items);
+    const products = new Map<string, ProductStockInfo>();
+    for (const [id, quantity] of units) {
       const product = await this.getByIdWithStock(id);
-
       if (product.stock < quantity)
         throw new InsufficientStockError(product.name, product.stock, quantity);
+      products.set(id, product);
+    }
 
-      validatedItems.push({
-        id,
-        productId: id,
-        quantity,
+    const validatedItems = items.map((item): ValidatedCartItem => {
+      if (item.customBlend) return buildCustomBlendItem(item, products);
+
+      const product = products.get(item.id);
+      if (!product) throw new ProductNotFoundError();
+
+      const isFlowerEssence = product.categorySlug === FLOWER_ESSENCE_SLUG;
+      if (isFlowerEssence && !item.base) throw new ProductBaseRequiredError();
+
+      return {
+        id: item.id,
+        productId: item.id,
+        quantity: item.quantity,
         name: product.name,
         description: product.description,
         imageBase64: null,
         priceCents: product.priceCents,
         customBlendEssenceIds: null,
-      });
-    }
-
-    for (const item of customBlendItems) {
-      const customBlend = item.customBlend;
-      const isValidCustomBlend =
-        customBlend &&
-        customBlend.essenceIds.length >= 2 &&
-        customBlend.essenceIds.length <= 7 &&
-        new Set(customBlend.essenceIds).size === customBlend.essenceIds.length;
-
-      if (!isValidCustomBlend) throw new ProductNotFoundError();
-
-      const essences = await Promise.all(
-        customBlend.essenceIds.map(async (essenceId) => {
-          const essence = await this.getByIdWithStock(essenceId);
-          if (essence.stock < item.quantity)
-            throw new InsufficientStockError(
-              essence.name,
-              essence.stock,
-              item.quantity,
-            );
-          return essence;
-        }),
-      );
-      const essenceNames = essences.map((essence) => essence.name);
-
-      validatedItems.push({
-        id: item.id,
-        productId: null,
-        quantity: item.quantity,
-        name: `Custom Blend (${essenceNames.join(', ')})`,
-        description: `Base: ${customBlend.base}; Essences: ${essenceNames.join(', ')}`,
-        imageBase64: '/images/custom-blend.jpg',
-        priceCents: CUSTOM_BLEND_PRICE_CENTS,
-        customBlendEssenceIds: customBlend.essenceIds,
-      });
-    }
-
+        base: isFlowerEssence ? (item.base ?? null) : null,
+      };
+    });
     return validatedItems;
   },
 
   async create(data: CreateProduct, locale: string): Promise<Product> {
-    const { categoryId, ...restData } = data;
-
-    const defaultLocaleData = await translationService.getDefaultLocaleData(
-      restData,
-      locale,
-      this.translationConfig,
-    );
+    const { defaultLocaleData, translations } =
+      await translationService.translateFields(
+        data,
+        locale,
+        this.translationConfig,
+      );
 
     const newProduct = await productRepository.create({
-      name: defaultLocaleData.name,
-      description: defaultLocaleData.description,
-      priceCents: restData.priceCents,
-      stock: restData.stock,
-      imageBase64: restData.imageBase64,
-      categoryId,
+      ...data,
+      ...defaultLocaleData,
     });
     if (!newProduct) throw new ProductNameAlreadyExistsError();
 
-    await translationService.createTranslations(
-      newProduct.id,
-      restData,
-      locale,
-      this.translationConfig,
-    );
+    await translationService.saveTranslations(newProduct.id, translations);
 
     const translatedProduct = await translationService.getTranslatedEntity(
       newProduct,
@@ -286,33 +273,71 @@ export const productService = {
 
   async update(
     id: string,
-    data: UpdateProduct,
+    {
+      name,
+      description,
+      categoryId,
+      priceCents,
+      minStock,
+      imageBase64,
+      stockChange,
+    }: UpdateProduct,
     locale: string,
   ): Promise<Product> {
-    const defaultLocaleData = await translationService.getDefaultLocaleData(
-      data,
-      locale,
-      this.translationConfig,
-    );
+    const currentProduct = await this.getById(id, locale);
+    const { defaultLocaleData, translations } =
+      await translationService.translateFields(
+        translationService.getChangedFields(
+          currentProduct,
+          { name, description },
+          this.translationConfig,
+        ),
+        locale,
+        this.translationConfig,
+      );
 
-    const existingProduct = await productRepository.findByName(
-      defaultLocaleData.name,
-    );
-    if (existingProduct && existingProduct.id !== id)
-      throw new ProductNameAlreadyExistsError();
+    if (defaultLocaleData.name) {
+      const existingProduct = await productRepository.findByName(
+        defaultLocaleData.name,
+      );
+      if (existingProduct && existingProduct.id !== id)
+        throw new ProductNameAlreadyExistsError();
+    }
 
-    const updatedProduct = await productRepository.update(id, {
-      ...data,
-      ...defaultLocaleData,
-    });
-    if (!updatedProduct) throw new ProductNotFoundError();
-
-    await translationService.updateTranslations(
+    const updatedProduct = await productRepository.update(
       id,
-      data,
+      {
+        ...defaultLocaleData,
+        categoryId,
+        priceCents,
+        minStock,
+        imageBase64,
+        ...(stockChange && { stock: stockChange.to }),
+      },
+      stockChange?.from,
+    );
+    if (!updatedProduct) {
+      await this.getById(id, locale);
+      throw new ProductStockChangedError();
+    }
+
+    await translationService.saveTranslations(id, translations);
+
+    const translatedProduct = await translationService.getTranslatedEntity(
+      updatedProduct,
       locale,
       this.translationConfig,
     );
+    return translatedProduct;
+  },
+
+  async updateStatus(
+    id: string,
+    { isActive }: UpdateProductStatus,
+    locale: string,
+  ): Promise<Product> {
+    const updatedProduct = await productRepository.update(id, { isActive });
+    if (!updatedProduct) throw new ProductNotFoundError();
 
     const translatedProduct = await translationService.getTranslatedEntity(
       updatedProduct,
@@ -328,9 +353,44 @@ export const productService = {
     const hasOrders = await productRepository.hasOrders(id);
     if (hasOrders) throw new ProductHasOrdersError();
 
-    await translationService.deleteTranslations(id, this.translationConfig);
     await productRepository.delete(id);
+    await translationService.deleteTranslations(id, this.translationConfig);
 
     return translatedProduct;
   },
+};
+
+const buildCustomBlendItem = (
+  { id, quantity, customBlend }: CartItemInput,
+  products: Map<string, ProductStockInfo>,
+): ValidatedCartItem => {
+  const isValidCustomBlend =
+    customBlend &&
+    customBlend.essenceIds.length >= 2 &&
+    customBlend.essenceIds.length <= 7 &&
+    new Set(customBlend.essenceIds).size === customBlend.essenceIds.length;
+  if (!isValidCustomBlend) throw new ProductNotFoundError();
+
+  const essenceNames = customBlend.essenceIds.map((essenceId) => {
+    const essence = products.get(essenceId);
+    if (essence?.categorySlug !== FLOWER_ESSENCE_SLUG)
+      throw new ProductNotFoundError();
+    return essence.name;
+  });
+  const name = `Custom Blend (${essenceNames.join(', ')})`;
+
+  return {
+    id,
+    productId: null,
+    quantity,
+    name:
+      name.length > PRODUCT_NAME_MAX_LENGTH
+        ? `${name.slice(0, PRODUCT_NAME_MAX_LENGTH - 3)}...`
+        : name,
+    description: `Base: ${customBlend.base}; Essences: ${essenceNames.join(', ')}`,
+    imageBase64: '/images/custom-blend.jpg',
+    priceCents: CUSTOM_BLEND_PRICE_CENTS,
+    customBlendEssenceIds: customBlend.essenceIds,
+    base: customBlend.base,
+  };
 };

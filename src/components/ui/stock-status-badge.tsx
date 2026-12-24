@@ -1,29 +1,27 @@
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
+import type { Product } from '@/features/products/schema';
+import { getStockStatus } from '@/features/products/stock-status';
 
-interface StockStatusBadgeProps {
-  stock: number;
-}
+type StockStatusBadgeProps = Pick<Product, 'stock' | 'minStock'>;
 
-export function StockStatusBadge({ stock }: Readonly<StockStatusBadgeProps>) {
+export function StockStatusBadge({
+  stock,
+  minStock,
+}: Readonly<StockStatusBadgeProps>) {
   const t = useTranslations('StockStatusBadge');
 
-  let stockBadgeVariant = 'destructive';
-  if (stock > 10) {
-    stockBadgeVariant = 'default';
-  } else if (stock > 0) {
-    stockBadgeVariant = 'secondary';
+  switch (getStockStatus({ stock, minStock })) {
+    case 'OUT_OF_STOCK':
+      return <Badge variant="destructive">{t('outOfStock')}</Badge>;
+    case 'LOW_STOCK':
+      return (
+        <Badge variant="secondary">
+          {t('lowStockWithCount', { count: stock })}
+        </Badge>
+      );
+    case 'IN_STOCK':
+      return <Badge>{t('inStockWithCount', { count: stock })}</Badge>;
   }
-
-  const stockDisplay =
-    stock > 0 ? t('inStockWithCount', { count: stock }) : t('outOfStock');
-
-  return (
-    <Badge
-      variant={stockBadgeVariant as 'default' | 'secondary' | 'destructive'}
-    >
-      {stockDisplay}
-    </Badge>
-  );
 }

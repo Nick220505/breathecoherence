@@ -15,8 +15,35 @@
       }
     },
     "schemas": {
+      "adminUserUpdateSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "$ref": "#/components/schemas/roleSchema"
+              }
+            }
+          }
+        },
+        "required": ["userId", "data"]
+      },
       "AppointmentBookingConfirmation": {
         "type": "object"
+      },
+      "appointmentHourSchema": {
+        "type": "integer",
+        "minimum": 7,
+        "maximum": 16
       },
       "AppointmentNotification": {
         "type": "object",
@@ -32,23 +59,34 @@
             "type": "number",
             "nullable": true
           },
+          "isUnread": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           }
         },
-        "required": ["type", "counterpartyName", "priceCents", "createdAt"]
+        "required": [
+          "type",
+          "counterpartyName",
+          "priceCents",
+          "isUnread",
+          "createdAt"
+        ]
       },
-      "appointmentWeekQuerySchema": {
+      "AppointmentReminderRunResult": {
         "type": "object",
         "properties": {
-          "weekStart": {
-            "type": "string",
-            "format": "date"
+          "remindersSent": {
+            "type": "number"
+          },
+          "remindersFailed": {
+            "type": "number"
           }
         },
-        "required": ["weekStart"]
+        "required": ["remindersSent", "remindersFailed"]
       },
-      "BookedAppointmentSlot": {
+      "AppointmentSlot": {
         "type": "object",
         "properties": {
           "therapistId": {
@@ -62,6 +100,16 @@
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
+      },
+      "appointmentWeekQuerySchema": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
       },
       "CapturePayPalOrderRequest": {
         "type": "object",
@@ -82,6 +130,53 @@
           }
         },
         "required": ["paypalOrderId"]
+      },
+      "cartChangeSchema": {
+        "type": "object",
+        "properties": {
+          "lineId": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["REMOVED", "REDUCED", "PRICE_CHANGED", "BASE_REQUIRED"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "essenceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "base": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/customBlendBaseEnum"
+              }
+            ],
+            "nullable": true
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "priceCents": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "lineId",
+          "kind",
+          "name",
+          "essenceNames",
+          "base",
+          "quantity",
+          "priceCents"
+        ]
       },
       "Category": {
         "type": "object"
@@ -111,6 +206,21 @@
           }
         },
         "required": ["currentPassword", "newPassword", "confirmPassword"]
+      },
+      "chatAnswerSchema": {
+        "type": "object",
+        "properties": {
+          "response": {
+            "type": "string"
+          },
+          "recommendedProductIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["response", "recommendedProductIds"]
       },
       "chatHistoryMessageSchema": {
         "type": "object",
@@ -182,22 +292,26 @@
           "recommendedProducts": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/productSummarySchema"
-            }
-          }
-        },
-        "required": ["response", "recommendedProducts"]
-      },
-      "chatResponseSchema": {
-        "type": "object",
-        "properties": {
-          "response": {
-            "type": "string"
-          },
-          "recommendedProducts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/productSummarySchema"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "priceCents": {
+                  "type": "number"
+                },
+                "stock": {
+                  "type": "number"
+                },
+                "category": {
+                  "type": "object",
+                  "nullable": true
+                }
+              },
+              "required": ["id", "name", "priceCents", "stock", "category"]
             }
           }
         },
@@ -253,12 +367,66 @@
           },
           "amountCents": {
             "type": "number"
-          },
-          "paymentIntentId": {
-            "type": "string"
           }
         },
         "required": ["orderId", "status", "amountCents"]
+      },
+      "checkoutItemsSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "quantity": {
+              "type": "integer",
+              "exclusiveMinimum": true,
+              "minimum": 0
+            },
+            "base": {
+              "$ref": "#/components/schemas/customBlendBaseEnum"
+            },
+            "customBlend": {
+              "$ref": "#/components/schemas/customBlendSelectionSchema"
+            }
+          },
+          "required": ["id", "quantity"]
+        },
+        "minItems": 1
+      },
+      "CheckoutRequest": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "$ref": "#/components/schemas/checkoutItemsSchema"
+          },
+          "shippingDetails": {
+            "$ref": "#/components/schemas/checkoutSchema"
+          }
+        },
+        "required": ["totalCents", "items", "shippingDetails"]
+      },
+      "checkoutRequestSchema": {
+        "type": "object",
+        "properties": {
+          "totalCents": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "items": {
+            "$ref": "#/components/schemas/checkoutItemsSchema"
+          },
+          "shippingDetails": {
+            "$ref": "#/components/schemas/checkoutSchema"
+          }
+        },
+        "required": ["totalCents", "items", "shippingDetails"]
       },
       "checkoutSchema": {
         "type": "object",
@@ -324,9 +492,7 @@
             "format": "date"
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
@@ -343,9 +509,7 @@
             "format": "date"
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
@@ -355,7 +519,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
@@ -369,7 +534,8 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
@@ -383,31 +549,17 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "minLength": 10
           },
-          "stock": {
-            "type": "integer",
-            "minimum": 0
-          },
           "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
-                "maxLength": 1400000
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
             "nullable": true
           },
           "categoryId": {
@@ -415,17 +567,23 @@
             "minLength": 1
           },
           "priceCents": {
-            "type": "integer",
-            "minimum": 0
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
           }
         },
         "required": [
           "name",
           "description",
-          "stock",
           "imageBase64",
           "categoryId",
-          "priceCents"
+          "priceCents",
+          "stock",
+          "minStock"
         ]
       },
       "createProductSchema": {
@@ -433,31 +591,17 @@
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "minLength": 10
           },
-          "stock": {
-            "type": "integer",
-            "minimum": 0
-          },
           "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
-                "maxLength": 1400000
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
             "nullable": true
           },
           "categoryId": {
@@ -465,40 +609,86 @@
             "minLength": 1
           },
           "priceCents": {
-            "type": "integer",
-            "minimum": 0
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
           }
         },
         "required": [
           "name",
           "description",
-          "stock",
           "imageBase64",
           "categoryId",
-          "priceCents"
+          "priceCents",
+          "stock",
+          "minStock"
         ]
       },
       "CreateReturnRequest": {
         "type": "object",
         "properties": {
+          "type": {
+            "$ref": "#/components/schemas/returnRequestTypeField"
+          },
           "reason": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 1000
+            "$ref": "#/components/schemas/returnReasonField"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderItemId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "minimum": 0
+                }
+              },
+              "required": ["orderItemId", "quantity"]
+            },
+            "minItems": 1
           }
         },
-        "required": ["reason"]
+        "required": ["type", "reason", "items"]
       },
       "createReturnRequestSchema": {
         "type": "object",
         "properties": {
+          "type": {
+            "$ref": "#/components/schemas/returnRequestTypeField"
+          },
           "reason": {
-            "type": "string",
-            "minLength": 5,
-            "maxLength": 1000
+            "$ref": "#/components/schemas/returnReasonField"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderItemId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "quantity": {
+                  "type": "integer",
+                  "exclusiveMinimum": true,
+                  "minimum": 0
+                }
+              },
+              "required": ["orderItemId", "quantity"]
+            },
+            "minItems": 1
           }
         },
-        "required": ["reason"]
+        "required": ["type", "reason", "items"]
       },
       "createUserSchema": {
         "type": "object",
@@ -592,9 +782,7 @@
                 "format": "date"
               },
               "hour": {
-                "type": "integer",
-                "minimum": 7,
-                "maximum": 16
+                "$ref": "#/components/schemas/appointmentHourSchema"
               },
               "action": {
                 "type": "string",
@@ -629,9 +817,7 @@
                 "format": "date"
               },
               "hour": {
-                "type": "integer",
-                "minimum": 7,
-                "maximum": 16
+                "$ref": "#/components/schemas/appointmentHourSchema"
               },
               "action": {
                 "type": "string",
@@ -673,6 +859,77 @@
         "required": ["email"]
       },
       "id": {},
+      "LocalizedOrder": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product": {
+                  "type": "object",
+                  "nullable": true
+                },
+                "essenceNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "nullable": true
+                }
+              },
+              "required": ["product", "essenceNames"]
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "LocalizedOrderItem": {
+        "type": "object",
+        "properties": {
+          "product": {
+            "type": "object",
+            "nullable": true
+          },
+          "essenceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        },
+        "required": ["product", "essenceNames"]
+      },
+      "LocalizedReturnRequest": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "essenceNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": ["quantity"]
+            }
+          }
+        },
+        "required": ["orderId", "items"]
+      },
       "loginSchema": {
         "type": "object",
         "properties": {
@@ -706,6 +963,9 @@
           "stock": {
             "type": "number"
           },
+          "minStock": {
+            "type": "number"
+          },
           "createdAt": {
             "type": "string"
           }
@@ -716,6 +976,7 @@
           "productId",
           "productName",
           "stock",
+          "minStock",
           "createdAt"
         ]
       },
@@ -804,6 +1065,28 @@
               "orderId": {
                 "type": "string"
               },
+              "requestType": {
+                "type": "object"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "essenceNames": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "nullable": true
+                    },
+                    "quantity": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["quantity"]
+                }
+              },
               "status": {
                 "type": "object"
               },
@@ -825,6 +1108,8 @@
               "id",
               "type",
               "orderId",
+              "requestType",
+              "items",
               "status",
               "reason",
               "createdAt",
@@ -848,11 +1133,54 @@
               "status": {
                 "type": "object"
               },
+              "isPaidWithoutStock": {
+                "type": "boolean"
+              },
               "createdAt": {
                 "type": "string"
               }
             },
-            "required": ["id", "type", "orderId", "status", "createdAt"]
+            "required": [
+              "id",
+              "type",
+              "orderId",
+              "status",
+              "isPaidWithoutStock",
+              "createdAt"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": ["UNFULFILLED_PAYMENT"]
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "createdAt": {
+                "type": "string"
+              },
+              "customerName": {
+                "type": "string",
+                "nullable": true
+              },
+              "customerEmail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "orderId",
+              "createdAt",
+              "customerName",
+              "customerEmail"
+            ]
           },
           {
             "type": "object",
@@ -873,6 +1201,9 @@
               "stock": {
                 "type": "number"
               },
+              "minStock": {
+                "type": "number"
+              },
               "createdAt": {
                 "type": "string"
               }
@@ -883,6 +1214,7 @@
               "productId",
               "productName",
               "stock",
+              "minStock",
               "createdAt"
             ]
           },
@@ -900,26 +1232,98 @@
                 "type": "number",
                 "nullable": true
               },
+              "isUnread": {
+                "type": "boolean"
+              },
               "createdAt": {
                 "type": "string"
               }
             },
-            "required": ["type", "counterpartyName", "priceCents", "createdAt"]
+            "required": [
+              "type",
+              "counterpartyName",
+              "priceCents",
+              "isUnread",
+              "createdAt"
+            ]
           }
         ]
       },
       "Order": {
         "type": "object"
       },
-      "OrderDelivery": {
-        "type": "object"
+      "OrderDetails": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "product": {
+                  "type": "object",
+                  "nullable": true
+                },
+                "essenceNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "nullable": true
+                }
+              },
+              "required": ["product", "essenceNames"]
+            }
+          },
+          "returnRequests": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderId": {
+                  "type": "string"
+                },
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "essenceNames": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "nullable": true
+                      },
+                      "quantity": {
+                        "type": "number"
+                      }
+                    },
+                    "required": ["quantity"]
+                  }
+                }
+              },
+              "required": ["orderId", "items"]
+            }
+          }
+        },
+        "required": ["items", "returnRequests"]
       },
       "orderEditableStatusEnum": {
         "type": "string",
         "enum": ["PAID", "SHIPPED", "CANCELLED"]
       },
-      "OrderItem": {
-        "type": "object"
+      "OrderItemSelection": {
+        "type": "object",
+        "properties": {
+          "essenceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          }
+        }
       },
       "OrderItemWithProduct": {
         "type": "object",
@@ -947,11 +1351,61 @@
           "status": {
             "type": "object"
           },
+          "isPaidWithoutStock": {
+            "type": "boolean"
+          },
           "createdAt": {
             "type": "string"
           }
         },
-        "required": ["id", "type", "orderId", "status", "createdAt"]
+        "required": [
+          "id",
+          "type",
+          "orderId",
+          "status",
+          "isPaidWithoutStock",
+          "createdAt"
+        ]
+      },
+      "OrderReceipt": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "object"
+          },
+          "subtotalCents": {
+            "type": "number"
+          },
+          "taxCents": {
+            "type": "number"
+          },
+          "totalCents": {
+            "type": "number"
+          },
+          "isConfirmationEmailSent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "orderId",
+          "status",
+          "subtotalCents",
+          "taxCents",
+          "totalCents",
+          "isConfirmationEmailSent"
+        ]
+      },
+      "OrderReturnRequest": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          }
+        },
+        "required": ["orderId"]
       },
       "OrderStatus": {
         "type": "object"
@@ -1003,17 +1457,42 @@
           "paymentIntentId": {
             "type": "string"
           },
-          "orderId": {
-            "type": "string"
-          },
           "status": {
             "type": "string"
           },
-          "amountCents": {
-            "type": "number"
+          "receipt": {
+            "type": "object",
+            "properties": {
+              "orderId": {
+                "type": "string"
+              },
+              "status": {
+                "type": "object"
+              },
+              "subtotalCents": {
+                "type": "number"
+              },
+              "taxCents": {
+                "type": "number"
+              },
+              "totalCents": {
+                "type": "number"
+              },
+              "isConfirmationEmailSent": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "orderId",
+              "status",
+              "subtotalCents",
+              "taxCents",
+              "totalCents",
+              "isConfirmationEmailSent"
+            ]
           }
         },
-        "required": ["paymentIntentId", "orderId", "status", "amountCents"]
+        "required": ["paymentIntentId", "status", "receipt"]
       },
       "paymentIntentMetadataSchema": {
         "type": "object",
@@ -1052,38 +1531,12 @@
       "PaymentIntentRequest": {
         "type": "object",
         "properties": {
-          "amountCents": {
+          "totalCents": {
             "type": "integer",
             "minimum": 0
           },
           "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string"
-                },
-                "priceCents": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "quantity": {
-                  "type": "integer",
-                  "exclusiveMinimum": true,
-                  "minimum": 0
-                },
-                "customBlend": {
-                  "$ref": "#/components/schemas/customBlendSelectionSchema"
-                }
-              },
-              "required": ["id", "name", "priceCents", "quantity"]
-            },
-            "minItems": 1
+            "$ref": "#/components/schemas/checkoutItemsSchema"
           },
           "shippingDetails": {
             "type": "object",
@@ -1121,43 +1574,17 @@
             "required": ["name", "email", "address", "city", "state", "zipCode"]
           }
         },
-        "required": ["amountCents", "items", "shippingDetails"]
+        "required": ["totalCents", "items", "shippingDetails"]
       },
       "paymentIntentRequestSchema": {
         "type": "object",
         "properties": {
-          "amountCents": {
+          "totalCents": {
             "type": "integer",
             "minimum": 0
           },
           "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string"
-                },
-                "priceCents": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "quantity": {
-                  "type": "integer",
-                  "exclusiveMinimum": true,
-                  "minimum": 0
-                },
-                "customBlend": {
-                  "$ref": "#/components/schemas/customBlendSelectionSchema"
-                }
-              },
-              "required": ["id", "name", "priceCents", "quantity"]
-            },
-            "minItems": 1
+            "$ref": "#/components/schemas/checkoutItemsSchema"
           },
           "shippingDetails": {
             "type": "object",
@@ -1195,7 +1622,7 @@
             "required": ["name", "email", "address", "city", "state", "zipCode"]
           }
         },
-        "required": ["amountCents", "items", "shippingDetails"]
+        "required": ["totalCents", "items", "shippingDetails"]
       },
       "PaymentIntentResponse": {
         "type": "object",
@@ -1218,98 +1645,27 @@
         },
         "required": ["paypalOrderId"]
       },
-      "PhysicalOrderRequest": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "quantity": {
-                  "type": "integer",
-                  "exclusiveMinimum": true,
-                  "minimum": 0
-                },
-                "customBlend": {
-                  "$ref": "#/components/schemas/customBlendSelectionSchema"
-                }
-              },
-              "required": ["id", "quantity"]
-            },
-            "minItems": 1
-          },
-          "shippingDetails": {
-            "$ref": "#/components/schemas/checkoutSchema"
-          }
-        },
-        "required": ["items", "shippingDetails"]
-      },
-      "physicalOrderRequestSchema": {
-        "type": "object",
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "quantity": {
-                  "type": "integer",
-                  "exclusiveMinimum": true,
-                  "minimum": 0
-                },
-                "customBlend": {
-                  "$ref": "#/components/schemas/customBlendSelectionSchema"
-                }
-              },
-              "required": ["id", "quantity"]
-            },
-            "minItems": 1
-          },
-          "shippingDetails": {
-            "$ref": "#/components/schemas/checkoutSchema"
-          }
-        },
-        "required": ["items", "shippingDetails"]
+      "priceCentsSchema": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 99999999
       },
       "productFormSchema": {
         "type": "object",
         "properties": {
           "name": {
             "type": "string",
-            "minLength": 3
+            "minLength": 3,
+            "maxLength": 255
           },
           "description": {
             "type": "string",
             "minLength": 10
           },
-          "stock": {
-            "type": "integer",
-            "minimum": 0
-          },
           "imageBase64": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^data:image\\/(png|jpeg|webp);base64,",
-                "maxLength": 1400000
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              },
-              {
-                "type": "null"
-              }
-            ],
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
             "nullable": true
           },
           "categoryId": {
@@ -1317,46 +1673,24 @@
             "minLength": 1
           },
           "price": {
-            "type": "number",
-            "minimum": 0
+            "type": "number"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
           }
         },
         "required": [
           "name",
           "description",
-          "stock",
           "imageBase64",
           "categoryId",
-          "price"
+          "price",
+          "stock",
+          "minStock"
         ]
-      },
-      "productSummarySchema": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "priceCents": {
-            "type": "integer"
-          },
-          "imageBase64": {
-            "type": "string",
-            "nullable": true
-          },
-          "category": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string"
-              }
-            },
-            "required": ["name"]
-          }
-        },
-        "required": ["id", "name", "priceCents", "imageBase64"]
       },
       "PublicTherapistSchedule": {
         "type": "object",
@@ -1375,6 +1709,58 @@
           }
         },
         "required": ["therapistId", "therapistName", "slots"]
+      },
+      "ReadAppointmentNotifications": {
+        "type": "object",
+        "properties": {
+          "notificationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": ["notificationIds"]
+      },
+      "readAppointmentNotificationsSchema": {
+        "type": "object",
+        "properties": {
+          "notificationIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": ["notificationIds"]
+      },
+      "RecommendedProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "number"
+          },
+          "stock": {
+            "type": "number"
+          },
+          "category": {
+            "type": "object",
+            "nullable": true
+          }
+        },
+        "required": ["id", "name", "priceCents", "stock", "category"]
       },
       "registerSchema": {
         "type": "object",
@@ -1406,6 +1792,66 @@
         },
         "required": ["userId"]
       },
+      "reportFilterSchema": {
+        "type": "object",
+        "discriminator": {
+          "propertyName": "period"
+        },
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "string",
+                "enum": [
+                  "this-month",
+                  "last-month",
+                  "this-quarter",
+                  "last-quarter",
+                  "this-year",
+                  "last-year",
+                  "last-12-months"
+                ]
+              }
+            },
+            "required": ["period"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "period": {
+                "type": "string",
+                "enum": ["custom"]
+              },
+              "from": {
+                "type": "string",
+                "format": "date"
+              },
+              "to": {
+                "type": "string",
+                "format": "date"
+              }
+            },
+            "required": ["period", "from", "to"]
+          }
+        ]
+      },
+      "RequestedItem": {
+        "type": "object",
+        "properties": {
+          "essenceNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": ["quantity"]
+      },
       "rescheduleAppointmentSchema": {
         "type": "object",
         "properties": {
@@ -1414,9 +1860,7 @@
             "format": "date"
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           }
         },
         "required": ["appointmentDate", "hour"]
@@ -1440,8 +1884,42 @@
         },
         "required": ["email", "code", "password", "confirmPassword"]
       },
-      "ReturnRequest": {
-        "type": "object"
+      "returnReasonField": {
+        "type": "string",
+        "minLength": 5,
+        "maxLength": 1000
+      },
+      "returnRequestFormSchema": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/returnRequestTypeField"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/returnReasonField"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orderItemId": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "availableQuantity": {
+                  "type": "integer"
+                },
+                "quantity": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              },
+              "required": ["orderItemId", "availableQuantity", "quantity"]
+            }
+          }
+        },
+        "required": ["type", "reason", "items"]
       },
       "ReturnRequestNotification": {
         "type": "object",
@@ -1455,6 +1933,28 @@
           },
           "orderId": {
             "type": "string"
+          },
+          "requestType": {
+            "type": "object"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "essenceNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "nullable": true
+                },
+                "quantity": {
+                  "type": "number"
+                }
+              },
+              "required": ["quantity"]
+            }
           },
           "status": {
             "type": "object"
@@ -1477,6 +1977,8 @@
           "id",
           "type",
           "orderId",
+          "requestType",
+          "items",
           "status",
           "reason",
           "createdAt",
@@ -1487,9 +1989,35 @@
       "ReturnRequestStatus": {
         "type": "object"
       },
+      "ReturnRequestType": {
+        "type": "object"
+      },
+      "returnRequestTypeField": {
+        "type": "string",
+        "enum": ["RETURN", "EXCHANGE"]
+      },
       "roleSchema": {
         "type": "string",
         "enum": ["USER", "EMPLOYEE", "THERAPIST", "ADMIN"]
+      },
+      "ScheduledAppointmentSlot": {
+        "type": "object",
+        "properties": {
+          "therapistId": {
+            "type": "string"
+          },
+          "appointmentDate": {
+            "type": "string"
+          },
+          "hour": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["AVAILABLE", "BOOKED", "BLOCKED"]
+          }
+        },
+        "required": ["status"]
       },
       "ScheduleSlot": {
         "type": "object",
@@ -1497,12 +2025,10 @@
           "dayOfWeek": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 6
+            "maximum": 5
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           },
           "isAvailable": {
             "type": "boolean"
@@ -1516,18 +2042,68 @@
           "dayOfWeek": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 6
+            "maximum": 5
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           },
           "isAvailable": {
             "type": "boolean"
           }
         },
         "required": ["dayOfWeek", "hour", "isAvailable"]
+      },
+      "setUserRoleSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "$ref": "#/components/schemas/roleSchema"
+          }
+        },
+        "required": ["userId", "role"]
+      },
+      "signUpAnswerSchema": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["id"]
+          }
+        },
+        "required": ["user"]
+      },
+      "signUpSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": ["name", "email", "password"]
+      },
+      "stockUnitsSchema": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 999999
       },
       "storedCartSchema": {
         "type": "object",
@@ -1573,6 +2149,9 @@
                   "type": "integer",
                   "minimum": 1
                 },
+                "base": {
+                  "$ref": "#/components/schemas/customBlendBaseEnum"
+                },
                 "customBlend": {
                   "type": "object",
                   "properties": {
@@ -1584,9 +2163,29 @@
                       "items": {
                         "type": "string"
                       }
+                    },
+                    "essences": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "stock": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
+                        },
+                        "required": ["id", "name", "stock"]
+                      },
+                      "default": []
                     }
                   },
-                  "required": ["base", "essenceIds"]
+                  "required": ["base", "essenceIds", "essences"]
                 }
               },
               "required": [
@@ -1603,12 +2202,19 @@
               ]
             }
           },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/cartChangeSchema"
+            },
+            "default": []
+          },
           "completedCheckoutId": {
             "type": "string",
             "nullable": true
           }
         },
-        "required": ["items", "completedCheckoutId"]
+        "required": ["items", "changes", "completedCheckoutId"]
       },
       "TherapistAppointmentDetails": {
         "type": "object",
@@ -1622,6 +2228,39 @@
         },
         "required": ["customerName", "customerEmail"]
       },
+      "UnfulfilledPaymentNotification": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["UNFULFILLED_PAYMENT"]
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerEmail": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "orderId",
+          "createdAt",
+          "customerName",
+          "customerEmail"
+        ]
+      },
       "UpdateCategory": {
         "$ref": "#/components/schemas/createCategorySchema"
       },
@@ -1629,10 +2268,124 @@
         "$ref": "#/components/schemas/createCategorySchema"
       },
       "UpdateProduct": {
-        "$ref": "#/components/schemas/createProductSchema"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "imageBase64": {
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priceCents": {
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "stockChange": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "$ref": "#/components/schemas/stockUnitsSchema"
+              }
+            },
+            "required": ["from", "to"]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "imageBase64",
+          "categoryId",
+          "priceCents",
+          "minStock"
+        ]
       },
       "updateProductSchema": {
-        "$ref": "#/components/schemas/createProductSchema"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          },
+          "imageBase64": {
+            "type": "string",
+            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000,
+            "nullable": true
+          },
+          "categoryId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "priceCents": {
+            "$ref": "#/components/schemas/priceCentsSchema"
+          },
+          "minStock": {
+            "$ref": "#/components/schemas/stockUnitsSchema"
+          },
+          "stockChange": {
+            "type": "object",
+            "properties": {
+              "from": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "to": {
+                "$ref": "#/components/schemas/stockUnitsSchema"
+              }
+            },
+            "required": ["from", "to"]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "imageBase64",
+          "categoryId",
+          "priceCents",
+          "minStock"
+        ]
+      },
+      "UpdateProductStatus": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": ["isActive"]
+      },
+      "updateProductStatusSchema": {
+        "type": "object",
+        "properties": {
+          "isActive": {
+            "type": "boolean"
+          }
+        },
+        "required": ["isActive"]
       },
       "updateProfileSchema": {
         "type": "object",
@@ -1652,11 +2405,53 @@
             "items": {
               "$ref": "#/components/schemas/scheduleSlotSchema"
             },
-            "minItems": 60,
-            "maxItems": 60
+            "minItems": 50,
+            "maxItems": 50
           }
         },
         "required": ["slots"]
+      },
+      "UpdateScheduleBlocks": {
+        "type": "object",
+        "properties": {
+          "blockDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/appointmentHourSchema"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "isBlocked": {
+            "type": "boolean"
+          }
+        },
+        "required": ["blockDate", "hours", "isBlocked"]
+      },
+      "updateScheduleBlocksSchema": {
+        "type": "object",
+        "properties": {
+          "blockDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/appointmentHourSchema"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "isBlocked": {
+            "type": "boolean"
+          }
+        },
+        "required": ["blockDate", "hours", "isBlocked"]
       },
       "updateScheduleSchema": {
         "type": "object",
@@ -1666,8 +2461,8 @@
             "items": {
               "$ref": "#/components/schemas/scheduleSlotSchema"
             },
-            "minItems": 60,
-            "maxItems": 60
+            "minItems": 50,
+            "maxItems": 50
           }
         },
         "required": ["slots"]
@@ -1889,7 +2684,7 @@
         },
         "responses": {
           "200": {
-            "description": "AI response with message and updated chat history",
+            "description": "Answer of the assistant and the catalog products that it recommends",
             "content": {
               "application/json": {
                 "schema": {
@@ -1901,11 +2696,32 @@
         }
       }
     },
+    "/cron/appointment-reminders": {
+      "get": {
+        "operationId": "get-cron-appointment-reminders",
+        "summary": "Send customer reminders for the appointments of today and tomorrow",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Each appointment is reminded once.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentReminderRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "operationId": "get-notifications",
         "summary": "Get notifications",
-        "description": "Get recent order notifications or pending return requests for the current role",
+        "description": "Get the recent orders of a customer, or the pending requests, payments without stock and low stock alerts for the staff. Accepts an optional `locale` query parameter (`en` or `es`) for the names of the products.",
         "tags": ["Notifications"],
         "parameters": [],
         "responses": {
@@ -1929,7 +2745,7 @@
       "get": {
         "operationId": "get-orders-{id}",
         "summary": "Get order by ID",
-        "description": "Retrieve a single order with its items and products",
+        "description": "Retrieve a single order with its items and products. Accepts an optional `locale` query parameter (`en` or `es`) for the names of the products and essences.",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -1945,11 +2761,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Order details with items and products",
+            "description": "Order details with items, products and return requests",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderWithItemsAndProducts"
+                  "$ref": "#/components/schemas/OrderDetails"
                 }
               }
             }
@@ -2007,7 +2823,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PhysicalOrderRequest"
+                "$ref": "#/components/schemas/CheckoutRequest"
               }
             }
           }
@@ -2029,8 +2845,8 @@
     "/orders/{id}/return-requests": {
       "post": {
         "operationId": "post-orders-{id}-return-requests",
-        "summary": "Request an order return",
-        "description": "Create a return request for an owned paid or shipped order",
+        "summary": "Request an order return or exchange",
+        "description": "Request the return or the exchange of some units of an owned paid or shipped order",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -2059,7 +2875,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReturnRequest"
+                  "$ref": "#/components/schemas/OrderReturnRequest"
                 }
               }
             }
@@ -2068,36 +2884,6 @@
       }
     },
     "/orders/{id}/shipping": {
-      "get": {
-        "operationId": "get-orders-{id}-shipping",
-        "summary": "Get the delivery details of an order",
-        "description": "Retrieve the customer, address, notes and payment method of an order (admin and employee only)",
-        "tags": ["Orders"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Path parameter: id",
-            "example": "123"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Delivery details, null for orders created before they were stored",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OrderDelivery"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "operationId": "put-orders-{id}-shipping",
         "summary": "Update the delivery details of an order",
@@ -2204,7 +2990,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PaymentIntentRequest"
+                "$ref": "#/components/schemas/CheckoutRequest"
               }
             }
           }
@@ -2227,7 +3013,7 @@
       "get": {
         "operationId": "get-products",
         "summary": "Get all products",
-        "description": "Retrieve a list of all products. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Retrieve a list of the products on sale. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [],
         "responses": {
@@ -2279,7 +3065,7 @@
       "get": {
         "operationId": "get-products-{id}",
         "summary": "Get product by ID",
-        "description": "Retrieve a single product by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Retrieve a single product on sale by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -2309,7 +3095,7 @@
       "put": {
         "operationId": "put-products-{id}",
         "summary": "Update product",
-        "description": "Update an existing product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Update an existing product (staff only). The stock changes only with `stockChange`, which fails when the current stock is not the one in `from`. Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [
           {
@@ -2328,6 +3114,45 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateProduct"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated product record",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Product"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "patch-products-{id}",
+        "summary": "Update product status",
+        "description": "Activate or deactivate a product (admin only). Inactive products are not offered in the store. Accepts an optional `locale` query parameter (`en` or `es`).",
+        "tags": ["Products"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProductStatus"
               }
             }
           }
@@ -2372,8 +3197,8 @@
     "/return-requests/{id}": {
       "patch": {
         "operationId": "patch-return-requests-{id}",
-        "summary": "Resolve a return request",
-        "description": "Approve or reject a return request (admin or employee only)",
+        "summary": "Resolve a return or exchange request",
+        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock, an approved exchange does not change the stock.",
         "tags": ["Return-requests"],
         "parameters": [
           {
@@ -2402,7 +3227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReturnRequest"
+                  "$ref": "#/components/schemas/OrderReturnRequest"
                 }
               }
             }
@@ -2464,8 +3289,8 @@
     "/therapeutic-appointments/availability": {
       "get": {
         "operationId": "get-therapeutic-appointments-availability",
-        "summary": "Get occupied appointment slots for a week",
-        "description": "Retrieve occupied therapist slots without customer information. Public endpoint.",
+        "summary": "Get appointment slots for a week",
+        "description": "Retrieve the available, booked and blocked slots of every therapist without customer information. Public endpoint.",
         "tags": ["Therapeutic-appointments"],
         "parameters": [
           {
@@ -2487,11 +3312,34 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/BookedAppointmentSlot"
+                    "$ref": "#/components/schemas/ScheduledAppointmentSlot"
                   }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/blocks": {
+      "put": {
+        "operationId": "put-therapeutic-appointments-blocks",
+        "summary": "Block or unblock hours of a date",
+        "description": "Close or reopen hours of a single date in the authenticated therapist's schedule.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateScheduleBlocks"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -2522,6 +3370,29 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/notifications": {
+      "patch": {
+        "operationId": "patch-therapeutic-appointments-notifications",
+        "summary": "Mark appointment notifications as read",
+        "description": "Mark appointment notifications of the authenticated user as read. Notifications of other users are ignored.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadAppointmentNotifications"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -2664,6 +3535,9 @@
     },
     {
       "name": "Chat"
+    },
+    {
+      "name": "Cron"
     },
     {
       "name": "Notifications"

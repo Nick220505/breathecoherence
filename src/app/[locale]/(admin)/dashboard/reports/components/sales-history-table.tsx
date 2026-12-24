@@ -22,8 +22,16 @@ export function SalesHistoryTable({ rows }: Readonly<SalesHistoryTableProps>) {
   const locale = useLocale();
   const t = useTranslations('SalesHistoryTable');
 
+  if (rows.length === 0) {
+    return (
+      <p className="text-muted-foreground py-12 text-center text-sm">
+        {t('noSales')}
+      </p>
+    );
+  }
+
   return (
-    <Table>
+    <Table aria-label={t('tableLabel')} className="tabular-nums">
       <TableHeader>
         <TableRow>
           <TableHead>{t('date')}</TableHead>
@@ -36,15 +44,22 @@ export function SalesHistoryTable({ rows }: Readonly<SalesHistoryTableProps>) {
       </TableHeader>
       <TableBody>
         {rows.map((row) => (
-          <TableRow key={`${row.id}-${row.date}-${row.description}`}>
+          <TableRow key={row.id}>
             <TableCell>
               {formatDate(`${row.date}T12:00:00Z`, locale, { withTime: false })}
             </TableCell>
             <TableCell>
               <div>
-                {row.category === 'therapeuticAppointments'
+                {row.type === 'APPOINTMENTS'
                   ? t('appointmentCount', { count: row.quantity })
-                  : row.description}
+                  : t('productLine', {
+                      quantity: row.quantity,
+                      product: row.customBlendEssenceNames
+                        ? t('customBlend', {
+                            essences: row.customBlendEssenceNames.join(', '),
+                          })
+                        : row.description,
+                    })}
               </div>
               {row.customerEmail && (
                 <div className="text-muted-foreground text-xs">
@@ -53,11 +68,9 @@ export function SalesHistoryTable({ rows }: Readonly<SalesHistoryTableProps>) {
               )}
             </TableCell>
             <TableCell>
-              {row.category === 'essences'
-                ? t('essences')
-                : row.category === 'geometry'
-                  ? t('geometry')
-                  : t('appointments')}
+              {row.type === 'APPOINTMENTS'
+                ? t('appointments')
+                : (row.categoryName ?? t('uncategorized'))}
             </TableCell>
             <TableCell className="text-right">
               {formatMoney(row.subtotalCents, locale)}

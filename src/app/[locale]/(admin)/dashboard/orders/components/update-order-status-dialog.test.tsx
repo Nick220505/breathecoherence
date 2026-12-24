@@ -40,6 +40,10 @@ const renderDialog = (overrides: Partial<OrderWithUser> = {}) => {
         createdAt: new Date(),
         user: 'user-1',
         itemCount: 1,
+        returnedUnits: 0,
+        exchangedUnits: 0,
+        hasOpenReturnRequest: false,
+        paidWithoutStockAt: null,
         ...overrides,
       }}
       open
@@ -77,6 +81,22 @@ afterEach(() => {
 });
 
 describe('UpdateOrderStatusDialog', () => {
+  test.each([
+    { returnedUnits: 1 },
+    { exchangedUnits: 1 },
+    { hasOpenReturnRequest: true },
+  ])('warns before shipping an order with %o', (returns) => {
+    renderDialog({ status: 'PAID', ...returns });
+
+    expect(screen.getByText('returnsWarning')).toBeInTheDocument();
+  });
+
+  test('does not mention returns when there are none', () => {
+    renderDialog({ status: 'PAID' });
+
+    expect(screen.queryByText('returnsWarning')).not.toBeInTheDocument();
+  });
+
   test('renders the title, the description and both buttons', () => {
     renderDialog();
 
@@ -132,6 +152,10 @@ describe('UpdateOrderStatusDialog', () => {
     {
       overrides: { status: 'PAID', paymentMethod: null },
       warning: 'unrecordedPaymentWarning',
+    },
+    {
+      overrides: { paidWithoutStockAt: new Date('2026-01-01T00:00:00Z') },
+      warning: 'paidWithoutStockWarning',
     },
   ])('warns with $warning for $overrides', ({ overrides, warning }) => {
     renderDialog(overrides);
@@ -196,6 +220,31 @@ describe('UpdateOrderStatusDialog', () => {
     expect(screen.queryByText('error')).not.toBeInTheDocument();
   });
 
+  test('asks for the status again when another person changed the order', async () => {
+    mockFetch.mockResolvedValueOnce(
+      Response.json(
+        { error: 'x', errorCode: 'OrderStatusTransitionError' },
+        { status: 409 },
+      ),
+    );
+    renderDialog({ status: 'PAID' });
+
+    await chooseStatusAndSave('status.shipped');
+
+    expect(await screen.findByText('statusPlaceholder')).toBeInTheDocument();
+    expect(screen.getByText('OrderStatusTransitionError')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'update' }),
+    ).toBeDisabled();
+  });
+
+  test('offers nothing for an order without next statuses', () => {
+    renderDialog({ status: 'RETURNED' });
+
+    expect(screen.getByRole('combobox')).toBeDisabled();
+    expect(screen.getByText('statusPlaceholder')).toBeInTheDocument();
+  });
+
   test.each(['OrderStatusTransitionError', 'InsufficientStockError'])(
     'explains %s and keeps the dialog open',
     async (errorCode) => {
@@ -207,6 +256,7 @@ describe('UpdateOrderStatusDialog', () => {
       await chooseStatusAndSave('status.paid');
 
       expect(await screen.findByText(errorCode)).toBeInTheDocument();
+      expect(mockRefresh).toHaveBeenCalledOnce();
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
     },

@@ -41,7 +41,8 @@
       "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
       "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres",
       "PASSWORD_TOO_LONG": "La contraseña es demasiado larga",
-      "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo."
+      "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo.",
+      "EmailNotSentError": "No pudimos enviarte el correo para continuar. Inténtalo de nuevo en unos momentos."
     }
   },
   "LoginForm": {
@@ -63,7 +64,8 @@
     "forgotPassword": "¿Olvidaste tu contraseña?",
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Correo electrónico o contraseña incorrectos",
-      "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte."
+      "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte.",
+      "EmailNotSentError": "No pudimos enviarte el correo con el código. Inténtalo de nuevo en unos momentos."
     }
   },
   "VerificationForm": {
@@ -84,7 +86,8 @@
       "INVALID_OTP": "Código de verificación inválido",
       "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
       "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
-    }
+    },
+    "existingAccount": "Si ya tenías una cuenta con este correo, te enviamos las instrucciones para entrar."
   },
   "ForgotPasswordPage": {
     "title": "Olvidé mi Contraseña",
@@ -170,7 +173,8 @@
   },
   "StockStatusBadge": {
     "outOfStock": "Sin stock",
-    "inStockWithCount": "En stock ({count})"
+    "inStockWithCount": "En stock ({count})",
+    "lowStockWithCount": "Stock bajo ({count})"
   },
   "AddToCartButton": {
     "addToCart": "Agregar al Carrito",
@@ -186,9 +190,7 @@
     "imageAlt": "Botella de mezcla personalizada con flores"
   },
   "ProductCard": {
-    "viewDetails": "Ver Detalles",
-    "sacredGeometry": "Geometría Sagrada",
-    "flowerEssence": "Esencia Floral"
+    "viewDetails": "Ver Detalles"
   },
   "ProductsPage": {
     "title": "Gestión de Productos"
@@ -206,7 +208,8 @@
     "stock": "Stock",
     "createdAt": "Creado en",
     "updatedAt": "Actualizado en",
-    "actions": "Acciones"
+    "actions": "Acciones",
+    "minStock": "Stock mínimo"
   },
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Eliminar Producto",
@@ -218,7 +221,26 @@
     "deletedDescription": "El producto \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
     "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
-    "ProductHasOrdersError": "Este producto tiene pedidos y no se puede eliminar."
+    "ProductHasOrdersError": "Este producto tiene pedidos y no se puede eliminar. Puedes desactivarlo para dejar de venderlo."
+  },
+  "ProductStatusDialog": {
+    "cancel": "Cancelar",
+    "error": "Error al cambiar el estado del producto. Por favor, inténtalo de nuevo.",
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
+    "deactivate": {
+      "title": "Desactivar Producto",
+      "description": "\"{name}\" dejará de aparecer en la tienda y no se podrá comprar. Sus pedidos anteriores se conservan y puedes activarlo de nuevo cuando quieras.",
+      "confirm": "Desactivar",
+      "doneTitle": "Producto Desactivado",
+      "doneDescription": "El producto \"{name}\" ya no se ofrece en la tienda."
+    },
+    "activate": {
+      "title": "Activar Producto",
+      "description": "\"{name}\" volverá a aparecer en la tienda y se podrá comprar.",
+      "confirm": "Activar",
+      "doneTitle": "Producto Activado",
+      "doneDescription": "El producto \"{name}\" se ofrece de nuevo en la tienda."
+    }
   },
   "CategoriesError": {
     "title": "Algo salió mal",
@@ -240,49 +262,53 @@
   "CreateProductDialog": {
     "addProduct": "Agregar Producto",
     "formDescription": "Formulario para agregar un nuevo producto",
-    "name": "Nombre del Producto",
-    "description": "Descripción",
-    "category": "Categoría",
-    "price": "Precio",
-    "stock": "Stock",
-    "image": "Imagen del Producto",
-    "categoriesLabel": "Categorías",
-    "placeholder": {
-      "name": "Ingresa el nombre del producto",
-      "description": "Ingresa la descripción del producto",
-      "category": "Selecciona la categoría",
-      "price": "0.00",
-      "stock": "0"
-    },
-    "uploadingImage": "Subiendo imagen...",
-    "preview": "Vista previa de imagen",
-    "chooseFile": "Elegir Archivo",
     "createdTitle": "Producto Creado",
     "createdDescription": "El producto \"{name}\" ha sido creado exitosamente.",
     "adding": "Creando producto...",
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres",
-      "categoryRequired": "Por favor, selecciona una categoría",
-      "priceMin": "El precio debe ser al menos 0",
-      "stockMin": "El stock debe ser al menos 0"
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres",
+      "categoryId": "Por favor, selecciona una categoría",
+      "price": "El precio debe estar entre {minPrice} y {maxPrice}",
+      "stock": "El stock debe ser un número entero entre 0 y {maxStock, number}",
+      "minStock": "El stock mínimo debe ser un número entero entre 0 y {maxStock, number}",
+      "imageBase64": "La imagen no es válida. Elige otra o quítala."
     },
     "error": "Error al crear el producto. Por favor, inténtalo de nuevo.",
-    "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
-    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
     "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
   },
   "EditProductDialog": {
     "editProduct": "Editar Producto",
     "editFormDescription": "Formulario para editar un producto existente",
+    "updatedTitle": "Producto Actualizado",
+    "updatedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
+    "editing": "Guardando cambios...",
+    "edit": "Guardar Cambios",
+    "cancel": "Cancelar",
+    "validation": {
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres",
+      "categoryId": "Por favor, selecciona una categoría",
+      "price": "El precio debe estar entre {minPrice} y {maxPrice}",
+      "stock": "El stock debe ser un número entero entre 0 y {maxStock, number}",
+      "minStock": "El stock mínimo debe ser un número entero entre 0 y {maxStock, number}",
+      "imageBase64": "La imagen no es válida. Elige otra o quítala."
+    },
+    "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
+    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
+    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre.",
+    "ProductStockChangedError": "El stock cambió mientras editabas este producto. Cierra esta ventana y vuelve a abrirla para ver la cantidad actual."
+  },
+  "ProductFormFields": {
     "name": "Nombre del Producto",
     "description": "Descripción",
     "category": "Categoría",
     "price": "Precio",
     "stock": "Stock",
-    "image": "Imagen del Producto",
+    "minStock": "Stock mínimo",
+    "minStockHelp": "Avisamos al personal cuando el stock llegue a esta cantidad o baje de ella.",
     "categoriesLabel": "Categorías",
     "placeholder": {
       "name": "Ingresa el nombre del producto",
@@ -291,26 +317,20 @@
       "price": "0.00",
       "stock": "0"
     },
-    "uploadingImage": "Subiendo imagen...",
+    "noCategories": "Todavía no hay categorías y cada producto necesita una. Un administrador debe crear la primera.",
+    "goToCategories": "Ir a Categorías",
+    "categoriesError": "No se pudieron cargar las categorías. Por favor, inténtalo de nuevo."
+  },
+  "ProductImageField": {
+    "image": "Imagen del Producto",
     "preview": "Vista previa de imagen",
     "chooseFile": "Elegir Archivo",
-    "updatedTitle": "Producto Actualizado",
-    "updatedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
-    "editing": "Guardando cambios...",
-    "edit": "Guardar Cambios",
-    "cancel": "Cancelar",
-    "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres",
-      "categoryRequired": "Por favor, selecciona una categoría",
-      "priceMin": "El precio debe ser al menos 0",
-      "stockMin": "El stock debe ser al menos 0"
-    },
-    "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
-    "imageTooLarge": "La imagen es demasiado grande. El tamaño máximo es 5MB.",
-    "imageUploadError": "Error al subir la imagen. Por favor, inténtalo de nuevo.",
-    "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
-    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
+    "readingImage": "Procesando imagen...",
+    "removeImage": "Quitar Imagen",
+    "help": "PNG, JPEG o WebP de máximo {maxMegabytes} MB.",
+    "invalidType": "Formato no permitido. Elige una imagen PNG, JPEG o WebP.",
+    "tooLarge": "La imagen es demasiado grande. El tamaño máximo es {maxMegabytes} MB.",
+    "unreadable": "No pudimos leer la imagen. Elige otro archivo."
   },
   "ProductTable": {
     "image": "Imagen",
@@ -321,10 +341,14 @@
     "createdAt": "Creado en",
     "updatedAt": "Actualizado en",
     "actions": "Acciones",
-    "outOfStock": "Sin stock",
     "sortStock": "Ordenar por stock",
     "editTooltip": "Editar producto",
-    "deleteTooltip": "Eliminar producto"
+    "deleteTooltip": "Eliminar producto",
+    "minStock": "Stock mínimo",
+    "inactive": "Inactivo",
+    "empty": "Todavía no hay productos. Usa el botón Agregar Producto para crear el primero.",
+    "deactivateTooltip": "Desactivar producto",
+    "activateTooltip": "Activar producto"
   },
   "ProductNotFound": {
     "title": "Producto No Encontrado",
@@ -346,41 +370,93 @@
     "cta": "Explora Nuestras Esencias Florales"
   },
   "DashboardPage": {
-    "title": "Panel de Control de Administrador",
+    "title": "Panel de Control",
     "metadataDescription": "Administra tus productos e inventario"
   },
   "ReportsPage": {
     "title": "Reportes Financieros",
-    "metadataDescription": "Ingresos, impuestos e historial de ventas",
-    "totalRevenue": "Ingresos Totales",
-    "totalTax": "Impuesto Recaudado",
-    "revenueByCategory": "Ingresos por Categoría y Mes",
+    "metadataDescription": "Ingresos, impuestos, citas e historial de ventas",
+    "serviceDemand": "Demanda de Servicios por Mes",
+    "serviceDemandDescription": "Citas reservadas por mes en los últimos 12 meses, sin contar las canceladas. Incluye todos los días del mes actual y no cambia con el período del reporte.",
+    "incomeAndTax": "Ingresos e Impuestos",
+    "invalidPeriod": "El período de la dirección no es válido. Se muestran los últimos 12 meses.",
+    "coveredDates": "Fechas incluidas: del {startDate} al {endDate} (hora de Florida)",
+    "orderDateNotice": "Cada venta cuenta en la fecha en que se hizo el pedido. Si un pedido se paga o se devuelve después, cambian las cifras del mes en que se hizo.",
+    "incomeBeforeTax": "Ingresos sin Impuesto",
+    "incomeBeforeTaxDescription": "Ventas de productos pagadas, sin las unidades devueltas y antes del impuesto.",
+    "taxCollected": "Impuesto Recaudado",
+    "taxCollectedDescription": "El impuesto de esas ventas, sin las unidades devueltas.",
+    "totalWithTax": "Total con Impuesto",
+    "totalWithTaxDescription": "Lo que pagaron los clientes por los productos, sin las unidades devueltas.",
+    "bookedAppointments": "Citas Reservadas",
+    "bookedAppointmentsDescription": "Valor de las citas reservadas. Se pagan en efectivo y aquí no consta si ya se pagaron, por eso no se suman al total.",
+    "monthlyTotals": "Ingresos e Impuesto por Mes",
+    "revenueByCategory": "Ingresos por Categoría",
+    "revenueByCategoryDescription": "Montos sin impuesto. Las citas reservadas aparecen aparte.",
     "salesHistory": "Historial de Ventas"
   },
-  "RevenueChart": {
-    "essences": "Esencias Florales",
-    "geometry": "Geometría Sagrada",
-    "appointments": "Citas Terapéuticas",
+  "ReportPeriodForm": {
     "period": "Período del reporte",
-    "week": "Semana",
+    "periods": {
+      "this-month": "Este mes",
+      "last-month": "Mes pasado",
+      "this-quarter": "Este trimestre",
+      "last-quarter": "Trimestre pasado",
+      "this-year": "Este año",
+      "last-year": "Año pasado",
+      "last-12-months": "Últimos 12 meses",
+      "custom": "Elegir fechas"
+    },
+    "from": "Desde",
+    "to": "Hasta",
+    "submit": "Ver reporte",
+    "validation": {
+      "date": "Elige una fecha",
+      "from": "Elige una fecha a partir del {date}",
+      "to": "Elige una fecha entre la fecha inicial y hoy"
+    }
+  },
+  "ServiceDemandChart": {
+    "highestDemand": "{count, plural, one {Mes con mayor demanda: {months}, con} other {Meses con mayor demanda: {months}, cada uno con}} {appointments, plural, one {# cita} other {# citas}}",
+    "chartLabel": "Citas reservadas por mes",
     "month": "Mes",
-    "year": "Año",
+    "appointments": "Citas",
+    "noAppointments": "No hay citas reservadas en los últimos 12 meses"
+  },
+  "ServiceDemandTooltip": {
+    "appointments": "{count, plural, one {# cita} other {# citas}}"
+  },
+  "MonthlyTotalsTable": {
+    "tableLabel": "Ingresos e impuesto por mes",
+    "month": "Mes",
+    "subtotal": "Sin impuesto",
+    "tax": "Impuesto",
+    "total": "Total con impuesto",
+    "appointments": "Citas reservadas"
+  },
+  "RevenueChart": {
+    "appointments": "Citas reservadas",
+    "uncategorized": "Sin categoría",
     "noRevenue": "No hay ingresos en este período"
   },
   "SalesHistoryTable": {
+    "tableLabel": "Historial de ventas",
     "date": "Fecha",
     "sale": "Venta",
     "category": "Categoría",
     "subtotal": "Subtotal",
     "tax": "Impuesto",
     "total": "Total",
-    "essences": "Esencias Florales",
-    "geometry": "Geometría Sagrada",
-    "appointments": "Citas Terapéuticas",
-    "appointmentCount": "{count, plural, one {# cita terapéutica} other {# citas terapéuticas}}"
+    "appointments": "Citas reservadas",
+    "uncategorized": "Sin categoría",
+    "productLine": "{quantity} × {product}",
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "appointmentCount": "{count, plural, one {# cita terapéutica} other {# citas terapéuticas}}",
+    "noSales": "No hay ventas en este período"
   },
   "AppointmentsCard": {
-    "appointmentsLabel": "Citas Reservadas"
+    "upcoming": "Próximas citas (desde hoy)",
+    "currentMonth": "Citas de este mes"
   },
   "DashboardLayout": {
     "openNavigation": "Abrir menú de navegación",
@@ -410,6 +486,14 @@
     "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido.",
     "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
+    "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
+    "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
+    "guest": {
+      "title": "Inicia sesión para comprar",
+      "description": "Necesitas una cuenta para pagar. Tu carrito se guardará.",
+      "signIn": "Iniciar Sesión",
+      "createAccount": "Crear Cuenta"
+    },
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -431,7 +515,7 @@
   "CheckoutOrderSummary": {
     "orderSummary": "Resumen del Pedido",
     "subtotal": "Subtotal",
-    "tax": "Impuesto (6%)",
+    "tax": "Impuesto de ventas de Florida (6%)",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
@@ -448,14 +532,14 @@
   },
   "ChatBot": {
     "welcome": "¡Bienvenido al asistente de Breathe Coherence! 👋\n\nPuedo ayudarte con:\n\n**Productos**\n- Productos de Geometría Sagrada y remedios florales de Bach\n- Información, precios y recomendaciones\n\n**Citas terapéuticas**\n- Cómo agendar y consultar los horarios disponibles en el calendario\n- Las citas cuestan $50 USD y se pagan en efectivo el día de la cita\n\n**Punto físico**\n- Horario de atención: 7:00–18:00, hora del Este de Florida\n\n¿En qué puedo ayudarte?",
-    "error": "Lo siento, tengo problemas para conectarme ahora. Por favor intenta más tarde.",
-    "validationError": "Tu mensaje es muy largo o el historial está lleno. Por favor acorta tu mensaje o inicia una nueva conversación.",
+    "error": "No pudimos responder tu mensaje. Revisa tu conexión e inténtalo de nuevo.",
     "ChatProcessingError": "El asistente no está disponible temporalmente. Inténtalo de nuevo en unos momentos.",
-    "ProductFetchError": "Error al obtener información de productos para el contexto del chat"
+    "ProductFetchError": "No pudimos consultar los productos de la tienda. Inténtalo de nuevo en unos momentos."
   },
   "ChatHeader": {
     "title": "Asistente de Breathe Coherence",
-    "close": "Cerrar chat"
+    "close": "Cerrar chat",
+    "newConversation": "Nueva conversación"
   },
   "ChatInput": {
     "placeholder": "Escribe tu mensaje...",
@@ -466,7 +550,8 @@
     "recommendedProducts": "Productos Recomendados:"
   },
   "ProductRecommendation": {
-    "viewDetails": "Ver Detalles"
+    "viewDetails": "Ver Detalles",
+    "outOfStock": "Sin stock"
   },
   "TypingIndicator": {
     "typing": "Escribiendo..."
@@ -508,8 +593,8 @@
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres"
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al crear la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
@@ -529,8 +614,8 @@
     "edit": "Guardar Cambios",
     "cancel": "Cancelar",
     "validation": {
-      "nameMin": "El nombre debe tener al menos 3 caracteres",
-      "descriptionMin": "La descripción debe tener al menos 10 caracteres"
+      "name": "El nombre debe tener entre 3 y 255 caracteres",
+      "description": "La descripción debe tener al menos 10 caracteres"
     },
     "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
@@ -552,7 +637,7 @@
     "editTooltip": "Editar usuario",
     "deleteTooltip": "Eliminar usuario",
     "roles": {
-      "user": "Usuario",
+      "user": "Cliente",
       "employee": "Empleado",
       "therapist": "Terapeuta",
       "admin": "Administrador"
@@ -590,7 +675,7 @@
       "admin": "Administrador",
       "employee": "Empleado",
       "therapist": "Terapeuta",
-      "user": "Usuario"
+      "user": "Cliente"
     },
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
@@ -625,7 +710,7 @@
       "admin": "Administrador",
       "employee": "Empleado",
       "therapist": "Terapeuta",
-      "user": "Usuario"
+      "user": "Cliente"
     },
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
@@ -637,7 +722,10 @@
       "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ya existe un usuario con este correo electrónico.",
       "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
-      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "No tienes permiso para actualizar usuarios."
+      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "No tienes permiso para actualizar usuarios.",
+      "AdminRoleRequiredError": "Ya no tienes el rol de Administrador, así que no puedes cambiar roles.",
+      "OwnAdminRoleError": "No puedes quitarte tu propio rol de Administrador. Pídele a otro administrador que lo cambie.",
+      "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas. Podrás cambiar su rol cuando se hayan atendido o cancelado."
     }
   },
   "DeleteUserDialog": {
@@ -652,7 +740,10 @@
     "errors": {
       "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
       "YOU_CANNOT_REMOVE_YOURSELF": "No puedes eliminar tu propia cuenta.",
-      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar."
+      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar.",
+      "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas y no se puede eliminar.",
+      "UserHasAppointmentHistoryError": "Esta persona tiene citas en su historial y no se puede eliminar.",
+      "UserHasReviewedReturnsError": "Esta persona revisó solicitudes de devolución y no se puede eliminar. Si ya no debe entrar al panel, cambia su rol a Cliente."
     }
   },
   "OrderTable": {
@@ -660,12 +751,18 @@
     "total": "Total",
     "paymentMethod": "Método de Pago",
     "statusLabel": "Estado",
-    "itemCount": "Cantidad de Artículos",
+    "itemCount": "Unidades",
     "createdAt": "Creado en",
     "actions": "Acciones",
     "editTooltip": "Actualizar estado del pedido",
     "guest": "Invitado",
-    "deliveryTooltip": "Ver detalles de entrega"
+    "detailsTooltip": "Ver detalles del pedido",
+    "empty": "Todavía no hay pedidos."
+  },
+  "OrderReturnNotes": {
+    "returnedUnits": "{returnedUnits, plural, one {# unidad devuelta} other {# unidades devueltas}}",
+    "exchangedUnits": "Cambio aprobado: {exchangedUnits, plural, one {# unidad} other {# unidades}}",
+    "openRequest": "Solicitud por revisar"
   },
   "UpdateOrderStatusDialog": {
     "title": "Actualizar Estado del Pedido",
@@ -675,6 +772,7 @@
     "reservedWarning": "Los artículos de este pedido están reservados. Márcalo como pagado solo después de recibir el dinero. Al cancelarlo, los artículos vuelven al inventario y no se puede deshacer.",
     "unconfirmedPaymentWarning": "El pago en línea de este pedido no fue confirmado. Puede ser una compra abandonada. Busca el número del pedido en Stripe o PayPal antes de marcarlo como pagado.",
     "unrecordedPaymentWarning": "El método de pago de este pedido no quedó registrado. Verifica que se haya pagado antes de enviarlo.",
+    "returnsWarning": "Este pedido tiene unidades devueltas, cambios aprobados o una solicitud por revisar. Mira los detalles del pedido antes de enviarlo.",
     "status": {
       "paid": "Pagado",
       "shipped": "Enviado",
@@ -687,8 +785,9 @@
     "updatedDescription": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
     "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado.",
-    "OrderStatusTransitionError": "Este pedido ya no se puede cambiar a ese estado. Recarga la página para ver su estado actual.",
-    "InsufficientStockError": "No hay suficiente stock para este pedido. Agrega stock y luego márcalo como pagado."
+    "OrderStatusTransitionError": "Este pedido ya no se puede cambiar a ese estado. Actualizamos la tabla con su estado actual.",
+    "InsufficientStockError": "No hay suficiente stock para este pedido. Agrega stock y luego márcalo como pagado.",
+    "paidWithoutStockWarning": "El cliente ya pagó este pedido, pero no hay stock suficiente. Agrega stock y márcalo como pagado, o devuelve el dinero en Stripe o PayPal y cancélalo."
   },
   "OrdersPage": {
     "title": "Gestión de Pedidos"
@@ -701,7 +800,7 @@
     "createdAt": "Creado en",
     "actions": "Acciones",
     "paymentMethod": "Método de Pago",
-    "itemCount": "Cantidad de Artículos"
+    "itemCount": "Unidades"
   },
   "AdminDashboardLink": {
     "dashboard": "Panel de Control"
@@ -711,12 +810,32 @@
     "description": "Revisa los productos en tu carrito",
     "empty": "Tu carrito está vacío",
     "browse": "Explorar Productos",
-    "total": "Total",
+    "subtotal": "Subtotal",
+    "taxAtCheckout": "El impuesto se calcula al pagar.",
     "checkout": "Pagar",
-    "open": "Abrir carrito",
+    "open": "Abrir carrito"
+  },
+  "CartLine": {
     "decreaseQuantity": "Reducir la cantidad de {name}",
     "increaseQuantity": "Aumentar la cantidad de {name}",
-    "removeItem": "Quitar {name}"
+    "removeItem": "Quitar {name}",
+    "quantityLimit": "Cantidad máxima alcanzada",
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "nameWithBase": "{name} (Base: {base})",
+    "base": {
+      "brandy": "Brandy",
+      "water": "Agua"
+    }
+  },
+  "CartChangesNotice": {
+    "title": "Tu carrito cambió",
+    "change": {
+      "REMOVED": "Quitamos <item></item> porque no quedan más unidades disponibles.",
+      "REDUCED": "{quantity, plural, one {Ahora solo hay # disponible} other {Ahora solo hay # disponibles}} de <item></item>. Ajustamos la cantidad.",
+      "PRICE_CHANGED": "El precio de <item></item> ahora es {price}.",
+      "BASE_REQUIRED": "Quitamos <item></item> porque le falta la base. Agrégala de nuevo desde la tienda y elige brandy o agua."
+    },
+    "dismiss": "Entendido"
   },
   "CheckoutSuccess": {
     "title": "¡Pago Completado!",
@@ -736,6 +855,8 @@
     "orderDetails": "Detalles del Pedido",
     "orderId": "ID del Pedido",
     "confirmationSent": "Se ha enviado una confirmación a tu correo electrónico.",
+    "confirmationSending": "Estamos enviando la confirmación a tu correo electrónico.",
+    "confirmationNotSent": "No pudimos confirmar el envío del correo con tu recibo. Puedes verlo en cualquier momento en «Ver Pedido».",
     "noOrderDetails": "No se encontraron detalles del pedido.",
     "viewOrder": "Ver Pedido",
     "viewAllOrders": "Ver Todos los Pedidos",
@@ -743,6 +864,8 @@
     "loadingDetails": "Cargando detalles del pedido...",
     "errorFetchingOrder": "Error al obtener los detalles del pedido",
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
+    "subtotal": "Subtotal",
+    "tax": "Impuesto de ventas de Florida (6%)",
     "totalAmount": "Monto Total",
     "status": "Estado"
   },
@@ -769,10 +892,12 @@
     "base": {
       "label": "Elige Tu Base",
       "brandy": "Brandy",
-      "water": "Agua"
+      "water": "Agua",
+      "placeholder": "Selecciona una base"
     },
     "essence": {
-      "label": "Esencia {number}"
+      "label": "Esencia {number}",
+      "outOfStock": "{name} (Sin stock)"
     },
     "addToCart": "Agregar Mezcla Personalizada al Carrito",
     "addingToCart": "Agregando al carrito...",
@@ -783,7 +908,9 @@
     "cart": {
       "name": "Mezcla Personalizada ({essences})",
       "description": "Base: {base}, Esencias: {essences}"
-    }
+    },
+    "notEnoughEssences": "Ahora no hay suficientes esencias con stock para crear una mezcla. Vuelve a intentarlo más tarde.",
+    "allUnitsInCart": "Tu carrito ya tiene todas las unidades disponibles de una de estas esencias."
   },
   "FeaturesSection": {
     "title": "Por Qué Elegirnos",
@@ -826,7 +953,10 @@
   },
   "TherapeuticAppointmentsPage": {
     "title": "Citas Terapéuticas",
-    "description": "Elige las horas en las que estás disponible de lunes a sábado."
+    "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00.",
+    "therapistDescription": "Consulta tu agenda, bloquea horas puntuales y define las horas en que atiendes cada semana.",
+    "signInToBook": "<link>Inicia sesión</link> para reservar una de las horas disponibles.",
+    "empty": "Todavía no hay terapeutas con horarios publicados."
   },
   "TherapistSchedule": {
     "days": {
@@ -834,13 +964,8 @@
       "2": "Martes",
       "3": "Miércoles",
       "4": "Jueves",
-      "5": "Viernes",
-      "6": "Sábado"
+      "5": "Viernes"
     },
-    "save": "Guardar jornada",
-    "saving": "Guardando jornada...",
-    "saved": "Jornada guardada correctamente.",
-    "saveError": "No se pudo guardar la jornada.",
     "previousWeek": "Semana anterior",
     "nextWeek": "Siguiente semana",
     "available": "Disponible",
@@ -848,7 +973,6 @@
     "occupied": "Ocupado",
     "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
     "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas.",
-    "appointmentDetailsError": "No se pudieron actualizar los detalles privados de las citas.",
     "confirmTitle": "Confirma tu cita",
     "confirmDescription": "Revisa tu cita con {therapistName}.",
     "cashAppointmentFee": "Precio de la cita: {price} (USD)",
@@ -858,14 +982,63 @@
     "cancel": "Cancelar",
     "bookingConfirmed": "Tu cita quedó confirmada.",
     "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
-    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
-    "appointmentDetailsTitle": "Detalles de la cita",
-    "appointmentDetailsDescription": "Solo tú, como terapeuta, puedes ver estos detalles.",
-    "appointmentDateLabel": "Fecha",
-    "appointmentTimeLabel": "Hora",
-    "customerNameLabel": "Cliente",
-    "customerEmailLabel": "Correo del cliente",
-    "statusLabel": "Estado"
+    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible."
+  },
+  "TherapistAgenda": {
+    "title": "Mi agenda",
+    "description": "Selecciona una cita para ver sus detalles o una hora libre para bloquearla. La agenda se actualiza sola.",
+    "view": "Vista de la agenda",
+    "day": "Día",
+    "week": "Semana",
+    "today": "Hoy",
+    "previousDay": "Día anterior",
+    "nextDay": "Siguiente día",
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Siguiente semana",
+    "appointmentCount": "{count, plural, =0 {Sin citas} one {# cita} other {# citas}}",
+    "available": "Disponible",
+    "blocked": "Bloqueado",
+    "unavailable": "No disponible",
+    "loadError": "No se pudo actualizar tu agenda. Es posible que la información no esté al día.",
+    "blockSaved": "Horario bloqueado. Los clientes ya no pueden reservarlo.",
+    "blockRemoved": "Horario disponible de nuevo.",
+    "blockNotAllowed": "Ya no es posible bloquear ese horario. Puede que se acabe de reservar.",
+    "blockError": "No se pudo actualizar tu agenda. Inténtalo de nuevo."
+  },
+  "WeeklyScheduleForm": {
+    "title": "Mi jornada semanal",
+    "description": "Marca las horas en que atiendes cada semana, de lunes a viernes entre las 7:00 y las 17:00. Las citas ya reservadas no cambian.",
+    "notSavedYet": "Todavía no has publicado tu jornada. Revísala y guárdala para que los clientes puedan reservar contigo.",
+    "days": {
+      "1": "Lunes",
+      "2": "Martes",
+      "3": "Miércoles",
+      "4": "Jueves",
+      "5": "Viernes"
+    },
+    "save": "Guardar jornada",
+    "saving": "Guardando...",
+    "saved": "Jornada guardada correctamente.",
+    "saveError": "No se pudo guardar tu jornada. Inténtalo de nuevo."
+  },
+  "ScheduleBlockDialog": {
+    "blockTitle": "Bloquear horario",
+    "blockDescription": "Los clientes no pueden reservar las horas bloqueadas. Las citas ya reservadas se mantienen.",
+    "blockHour": "Bloquear esta hora",
+    "blockDay": "Bloquear todas las horas libres",
+    "unblockTitle": "Quitar el bloqueo",
+    "unblockDescription": "Los clientes podrán volver a reservar este horario.",
+    "unblockHour": "Desbloquear esta hora",
+    "unblockDay": "Desbloquear todo el día",
+    "cancel": "Cancelar"
+  },
+  "AppointmentDetailsDialog": {
+    "title": "Detalles de la cita",
+    "description": "Solo tú, como terapeuta, puedes ver estos detalles.",
+    "date": "Fecha",
+    "time": "Hora",
+    "customerName": "Cliente",
+    "customerEmail": "Correo del cliente"
   },
   "OrderDetailPage": {
     "backToOrders": "Volver a los Pedidos",
@@ -874,31 +1047,55 @@
     "title": "Detalles del Pedido",
     "quantity": "Cantidad",
     "subtotal": "Subtotal",
-    "tax": "Impuesto (6%)",
+    "tax": "Impuesto de ventas de Florida (6%)",
     "total": "Total",
     "paymentMethod": "Método de Pago",
     "deliveryDetails": "Detalles de Entrega",
-    "notes": "Notas del Pedido"
+    "notes": "Notas del Pedido",
+    "paymentIncomplete": "No hemos registrado ningún pago para este pedido. Si acabas de pagar, espera unos minutos y recarga la página. Si no terminaste la compra, no se te cobró este pedido.",
+    "paidWithoutStock": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos."
   },
   "RequestReturnButton": {
-    "request": "Solicitar devolución",
-    "title": "Solicitar devolución",
-    "description": "Cuéntanos por qué deseas devolver el pedido #{orderId}.",
-    "reason": "Motivo de la devolución",
+    "request": "Solicitar devolución o cambio",
+    "title": "Solicitar devolución o cambio",
+    "description": "Elige los productos del pedido #{orderId} y cuéntanos el motivo.",
+    "type": {
+      "label": "Tipo de solicitud",
+      "return": "Devolución",
+      "exchange": "Cambio",
+      "returnDescription": "Nos entregas las unidades que elijas y no recibes otras.",
+      "exchangeDescription": "Nos entregas las unidades que elijas y recibes el mismo producto de nuevo."
+    },
+    "units": "Unidades de <item></item>",
+    "availableUnits": "Puedes elegir hasta {quantity}.",
+    "reason": "Motivo",
     "reasonPlaceholder": "Describe el problema o el motivo de tu solicitud",
     "cancel": "Cancelar",
     "submit": "Enviar solicitud",
     "submitting": "Enviando...",
-    "statusLabel": "Solicitud de devolución",
-    "status": {
-      "requested": "En espera de revisión",
-      "approved": "Aprobada",
-      "rejected": "Rechazada"
-    },
-    "requestedTitle": "Solicitud de devolución enviada",
+    "requestedTitle": "Solicitud enviada",
     "error": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
-    "ReturnRequestNotAllowedError": "Solo se pueden devolver pedidos pagados o enviados.",
-    "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud de devolución."
+    "validation": {
+      "reasonLength": "Escribe un motivo de entre 5 y 1000 caracteres",
+      "quantity": "Escribe un número entero entre 0 y las unidades disponibles",
+      "items": "Elige al menos una unidad"
+    },
+    "ReturnRequestNotAllowedError": "Solo se pueden devolver o cambiar pedidos pagados o enviados.",
+    "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud en espera de revisión.",
+    "ReturnQuantityExceededError": "Pediste más unidades de las que quedan por devolver. Recarga la página para ver las disponibles."
+  },
+  "ReturnRequestList": {
+    "title": "Devoluciones y cambios",
+    "type": {
+      "RETURN": "Devolución",
+      "EXCHANGE": "Cambio"
+    },
+    "status": {
+      "REQUESTED": "En espera de revisión",
+      "APPROVED": "Aprobada",
+      "REJECTED": "Rechazada"
+    },
+    "units": "{quantity} ×"
   },
   "OrderDetailLoading": {
     "backToOrders": "Volver a los Pedidos",
@@ -944,7 +1141,14 @@
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
       "unverified": "No pudimos confirmar tu pedido, pero es posible que se te haya cobrado. Revisa los movimientos de PayPal o de tu tarjeta antes de volver a pagar.",
-      "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago."
+      "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago.",
+      "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido."
+    },
+    "createError": {
+      "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
+      "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
+      "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
+      "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda."
     }
   },
   "ProductDetails": {
@@ -955,15 +1159,7 @@
       "brandy": "Brandy",
       "water": "Agua"
     },
-    "outOfStock": "Sin stock",
-    "category": {
-      "sacredGeometry": "Geometría Sagrada",
-      "flowerEssence": "Esencia Floral"
-    },
-    "cart": {
-      "name": "{name} - Base {base}",
-      "description": "Base: {base}. {description}"
-    }
+    "outOfStock": "Sin stock"
   },
   "ProductsError": {
     "title": "Algo salió mal",
@@ -1006,7 +1202,7 @@
     "users": "Usuarios"
   },
   "SidebarHeader": {
-    "panel": "Panel de Administrador"
+    "panel": "Panel de Control"
   },
   "UserMenu": {
     "signout": "Cerrar Sesión",
@@ -1014,13 +1210,16 @@
     "orders": "Pedidos",
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta",
-    "open": "Abrir menú de usuario"
+    "open": "Abrir menú de usuario",
+    "signoutError": "No pudimos cerrar tu sesión y sigue abierta. Inténtalo de nuevo."
   },
   "NotificationBell": {
     "open": "Abrir notificaciones",
     "title": "Notificaciones",
-    "description": "Pedidos, citas, devoluciones y alertas de inventario recientes",
-    "empty": "Todavía no hay notificaciones.",
+    "description": "Tus avisos más recientes",
+    "empty": "No tienes notificaciones.",
+    "new": "Nueva",
+    "appointmentNoticeDate": "Aviso del {date}",
     "orderTitle": "Pedido #{id}",
     "orderStatus": {
       "pending": "Pendiente",
@@ -1029,13 +1228,28 @@
       "returned": "Devuelto",
       "cancelled": "Cancelado"
     },
+    "paidWithoutStock": "Pago recibido, sin stock",
+    "unfulfilledPayment": "Recibimos el pago del pedido #{id} de {customer}, pero no hay stock suficiente.",
     "viewOrder": "Ver pedido",
+    "viewOrders": "Ver pedidos",
     "viewProducts": "Ver productos",
     "resolveLowStock": "Marcar alerta de inventario como resuelta",
     "lowStock": "{product} alcanzó el nivel mínimo de stock.",
-    "lowStockQuantity": "Stock disponible: {stock}",
-    "returnRequest": "{customer} solicitó devolver el pedido #{id}.",
-    "returnStatus": "Solicitud de devolución del pedido #{id}: {status}",
+    "lowStockQuantity": "Stock disponible: {stock} · Mínimo: {minStock}",
+    "requestTitle": {
+      "RETURN": "{customer} solicitó la devolución de productos del pedido #{id}.",
+      "EXCHANGE": "{customer} solicitó el cambio de productos del pedido #{id}."
+    },
+    "units": "{quantity} ×",
+    "reason": "Motivo: {reason}",
+    "approvalEffect": {
+      "RETURN": "Al aprobar, estas unidades vuelven al inventario.",
+      "EXCHANGE": "Al aprobar, el inventario no cambia: entra una unidad y sale otra del mismo producto."
+    },
+    "requestStatus": {
+      "RETURN": "Solicitud de devolución del pedido #{id}: {status}",
+      "EXCHANGE": "Solicitud de cambio del pedido #{id}: {status}"
+    },
     "returnStatusLabel": {
       "requested": "En espera de revisión",
       "approved": "Aprobada",
@@ -1045,7 +1259,9 @@
       "booked": "Se agendó una cita con {person}.",
       "cancelled": "Se canceló una cita con {person}.",
       "rescheduled": "Se reprogramó una cita con {person}.",
-      "reminder": "Mañana tienes una cita con {person} a las {time}."
+      "reminder": "Recordatorio de tu cita con {person} a las {time}.",
+      "reminderToday": "Hoy tienes una cita con {person} a las {time}.",
+      "reminderTomorrow": "Mañana tienes una cita con {person} a las {time}."
     },
     "appointmentCashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita.",
     "appointmentRescheduledFrom": "Horario anterior: {date} a las {time}",
@@ -1053,9 +1269,12 @@
     "approve": "Aprobar",
     "reject": "Rechazar",
     "processing": "Procesando...",
-    "approvedToast": "Devolución aprobada y stock restituido.",
-    "rejectedToast": "Solicitud de devolución rechazada.",
-    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo."
+    "approvedToast": "Devolución aprobada. Las unidades volvieron al inventario.",
+    "exchangeApprovedToast": "Cambio aprobado. El inventario no cambió.",
+    "rejectedToast": "Solicitud rechazada.",
+    "alreadyReviewed": "Otra persona ya revisó esta solicitud. Actualizamos la lista.",
+    "error": "No se pudieron actualizar las notificaciones. Inténtalo de nuevo.",
+    "loadError": "No se pudieron cargar las notificaciones. Lo intentaremos de nuevo en unos segundos."
   },
   "CustomerAppointments": {
     "title": "Mis citas",
@@ -1073,6 +1292,7 @@
     "rescheduleDescription": "Elige una fecha futura y un horario disponible.",
     "date": "Fecha",
     "time": "Horario disponible",
+    "chooseTime": "Elige una hora",
     "invalidDate": "Selecciona una fecha válida para la cita.",
     "noAvailableTimes": "No hay horarios disponibles para esta fecha.",
     "loadingAvailability": "Consultando disponibilidad...",
@@ -1132,7 +1352,7 @@
   },
   "ConfirmEmailChangeForm": {
     "code": "Código de confirmación",
-    "description": "Ingresa el código que enviamos a {newEmail}.",
+    "description": "Si la dirección está disponible, enviamos un código a {newEmail}. Si no te llega, revisa que esté bien escrita o usa otra.",
     "submit": "Confirmar correo",
     "confirming": "Confirmando...",
     "cancel": "Cancelar",
@@ -1189,7 +1409,7 @@
     "title": "Resumen de Ventas"
   },
   "SalesOverviewBarChart": {
-    "totalRevenue": "Ingresos Totales",
+    "productSales": "Ventas de productos (con impuesto)",
     "period": "Período de ventas",
     "week": "Semana",
     "month": "Mes",
@@ -1198,7 +1418,7 @@
   },
   "SalesOverviewTooltip": {
     "revenue": "Ingresos",
-    "orders": "pedidos"
+    "orders": "Pedidos"
   },
   "OrderStatusBadge": {
     "status": {
@@ -1209,8 +1429,21 @@
       "cancelled": "Cancelado"
     }
   },
+  "OrderStateBadge": {
+    "paymentIncomplete": "Pago no completado",
+    "paidWithoutStock": "Pago recibido sin stock"
+  },
+  "OrderItemName": {
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "baseLabel": "Base: {base}",
+    "base": {
+      "brandy": "Brandy",
+      "water": "Agua"
+    }
+  },
   "OrderStatusChart": {
-    "title": "Estado de Pedidos"
+    "title": "Estado de Pedidos",
+    "noOrders": "Todavía no hay pedidos."
   },
   "OrderStatusPieChart": {
     "status": {
@@ -1238,7 +1471,6 @@
   "ProductStockTooltip": {
     "inStock": "En Stock",
     "lowStock": "Stock Bajo",
-    "mediumStock": "Stock Medio",
     "outOfStock": "Sin Stock",
     "stock": "Stock: {stock, plural, one {# unidad} other {# unidades}}"
   },
@@ -1271,11 +1503,13 @@
     },
     "notRecorded": "No registrado"
   },
-  "DeliveryDetailsDialog": {
-    "title": "Detalles de Entrega",
+  "OrderDetailsDialog": {
+    "title": "Detalles del Pedido",
     "description": "Pedido #{orderId}",
-    "loading": "Cargando detalles de entrega...",
-    "error": "Error al cargar los detalles de entrega. Por favor, inténtalo de nuevo.",
+    "loading": "Cargando detalles del pedido...",
+    "error": "Error al cargar los detalles del pedido. Por favor, inténtalo de nuevo.",
+    "products": "Productos",
+    "units": "{quantity} ×",
     "paymentMethod": "Método de Pago",
     "customer": "Cliente",
     "address": "Dirección",
@@ -1318,6 +1552,15 @@
     "expiration": "Este código vence en {minutes} minutos.",
     "ignore": "Si no solicitaste este código, ignora este correo."
   },
+  "AccountExistsEmail": {
+    "subject": "Ya tienes una cuenta en {companyName}",
+    "heading": "Ya tienes una cuenta",
+    "instructions": "Recibimos una solicitud para crear una cuenta en {companyName} con este correo, pero ya existe una. Si fuiste tú, inicia sesión con tu contraseña.",
+    "login": "Iniciar sesión",
+    "forgotPassword": "¿No recuerdas tu contraseña?",
+    "resetPassword": "Restablecer contraseña",
+    "ignore": "Si no fuiste tú, ignora este correo. Tu cuenta no ha cambiado."
+  },
   "OrderConfirmationEmail": {
     "subject": "Confirmación del pedido #{orderId}",
     "preview": "Tu pedido #{orderId} está confirmado",
@@ -1328,13 +1571,68 @@
     "reservedMessage": "¡Gracias por tu pedido! Tus productos están reservados. Págalos cuando los recojas en nuestro punto físico.",
     "orderNumber": "Pedido #{orderId}",
     "product": "Producto",
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "base": "Base: {base}",
+    "baseName": {
+      "brandy": "Brandy",
+      "water": "Agua"
+    },
     "quantity": "Cant.",
     "price": "Precio",
+    "subtotal": "Subtotal:",
+    "tax": "Impuesto de ventas de Florida (6%):",
     "total": "Total:",
     "contactAddress": "Dirección de contacto:",
     "shippingAddress": "Dirección de envío:",
     "viewOrders": "Puedes ver el estado y el historial de tus pedidos en la página de tu cuenta.",
     "thanks": "¡Gracias por tu compra!"
+  },
+  "AppointmentEmail": {
+    "greeting": "Hola, {name}:",
+    "customer": {
+      "counterparty": "Terapeuta:",
+      "booked": {
+        "subject": "Tu cita con {person} está confirmada",
+        "message": "Tu cita terapéutica quedó reservada."
+      },
+      "cancelled": {
+        "subject": "Cancelaste tu cita con {person}",
+        "message": "Tu cita terapéutica fue cancelada. Puedes reservar otra cuando quieras."
+      },
+      "rescheduled": {
+        "subject": "Tu cita con {person} tiene un nuevo horario",
+        "message": "Este es el nuevo horario de tu cita terapéutica."
+      },
+      "reminderToday": {
+        "subject": "Recordatorio: hoy tienes una cita con {person}",
+        "message": "Te recordamos que hoy tienes una cita terapéutica."
+      },
+      "reminderTomorrow": {
+        "subject": "Recordatorio: mañana tienes una cita con {person}",
+        "message": "Te recordamos que mañana tienes una cita terapéutica."
+      },
+      "manage": "Puedes cambiar o cancelar tu cita desde la página de tu cuenta."
+    },
+    "therapist": {
+      "counterparty": "Cliente:",
+      "booked": {
+        "subject": "Nueva cita con {person}",
+        "message": "{person} reservó una cita contigo."
+      },
+      "cancelled": {
+        "subject": "{person} canceló su cita",
+        "message": "{person} canceló su cita. Ese horario vuelve a estar libre en tu agenda."
+      },
+      "rescheduled": {
+        "subject": "{person} cambió el horario de su cita",
+        "message": "{person} movió su cita a un nuevo horario."
+      },
+      "manage": "Puedes ver todos los detalles en tu agenda."
+    },
+    "schedule": "Fecha y hora:",
+    "previousSchedule": "Horario anterior:",
+    "timeZone": "La hora corresponde a la zona horaria de Florida.",
+    "cashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita."
   },
   "DialogContent": {
     "close": "Cerrar"

@@ -26,6 +26,7 @@ export const users = pgTable('users', {
   banned: boolean('banned').default(false),
   banReason: text('ban_reason'),
   banExpires: timestamp('ban_expires'),
+  locale: text('locale', { enum: ['en', 'es'] }),
 });
 
 export type User = typeof users.$inferSelect;

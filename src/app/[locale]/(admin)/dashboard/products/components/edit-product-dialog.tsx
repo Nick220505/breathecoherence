@@ -1,20 +1,10 @@
 'use client';
 
-import Image from 'next/image';
-import { useEffect, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertCircle,
-  Box,
-  DollarSign,
-  Image as ImageIcon,
-  Info,
-  Loader2,
-  Package2,
-  Tags,
-} from 'lucide-react';
+import { AlertCircle, Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useForm, useWatch } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -28,26 +18,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Form } from '@/components/ui/form';
 import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectGroup,
-  SelectItem,
-  SelectLabel,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import type { Category } from '@/features/categories/schema';
+  MAX_PRICE_CENTS,
+  MAX_STOCK_UNITS,
+  MIN_PRICE_CENTS,
+} from '@/features/products/constants';
 import type { Product } from '@/features/products/schema';
 import type { ProductWithCategory } from '@/features/products/types';
 import {
@@ -56,8 +32,10 @@ import {
   type ProductFormInput,
 } from '@/features/products/validators';
 import { useRouter } from '@/i18n/navigation';
-import { fromCents, toCents } from '@/lib/money';
+import { formatMoney, fromCents, toCents } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
+
+import { ProductFormFields } from './product-form-fields';
 
 interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {
   product: ProductWithCategory;
@@ -71,64 +49,35 @@ export function EditProductDialog({
   const t = useTranslations('EditProductDialog');
   const locale = useLocale();
   const router = useRouter();
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [uploadingImage, setUploadingImage] = useState(false);
+  const [isReadingImage, setIsReadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
   const form = useForm<ProductFormInput, unknown, ProductForm>({
     resolver: zodResolver(productFormSchema, {
-      error: (issue) => {
-        const path = issue.path?.join('.') ?? '';
-
-        if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.nameMin');
-        }
-        if (path === 'description' && issue.code === 'too_small') {
-          return t('validation.descriptionMin');
-        }
-        if (path === 'categoryId' && issue.code === 'too_small') {
-          return t('validation.categoryRequired');
-        }
-        if (path === 'price' && issue.code === 'too_small') {
-          return t('validation.priceMin');
-        }
-        if (path === 'stock' && issue.code === 'too_small') {
-          return t('validation.stockMin');
-        }
-      },
+      error: (issue) =>
+        t(`validation.${issue.path?.join('.')}`, {
+          minPrice: formatMoney(MIN_PRICE_CENTS, locale),
+          maxPrice: formatMoney(MAX_PRICE_CENTS, locale),
+          maxStock: MAX_STOCK_UNITS,
+        }),
     }),
     defaultValues: {
       name: product.name,
-      description: product.description ?? '',
+      description: product.description,
       categoryId: product.categoryId,
       price: fromCents(product.priceCents),
       stock: product.stock,
+      minStock: product.minStock,
       imageBase64: product.imageBase64 ?? '',
     },
   });
 
-  useEffect(() => {
-    const loadCategories = async () => {
-      try {
-        const response = await fetch(`/api/categories?locale=${locale}`);
-        if (!response.ok) {
-          toast.error(t('error'));
-          return;
-        }
-        const loadedCategories: Category[] = await response.json();
-        setCategories(loadedCategories);
-      } catch (error) {
-        console.error('Error loading categories:', error);
-        toast.error(t('error'));
-      }
-    };
-
-    void loadCategories();
-  }, [t, locale]);
-
-  const handleSubmit = async (values: ProductForm) => {
+  const handleSubmit = async ({
+    price,
+    stock,
+    ...productData
+  }: ProductForm) => {
     form.clearErrors('root');
-    const { price, ...productData } = values;
     startTransition(async () => {
       try {
         const response = await fetch(
@@ -139,6 +88,10 @@ export function EditProductDialog({
             body: JSON.stringify({
               ...productData,
               priceCents: toCents(price),
+              stockChange:
+                stock === product.stock
+                  ? undefined
+                  : { from: product.stock, to: stock },
             }),
           },
         );
@@ -147,6 +100,7 @@ export function EditProductDialog({
           const errorMessage =
             errorCode && t.has(errorCode) ? t(errorCode) : t('error');
           form.setError('root', { message: errorMessage });
+          router.refresh();
           return;
         }
         const updatedProduct: Product = await response.json();
@@ -155,6 +109,7 @@ export function EditProductDialog({
         });
         onOpenChange?.(false);
         router.refresh();
+        window.dispatchEvent(new Event('notifications:refresh'));
       } catch (error) {
         console.error('Error updating product:', error);
         form.setError('root', { message: t('error') });
@@ -162,39 +117,9 @@ export function EditProductDialog({
     });
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error(t('imageTooLarge'));
-      return;
-    }
-
-    setUploadingImage(true);
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const imageDataUrl = e.target?.result;
-      if (typeof imageDataUrl === 'string') {
-        form.setValue('imageBase64', imageDataUrl);
-      }
-      setUploadingImage(false);
-    };
-    reader.onerror = () => {
-      toast.error(t('imageUploadError'));
-      setUploadingImage(false);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const imageValue = useWatch({
-    control: form.control,
-    name: 'imageBase64',
-  });
-
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
-      <DialogContent className="sm:max-w-[48rem]">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[48rem]">
         <DialogHeader>
           <DialogTitle>{t('editProduct')}</DialogTitle>
           <DialogDescription className="sr-only">
@@ -202,204 +127,11 @@ export function EditProductDialog({
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
             <div className="space-y-6">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Tags className="h-4 w-4" />
-                      {t('name')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder={t('placeholder.name')} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Info className="h-4 w-4" />
-                      {t('description')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder={t('placeholder.description')}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                <div className="sm:col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="categoryId"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2">
-                          <Box className="h-4 w-4" />
-                          {t('category')}
-                        </FormLabel>
-                        <Select
-                          onValueChange={field.onChange}
-                          defaultValue={field.value}
-                        >
-                          <FormControl>
-                            <SelectTrigger>
-                              <SelectValue
-                                placeholder={t('placeholder.category')}
-                              />
-                            </SelectTrigger>
-                          </FormControl>
-                          <SelectContent>
-                            <SelectGroup>
-                              <SelectLabel>{t('categoriesLabel')}</SelectLabel>
-                              {categories.map((category) => (
-                                <SelectItem
-                                  key={category.id}
-                                  value={category.id}
-                                >
-                                  {category.name}
-                                </SelectItem>
-                              ))}
-                            </SelectGroup>
-                          </SelectContent>
-                        </Select>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="sm:col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="price"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2">
-                          <DollarSign className="h-4 w-4" />
-                          {t('price')}
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            min="0"
-                            placeholder={t('placeholder.price')}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className="sm:col-span-1">
-                  <FormField
-                    control={form.control}
-                    name="stock"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel className="flex items-center gap-2">
-                          <Package2 className="h-4 w-4" />
-                          {t('stock')}
-                        </FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min="0"
-                            placeholder={t('placeholder.stock')}
-                            {...field}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-              </div>
-
-              <FormField
-                control={form.control}
-                name="imageBase64"
-                render={() => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <ImageIcon className="h-4 w-4" />
-                      {t('image')}
-                    </FormLabel>
-                    <FormControl>
-                      <div className="flex items-center gap-4">
-                        <div className="relative h-24 w-24 overflow-hidden rounded-lg border-2 border-dashed">
-                          {uploadingImage && (
-                            <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-xs">
-                              <Loader2 className="text-primary h-6 w-6 animate-spin" />
-                            </div>
-                          )}
-                          {imageValue ? (
-                            <Image
-                              src={imageValue}
-                              alt={t('preview')}
-                              fill
-                              className="object-cover"
-                              sizes="96px"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center">
-                              <ImageIcon className="text-muted-foreground/50 h-8 w-8" />
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex-1">
-                          <Input
-                            type="file"
-                            accept="image/*"
-                            onChange={handleImageUpload}
-                            disabled={uploadingImage}
-                            className="hidden"
-                            id="image-upload-edit"
-                          />
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className="w-full"
-                            disabled={uploadingImage}
-                            onClick={() =>
-                              document
-                                .getElementById('image-upload-edit')
-                                ?.click()
-                            }
-                          >
-                            {uploadingImage ? (
-                              <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                {t('uploadingImage')}
-                              </>
-                            ) : (
-                              t('chooseFile')
-                            )}
-                          </Button>
-                        </div>
-                      </div>
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+              <ProductFormFields
+                isReadingImage={isReadingImage}
+                onReadingImageChange={setIsReadingImage}
               />
 
               {form.formState.errors.root && (
@@ -418,7 +150,7 @@ export function EditProductDialog({
                   {t('cancel')}
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={isPending || uploadingImage}>
+              <Button type="submit" disabled={isPending || isReadingImage}>
                 {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -33,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { isPaidWithoutStock } from '@/features/orders/payment-state';
 import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type {
   OrderWithItemsAndProducts,
@@ -78,6 +79,10 @@ export function UpdateOrderStatusDialog({
           const { errorCode }: ErrorResponse = await response.json();
           const errorMessage =
             errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+          if (errorCode === 'OrderStatusTransitionError') {
+            form.resetField('status');
+          }
+          if (response.status === 409) router.refresh();
           form.setError('root', { message: errorMessage });
           return;
         }
@@ -99,6 +104,7 @@ export function UpdateOrderStatusDialog({
   };
 
   const getPaymentWarning = () => {
+    if (isPaidWithoutStock(order)) return t('paidWithoutStockWarning');
     if (order.status === 'PENDING') {
       return order.paymentMethod === 'PHYSICAL'
         ? t('reservedWarning')
@@ -111,6 +117,11 @@ export function UpdateOrderStatusDialog({
   };
 
   const paymentWarning = getPaymentWarning();
+  const nextStatuses = getNextOrderStatuses(order);
+  const hasReturns =
+    order.returnedUnits > 0 ||
+    order.exchangedUnits > 0 ||
+    order.hasOpenReturnRequest;
 
   return (
     <Dialog onOpenChange={handleOpenChange} {...props}>
@@ -130,6 +141,12 @@ export function UpdateOrderStatusDialog({
                   <AlertDescription>{paymentWarning}</AlertDescription>
                 </Alert>
               )}
+              {order.status === 'PAID' && hasReturns && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{t('returnsWarning')}</AlertDescription>
+                </Alert>
+              )}
 
               <FormField
                 control={form.control}
@@ -140,14 +157,18 @@ export function UpdateOrderStatusDialog({
                       <Package className="h-4 w-4" />
                       {t('statusLabel')}
                     </FormLabel>
-                    <Select onValueChange={field.onChange}>
+                    <Select
+                      onValueChange={field.onChange}
+                      value={field.value ?? ''}
+                      disabled={nextStatuses.length === 0}
+                    >
                       <FormControl>
                         <SelectTrigger>
                           <SelectValue placeholder={t('statusPlaceholder')} />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {getNextOrderStatuses(order).map((status) => (
+                        {nextStatuses.map((status) => (
                           <SelectItem key={status} value={status}>
                             {t(`status.${status.toLowerCase()}`)}
                           </SelectItem>

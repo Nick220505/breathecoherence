@@ -234,164 +234,126 @@ describe('TranslationService', () => {
     });
   });
 
-  describe('getDefaultLocaleData', () => {
-    test('returns data unchanged for default locale', async () => {
-      const data = { name: 'Product', description: 'Description' };
+  describe('getChangedFields', () => {
+    test('returns only the texts that are different', () => {
+      const entity = { id: '1', name: 'Product', description: 'Description' };
 
-      const result = await translationService.getDefaultLocaleData(
-        data,
-        'en',
+      const result = translationService.getChangedFields(
+        entity,
+        { name: 'Product', description: 'New description', stock: 3 },
         mockConfig,
       );
 
-      expect(result).toEqual(data);
-      expect(translate).not.toHaveBeenCalled();
+      expect(result).toEqual({ description: 'New description' });
     });
 
-    test('translates data to default locale for non-default source', async () => {
-      const data = { name: 'Producto', description: 'Descripción' };
+    test('ignores spaces around the stored text', () => {
+      const entity = { id: '1', name: ' Product ', description: 'Description' };
 
-      vi.mocked(translate).mockResolvedValueOnce(['Product', 'Description']);
-
-      const result = await translationService.getDefaultLocaleData(
-        data,
-        'es',
+      const result = translationService.getChangedFields(
+        entity,
+        { name: 'Product', description: 'Description' },
         mockConfig,
       );
 
-      expect(result.name).toBe('Product');
-      expect(result.description).toBe('Description');
-      expect(translate).toHaveBeenCalledExactlyOnceWith(
-        ['Producto', 'Descripción'],
-        'en',
-      );
+      expect(result).toEqual({});
     });
   });
 
-  describe('getTranslatedValues', () => {
-    test('returns values unchanged when locales match', async () => {
-      const result = await translationService.getTranslatedValues(
-        ['Hello'],
-        'en',
-        'en',
-      );
-
-      expect(result).toEqual(['Hello']);
-      expect(translate).not.toHaveBeenCalled();
-    });
-
-    test('translates from source to target locale', async () => {
-      vi.mocked(translate)
-        .mockResolvedValueOnce(['Hello'])
-        .mockResolvedValueOnce(['Bonjour']);
-
-      const result = await translationService.getTranslatedValues(
-        ['Hola'],
-        'es',
-        'fr',
-      );
-
-      expect(result).toEqual(['Bonjour']);
-      expect(translate).toHaveBeenCalledTimes(2);
-    });
-
-    test('translates directly from default locale', async () => {
-      vi.mocked(translate).mockResolvedValueOnce(['Hola']);
-
-      const result = await translationService.getTranslatedValues(
-        ['Hello'],
-        'en',
-        'es',
-      );
-
-      expect(result).toEqual(['Hola']);
-      expect(translate).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe('createTranslations', () => {
-    test('creates translations for all non-default locales', async () => {
+  describe('translateFields', () => {
+    test('translates the default locale texts to every other locale', async () => {
       const data = { name: 'Product', description: 'Description' };
-
       vi.mocked(translate)
         .mockResolvedValueOnce(['Producto', 'Descripción'])
         .mockResolvedValueOnce(['Produit', 'La description']);
 
-      await translationService.createTranslations(
-        'entity-1',
+      const result = await translationService.translateFields(
         data,
         'en',
         mockConfig,
       );
 
-      expect(translate).toHaveBeenCalledTimes(2);
-      expect(translationRepository.createMany).toHaveBeenCalledWith([
-        expect.objectContaining({
+      expect(result.defaultLocaleData).toEqual(data);
+      expect(result.translations).toEqual([
+        {
+          entityType: 'Product',
           locale: 'es',
           field: 'name',
           value: 'Producto',
-        }),
-        expect.objectContaining({
+        },
+        {
+          entityType: 'Product',
           locale: 'es',
           field: 'description',
           value: 'Descripción',
-        }),
-        expect.objectContaining({
+        },
+        {
+          entityType: 'Product',
           locale: 'fr',
           field: 'name',
           value: 'Produit',
-        }),
-        expect.objectContaining({
+        },
+        {
+          entityType: 'Product',
           locale: 'fr',
           field: 'description',
           value: 'La description',
-        }),
+        },
       ]);
     });
 
-    test('skips creation when no translatable data', async () => {
-      const data = { otherField: 'value' };
+    test('keeps the text as written in the language of the person', async () => {
+      vi.mocked(translate)
+        .mockResolvedValueOnce(['Product'])
+        .mockResolvedValueOnce(['Produit']);
 
-      await translationService.createTranslations(
-        'entity-1',
-        data,
-        'en',
+      const result = await translationService.translateFields(
+        { name: 'Producto' },
+        'es',
         mockConfig,
       );
 
-      expect(translationRepository.createMany).not.toHaveBeenCalled();
+      expect(result.defaultLocaleData).toEqual({ name: 'Product' });
+      expect(result.translations.map(({ value }) => value)).toEqual([
+        'Producto',
+        'Produit',
+      ]);
+      expect(translate).toHaveBeenNthCalledWith(1, ['Producto'], 'en');
+      expect(translate).toHaveBeenNthCalledWith(2, ['Product'], 'fr');
+    });
+
+    test('does not call the translator without texts', async () => {
+      const result = await translationService.translateFields(
+        { otherField: 'value' },
+        'es',
+        mockConfig,
+      );
+
+      expect(result).toEqual({ defaultLocaleData: {}, translations: [] });
+      expect(translate).not.toHaveBeenCalled();
     });
   });
 
-  describe('updateTranslations', () => {
-    test('updates translations for all non-default locales', async () => {
-      const data = { name: 'Updated Product' };
+  describe('saveTranslations', () => {
+    const translation = {
+      entityType: 'Product',
+      locale: 'es',
+      field: 'name',
+      value: 'Producto',
+    };
 
-      vi.mocked(translate)
-        .mockResolvedValueOnce(['Producto Actualizado'])
-        .mockResolvedValueOnce(['Produit Mis à Jour']);
+    test('saves every translation of the entity in one write', async () => {
+      await translationService.saveTranslations('entity-1', [translation]);
 
-      await translationService.updateTranslations(
-        'entity-1',
-        data,
-        'en',
-        mockConfig,
-      );
-
-      expect(translationRepository.upsert).toHaveBeenCalledTimes(2);
+      expect(translationRepository.upsertMany).toHaveBeenCalledExactlyOnceWith([
+        { ...translation, entityId: 'entity-1' },
+      ]);
     });
 
-    test('skips update when no translatable fields', async () => {
-      const data = { otherField: 'value' };
+    test('writes nothing without translations', async () => {
+      await translationService.saveTranslations('entity-1', []);
 
-      await translationService.updateTranslations(
-        'entity-1',
-        data,
-        'en',
-        mockConfig,
-      );
-
-      expect(translationRepository.upsert).not.toHaveBeenCalled();
+      expect(translationRepository.upsertMany).not.toHaveBeenCalled();
     });
   });
 

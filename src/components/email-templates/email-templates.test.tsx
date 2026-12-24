@@ -2,11 +2,20 @@ import { createTranslator, type Locale } from 'next-intl';
 import { render } from 'react-email';
 import { describe, expect, test, vi } from 'vitest';
 
+import type { AppointmentEmailData } from '@/features/appointments/types';
 import type { VerificationCodePurpose } from '@/features/auth/types';
 import { routing } from '@/i18n/routing';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 
+import {
+  AccountExistsEmail,
+  getAccountExistsEmailSubject,
+} from './account-exists-email';
+import {
+  AppointmentEmail,
+  getAppointmentEmailSubject,
+} from './appointment-email';
 import {
   getOrderConfirmationEmailSubject,
   OrderConfirmationEmail,
@@ -18,7 +27,12 @@ import {
 
 interface TranslationOptions {
   locale: Locale;
-  namespace: 'EmailLayout' | 'OrderConfirmationEmail' | 'VerificationEmail';
+  namespace:
+    | 'AccountExistsEmail'
+    | 'AppointmentEmail'
+    | 'EmailLayout'
+    | 'OrderConfirmationEmail'
+    | 'VerificationEmail';
 }
 
 const messagesByLocale: Record<Locale, typeof en> = { en, es };
@@ -34,11 +48,29 @@ vi.mock('next-intl/server', () => ({
     ),
 }));
 
-const order = {
+const order: Omit<
+  React.ComponentProps<typeof OrderConfirmationEmail>,
+  'locale'
+> = {
   orderId: 'order-1',
   customerName: 'Jane',
-  items: [{ name: 'Rose Quartz', priceCents: 2_500, quantity: 2 }],
-  totalCents: 5_350,
+  items: [
+    {
+      productName: 'Rose Quartz',
+      essenceNames: null,
+      base: null,
+      priceCents: 1_250,
+      quantity: 2,
+    },
+    {
+      productName: 'Custom Blend (Olive, Aspen)',
+      essenceNames: ['Olive', 'Aspen'],
+      base: 'water',
+      priceCents: 2_500,
+      quantity: 1,
+    },
+  ],
+  totalCents: 5_300,
   shippingAddress: {
     address: '123 Main St',
     city: 'Austin',
@@ -64,7 +96,11 @@ describe('order confirmation email', () => {
     expect(html).toContain('Dear Jane,');
     expect(html).toContain('Rose Quartz');
     expect(html).toContain('$50.00');
-    expect(html).toContain('$53.50');
+    expect(html).toContain('$3.00');
+    expect(html).toContain('$53.00');
+    expect(html).toContain('Florida sales tax (6%)');
+    expect(html).toContain('Custom Blend (Olive, Aspen)');
+    expect(html).toContain('Base: Water');
     expect(html).toContain('123 Main St');
     expect(html).toContain('Shipping Address:');
     expect(html).toContain('is being processed');
@@ -85,7 +121,11 @@ describe('order confirmation email', () => {
     expect(html).toContain('Hola, Jane:');
     expect(html).toContain('Rose Quartz');
     expect(html).toMatch(/50,00\s\$/);
-    expect(html).toMatch(/53,50\s\$/);
+    expect(html).toMatch(/3,00\s\$/);
+    expect(html).toMatch(/53,00\s\$/);
+    expect(html).toContain('Impuesto de ventas de Florida (6%)');
+    expect(html).toContain('Mezcla Personalizada (Olive, Aspen)');
+    expect(html).toContain('Base: Agua');
     expect(html).toContain('Dirección de envío:');
     expect(html).toContain('lo estamos procesando');
     expect(html).toContain('Todos los derechos reservados.');
@@ -172,4 +212,132 @@ describe('verification email', () => {
       'Restablece tu contraseña',
     );
   });
+});
+
+describe('appointment email', () => {
+  const appointment = {
+    recipientName: 'Jane',
+    counterpartyName: 'Alex',
+    appointmentDate: '2026-12-15',
+    hour: 9,
+    previousAppointmentDate: null,
+    previousHour: null,
+    priceCents: 5_000,
+  };
+  const variants: Pick<AppointmentEmailData, 'audience' | 'kind'>[] = [
+    { audience: 'customer', kind: 'booked' },
+    { audience: 'customer', kind: 'cancelled' },
+    { audience: 'customer', kind: 'rescheduled' },
+    { audience: 'customer', kind: 'reminderToday' },
+    { audience: 'customer', kind: 'reminderTomorrow' },
+    { audience: 'therapist', kind: 'booked' },
+    { audience: 'therapist', kind: 'cancelled' },
+    { audience: 'therapist', kind: 'rescheduled' },
+  ];
+
+  test.each(variants)(
+    'translates the $kind email of the $audience',
+    async ({ audience, kind }) => {
+      const [englishSubject, spanishSubject] = await Promise.all(
+        routing.locales.map((locale) =>
+          getAppointmentEmailSubject({
+            audience,
+            kind,
+            counterpartyName: 'Alex',
+            locale,
+          }),
+        ),
+      );
+
+      expect(englishSubject).toContain('Alex');
+      expect(spanishSubject).toContain('Alex');
+      expect(spanishSubject).not.toBe(englishSubject);
+      expect(`${englishSubject}${spanishSubject}`).not.toContain(
+        'AppointmentEmail.',
+      );
+    },
+  );
+
+  test('shows the reminder of tomorrow in Spanish with the price', async () => {
+    const html = await render(
+      <AppointmentEmail
+        {...appointment}
+        audience="customer"
+        kind="reminderTomorrow"
+        locale="es"
+      />,
+    );
+
+    expect(html).toContain('lang="es"');
+    expect(html).toContain('Hola, Jane:');
+    expect(html).toContain('mañana tienes una cita terapéutica');
+    expect(html).toContain('martes, 15 de diciembre de 2026, 09:00');
+    expect(html).toContain('zona horaria de Florida');
+    expect(html).toMatch(/50,00\s\$/);
+    expect(html).not.toContain('Horario anterior');
+  });
+
+  test('does not offer to change an appointment that was cancelled', async () => {
+    const [cancelled, booked] = await Promise.all(
+      (['cancelled', 'booked'] as const).map((kind) =>
+        render(
+          <AppointmentEmail
+            {...appointment}
+            audience="customer"
+            kind={kind}
+            locale="es"
+          />,
+        ),
+      ),
+    );
+
+    expect(cancelled).not.toContain('Puedes cambiar o cancelar tu cita');
+    expect(booked).toContain('Puedes cambiar o cancelar tu cita');
+  });
+
+  test('shows the old and new time to the therapist without the price', async () => {
+    const html = await render(
+      <AppointmentEmail
+        {...appointment}
+        previousAppointmentDate="2026-12-14"
+        previousHour={16}
+        audience="therapist"
+        kind="rescheduled"
+        locale="en"
+      />,
+    );
+
+    expect(html).toContain('Alex moved their appointment to a new time.');
+    expect(html).toContain('Tuesday, December 15, 2026, 09:00');
+    expect(html).toContain('Monday, December 14, 2026, 16:00');
+    expect(html).not.toContain('$50.00');
+  });
+});
+
+describe('account exists email', () => {
+  test.each<[Locale, string, string, string]>([
+    ['en', 'You already have an account', 'Sign in', 'Reset password'],
+    ['es', 'Ya tienes una cuenta', 'Iniciar sesión', 'Restablecer contraseña'],
+  ])(
+    'tells the person in %s how to sign in',
+    async (locale, heading, login, resetPassword) => {
+      const html = await render(
+        <AccountExistsEmail
+          companyName="Breathe Coherence"
+          loginUrl="https://example.com/login"
+          resetPasswordUrl="https://example.com/forgot-password"
+          locale={locale}
+        />,
+      );
+
+      expect(html).toContain(heading);
+      expect(html).toContain(login);
+      expect(html).toContain('href="https://example.com/login"');
+      expect(html).toContain(resetPassword);
+      expect(html).toContain('href="https://example.com/forgot-password"');
+      expect(
+        await getAccountExistsEmailSubject('Breathe Coherence', locale),
+      ).toContain('Breathe Coherence');
+    },
+  );
 });

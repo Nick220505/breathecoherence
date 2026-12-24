@@ -22,6 +22,20 @@ export const updateUserSchema = z.object({
 
 export type UpdateUser = z.infer<typeof updateUserSchema>;
 
+export const adminUserUpdateSchema = z.object({
+  userId: z.string().min(1),
+  data: updateUserSchema.pick({ name: true, role: true }).partial(),
+});
+
+export type AdminUserUpdate = z.infer<typeof adminUserUpdateSchema>;
+
+export const setUserRoleSchema = z.object({
+  userId: z.string().min(1),
+  role: roleSchema,
+});
+
+export type SetUserRole = z.infer<typeof setUserRoleSchema>;
+
 export const removeUserSchema = z.object({
   userId: z.string().min(1),
 });

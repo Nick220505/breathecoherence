@@ -124,6 +124,7 @@ describe('Therapeutic appointment booking management API', () => {
           appointmentId: 'appointment-1',
           customerId: 'customer-1',
           change: { action: 'cancel' },
+          locale: 'en',
         });
       },
     });

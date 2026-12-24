@@ -33,9 +33,9 @@ vi.mock('./update-order-status-dialog', () => ({
   ),
 }));
 
-vi.mock('./delivery-details-dialog', () => ({
-  DeliveryDetailsDialog: ({ orderId }: { orderId: string }) => (
-    <div data-testid="delivery-details-dialog">{orderId}</div>
+vi.mock('./order-details-dialog', () => ({
+  OrderDetailsDialog: ({ orderId }: { orderId: string }) => (
+    <div data-testid="order-details-dialog">{orderId}</div>
   ),
 }));
 
@@ -52,6 +52,10 @@ describe('OrderTable', () => {
       status: 'PAID',
       paymentMethod: 'CARD',
       itemCount: 2,
+      returnedUnits: 0,
+      exchangedUnits: 0,
+      hasOpenReturnRequest: false,
+      paidWithoutStockAt: null,
       createdAt: new Date('2024-01-01'),
     },
     {
@@ -61,6 +65,10 @@ describe('OrderTable', () => {
       status: 'PENDING',
       paymentMethod: 'PHYSICAL',
       itemCount: 1,
+      returnedUnits: 0,
+      exchangedUnits: 0,
+      hasOpenReturnRequest: false,
+      paidWithoutStockAt: null,
       createdAt: new Date('2024-01-02'),
     },
   ];
@@ -84,6 +92,10 @@ describe('OrderTable', () => {
       status: 'PENDING',
       paymentMethod: null,
       itemCount: 1,
+      returnedUnits: 0,
+      exchangedUnits: 0,
+      hasOpenReturnRequest: false,
+      paidWithoutStockAt: null,
       createdAt: new Date('2024-01-03'),
     };
 
@@ -107,17 +119,15 @@ describe('OrderTable', () => {
     expect(screen.getByText('notRecorded')).toBeInTheDocument();
   });
 
-  test('opens the delivery details of an order', async () => {
+  test('opens the details of an order', async () => {
     const user = userEvent.setup();
     render(<OrderTable orders={mockOrders} />);
 
     await user.click(
-      screen.getAllByRole('button', { name: 'deliveryTooltip' })[1],
+      screen.getAllByRole('button', { name: 'detailsTooltip' })[1],
     );
 
-    expect(screen.getByTestId('delivery-details-dialog')).toHaveTextContent(
-      '2',
-    );
+    expect(screen.getByTestId('order-details-dialog')).toHaveTextContent('2');
   });
 
   test.each(['PENDING', 'PAID'] as const)(
@@ -139,4 +149,29 @@ describe('OrderTable', () => {
       ).toBeDisabled();
     },
   );
+
+  test('says that there are no orders', () => {
+    render(<OrderTable orders={[]} />);
+
+    expect(screen.getByText('empty')).toBeInTheDocument();
+  });
+
+  test('points out the payments without stock and the unfinished ones', () => {
+    render(
+      <OrderTable
+        orders={[
+          { ...mockOrders[0], status: 'PENDING' },
+          {
+            ...mockOrders[0],
+            id: '2',
+            status: 'PENDING',
+            paidWithoutStockAt: new Date('2024-01-01'),
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('paymentIncomplete')).toBeInTheDocument();
+    expect(screen.getByText('paidWithoutStock')).toBeInTheDocument();
+  });
 });

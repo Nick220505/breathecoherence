@@ -35,8 +35,13 @@ export default async function ProductsLoading() {
               <TableHead>{t('category')}</TableHead>
               <TableHead>{t('price')}</TableHead>
               <TableHead>{t('stock')}</TableHead>
-              <TableHead>{t('createdAt')}</TableHead>
-              <TableHead>{t('updatedAt')}</TableHead>
+              <TableHead>{t('minStock')}</TableHead>
+              <TableHead className="hidden 2xl:table-cell">
+                {t('createdAt')}
+              </TableHead>
+              <TableHead className="hidden 2xl:table-cell">
+                {t('updatedAt')}
+              </TableHead>
               <TableHead className="text-right">{t('actions')}</TableHead>
             </TableRow>
           </TableHeader>
@@ -61,9 +66,12 @@ export default async function ProductsLoading() {
                     <div className="bg-muted h-4 w-12 animate-pulse rounded" />
                   </TableCell>
                   <TableCell>
+                    <div className="bg-muted h-4 w-12 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell className="hidden 2xl:table-cell">
                     <div className="bg-muted h-4 w-24 animate-pulse rounded" />
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden 2xl:table-cell">
                     <div className="bg-muted h-4 w-24 animate-pulse rounded" />
                   </TableCell>
                   <TableCell className="text-right">

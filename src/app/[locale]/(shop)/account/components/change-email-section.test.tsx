@@ -6,12 +6,14 @@ import { ChangeEmailSection } from './change-email-section';
 
 vi.mock('./change-email-form', () => ({
   ChangeEmailForm: ({
+    email,
     onCodeSent,
   }: {
     email: string;
     onCodeSent: (email: string) => void;
   }) => (
     <div data-testid="change-email-form">
+      <input aria-label="New email" defaultValue={email} />
       <button onClick={() => onCodeSent('new@example.com')}>Send Code</button>
     </div>
   ),
@@ -65,5 +67,12 @@ describe('ChangeEmailSection', () => {
     await user.click(finishButton);
 
     expect(screen.getByTestId('change-email-form')).toBeInTheDocument();
+  });
+
+  test('shows the new address after the change', () => {
+    const { rerender } = render(<ChangeEmailSection email="old@example.com" />);
+    rerender(<ChangeEmailSection email="new@example.com" />);
+
+    expect(screen.getByLabelText('New email')).toHaveValue('new@example.com');
   });
 });

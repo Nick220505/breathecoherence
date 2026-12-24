@@ -13,27 +13,27 @@ import {
 import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import type {
   CheckoutConfirmation,
   PayPalOrderResponse,
 } from '@/features/checkout/types';
-import {
-  type Checkout,
-  type PaymentIntentRequest,
-} from '@/features/orders/validators';
+import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
 import { useRouter } from '@/i18n/navigation';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import type { ErrorResponse } from '@/lib/types';
 
 interface PayPalPaymentButtonProps {
-  items: PaymentIntentRequest['items'];
+  items: CheckoutRequest['items'];
+  totalCents: number;
   getValues: () => Checkout;
   isFormValid: boolean;
 }
 
 export function PayPalPaymentButton({
   items,
+  totalCents,
   getValues,
   isFormValid,
 }: Readonly<PayPalPaymentButtonProps>) {
@@ -43,43 +43,48 @@ export function PayPalPaymentButton({
   const t = useTranslations('PayPalPaymentButton');
   const locale = useLocale();
   const router = useRouter();
+  const { refreshCart } = useCart();
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [unresolvedPayment, setUnresolvedPayment] = useState<string | null>(
     null,
   );
   const [failedAttempts, setFailedAttempts] = useState(0);
 
-  const buildShippingDetails = (formData: Checkout) => ({
-    name: formData.name,
-    email: formData.email,
-    address: formData.address,
-    city: formData.city,
-    state: formData.state,
-    zipCode: formData.postalCode,
-    orderNotes: formData.orderNotes,
-  });
-
   const handleError = (error: unknown) => {
     console.error('PayPal payment error:', error);
-    setCaptureError(t('error.paymentFailed'));
+    setCaptureError((message) => message ?? t('error.paymentFailed'));
     setFailedAttempts((attempts) => attempts + 1);
+  };
+
+  const getCreationError = async (response: Response): Promise<string> => {
+    if (response.status === 401) return t('error.signInRequired');
+    if (response.status === 404 || response.status === 409)
+      void refreshCart(locale);
+
+    const { errorCode }: ErrorResponse = await response.json();
+    return errorCode && t.has(`createError.${errorCode}`)
+      ? t(`createError.${errorCode}`)
+      : t('error.paymentFailed');
   };
 
   const createOrder = async () => {
     setCaptureError(null);
 
     try {
-      const formData = getValues();
       const response = await fetch('/api/paypal/create-order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amountCents: 0,
+          totalCents,
           items,
-          shippingDetails: buildShippingDetails(formData),
+          shippingDetails: getValues(),
         }),
       });
-      if (!response.ok) throw new Error('Failed to create PayPal order');
+      if (!response.ok) {
+        const creationError = await getCreationError(response);
+        setCaptureError(creationError);
+        throw new Error('Failed to create PayPal order');
+      }
 
       const { paypalOrderId }: PayPalOrderResponse = await response.json();
       return { orderId: paypalOrderId };

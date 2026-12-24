@@ -1,40 +1,182 @@
 import 'server-only';
 
-import { APPOINTMENT_PRICE_CENTS } from './constants';
+import type { Locale } from 'next-intl';
+
+import {
+  AppointmentEmail,
+  getAppointmentEmailSubject,
+} from '@/components/email-templates/appointment-email';
+import { userService } from '@/features/users/service';
+import { sendEmail } from '@/lib/email';
+import { resolveLocale } from '@/lib/locale';
+
+import {
+  APPOINTMENT_PRICE_CENTS,
+  UPCOMING_AVAILABILITY_DAYS,
+  WORKING_DAYS,
+} from './constants';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
-  getCurrentWeekStart,
   getDayOfWeek,
+  getMonthEnd,
+  getMonthStart,
   isFutureAppointment,
 } from './dates';
 import {
   AppointmentNotFoundError,
   AppointmentSlotUnavailableError,
+  ScheduleBlockNotAllowedError,
 } from './errors';
 import { appointmentRepository } from './repository';
 import type {
   AppointmentBookingConfirmation,
+  AppointmentEmailData,
+  AppointmentEmailRecord,
   AppointmentNotification,
+  AppointmentReminderRunResult,
+  AppointmentSlot,
   AvailableAppointmentSlot,
-  BookedAppointmentSlot,
+  BookedAppointmentCounts,
   CustomerAppointment,
   DailyAppointmentDemand,
   ManageAppointmentResult,
   PublicTherapistSchedule,
+  ScheduledAppointmentSlot,
   ScheduleSlot,
   TherapistAppointmentDetails,
 } from './types';
 import type {
   CreateAppointment,
   CustomerAppointmentChange,
+  ReadAppointmentNotifications,
   UpdateSchedule,
+  UpdateScheduleBlocks,
 } from './validators';
 
+const sendAppointmentEmail = async (
+  { id, customerEmail, therapistEmail }: AppointmentEmailRecord,
+  emailData: AppointmentEmailData,
+) => {
+  await sendEmail({
+    to: emailData.audience === 'customer' ? customerEmail : therapistEmail,
+    subject: await getAppointmentEmailSubject(emailData),
+    react: await AppointmentEmail(emailData),
+    idempotencyKey: `appointment-${emailData.kind}/${emailData.audience}/${id}`,
+  });
+};
+
+const notifyAppointmentChange = async ({
+  appointmentId,
+  customerId,
+  locale,
+  kind,
+  previousAppointmentDate = null,
+  previousHour = null,
+}: {
+  appointmentId: string;
+  customerId: string;
+  locale: Locale;
+  kind: 'booked' | 'cancelled' | 'rescheduled';
+  previousAppointmentDate?: string | null;
+  previousHour?: number | null;
+}) => {
+  try {
+    await userService.updateLocale(customerId, locale);
+    const appointment =
+      await appointmentRepository.findEmailRecord(appointmentId);
+    if (!appointment) throw new AppointmentNotFoundError();
+
+    const schedule = {
+      appointmentDate: appointment.appointmentDate,
+      hour: appointment.hour,
+      priceCents: appointment.priceCents,
+      previousAppointmentDate,
+      previousHour,
+    };
+    await Promise.all([
+      sendAppointmentEmail(appointment, {
+        ...schedule,
+        audience: 'customer',
+        kind,
+        recipientName: appointment.customerName,
+        counterpartyName: appointment.therapistName,
+        locale: resolveLocale(appointment.customerLocale),
+      }),
+      sendAppointmentEmail(appointment, {
+        ...schedule,
+        audience: 'therapist',
+        kind,
+        recipientName: appointment.therapistName,
+        counterpartyName: appointment.customerName,
+        locale: resolveLocale(appointment.therapistLocale),
+      }),
+    ]);
+  } catch (error) {
+    console.error('Error notifying an appointment change:', error);
+  }
+};
+
+const getSlotKey = ({ therapistId, appointmentDate, hour }: AppointmentSlot) =>
+  [therapistId, appointmentDate, hour].join(':');
+
+const getSlotsByStatus = async ({
+  startDate,
+  endDate,
+}: {
+  startDate: string;
+  endDate: string;
+}) => {
+  const [schedules, bookedSlots, blockedSlots] = await Promise.all([
+    appointmentRepository.findPublicSchedules(),
+    appointmentRepository.findBookedSlots({ startDate, endDate }),
+    appointmentRepository.findBlockedSlots({ startDate, endDate }),
+  ]);
+  const takenSlotKeys = new Set(
+    [...bookedSlots, ...blockedSlots].map(getSlotKey),
+  );
+  const availableSlots: AvailableAppointmentSlot[] = [];
+
+  for (
+    let appointmentDate = startDate;
+    appointmentDate <= endDate;
+    appointmentDate = addCalendarDays(appointmentDate, 1)
+  ) {
+    const dayOfWeek = getDayOfWeek(appointmentDate);
+
+    for (const schedule of schedules) {
+      const slot = {
+        therapistId: schedule.therapistId,
+        therapistName: schedule.therapistName,
+        appointmentDate,
+        hour: schedule.hour,
+      };
+
+      if (
+        schedule.isAvailable &&
+        schedule.dayOfWeek === dayOfWeek &&
+        isFutureAppointment(appointmentDate, schedule.hour) &&
+        !takenSlotKeys.has(getSlotKey(slot))
+      ) {
+        availableSlots.push(slot);
+      }
+    }
+  }
+
+  return { availableSlots, bookedSlots, blockedSlots };
+};
+
 export const appointmentService = {
-  async getBookedCount(): Promise<number> {
-    const appointmentCount = await appointmentRepository.countBooked();
-    return appointmentCount;
+  async getBookedCounts(): Promise<BookedAppointmentCounts> {
+    const today = getCurrentDateInFlorida();
+    const [upcoming, currentMonth] = await Promise.all([
+      appointmentRepository.countBooked({ startDate: today }),
+      appointmentRepository.countBooked({
+        startDate: getMonthStart(today),
+        endDate: getMonthEnd(today),
+      }),
+    ]);
+    return { upcoming, currentMonth };
   },
 
   async getDailyDemand(
@@ -84,69 +226,34 @@ export const appointmentService = {
     return [...schedulesByTherapist.values()];
   },
 
-  async getBookedSlotsForWeek(
+  async getSlotsForWeek(
     weekStart: string,
-  ): Promise<BookedAppointmentSlot[]> {
-    const bookedSlots = await appointmentRepository.findBookedSlotsForWeek({
-      weekStart,
-      weekEnd: addCalendarDays(weekStart, 5),
-    });
-    return bookedSlots;
+  ): Promise<ScheduledAppointmentSlot[]> {
+    const { availableSlots, bookedSlots, blockedSlots } =
+      await getSlotsByStatus({
+        startDate: weekStart,
+        endDate: addCalendarDays(weekStart, 6),
+      });
+    return [
+      ...availableSlots.map(({ therapistId, appointmentDate, hour }) => ({
+        therapistId,
+        appointmentDate,
+        hour,
+        status: 'AVAILABLE' as const,
+      })),
+      ...bookedSlots.map((slot) => ({ ...slot, status: 'BOOKED' as const })),
+      ...blockedSlots
+        .filter((slot) => isFutureAppointment(slot.appointmentDate, slot.hour))
+        .map((slot) => ({ ...slot, status: 'BLOCKED' as const })),
+    ];
   },
 
   async getUpcomingAvailability(): Promise<AvailableAppointmentSlot[]> {
-    const currentDate = getCurrentDateInFlorida();
-    const lastAppointmentDate = addCalendarDays(currentDate, 27);
-    const weekStarts = Array.from({ length: 5 }, (_, weekIndex) =>
-      addCalendarDays(getCurrentWeekStart(), weekIndex * 7),
-    );
-    const [therapists, bookedSlotsByWeek] = await Promise.all([
-      this.getPublicSchedules(),
-      Promise.all(
-        weekStarts.map((weekStart) => this.getBookedSlotsForWeek(weekStart)),
-      ),
-    ]);
-    const bookedSlotKeys = new Set(
-      bookedSlotsByWeek
-        .flat()
-        .map(({ therapistId, appointmentDate, hour }) =>
-          [therapistId, appointmentDate, hour].join(':'),
-        ),
-    );
-    const availableSlots: AvailableAppointmentSlot[] = [];
-
-    for (const weekStart of weekStarts) {
-      for (let dayOffset = 0; dayOffset < 6; dayOffset += 1) {
-        const appointmentDate = addCalendarDays(weekStart, dayOffset);
-        if (appointmentDate > lastAppointmentDate) continue;
-        const dayOfWeek = getDayOfWeek(appointmentDate);
-
-        for (const therapist of therapists) {
-          for (const slot of therapist.slots) {
-            const slotKey = [
-              therapist.therapistId,
-              appointmentDate,
-              slot.hour,
-            ].join(':');
-
-            if (
-              slot.dayOfWeek === dayOfWeek &&
-              slot.isAvailable &&
-              isFutureAppointment(appointmentDate, slot.hour) &&
-              !bookedSlotKeys.has(slotKey)
-            ) {
-              availableSlots.push({
-                therapistId: therapist.therapistId,
-                therapistName: therapist.therapistName,
-                appointmentDate,
-                hour: slot.hour,
-              });
-            }
-          }
-        }
-      }
-    }
-
+    const startDate = getCurrentDateInFlorida();
+    const { availableSlots } = await getSlotsByStatus({
+      startDate,
+      endDate: addCalendarDays(startDate, UPCOMING_AVAILABILITY_DAYS - 1),
+    });
     return availableSlots;
   },
 
@@ -158,7 +265,7 @@ export const appointmentService = {
       await appointmentRepository.findTherapistAppointmentsForWeek({
         therapistId,
         weekStart,
-        weekEnd: addCalendarDays(weekStart, 5),
+        weekEnd: addCalendarDays(weekStart, 6),
       });
     return appointments;
   },
@@ -213,19 +320,69 @@ export const appointmentService = {
         notification.recipientId === notification.therapistId
           ? notification.customerName
           : notification.therapistName,
+      isUnread: notification.readAt === null,
       createdAt: notification.createdAt.toISOString(),
     }));
     return notifications;
   },
 
+  async sendDailyReminders(): Promise<AppointmentReminderRunResult> {
+    const today = getCurrentDateInFlorida();
+    const appointments = await appointmentRepository.findPendingReminderEmails({
+      startDate: today,
+      endDate: addCalendarDays(today, 1),
+    });
+    const upcomingAppointments = appointments.filter((appointment) =>
+      isFutureAppointment(appointment.appointmentDate, appointment.hour),
+    );
+    let remindersSent = 0;
+    let remindersFailed = 0;
+
+    for (const appointment of upcomingAppointments) {
+      const isClaimed = await appointmentRepository.claimReminderEmail(
+        appointment.id,
+      );
+      if (!isClaimed) continue;
+
+      try {
+        await appointmentRepository.createReminderNotification({
+          appointmentId: appointment.id,
+          appointmentDate: appointment.appointmentDate,
+        });
+        await sendAppointmentEmail(appointment, {
+          audience: 'customer',
+          kind:
+            appointment.appointmentDate === today
+              ? 'reminderToday'
+              : 'reminderTomorrow',
+          recipientName: appointment.customerName,
+          counterpartyName: appointment.therapistName,
+          appointmentDate: appointment.appointmentDate,
+          hour: appointment.hour,
+          previousAppointmentDate: null,
+          previousHour: null,
+          priceCents: appointment.priceCents,
+          locale: resolveLocale(appointment.customerLocale),
+        });
+        remindersSent += 1;
+      } catch (error) {
+        console.error('Error sending an appointment reminder:', error);
+        await appointmentRepository.releaseReminderEmail(appointment.id);
+        remindersFailed += 1;
+      }
+    }
+
+    return { remindersSent, remindersFailed };
+  },
+
   async createBooking(
     { therapistId, appointmentDate, hour }: CreateAppointment,
     customerId: string,
+    locale: Locale,
   ): Promise<AppointmentBookingConfirmation> {
     const dayOfWeek = getDayOfWeek(appointmentDate);
     if (
-      dayOfWeek < 1 ||
-      dayOfWeek > 6 ||
+      !WORKING_DAYS.includes(dayOfWeek) ||
       !isFutureAppointment(appointmentDate, hour)
     ) {
       throw new AppointmentSlotUnavailableError();
@@ -241,6 +398,13 @@ export const appointmentService = {
     });
     if (!appointment) throw new AppointmentSlotUnavailableError();
 
+    await notifyAppointmentChange({
+      appointmentId: appointment.id,
+      customerId,
+      locale,
+      kind: 'booked',
+    });
+
     return {
       appointmentDate: appointment.appointmentDate,
       hour: appointment.hour,
@@ -253,10 +417,12 @@ export const appointmentService = {
     appointmentId,
     customerId,
     change,
+    locale,
   }: {
     appointmentId: string;
     customerId: string;
     change: CustomerAppointmentChange;
+    locale: Locale;
   }): Promise<ManageAppointmentResult> {
     const currentAppointment =
       await appointmentRepository.findBookingForCustomer({
@@ -281,6 +447,13 @@ export const appointmentService = {
       });
       if (!cancelledAppointment) throw new AppointmentSlotUnavailableError();
 
+      await notifyAppointmentChange({
+        appointmentId: cancelledAppointment.id,
+        customerId,
+        locale,
+        kind: 'cancelled',
+      });
+
       return {
         action: 'CANCELLED',
         appointmentId: cancelledAppointment.id,
@@ -292,8 +465,7 @@ export const appointmentService = {
 
     const dayOfWeek = getDayOfWeek(change.appointmentDate);
     if (
-      dayOfWeek < 1 ||
-      dayOfWeek > 6 ||
+      !WORKING_DAYS.includes(dayOfWeek) ||
       !isFutureAppointment(change.appointmentDate, change.hour) ||
       (currentAppointment.appointmentDate === change.appointmentDate &&
         currentAppointment.hour === change.hour)
@@ -311,6 +483,15 @@ export const appointmentService = {
       });
     if (!rescheduledAppointment) throw new AppointmentSlotUnavailableError();
 
+    await notifyAppointmentChange({
+      appointmentId: rescheduledAppointment.appointment.id,
+      customerId,
+      locale,
+      kind: 'rescheduled',
+      previousAppointmentDate: rescheduledAppointment.previousAppointmentDate,
+      previousHour: rescheduledAppointment.previousHour,
+    });
+
     return {
       action: 'RESCHEDULED',
       appointmentId: rescheduledAppointment.appointment.id,
@@ -320,6 +501,16 @@ export const appointmentService = {
       previousAppointmentDate: rescheduledAppointment.previousAppointmentDate,
       previousHour: rescheduledAppointment.previousHour,
     };
+  },
+
+  async markNotificationsAsRead(
+    recipientId: string,
+    { notificationIds }: ReadAppointmentNotifications,
+  ): Promise<void> {
+    await appointmentRepository.updateNotificationsAsRead({
+      recipientId,
+      notificationIds,
+    });
   },
 
   async updateSchedule(
@@ -335,5 +526,35 @@ export const appointmentService = {
       hour,
       isAvailable,
     }));
+  },
+
+  async updateScheduleBlocks(
+    therapistId: string,
+    { blockDate, hours, isBlocked }: UpdateScheduleBlocks,
+  ): Promise<void> {
+    if (!isBlocked) {
+      await appointmentRepository.deleteScheduleBlocks({
+        therapistId,
+        blockDate,
+        hours,
+      });
+      return;
+    }
+
+    const dayOfWeek = getDayOfWeek(blockDate);
+    if (
+      !WORKING_DAYS.includes(dayOfWeek) ||
+      hours.some((hour) => !isFutureAppointment(blockDate, hour))
+    ) {
+      throw new ScheduleBlockNotAllowedError();
+    }
+
+    const blocksCreated = await appointmentRepository.createScheduleBlocks({
+      therapistId,
+      blockDate,
+      dayOfWeek,
+      hours,
+    });
+    if (!blocksCreated) throw new ScheduleBlockNotAllowedError();
   },
 };

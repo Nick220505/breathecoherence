@@ -58,10 +58,12 @@ describe('ChatWindow', () => {
     render(
       <ChatWindow
         form={result.current}
+        conversationId={0}
         messages={mockMessages}
         isTyping={false}
         messagesEndRef={messagesEndRef}
         onClose={vi.fn()}
+        onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );
@@ -80,10 +82,12 @@ describe('ChatWindow', () => {
     render(
       <ChatWindow
         form={result.current}
+        conversationId={0}
         messages={mockMessages}
         isTyping={false}
         messagesEndRef={messagesEndRef}
         onClose={onClose}
+        onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
       />,
     );

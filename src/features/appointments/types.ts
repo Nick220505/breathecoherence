@@ -1,3 +1,5 @@
+import type { Locale } from 'next-intl';
+
 import type {
   AppointmentNotificationRecord,
   TherapeuticAppointment,
@@ -15,17 +17,18 @@ export interface PublicTherapistSchedule {
   slots: ScheduleSlot[];
 }
 
-export interface BookedAppointmentSlot {
+export interface AppointmentSlot {
   therapistId: string;
   appointmentDate: string;
   hour: number;
 }
 
-export interface AvailableAppointmentSlot {
-  therapistId: string;
+export interface ScheduledAppointmentSlot extends AppointmentSlot {
+  status: 'AVAILABLE' | 'BOOKED' | 'BLOCKED';
+}
+
+export interface AvailableAppointmentSlot extends AppointmentSlot {
   therapistName: string;
-  appointmentDate: string;
-  hour: number;
 }
 
 export type AppointmentBookingConfirmation = Pick<
@@ -53,6 +56,45 @@ export type AppointmentReminderCandidate = Pick<
   'id' | 'customerId' | 'appointmentDate' | 'hour'
 >;
 
+export type AppointmentEmailRecord = Pick<
+  TherapeuticAppointment,
+  'id' | 'appointmentDate' | 'hour' | 'priceCents'
+> & {
+  customerName: string;
+  customerEmail: string;
+  customerLocale: Locale | null;
+  therapistName: string;
+  therapistEmail: string;
+  therapistLocale: Locale | null;
+};
+
+export type AppointmentEmailData = Pick<
+  TherapeuticAppointment,
+  'appointmentDate' | 'hour' | 'priceCents'
+> & {
+  recipientName: string;
+  counterpartyName: string;
+  previousAppointmentDate: string | null;
+  previousHour: number | null;
+  locale: Locale;
+} & (
+    | {
+        audience: 'customer';
+        kind:
+          | 'booked'
+          | 'cancelled'
+          | 'rescheduled'
+          | 'reminderToday'
+          | 'reminderTomorrow';
+      }
+    | { audience: 'therapist'; kind: 'booked' | 'cancelled' | 'rescheduled' }
+  );
+
+export interface AppointmentReminderRunResult {
+  remindersSent: number;
+  remindersFailed: number;
+}
+
 export type AppointmentNotification = Pick<
   AppointmentNotificationRecord,
   | 'id'
@@ -65,6 +107,7 @@ export type AppointmentNotification = Pick<
   type: 'APPOINTMENT';
   counterpartyName: string;
   priceCents: number | null;
+  isUnread: boolean;
   createdAt: string;
 };
 
@@ -85,6 +128,11 @@ export type ManageAppointmentResult =
       previousAppointmentDate: string;
       previousHour: number;
     };
+
+export interface BookedAppointmentCounts {
+  upcoming: number;
+  currentMonth: number;
+}
 
 export interface DailyAppointmentDemand {
   date: string;

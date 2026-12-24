@@ -29,13 +29,16 @@ export function ChatMessage({ message }: ChatMessageProps) {
     >
       <div
         className={cn(
-          'max-w-[80%] rounded-lg p-3',
+          'rounded-lg p-3',
+          message.products?.length ? 'w-full' : 'max-w-[80%]',
           isAssistant
             ? 'bg-secondary text-secondary-foreground'
             : 'bg-primary text-primary-foreground',
         )}
       >
-        <ReactMarkdown>{message.content}</ReactMarkdown>
+        <div className="space-y-2 wrap-break-word [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
+          <ReactMarkdown>{message.content}</ReactMarkdown>
+        </div>
         {message.products && message.products.length > 0 && (
           <div className="mt-4 space-y-2">
             <p className="font-semibold">{t('recommendedProducts')}</p>

@@ -2,6 +2,10 @@ import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Heading, Section, Text } from 'react-email';
 
+import {
+  calculateCheckoutTotals,
+  calculateSubtotal,
+} from '@/features/checkout/pricing';
 import type { PaymentMethod } from '@/features/orders/schema';
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
 import { formatMoney } from '@/lib/money';
@@ -44,6 +48,9 @@ export async function OrderConfirmationEmail({
     namespace: 'OrderConfirmationEmail',
   });
   const isPaidOnCollection = paymentMethod === 'PHYSICAL';
+  const { subtotalCents, taxCents } = calculateCheckoutTotals(
+    calculateSubtotal(items),
+  );
 
   return (
     <EmailLayout locale={locale} preview={t('preview', { orderId })}>
@@ -78,9 +85,21 @@ export async function OrderConfirmationEmail({
           </thead>
           <tbody>
             {items.map((item, index) => (
-              <tr key={`${item.name}-${index}`}>
+              <tr key={`${item.productName}-${index}`}>
                 <td className="border-0 border-b border-solid border-gray-300 py-2">
-                  {item.name}
+                  {item.essenceNames
+                    ? t('customBlend', {
+                        essences: item.essenceNames.join(', '),
+                      })
+                    : item.productName}
+                  {item.base && (
+                    <>
+                      <br />
+                      <span className="text-sm text-gray-600">
+                        {t('base', { base: t(`baseName.${item.base}`) })}
+                      </span>
+                    </>
+                  )}
                 </td>
                 <td className="border-0 border-b border-solid border-gray-300 py-2 text-center">
                   {item.quantity}
@@ -92,6 +111,22 @@ export async function OrderConfirmationEmail({
             ))}
           </tbody>
           <tfoot>
+            <tr>
+              <td colSpan={2} className="pt-2 text-right">
+                {t('subtotal')}
+              </td>
+              <td className="pt-2 text-right">
+                {formatMoney(subtotalCents, locale)}
+              </td>
+            </tr>
+            <tr>
+              <td colSpan={2} className="pt-1 text-right">
+                {t('tax')}
+              </td>
+              <td className="pt-1 text-right">
+                {formatMoney(taxCents, locale)}
+              </td>
+            </tr>
             <tr>
               <td colSpan={2} className="py-2 text-right font-bold">
                 {t('total')}

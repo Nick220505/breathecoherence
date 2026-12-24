@@ -30,8 +30,8 @@ describe('ProductRecommendation', () => {
       id: '1',
       name: 'Test Product',
       priceCents: 10_000,
-      imageBase64: null,
-      category: undefined,
+      stock: 5,
+      category: null,
     };
 
     render(<ProductRecommendation product={mockProduct} />);
@@ -44,8 +44,8 @@ describe('ProductRecommendation', () => {
       id: '1',
       name: 'Test Product',
       priceCents: 10_000,
-      imageBase64: null,
-      category: undefined,
+      stock: 5,
+      category: null,
     };
 
     render(<ProductRecommendation product={mockProduct} />);
@@ -58,8 +58,8 @@ describe('ProductRecommendation', () => {
       id: '1',
       name: 'Test Product',
       priceCents: 10_000,
-      imageBase64: null,
-      category: undefined,
+      stock: 5,
+      category: null,
     };
 
     render(<ProductRecommendation product={mockProduct} />);
@@ -72,8 +72,8 @@ describe('ProductRecommendation', () => {
       id: '1',
       name: 'Test Product',
       priceCents: 10_000,
-      imageBase64: null,
-      category: undefined,
+      stock: 5,
+      category: null,
     };
 
     render(<ProductRecommendation product={mockProduct} />);
@@ -81,5 +81,45 @@ describe('ProductRecommendation', () => {
     const image = screen.getByTestId('mock-image');
     expect(image).toBeInTheDocument();
     expect(image).toHaveAttribute('data-alt', 'Test Product');
+  });
+
+  test('shows the translated category name and the matching placeholder', () => {
+    render(
+      <ProductRecommendation
+        product={{
+          id: '1',
+          name: 'Flor de loto',
+          priceCents: 10_000,
+          stock: 5,
+          category: {
+            name: 'Geometría Sagrada',
+            slug: 'sacred-geometry',
+          },
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Geometría Sagrada')).toBeInTheDocument();
+    expect(screen.getByTestId('mock-image')).toHaveAttribute(
+      'data-src',
+      '/products/sacred-geometry.svg#1',
+    );
+    expect(screen.queryByText('outOfStock')).not.toBeInTheDocument();
+  });
+
+  test('marks a sold-out product', () => {
+    render(
+      <ProductRecommendation
+        product={{
+          id: '1',
+          name: 'Flor de loto',
+          priceCents: 10_000,
+          stock: 0,
+          category: null,
+        }}
+      />,
+    );
+
+    expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });
 });

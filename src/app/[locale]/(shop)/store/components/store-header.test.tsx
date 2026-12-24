@@ -35,6 +35,7 @@ describe('StoreHeader', () => {
       id: '1',
       name: 'Test Category',
       description: 'Test description',
+      slug: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -49,6 +50,7 @@ describe('StoreHeader', () => {
       id: '1',
       name: 'Test Category',
       description: 'Test description',
+      slug: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     };

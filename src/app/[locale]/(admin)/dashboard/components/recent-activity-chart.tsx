@@ -1,7 +1,7 @@
 import { Activity, ShoppingCart, User } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { OrderStatusBadge } from '@/components/order-status-badge';
+import { OrderStateBadge } from '@/components/order-state-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboardService } from '@/features/dashboard/service';
 import { formatMoney } from '@/lib/money';
@@ -86,8 +86,8 @@ export async function RecentActivityChart() {
                     </p>
 
                     <div className="flex items-center justify-between">
-                      {activity.status && (
-                        <OrderStatusBadge status={activity.status} />
+                      {activity.order && (
+                        <OrderStateBadge order={activity.order} />
                       )}
                       {activity.amountCents && (
                         <p className="text-sm font-medium">

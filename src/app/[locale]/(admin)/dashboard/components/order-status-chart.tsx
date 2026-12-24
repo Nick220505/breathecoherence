@@ -28,7 +28,13 @@ export async function OrderStatusChart() {
       </CardHeader>
       <CardContent>
         <div className="space-y-6">
-          <OrderStatusPieChart data={statusData} />
+          {total === 0 ? (
+            <p className="text-muted-foreground py-8 text-center text-sm">
+              {t('noOrders')}
+            </p>
+          ) : (
+            <OrderStatusPieChart data={statusData} />
+          )}
 
           <div className="space-y-3">
             {statusData.map((status) => {

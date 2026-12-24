@@ -1,15 +1,20 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
 } from '@/features/appointments/dates';
+import type { AppointmentNotification } from '@/features/appointments/types';
 
 import { NotificationBell } from './notification-bell';
 
-const mockUseSession = vi.hoisted(() => vi.fn());
+const { mockUseSession, mockRouter } = vi.hoisted(() => ({
+  mockUseSession: vi.fn(),
+  mockRouter: { refresh: vi.fn() },
+}));
 
 vi.mock('@/lib/auth-client', () => ({
   authClient: { useSession: mockUseSession },
@@ -19,19 +24,36 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en-US',
   useTranslations: () =>
     Object.assign(
-      (key: string, values?: Record<string, string>) =>
+      (key: string, values?: Record<string, string | number>) =>
         values ? `${key}:${Object.values(values).join(',')}` : key,
       { has: () => true },
     ),
 }));
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ href, children }: { href: string; children: string }) => (
-    <a href={href}>{children}</a>
+  useRouter: () => mockRouter,
+  Link: ({
+    href,
+    children,
+  }: {
+    href: string | { pathname: string; hash?: string };
+    children: string;
+  }) => (
+    <a
+      href={
+        typeof href === 'string' ? href : `${href.pathname}#${href.hash ?? ''}`
+      }
+    >
+      {children}
+    </a>
   ),
 }));
 
-const appointmentNotification = {
+vi.mock('sonner', () => ({
+  toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
+}));
+
+const appointmentNotification: AppointmentNotification = {
   id: 'appointment-event-1',
   type: 'APPOINTMENT',
   event: 'RESCHEDULED',
@@ -41,10 +63,45 @@ const appointmentNotification = {
   previousHour: 9,
   counterpartyName: 'Alex Therapist',
   priceCents: 5_000,
+  isUnread: true,
   createdAt: '2026-12-12T12:00:00.000Z',
 };
 
+const cancelledNotification: AppointmentNotification = {
+  ...appointmentNotification,
+  id: 'appointment-event-2',
+  event: 'CANCELLED',
+  counterpartyName: 'Casey Customer',
+  priceCents: null,
+};
+
+const signInAsTherapist = () =>
+  mockUseSession.mockReturnValue({
+    data: { user: { id: 'therapist-1', role: 'THERAPIST' } },
+  });
+
+const returnNotification = {
+  id: 'return-1',
+  type: 'RETURN_REQUEST',
+  orderId: 'order-1',
+  requestType: 'RETURN',
+  items: [
+    { productName: 'Olive', essenceNames: null, base: 'water', quantity: 2 },
+  ],
+  status: 'REQUESTED',
+  reason: 'It arrived broken',
+  createdAt: '2026-12-12T12:00:00.000Z',
+  customerName: 'Casey Customer',
+  customerEmail: 'casey@example.com',
+};
+
+const signInAsStaff = () =>
+  mockUseSession.mockReturnValue({
+    data: { user: { id: 'employee-1', role: 'EMPLOYEE' } },
+  });
+
 beforeEach(() => {
+  vi.clearAllMocks();
   mockUseSession.mockReturnValue({
     data: { user: { id: 'customer-1', role: 'USER' } },
   });
@@ -56,6 +113,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
+  mockRouter.refresh.mockClear();
   vi.unstubAllGlobals();
 });
 
@@ -65,7 +124,7 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
     await user.click(screen.getByRole('button', { name: 'open' }));
 
@@ -77,7 +136,7 @@ describe('NotificationBell', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'viewAppointments' }),
-    ).toHaveAttribute('href', '/therapeutic-appointments');
+    ).toHaveAttribute('href', '/account#appointments');
   });
 
   test('shows a badge and panel entry for an upcoming appointment reminder', async () => {
@@ -97,13 +156,15 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
     expect(screen.getByText('1')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'open' }));
     expect(
-      await screen.findByText('appointmentEvent.reminder:Alex Therapist,10:00'),
+      await screen.findByText(
+        'appointmentEvent.reminderTomorrow:Alex Therapist,10:00',
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText('appointmentCashPayment:$50.00'),
@@ -136,16 +197,138 @@ describe('NotificationBell', () => {
     render(<NotificationBell />);
 
     await waitFor(() =>
-      expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+      expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
     await user.click(screen.getByRole('button', { name: 'open' }));
 
     expect(
-      await screen.findByText('appointmentEvent.reminder:Casey Customer,09:00'),
+      await screen.findByText(
+        'appointmentEvent.reminderTomorrow:Casey Customer,09:00',
+      ),
     ).toBeInTheDocument();
     expect(
       screen.queryByText('appointmentCashPayment:$50.00'),
     ).not.toBeInTheDocument();
+  });
+
+  test.each([
+    { days: 0, text: 'appointmentEvent.reminderToday:Alex Therapist,10:00' },
+    { days: -1, text: 'appointmentEvent.reminder:Alex Therapist,10:00' },
+  ])(
+    'does not call a reminder $days days away a reminder for tomorrow',
+    async ({ days, text }) => {
+      const user = userEvent.setup();
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(
+          Response.json([
+            {
+              ...appointmentNotification,
+              event: 'REMINDER',
+              appointmentDate: addCalendarDays(getCurrentDateInFlorida(), days),
+            },
+          ]),
+        ),
+      );
+      render(<NotificationBell />);
+
+      await user.click(screen.getByRole('button', { name: 'open' }));
+
+      expect(await screen.findByText(text)).toBeInTheDocument();
+    },
+  );
+
+  test('counts unread changes for the therapist until the panel is opened', async () => {
+    const user = userEvent.setup();
+    signInAsTherapist();
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (_url: string, options?: RequestInit) =>
+        options?.method === 'PATCH'
+          ? new Response(null, { status: 204 })
+          : Response.json([cancelledNotification]),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    render(<NotificationBell />);
+
+    expect(await screen.findByText('1')).toBeInTheDocument();
+    expect(toast.info).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    expect(await screen.findByText('new')).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      '/api/therapeutic-appointments/notifications',
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify({ notificationIds: ['appointment-event-2'] }),
+      }),
+    );
+    expect(screen.queryByText('1')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('link', { name: 'viewAppointments' }),
+    ).toHaveAttribute('href', '/therapeutic-appointments');
+  });
+
+  test('alerts the therapist when a customer changes an appointment', async () => {
+    signInAsTherapist();
+    let notifications = [appointmentNotification];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => Response.json(notifications)),
+    );
+    render(<NotificationBell />);
+    expect(await screen.findByText('1')).toBeInTheDocument();
+
+    notifications = [cancelledNotification, appointmentNotification];
+    window.dispatchEvent(new Event('notifications:refresh'));
+
+    expect(await screen.findByText('2')).toBeInTheDocument();
+    expect(toast.info).toHaveBeenCalledOnce();
+    expect(toast.info).toHaveBeenCalledWith(
+      'appointmentEvent.cancelled:Casey Customer',
+      { description: 'Jan 5, 2027 · 10:00' },
+    );
+  });
+
+  test('does not count the changes that customers made themselves', async () => {
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+    await waitFor(() => expect(fetch).toHaveBeenCalled());
+
+    expect(screen.queryByText('1')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'open' }));
+    expect(
+      await screen.findByText('appointmentEvent.rescheduled:Alex Therapist'),
+    ).toBeInTheDocument();
+  });
+
+  test('keeps the last notifications and says when they cannot be updated', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    let isAvailable = true;
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockImplementation(async () =>
+          isAvailable
+            ? Response.json([appointmentNotification])
+            : Response.json({ error: 'Failed' }, { status: 500 }),
+        ),
+    );
+    render(<NotificationBell />);
+    await user.click(screen.getByRole('button', { name: 'open' }));
+    await screen.findByText('appointmentEvent.rescheduled:Alex Therapist');
+
+    isAvailable = false;
+    window.dispatchEvent(new Event('notifications:refresh'));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('loadError');
+    expect(
+      screen.getByText('appointmentEvent.rescheduled:Alex Therapist'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('empty')).not.toBeInTheDocument();
   });
 
   test.each([
@@ -211,7 +394,7 @@ describe('NotificationBell', () => {
       render(<NotificationBell />);
 
       await waitFor(() =>
-        expect(fetch).toHaveBeenCalledWith('/api/notifications'),
+        expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
       );
       await user.click(screen.getByRole('button', { name: 'open' }));
 
@@ -231,4 +414,270 @@ describe('NotificationBell', () => {
       }
     },
   );
+
+  describe('for staff', () => {
+    const buildLowStock = (
+      stock: number,
+      createdAt = '2026-12-12T12:00:00.000Z',
+    ) => ({
+      id: 'product-1',
+      type: 'LOW_STOCK',
+      productId: 'product-1',
+      productName: 'Rosa de cuarzo',
+      stock,
+      minStock: 15,
+      createdAt,
+    });
+
+    const mockNotifications = (notifications: unknown[]) =>
+      vi
+        .mocked(fetch)
+        .mockImplementation(async () => Response.json(notifications));
+
+    const refreshNotifications = async (notifications: unknown[]) => {
+      mockNotifications(notifications);
+      const previousCallCount = vi.mocked(fetch).mock.calls.length;
+      window.dispatchEvent(new Event('notifications:refresh'));
+      await waitFor(() =>
+        expect(vi.mocked(fetch).mock.calls.length).toBeGreaterThan(
+          previousCallCount,
+        ),
+      );
+    };
+
+    const openPanel = async () => {
+      const user = userEvent.setup();
+      render(<NotificationBell />);
+      await user.click(screen.getByRole('button', { name: 'open' }));
+      return user;
+    };
+
+    beforeEach(() => {
+      mockUseSession.mockReturnValue({
+        data: { user: { id: 'admin-1', role: 'ADMIN' } },
+      });
+    });
+
+    test('shows the minimum of the product in the alert', async () => {
+      mockNotifications([buildLowStock(5)]);
+      await openPanel();
+
+      expect(
+        await screen.findByText(/lowStockQuantity:5,15/),
+      ).toBeInTheDocument();
+      expect(screen.getByText('lowStock:Rosa de cuarzo')).toBeInTheDocument();
+    });
+
+    test('shows a dismissed alert again when the stock drops again', async () => {
+      mockNotifications([buildLowStock(5)]);
+      const user = await openPanel();
+      await user.click(
+        await screen.findByRole('button', { name: 'resolveLowStock' }),
+      );
+      expect(screen.getByText('empty')).toBeInTheDocument();
+
+      await refreshNotifications([buildLowStock(5)]);
+      expect(screen.getByText('empty')).toBeInTheDocument();
+
+      await refreshNotifications([]);
+      await waitFor(() =>
+        expect(
+          window.localStorage.getItem(
+            'breathecoherence-dismissed-low-stock-admin-1',
+          ),
+        ).toBe('[]'),
+      );
+      await refreshNotifications([buildLowStock(5)]);
+
+      expect(
+        await screen.findByText('lowStock:Rosa de cuarzo'),
+      ).toBeInTheDocument();
+    });
+
+    test('shows a dismissed alert again when the stock drops further', async () => {
+      mockNotifications([buildLowStock(5)]);
+      const user = await openPanel();
+      await user.click(
+        await screen.findByRole('button', { name: 'resolveLowStock' }),
+      );
+
+      await refreshNotifications([
+        buildLowStock(4, '2026-12-13T12:00:00.000Z'),
+      ]);
+
+      expect(
+        await screen.findByText(/lowStockQuantity:4,15/),
+      ).toBeInTheDocument();
+    });
+
+    test('shows a dismissed alert again when the stock went up and down while the browser was closed', async () => {
+      mockNotifications([buildLowStock(5)]);
+      const user = await openPanel();
+      await user.click(
+        await screen.findByRole('button', { name: 'resolveLowStock' }),
+      );
+      expect(screen.getByText('empty')).toBeInTheDocument();
+      cleanup();
+
+      mockNotifications([buildLowStock(5, '2026-12-14T12:00:00.000Z')]);
+      await openPanel();
+
+      expect(
+        await screen.findByText('lowStock:Rosa de cuarzo'),
+      ).toBeInTheDocument();
+    });
+
+    test('keeps the last notifications and says when they cannot be loaded', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      mockNotifications([buildLowStock(5)]);
+      await openPanel();
+      await screen.findByText('lowStock:Rosa de cuarzo');
+
+      vi.mocked(fetch).mockImplementation(async () =>
+        Response.json({ error: 'Failed' }, { status: 500 }),
+      );
+      window.dispatchEvent(new Event('notifications:refresh'));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('loadError');
+      expect(screen.getByText('lowStock:Rosa de cuarzo')).toBeInTheDocument();
+
+      await refreshNotifications([]);
+      await waitFor(() =>
+        expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+      );
+      expect(screen.getByText('empty')).toBeInTheDocument();
+    });
+  });
+
+  test('replaces the staff notices at once when the role changes', async () => {
+    const customerRequest = Promise.withResolvers<Response>();
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([returnNotification]))
+        .mockReturnValueOnce(customerRequest.promise),
+    );
+    const user = userEvent.setup();
+    const { rerender } = render(<NotificationBell />);
+    await user.click(screen.getByRole('button', { name: 'open' }));
+    await screen.findByRole('button', { name: 'approve' });
+
+    mockUseSession.mockReturnValue({
+      data: { user: { id: 'employee-1', role: 'USER' } },
+    });
+    rerender(<NotificationBell />);
+
+    expect(await screen.findByText('empty')).toBeInTheDocument();
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    customerRequest.resolve(Response.json([appointmentNotification]));
+    expect(
+      await screen.findByText('appointmentEvent.rescheduled:Alex Therapist'),
+    ).toBeInTheDocument();
+  });
+
+  test('says when another person already reviewed the request and drops it', async () => {
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json([returnNotification]))
+        .mockResolvedValueOnce(
+          Response.json(
+            { error: 'x', errorCode: 'ReturnRequestAlreadyResolvedError' },
+            { status: 409 },
+          ),
+        )
+        .mockResolvedValueOnce(Response.json([])),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    await user.click(await screen.findByRole('button', { name: 'approve' }));
+
+    expect(await screen.findByText('empty')).toBeInTheDocument();
+    expect(toast.error).toHaveBeenCalledWith('alreadyReviewed');
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(mockRouter.refresh).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    { requestType: 'RETURN', message: 'approvedToast' },
+    { requestType: 'EXCHANGE', message: 'exchangeApprovedToast' },
+  ])(
+    'shows staff what they approve and refreshes the page for $requestType',
+    async ({ requestType, message }) => {
+      signInAsStaff();
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(
+          Response.json([{ ...returnNotification, requestType }]),
+        )
+        .mockResolvedValueOnce(Response.json({ id: 'return-1' }))
+        .mockImplementation(async () => Response.json([]));
+      vi.stubGlobal('fetch', fetchMock);
+      const user = userEvent.setup();
+      render(<NotificationBell />);
+
+      expect(await screen.findByText('1')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'open' }));
+      expect(
+        screen.getByText(`requestTitle.${requestType}:Casey Customer,order-1`),
+      ).toBeInTheDocument();
+      expect(screen.getByText('units:2')).toBeInTheDocument();
+      expect(screen.getByText('Olive')).toBeInTheDocument();
+      expect(screen.getByText('reason:It arrived broken')).toBeInTheDocument();
+      expect(
+        screen.getByText(`approvalEffect.${requestType}`),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'approve' }));
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith(message));
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/return-requests/return-1',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'APPROVED' }),
+        }),
+      );
+      expect(mockRouter.refresh).toHaveBeenCalledOnce();
+    },
+  );
+
+  test('shows staff a payment that was received without stock', async () => {
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json([
+          {
+            id: 'order-1',
+            type: 'UNFULFILLED_PAYMENT',
+            orderId: 'order-1',
+            createdAt: '2026-12-12T12:00:00.000Z',
+            customerName: null,
+            customerEmail: 'casey@example.com',
+          },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    expect(await screen.findByText('1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    expect(
+      screen.getByText('unfulfilledPayment:casey@example.com,order-1'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'viewOrders' })).toHaveAttribute(
+      'href',
+      '/dashboard/orders',
+    );
+  });
 });

@@ -6,17 +6,17 @@ import {
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotFoundError,
 } from '@/features/orders/errors';
-import type { ReturnRequest } from '@/features/orders/schema';
 import { orderService } from '@/features/orders/service';
+import type { OrderReturnRequest } from '@/features/orders/types';
 import { decideReturnRequestSchema } from '@/features/orders/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
- * Resolve a return request
- * @description Approve or reject a return request (admin or employee only)
+ * Resolve a return or exchange request
+ * @description Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock, an approved exchange does not change the stock.
  * @pathParams id
  * @body DecideReturnRequest
- * @response ReturnRequest
+ * @response OrderReturnRequest
  * @openapi
  */
 export async function PATCH(
@@ -57,7 +57,7 @@ export async function PATCH(
       data,
     );
 
-    return NextResponse.json<ReturnRequest>(returnRequest);
+    return NextResponse.json<OrderReturnRequest>(returnRequest);
   } catch (error) {
     if (
       error instanceof ReturnRequestNotFoundError ||

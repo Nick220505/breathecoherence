@@ -3,7 +3,10 @@ import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboardService } from '@/features/dashboard/service';
+import { getStockStatus } from '@/features/products/stock-status';
+import type { StockStatus } from '@/features/products/types';
 
+import { AutoRefresh } from './auto-refresh';
 import { ProductStockBarChart } from './product-stock-bar-chart';
 
 export async function ProductStockChart() {
@@ -11,14 +14,13 @@ export async function ProductStockChart() {
   const t = await getTranslations('ProductStockChart');
   const stockData = await dashboardService.getProductStockData(locale);
 
-  const lowStockProducts = stockData.filter(
-    (product) => product.stock <= 20 && product.stock > 0,
-  );
-  const outOfStockProducts = stockData.filter((product) => product.stock === 0);
-  const inStockProducts = stockData.filter((product) => product.stock > 20);
+  const stockStatuses = stockData.map(getStockStatus);
+  const countByStatus = (status: StockStatus) =>
+    stockStatuses.filter((stockStatus) => stockStatus === status).length;
 
   return (
     <Card>
+      <AutoRefresh />
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
         <CardTitle className="text-base font-medium">{t('title')}</CardTitle>
         <Package className="text-muted-foreground h-4 w-4" />
@@ -30,19 +32,21 @@ export async function ProductStockChart() {
               <p className="text-sm font-medium text-green-600">
                 {t('inStock')}
               </p>
-              <p className="text-2xl font-bold">{inStockProducts.length}</p>
+              <p className="text-2xl font-bold">{countByStatus('IN_STOCK')}</p>
             </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-yellow-600">
                 {t('lowStock')}
               </p>
-              <p className="text-2xl font-bold">{lowStockProducts.length}</p>
+              <p className="text-2xl font-bold">{countByStatus('LOW_STOCK')}</p>
             </div>
             <div className="space-y-2">
               <p className="text-sm font-medium text-red-600">
                 {t('outOfStock')}
               </p>
-              <p className="text-2xl font-bold">{outOfStockProducts.length}</p>
+              <p className="text-2xl font-bold">
+                {countByStatus('OUT_OF_STOCK')}
+              </p>
             </div>
           </div>
 

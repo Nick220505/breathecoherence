@@ -1,4 +1,5 @@
-import { render, screen, cleanup } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { ProductDetails } from './product-details';
@@ -8,15 +9,19 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'en',
 }));
 
+const mockAddToCart = vi.hoisted(() => vi.fn(() => true));
+
 vi.mock('@/components/providers/cart-provider', () => ({
   useCart: () => ({
-    addToCart: vi.fn(),
+    addToCart: mockAddToCart,
     canAddToCart: () => true,
   }),
 }));
 
 vi.mock('@/components/ui/add-to-cart-button', () => ({
-  AddToCartButton: () => <button data-testid="add-to-cart">Add to Cart</button>,
+  AddToCartButton: ({ onClick }: { onClick: () => void }) => (
+    <button onClick={onClick}>Add to Cart</button>
+  ),
 }));
 
 vi.mock('@/components/ui/stock-status-badge', () => ({
@@ -44,6 +49,8 @@ describe('ProductDetails', () => {
       categoryId: 'cat1',
       priceCents: 1_000,
       stock: 5,
+      minStock: 5,
+      isActive: true,
       imageBase64: '',
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -52,6 +59,7 @@ describe('ProductDetails', () => {
         name: 'Category',
         defaultName: 'Category',
         description: '',
+        slug: null,
         createdAt: new Date(),
         updatedAt: new Date(),
       },
@@ -64,19 +72,18 @@ describe('ProductDetails', () => {
   test.each([
     {
       name: 'Geometría sagrada',
-      defaultName: 'Sacred Geometry',
-      label: 'category.sacredGeometry',
+      slug: 'sacred-geometry',
       asksForBase: false,
     },
     {
       name: 'Esencia floral',
-      defaultName: 'Flower Essence',
-      label: 'category.flowerEssence',
+      slug: 'flower-essence',
       asksForBase: true,
     },
+    { name: 'Velas', slug: null, asksForBase: false },
   ])(
-    'recognizes the translated category $name',
-    ({ name, defaultName, label, asksForBase }) => {
+    'shows the category $name and offers a base only for flower essences',
+    ({ name, slug, asksForBase }) => {
       render(
         <ProductDetails
           product={{
@@ -86,14 +93,17 @@ describe('ProductDetails', () => {
             categoryId: 'cat1',
             priceCents: 1_000,
             stock: 5,
+            minStock: 5,
+            isActive: true,
             imageBase64: '',
             createdAt: new Date(),
             updatedAt: new Date(),
             category: {
               id: 'cat1',
               name,
-              defaultName,
+              defaultName: 'Any name',
               description: '',
+              slug,
               createdAt: new Date(),
               updatedAt: new Date(),
             },
@@ -101,10 +111,52 @@ describe('ProductDetails', () => {
         />,
       );
 
-      expect(screen.getByText(label)).toBeInTheDocument();
+      expect(screen.getByText(name)).toBeInTheDocument();
       expect(screen.queryAllByText('base.label')).toHaveLength(
         asksForBase ? 1 : 0,
       );
     },
   );
+
+  test('adds a flower essence with the chosen base', async () => {
+    Element.prototype.hasPointerCapture = vi.fn(() => false);
+    Element.prototype.scrollIntoView = vi.fn();
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    render(
+      <ProductDetails
+        product={{
+          id: 'olive',
+          name: 'Olivo',
+          description: '',
+          categoryId: 'cat1',
+          priceCents: 1_000,
+          stock: 5,
+          minStock: 0,
+          isActive: true,
+          imageBase64: '',
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          category: {
+            id: 'cat1',
+            name: 'Esencia floral',
+            defaultName: 'Flower Essence',
+            description: '',
+            slug: 'flower-essence',
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          },
+        }}
+      />,
+    );
+
+    await user.click(screen.getByRole('combobox', { name: /base.label/ }));
+    await user.click(await screen.findByRole('option', { name: 'base.water' }));
+    await user.click(screen.getByRole('button', { name: 'Add to Cart' }));
+
+    await waitFor(() =>
+      expect(mockAddToCart).toHaveBeenCalledWith(
+        expect.objectContaining({ id: 'olive', name: 'Olivo', base: 'water' }),
+      ),
+    );
+  });
 });

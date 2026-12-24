@@ -25,6 +25,8 @@ describe('Notifications API Route', () => {
       {
         id: 'return-1',
         type: 'RETURN_REQUEST',
+        requestType: 'RETURN',
+        items: [],
         orderId: 'order-1',
         status: 'REQUESTED',
         reason: 'The item arrived damaged',
@@ -38,6 +40,7 @@ describe('Notifications API Route', () => {
   test('returns notifications scoped to the authenticated role', async () => {
     await testApiHandler({
       appHandler: { GET },
+      url: '/api/notifications?locale=es',
       test: async ({ fetch }) => {
         const response = await fetch();
 
@@ -46,6 +49,7 @@ describe('Notifications API Route', () => {
         expect(orderService.getNotifications).toHaveBeenCalledWith(
           'employee-1',
           'EMPLOYEE',
+          'es',
         );
       },
     });
@@ -62,6 +66,7 @@ describe('Notifications API Route', () => {
       previousHour: null,
       counterpartyName: 'Casey Customer',
       priceCents: 5_000,
+      isUnread: true,
       createdAt: '2026-12-12T12:00:00.000Z',
     };
     mockGetSession.mockResolvedValue({
@@ -81,6 +86,7 @@ describe('Notifications API Route', () => {
         expect(orderService.getNotifications).toHaveBeenCalledWith(
           'therapist-1',
           'THERAPIST',
+          'en',
         );
       },
     });

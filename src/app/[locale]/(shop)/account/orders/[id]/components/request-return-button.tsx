@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useId, useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { OrderItemName } from '@/components/order-item-name';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -21,53 +22,78 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Textarea } from '@/components/ui/textarea';
-import type {
-  OrderStatus,
-  ReturnRequestStatus,
-} from '@/features/orders/schema';
+import type { ReturnableItem } from '@/features/orders/types';
 import {
-  createReturnRequestSchema,
   type CreateReturnRequest,
+  type ReturnRequestForm,
+  type ReturnRequestFormInput,
+  returnRequestFormSchema,
 } from '@/features/orders/validators';
+import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 interface RequestReturnButtonProps {
   orderId: string;
-  orderStatus: OrderStatus;
-  requestStatus: ReturnRequestStatus | null;
+  returnableItems: ReturnableItem[];
 }
 
 export function RequestReturnButton({
   orderId,
-  orderStatus,
-  requestStatus: initialRequestStatus,
+  returnableItems,
 }: Readonly<RequestReturnButtonProps>) {
   const t = useTranslations('RequestReturnButton');
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
-  const [requestStatus, setRequestStatus] = useState(initialRequestStatus);
-  const form = useForm<CreateReturnRequest>({
-    resolver: zodResolver(createReturnRequestSchema),
-    defaultValues: { reason: '' },
+  const router = useRouter();
+  const returnId = useId();
+  const exchangeId = useId();
+  const form = useForm<ReturnRequestFormInput, unknown, ReturnRequestForm>({
+    resolver: zodResolver(returnRequestFormSchema, {
+      error: (issue) => {
+        const [field, , itemField] = issue.path ?? [];
+
+        if (field === 'reason') return t('validation.reasonLength');
+        if (itemField === 'quantity') return t('validation.quantity');
+        if (field === 'items') return t('validation.items');
+      },
+    }),
+    defaultValues: {
+      type: 'RETURN',
+      reason: '',
+      items: returnableItems.map(({ orderItemId, availableQuantity }) => ({
+        orderItemId,
+        availableQuantity,
+        quantity: 0,
+      })),
+    },
   });
+  const itemsError = form.formState.errors.items?.root?.message;
 
-  const canRequest =
-    (orderStatus === 'PAID' || orderStatus === 'SHIPPED') && !requestStatus;
-
-  const handleSubmit = (values: CreateReturnRequest) => {
+  const handleSubmit = ({ type, reason, items }: ReturnRequestForm) => {
     form.clearErrors('root');
+    const requestBody: CreateReturnRequest = {
+      type,
+      reason,
+      items: items
+        .filter((item) => item.quantity > 0)
+        .map(({ orderItemId, quantity }) => ({ orderItemId, quantity })),
+    };
     startTransition(async () => {
       try {
         const response = await fetch(`/api/orders/${orderId}/return-requests`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
+          body: JSON.stringify(requestBody),
         });
 
         if (!response.ok) {
@@ -78,28 +104,16 @@ export function RequestReturnButton({
           return;
         }
 
-        const createdRequest: { status: ReturnRequestStatus } =
-          await response.json();
-        setRequestStatus(createdRequest.status);
         setIsOpen(false);
         form.reset();
         toast.success(t('requestedTitle'));
+        router.refresh();
       } catch (error) {
         console.error('Error requesting return:', error);
         form.setError('root', { message: t('error') });
       }
     });
   };
-
-  if (!canRequest) {
-    if (!requestStatus) return null;
-
-    return (
-      <p className="text-muted-foreground text-sm">
-        {t('statusLabel')}: {t(`status.${requestStatus.toLowerCase()}`)}
-      </p>
-    );
-  }
 
   return (
     <Dialog
@@ -116,14 +130,90 @@ export function RequestReturnButton({
         <RotateCcw className="h-4 w-4" />
         {t('request')}
       </Button>
-      <DialogContent className="sm:max-w-[440px]">
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-[440px]">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('description', { orderId })}</DialogDescription>
+          <DialogDescription>
+            {t('description', { orderId: orderId.slice(0, 8) })}
+          </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)}>
+          <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
             <div className="space-y-4">
+              <FormField
+                control={form.control}
+                name="type"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('type.label')}</FormLabel>
+                    <FormControl>
+                      <RadioGroup
+                        aria-label={t('type.label')}
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <div className="flex items-center gap-2">
+                          <RadioGroupItem value="RETURN" id={returnId} />
+                          <Label htmlFor={returnId}>{t('type.return')}</Label>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <RadioGroupItem value="EXCHANGE" id={exchangeId} />
+                          <Label htmlFor={exchangeId}>
+                            {t('type.exchange')}
+                          </Label>
+                        </div>
+                      </RadioGroup>
+                    </FormControl>
+                    <FormDescription>
+                      {field.value === 'EXCHANGE'
+                        ? t('type.exchangeDescription')
+                        : t('type.returnDescription')}
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+
+              {returnableItems.map((item, index) => (
+                <FormField
+                  key={item.orderItemId}
+                  control={form.control}
+                  name={`items.${index}.quantity`}
+                  render={({ field: { value, ...field } }) => (
+                    <FormItem>
+                      <FormLabel className="block">
+                        {t.rich('units', {
+                          item: () => <OrderItemName item={item} />,
+                        })}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          {...field}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          max={item.availableQuantity}
+                          value={value}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            if (form.formState.isSubmitted)
+                              void form.trigger('items');
+                          }}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('availableUnits', {
+                          quantity: item.availableQuantity,
+                        })}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              ))}
+              {itemsError && (
+                <p className="text-destructive text-sm">{itemsError}</p>
+              )}
+
               <FormField
                 control={form.control}
                 name="reason"

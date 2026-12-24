@@ -34,8 +34,8 @@ vi.mock('./product-stock-tooltip', () => ({
 
 describe('ProductStockBarChart', () => {
   const mockData = [
-    { id: '1', name: 'Product A', stock: 15 },
-    { id: '2', name: 'Product B', stock: 5 },
+    { id: '1', name: 'Product A', stock: 15, minStock: 5 },
+    { id: '2', name: 'Product B', stock: 5, minStock: 5 },
   ];
 
   test('renders bar chart with data', () => {

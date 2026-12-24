@@ -15,10 +15,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { appointmentService } from '@/features/appointments/service';
-import type {
-  CustomerAppointment,
-  PublicTherapistSchedule,
-} from '@/features/appointments/types';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 
@@ -36,18 +32,10 @@ export default async function AccountPage() {
   }
 
   const t = await getTranslations('AccountPage');
-  const customerAppointmentsPromise: Promise<CustomerAppointment[]> =
+  const appointments =
     session.user.role === 'USER'
-      ? appointmentService.getUpcomingForCustomer(session.user.id)
-      : Promise.resolve([]);
-  const schedulesPromise: Promise<PublicTherapistSchedule[]> =
-    session.user.role === 'USER'
-      ? appointmentService.getPublicSchedules()
-      : Promise.resolve([]);
-  const [appointments, schedules] = await Promise.all([
-    customerAppointmentsPromise,
-    schedulesPromise,
-  ]);
+      ? await appointmentService.getUpcomingForCustomer(session.user.id)
+      : [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-8">
@@ -140,10 +128,7 @@ export default async function AccountPage() {
 
       {session.user.role === 'USER' && (
         <section id="appointments" className="scroll-mt-24">
-          <CustomerAppointments
-            appointments={appointments}
-            schedules={schedules}
-          />
+          <CustomerAppointments appointments={appointments} />
         </section>
       )}
 
@@ -152,7 +137,7 @@ export default async function AccountPage() {
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600">
                   <UserRound className="h-5 w-5" />
                 </span>
                 <div>
@@ -171,7 +156,7 @@ export default async function AccountPage() {
           <Card className="h-full">
             <CardHeader>
               <div className="flex items-center gap-3">
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600">
                   <Mail className="h-5 w-5" />
                 </span>
                 <div>
@@ -191,7 +176,7 @@ export default async function AccountPage() {
         <Card>
           <CardHeader>
             <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600">
                 <KeyRound className="h-5 w-5" />
               </span>
               <div>

@@ -3,6 +3,10 @@
 import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
+import {
+  FLOWER_ESSENCE_SLUG,
+  SACRED_GEOMETRY_SLUG,
+} from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
 
 export function Footer() {
@@ -11,7 +15,7 @@ export function Footer() {
 
   return (
     <footer className="bg-background/80 border-t backdrop-blur-xs">
-      <div className="container mx-auto px-4 py-3">
+      <div className="container mx-auto py-3 pr-20 pl-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center">
@@ -32,7 +36,7 @@ export function Footer() {
             <Link
               href={{
                 pathname: '/store',
-                query: { category: 'Sacred Geometry' },
+                query: { category: SACRED_GEOMETRY_SLUG },
               }}
               className="text-muted-foreground hover:text-foreground text-sm transition-colors"
             >
@@ -41,7 +45,7 @@ export function Footer() {
             <Link
               href={{
                 pathname: '/store',
-                query: { category: 'Flower Essence' },
+                query: { category: FLOWER_ESSENCE_SLUG },
               }}
               className="text-muted-foreground hover:text-foreground text-sm transition-colors"
             >

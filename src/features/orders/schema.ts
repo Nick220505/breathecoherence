@@ -8,6 +8,7 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
 
@@ -30,6 +31,8 @@ export const paymentMethodEnum = pgEnum('payment_method', [
 ]);
 export type PaymentMethod = (typeof paymentMethodEnum.enumValues)[number];
 
+export const essenceBaseEnum = pgEnum('essence_base', ['brandy', 'water']);
+
 export const orders = pgTable(
   'orders',
   {
@@ -49,6 +52,8 @@ export const orders = pgTable(
     shippingState: text('shipping_state'),
     shippingZipCode: text('shipping_zip_code'),
     notes: text('notes'),
+    paidWithoutStockAt: timestamp('paid_without_stock_at'),
+    confirmationEmailSentAt: timestamp('confirmation_email_sent_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()
@@ -79,6 +84,7 @@ export const orderItems = pgTable(
     productDescription: text('product_description'),
     productImageBase64: text('product_image_base64'),
     customBlendEssenceIds: jsonb('custom_blend_essence_ids').$type<string[]>(),
+    base: essenceBaseEnum('base'),
     quantity: integer('quantity').notNull(),
     priceCents: integer('price_cents').notNull(),
     createdAt: timestamp('created_at').notNull().defaultNow(),
@@ -104,19 +110,29 @@ export const returnRequestStatusEnum = pgEnum('return_request_status', [
 export type ReturnRequestStatus =
   (typeof returnRequestStatusEnum.enumValues)[number];
 
+export const returnRequestTypeEnum = pgEnum('return_request_type', [
+  'RETURN',
+  'EXCHANGE',
+]);
+export type ReturnRequestType =
+  (typeof returnRequestTypeEnum.enumValues)[number];
+
 export const returnRequests = pgTable(
   'return_requests',
   {
     id: varchar('id', { length: 255 })
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
-    orderId: varchar('order_id', { length: 255 })
-      .notNull()
+    latestForOrderId: varchar('order_id', { length: 255 })
       .unique()
       .references(() => orders.id),
+    supersededForOrderId: varchar('superseded_order_id', {
+      length: 255,
+    }).references(() => orders.id),
     requesterId: varchar('requester_id', { length: 255 })
       .notNull()
       .references(() => users.id),
+    type: returnRequestTypeEnum('type').notNull().default('RETURN'),
     reason: text('reason').notNull(),
     status: returnRequestStatusEnum('status').notNull().default('REQUESTED'),
     reviewedById: varchar('reviewed_by_id', { length: 255 }).references(
@@ -130,9 +146,45 @@ export const returnRequests = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
+    check(
+      'return_requests_one_order',
+      sql`num_nonnulls(${table.latestForOrderId}, ${table.supersededForOrderId}) = 1`,
+    ),
+    index('return_requests_superseded_order_id_idx').on(
+      table.supersededForOrderId,
+    ),
     index('return_requests_requester_id_idx').on(table.requesterId),
     index('return_requests_status_idx').on(table.status),
   ],
 );
 
 export type ReturnRequest = typeof returnRequests.$inferSelect;
+
+export const returnRequestItems = pgTable(
+  'return_request_items',
+  {
+    id: varchar('id', { length: 255 })
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    returnRequestId: varchar('return_request_id', { length: 255 })
+      .notNull()
+      .references(() => returnRequests.id),
+    orderItemId: varchar('order_item_id', { length: 255 })
+      .notNull()
+      .references(() => orderItems.id),
+    quantity: integer('quantity').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    check('return_request_items_quantity_positive', sql`${table.quantity} > 0`),
+    uniqueIndex('return_request_items_request_item_idx').on(
+      table.returnRequestId,
+      table.orderItemId,
+    ),
+    index('return_request_items_order_item_id_idx').on(table.orderItemId),
+  ],
+);

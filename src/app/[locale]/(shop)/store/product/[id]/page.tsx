@@ -18,7 +18,7 @@ export default async function ProductPage({
 
   let product;
   try {
-    product = await productService.getById(id, locale);
+    product = await productService.getActiveById(id, locale);
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       notFound();

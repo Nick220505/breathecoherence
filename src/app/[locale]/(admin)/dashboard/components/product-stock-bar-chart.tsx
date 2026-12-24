@@ -17,12 +17,11 @@ export function ProductStockBarChart({
   const t = useTranslations('ProductStockBarChart');
   const sortedData = [...data].sort((a, b) => a.stock - b.stock);
   const chartData = sortedData.slice(0, 8).map((product) => ({
-    id: product.id,
-    name:
+    ...product,
+    label:
       product.name.length > 15
         ? `${product.name.substring(0, 15)}...`
         : product.name,
-    stock: product.stock,
   }));
 
   if (chartData.length === 0) {
@@ -45,7 +44,7 @@ export function ProductStockBarChart({
         data={chartData}
         layout="vertical"
         responsive
-        style={{ width: '100%', height: 200 }}
+        style={{ width: '100%', height: 280 }}
       >
         <XAxis
           type="number"
@@ -56,12 +55,13 @@ export function ProductStockBarChart({
         />
         <YAxis
           type="category"
-          dataKey="name"
+          dataKey="label"
           stroke="#888888"
           fontSize={12}
           tickLine={false}
           axisLine={false}
           width={120}
+          interval={0}
         />
         <Tooltip content={<ProductStockTooltip />} />
         <Bar

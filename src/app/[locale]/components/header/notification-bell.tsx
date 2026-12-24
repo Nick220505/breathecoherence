@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 import { Check, Bell, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
+import { z } from 'zod';
 
+import { OrderItemName } from '@/components/order-item-name';
 import { Button } from '@/components/ui/button';
 import {
   Sheet,
@@ -14,105 +16,208 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { isFutureAppointment } from '@/features/appointments/dates';
-import type { Notification } from '@/features/orders/types';
-import { Link } from '@/i18n/navigation';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  isFutureAppointment,
+} from '@/features/appointments/dates';
+import type { AppointmentNotification } from '@/features/appointments/types';
+import type { ReadAppointmentNotifications } from '@/features/appointments/validators';
+import type {
+  LowStockNotification,
+  Notification,
+  ReturnRequestNotification,
+} from '@/features/orders/types';
+import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
+const getAlertKey = ({ productId, createdAt }: LowStockNotification) =>
+  `${productId}:${createdAt}`;
+
+const readDismissedAlerts = (storageKey: string): string[] => {
+  try {
+    const storedAlerts = window.localStorage.getItem(storageKey);
+    return z.array(z.string()).parse(JSON.parse(storedAlerts ?? '[]'));
+  } catch (error) {
+    console.error('Failed to load dismissed inventory alerts:', error);
+    return [];
+  }
+};
+
 export function NotificationBell() {
   const t = useTranslations('NotificationBell');
   const locale = useLocale();
+  const router = useRouter();
   const { data: session } = authClient.useSession();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [newNoticeIds, setNewNoticeIds] = useState<string[]>([]);
   const [dismissedLowStockAlerts, setDismissedLowStockAlerts] = useState<
     string[]
   >([]);
+  const [hasLoadError, setHasLoadError] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const userId = session?.user.id;
-  const isStaff =
-    session?.user.role === 'EMPLOYEE' || session?.user.role === 'ADMIN';
-  const dismissedAlertsStorageKey = userId
-    ? `breathecoherence-dismissed-low-stock-${userId}`
+  const role = session?.user.role;
+  const isStaff = role === 'EMPLOYEE' || role === 'ADMIN';
+  const dismissedAlertsStorageKey = session?.user.id
+    ? `breathecoherence-dismissed-low-stock-${session.user.id}`
     : null;
+
+  const formatAppointmentDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
+
+  const formatHour = (hour: number) => `${hour.toString().padStart(2, '0')}:00`;
+
+  const getAppointmentText = (notification: AppointmentNotification) => {
+    const person = notification.counterpartyName;
+    if (notification.event !== 'REMINDER') {
+      return t(`appointmentEvent.${notification.event.toLowerCase()}`, {
+        person,
+      });
+    }
+
+    const time = formatHour(notification.hour);
+    const today = getCurrentDateInFlorida();
+    if (notification.appointmentDate === today) {
+      return t('appointmentEvent.reminderToday', { person, time });
+    }
+    if (notification.appointmentDate === addCalendarDays(today, 1)) {
+      return t('appointmentEvent.reminderTomorrow', { person, time });
+    }
+    return t('appointmentEvent.reminder', { person, time });
+  };
+
+  const isPendingNotice = (notification: AppointmentNotification) =>
+    notification.isUnread &&
+    (notification.event === 'REMINDER'
+      ? isFutureAppointment(notification.appointmentDate, notification.hour)
+      : role === 'THERAPIST');
+
+  const announceNewNotices = useEffectEvent(
+    (latestNotifications: Notification[], knownIds: Set<string>) => {
+      for (const notification of latestNotifications) {
+        if (
+          notification.type === 'APPOINTMENT' &&
+          !knownIds.has(notification.id) &&
+          isPendingNotice(notification)
+        ) {
+          toast.info(getAppointmentText(notification), {
+            description: `${formatAppointmentDate(notification.appointmentDate)} · ${formatHour(notification.hour)}`,
+          });
+        }
+      }
+    },
+  );
 
   useEffect(() => {
     if (!dismissedAlertsStorageKey) return;
 
-    const timeoutId = window.setTimeout(() => {
-      const storedAlerts = window.localStorage.getItem(
-        dismissedAlertsStorageKey,
-      );
-      if (!storedAlerts) {
-        setDismissedLowStockAlerts([]);
-        return;
-      }
-
-      try {
-        const parsedAlerts: unknown = JSON.parse(storedAlerts);
-        if (
-          Array.isArray(parsedAlerts) &&
-          parsedAlerts.every((alert) => typeof alert === 'string')
-        ) {
-          setDismissedLowStockAlerts(parsedAlerts);
-          return;
-        }
-      } catch (error) {
-        console.error('Failed to load dismissed inventory alerts:', error);
-      }
-
-      setDismissedLowStockAlerts([]);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [dismissedAlertsStorageKey]);
-
-  useEffect(() => {
-    if (!userId) return;
-
     let isActive = true;
+    let knownIds: Set<string> | null = null;
     const loadNotifications = async () => {
       try {
-        const response = await fetch('/api/notifications');
-        if (!response.ok) return;
+        const response = await fetch(`/api/notifications?locale=${locale}`);
+        if (!isActive) return;
+        if (!response.ok) {
+          setHasLoadError(true);
+          return;
+        }
 
-        const notifications: Notification[] = await response.json();
-        if (isActive) setNotifications(notifications);
-      } catch {
-        if (isActive) setNotifications([]);
+        const latestNotifications: Notification[] = await response.json();
+        if (!isActive) return;
+
+        const currentAlertKeys = latestNotifications.flatMap((notification) =>
+          notification.type === 'LOW_STOCK' ? [getAlertKey(notification)] : [],
+        );
+        const currentDismissedAlerts = readDismissedAlerts(
+          dismissedAlertsStorageKey,
+        ).filter((alertKey) => currentAlertKeys.includes(alertKey));
+        window.localStorage.setItem(
+          dismissedAlertsStorageKey,
+          JSON.stringify(currentDismissedAlerts),
+        );
+
+        if (knownIds) announceNewNotices(latestNotifications, knownIds);
+        knownIds = new Set(latestNotifications.map(({ id }) => id));
+        setDismissedLowStockAlerts(currentDismissedAlerts);
+        setNotifications(latestNotifications);
+        setHasLoadError(false);
+      } catch (error) {
+        console.error('Error loading notifications:', error);
+        if (isActive) setHasLoadError(true);
       }
     };
-
-    void loadNotifications();
-    const intervalId = window.setInterval(
-      () => void loadNotifications(),
-      30000,
-    );
     const handleNotificationRefresh = () => void loadNotifications();
+
+    handleNotificationRefresh();
+    const intervalId = window.setInterval(handleNotificationRefresh, 30000);
     window.addEventListener('notifications:refresh', handleNotificationRefresh);
 
     return () => {
       isActive = false;
+      setNotifications([]);
       window.clearInterval(intervalId);
       window.removeEventListener(
         'notifications:refresh',
         handleNotificationRefresh,
       );
     };
-  }, [userId]);
+  }, [dismissedAlertsStorageKey, locale, role]);
 
-  const refreshNotifications = async () => {
-    const response = await fetch('/api/notifications');
-    if (!response.ok) throw new Error('Failed to refresh notifications');
-    const latestNotifications: Notification[] = await response.json();
-    setNotifications(latestNotifications);
+  useEffect(() => {
+    const notificationIds = notifications
+      .filter(
+        (notification) =>
+          notification.type === 'APPOINTMENT' && notification.isUnread,
+      )
+      .map(({ id }) => id);
+    if (!isOpen || notificationIds.length === 0) return;
+
+    const markAsRead = async () => {
+      const readNotifications: ReadAppointmentNotifications = {
+        notificationIds,
+      };
+
+      try {
+        const response = await fetch(
+          '/api/therapeutic-appointments/notifications',
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(readNotifications),
+          },
+        );
+        if (!response.ok) throw new Error('Failed to mark notices as read');
+
+        setNewNoticeIds((currentIds) => [...currentIds, ...notificationIds]);
+        setNotifications((currentNotifications) =>
+          currentNotifications.map((notification) =>
+            notificationIds.includes(notification.id)
+              ? { ...notification, isUnread: false }
+              : notification,
+          ),
+        );
+      } catch (error) {
+        console.error('Error marking appointment notices as read:', error);
+      }
+    };
+
+    void markAsRead();
+  }, [isOpen, notifications]);
+
+  const changeOpen = (open: boolean) => {
+    setNewNoticeIds([]);
+    setIsOpen(open);
   };
 
   const handleDecision = (
-    requestId: string,
+    { id: requestId, requestType }: ReturnRequestNotification,
     status: 'APPROVED' | 'REJECTED',
   ) => {
     setPendingRequestId(requestId);
@@ -124,14 +229,28 @@ export function NotificationBell() {
           body: JSON.stringify({ status }),
         });
 
+        if (response.status === 409) {
+          window.dispatchEvent(new Event('notifications:refresh'));
+          router.refresh();
+          toast.error(t('alreadyReviewed'));
+          return;
+        }
         if (!response.ok) {
           toast.error(t('error'));
           return;
         }
 
-        await refreshNotifications();
+        setNotifications((currentNotifications) =>
+          currentNotifications.filter(({ id }) => id !== requestId),
+        );
+        window.dispatchEvent(new Event('notifications:refresh'));
+        router.refresh();
+        const approvedMessage =
+          requestType === 'EXCHANGE'
+            ? t('exchangeApprovedToast')
+            : t('approvedToast');
         toast.success(
-          status === 'APPROVED' ? t('approvedToast') : t('rejectedToast'),
+          status === 'APPROVED' ? approvedMessage : t('rejectedToast'),
         );
       } catch (error) {
         console.error('Error resolving return request:', error);
@@ -145,9 +264,9 @@ export function NotificationBell() {
   const dismissLowStockAlert = (notification: Notification) => {
     if (notification.type !== 'LOW_STOCK' || !dismissedAlertsStorageKey) return;
 
-    const alertKey = `${notification.productId}:${notification.stock}`;
     const nextDismissedAlerts = [
-      ...new Set([...dismissedLowStockAlerts, alertKey]),
+      ...dismissedLowStockAlerts,
+      getAlertKey(notification),
     ];
     setDismissedLowStockAlerts(nextDismissedAlerts);
     window.localStorage.setItem(
@@ -156,28 +275,19 @@ export function NotificationBell() {
     );
   };
 
-  const formatAppointmentDate = (date: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    }).format(new Date(`${date}T12:00:00.000Z`));
-
   if (!session?.user) return null;
 
   const visibleNotifications = notifications.filter(
     (notification) =>
       notification.type !== 'LOW_STOCK' ||
-      !dismissedLowStockAlerts.includes(
-        `${notification.productId}:${notification.stock}`,
-      ),
+      !dismissedLowStockAlerts.includes(getAlertKey(notification)),
   );
 
   const pendingCount = visibleNotifications.filter(
     (notification) =>
       notification.type === 'LOW_STOCK' ||
-      (notification.type === 'APPOINTMENT' &&
-        notification.event === 'REMINDER' &&
-        isFutureAppointment(notification.appointmentDate, notification.hour)) ||
+      notification.type === 'UNFULFILLED_PAYMENT' ||
+      (notification.type === 'APPOINTMENT' && isPendingNotice(notification)) ||
       (notification.type === 'RETURN_REQUEST' &&
         (isStaff
           ? notification.status === 'REQUESTED'
@@ -185,7 +295,7 @@ export function NotificationBell() {
   ).length;
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet open={isOpen} onOpenChange={changeOpen}>
       <SheetTrigger asChild>
         <Button
           variant="ghost"
@@ -208,7 +318,12 @@ export function NotificationBell() {
           <SheetDescription>{t('description')}</SheetDescription>
         </SheetHeader>
         <div className="space-y-3 px-5 pb-6">
-          {visibleNotifications.length === 0 ? (
+          {hasLoadError && (
+            <p role="alert" className="text-destructive pt-3 text-sm">
+              {t('loadError')}
+            </p>
+          )}
+          {visibleNotifications.length === 0 && !hasLoadError ? (
             <p className="text-muted-foreground py-8 text-center text-sm">
               {t('empty')}
             </p>
@@ -227,7 +342,11 @@ export function NotificationBell() {
                         })}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {t(`orderStatus.${notification.status.toLowerCase()}`)}
+                        {notification.isPaidWithoutStock
+                          ? t('paidWithoutStock')
+                          : t(
+                              `orderStatus.${notification.status.toLowerCase()}`,
+                            )}
                         {' · '}
                         {formatDate(notification.createdAt, locale)}
                       </p>
@@ -244,6 +363,30 @@ export function NotificationBell() {
                       </Link>
                     </Button>
                   </>
+                ) : notification.type === 'UNFULFILLED_PAYMENT' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {t('unfulfilledPayment', {
+                          customer:
+                            notification.customerName ??
+                            notification.customerEmail,
+                          id: notification.orderId.slice(0, 8),
+                        })}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href="/dashboard/orders"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewOrders')}
+                      </Link>
+                    </Button>
+                  </>
                 ) : notification.type === 'LOW_STOCK' ? (
                   <>
                     <div>
@@ -253,7 +396,10 @@ export function NotificationBell() {
                         })}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {t('lowStockQuantity', { stock: notification.stock })}
+                        {t('lowStockQuantity', {
+                          stock: notification.stock,
+                          minStock: notification.minStock,
+                        })}
                         {' · '}
                         {formatDate(notification.createdAt, locale)}
                       </p>
@@ -283,17 +429,12 @@ export function NotificationBell() {
                   <>
                     <div>
                       <p className="text-sm font-medium">
-                        {notification.event === 'REMINDER'
-                          ? t('appointmentEvent.reminder', {
-                              person: notification.counterpartyName,
-                              time: `${notification.hour
-                                .toString()
-                                .padStart(2, '0')}:00`,
-                            })
-                          : t(
-                              `appointmentEvent.${notification.event.toLowerCase()}`,
-                              { person: notification.counterpartyName },
-                            )}
+                        {getAppointmentText(notification)}
+                        {newNoticeIds.includes(notification.id) && (
+                          <span className="bg-primary text-primary-foreground ml-2 rounded-full px-2 py-0.5 text-xs">
+                            {t('new')}
+                          </span>
+                        )}
                       </p>
                       {session.user.role === 'USER' &&
                         notification.priceCents !== null && (
@@ -309,9 +450,12 @@ export function NotificationBell() {
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatAppointmentDate(notification.appointmentDate)}
                         {' · '}
-                        {notification.hour.toString().padStart(2, '0')}:00
-                        {' · '}
-                        {formatDate(notification.createdAt, locale)}
+                        {formatHour(notification.hour)}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {t('appointmentNoticeDate', {
+                          date: formatDate(notification.createdAt, locale),
+                        })}
                       </p>
                       {notification.event === 'RESCHEDULED' &&
                         notification.previousAppointmentDate &&
@@ -321,16 +465,18 @@ export function NotificationBell() {
                               date: formatAppointmentDate(
                                 notification.previousAppointmentDate,
                               ),
-                              time: `${notification.previousHour
-                                .toString()
-                                .padStart(2, '0')}:00`,
+                              time: formatHour(notification.previousHour),
                             })}
                           </p>
                         )}
                     </div>
                     <Button variant="outline" size="sm" asChild>
                       <Link
-                        href="/therapeutic-appointments"
+                        href={
+                          session.user.role === 'USER'
+                            ? { pathname: '/account', hash: 'appointments' }
+                            : '/therapeutic-appointments'
+                        }
                         onClick={() => setIsOpen(false)}
                       >
                         {t('viewAppointments')}
@@ -342,13 +488,13 @@ export function NotificationBell() {
                     <div>
                       <p className="text-sm font-medium">
                         {isStaff
-                          ? t('returnRequest', {
+                          ? t(`requestTitle.${notification.requestType}`, {
                               customer:
                                 notification.customerName ??
                                 notification.customerEmail,
                               id: notification.orderId.slice(0, 8),
                             })
-                          : t('returnStatus', {
+                          : t(`requestStatus.${notification.requestType}`, {
                               id: notification.orderId.slice(0, 8),
                               status: t(
                                 `returnStatusLabel.${notification.status.toLowerCase()}`,
@@ -358,8 +504,25 @@ export function NotificationBell() {
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatDate(notification.createdAt, locale)}
                       </p>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {notification.items.map((item, index) => (
+                          <li key={index} className="flex gap-2">
+                            <span className="shrink-0">
+                              {t('units', { quantity: item.quantity })}
+                            </span>
+                            <OrderItemName item={item} />
+                          </li>
+                        ))}
+                      </ul>
                       {isStaff && (
-                        <p className="mt-2 text-sm">{notification.reason}</p>
+                        <p className="mt-2 text-sm wrap-anywhere">
+                          {t('reason', { reason: notification.reason })}
+                        </p>
+                      )}
+                      {isStaff && notification.status === 'REQUESTED' && (
+                        <p className="text-muted-foreground mt-2 text-sm">
+                          {t(`approvalEffect.${notification.requestType}`)}
+                        </p>
                       )}
                     </div>
                     {isStaff && notification.status === 'REQUESTED' ? (
@@ -368,7 +531,7 @@ export function NotificationBell() {
                           size="sm"
                           disabled={isPending}
                           onClick={() =>
-                            handleDecision(notification.id, 'APPROVED')
+                            handleDecision(notification, 'APPROVED')
                           }
                         >
                           <Check className="h-4 w-4" />
@@ -381,7 +544,7 @@ export function NotificationBell() {
                           variant="outline"
                           disabled={isPending}
                           onClick={() =>
-                            handleDecision(notification.id, 'REJECTED')
+                            handleDecision(notification, 'REJECTED')
                           }
                         >
                           <X className="h-4 w-4" />

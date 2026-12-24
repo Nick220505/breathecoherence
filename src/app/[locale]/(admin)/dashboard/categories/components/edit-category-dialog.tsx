@@ -52,16 +52,7 @@ export function EditCategoryDialog({
 
   const form = useForm<UpdateCategory>({
     resolver: zodResolver(updateCategorySchema, {
-      error: (issue) => {
-        const path = issue.path?.join('.') ?? '';
-
-        if (path === 'name' && issue.code === 'too_small') {
-          return t('validation.nameMin');
-        }
-        if (path === 'description' && issue.code === 'too_small') {
-          return t('validation.descriptionMin');
-        }
-      },
+      error: (issue) => t(`validation.${issue.path?.join('.')}`),
     }),
     defaultValues: {
       name: category.name,
@@ -105,7 +96,7 @@ export function EditCategoryDialog({
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)}>
+          <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
             <DialogHeader>
               <DialogTitle>{t('editCategory')}</DialogTitle>
               <DialogDescription className="sr-only">

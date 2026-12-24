@@ -64,7 +64,7 @@ export default async function DashboardPage() {
         </Suspense>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Suspense fallback={<ChartSkeleton />}>
           <SalesOverviewChart />
         </Suspense>
@@ -74,7 +74,7 @@ export default async function DashboardPage() {
         </Suspense>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Suspense fallback={<ChartSkeleton />}>
           <ProductStockChart />
         </Suspense>
