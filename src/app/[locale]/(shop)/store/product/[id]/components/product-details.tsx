@@ -50,10 +50,6 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const [isAdding, setIsAdding] = useState(false);
   const [addToCartError, setAddToCartError] = useState<string>('');
 
-  const hasImage =
-    typeof product.imageBase64 === 'string' &&
-    product.imageBase64.trim() !== '';
-
   const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
   const isOutOfStock = product.stock === 0;
   const canAddMore = canAddToCart(product);
@@ -96,9 +92,9 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
             animate="animate"
           >
             <div className="group relative aspect-square overflow-hidden rounded-2xl border-2 border-dashed">
-              {hasImage && product.imageBase64 ? (
+              {product.imageUrl ? (
                 <Image
-                  src={product.imageBase64}
+                  src={product.imageUrl}
                   alt={product.name}
                   fill
                   className="transform object-cover transition-transform duration-500 group-hover:scale-105"

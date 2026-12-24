@@ -7,10 +7,10 @@ import type { ProductImageSource } from './types';
 
 export function getProductImage({
   id,
-  imageBase64,
+  imageUrl,
   category,
 }: ProductImageSource): string {
-  if (imageBase64?.trim()) return imageBase64;
+  if (imageUrl) return imageUrl;
 
   switch (category?.slug) {
     case SACRED_GEOMETRY_SLUG:

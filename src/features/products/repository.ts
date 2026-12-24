@@ -24,7 +24,7 @@ const productWithCategoryColumns = {
   stock: products.stock,
   minStock: products.minStock,
   isActive: products.isActive,
-  imageBase64: products.imageBase64,
+  imageUrl: products.imageUrl,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
   categoryId: products.categoryId,

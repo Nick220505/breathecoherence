@@ -42,7 +42,7 @@ describe('EditProductDialog', () => {
     stock: 5,
     minStock: 5,
     isActive: true,
-    imageBase64: '',
+    imageUrl: null,
     categoryId: 'cat1',
     category: {
       id: 'cat1',
@@ -90,6 +90,28 @@ describe('EditProductDialog', () => {
       stockChange: { from: 5, to: 20 },
       minStock: 8,
     });
+  });
+
+  const productWithPhoto = {
+    ...product,
+    imageUrl: 'https://store.public.blob.vercel-storage.com/products/a.webp',
+  };
+
+  test('does not send the photo when it was not changed', async () => {
+    render(<EditProductDialog product={productWithPhoto} open />);
+
+    await saveProduct(Response.json(productWithPhoto));
+
+    expect(getSentData()).not.toHaveProperty('image');
+  });
+
+  test('sends an empty photo when it was removed', async () => {
+    render(<EditProductDialog product={productWithPhoto} open />);
+    await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
+
+    await saveProduct(Response.json(product));
+
+    expect(getSentData()).toMatchObject({ image: null });
   });
 
   test('explains that the stock changed and refreshes the table', async () => {

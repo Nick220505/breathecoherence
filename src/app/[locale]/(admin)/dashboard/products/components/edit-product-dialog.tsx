@@ -52,6 +52,8 @@ export function EditProductDialog({
   const [isReadingImage, setIsReadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
+  const savedImage = product.imageUrl ?? '';
+
   const form = useForm<ProductFormInput, unknown, ProductForm>({
     resolver: zodResolver(productFormSchema, {
       error: (issue) =>
@@ -68,13 +70,14 @@ export function EditProductDialog({
       price: fromCents(product.priceCents),
       stock: product.stock,
       minStock: product.minStock,
-      imageBase64: product.imageBase64 ?? '',
+      image: savedImage,
     },
   });
 
   const handleSubmit = async ({
     price,
     stock,
+    image,
     ...productData
   }: ProductForm) => {
     form.clearErrors('root');
@@ -87,6 +90,7 @@ export function EditProductDialog({
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               ...productData,
+              image: image === savedImage ? undefined : image || null,
               priceCents: toCents(price),
               stockChange:
                 stock === product.stock

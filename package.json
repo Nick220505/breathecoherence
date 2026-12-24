@@ -34,6 +34,7 @@
     "@scalar/nextjs-api-reference": "^0.12.32",
     "@stripe/react-stripe-js": "^8.0.1",
     "@stripe/stripe-js": "^10.5.1",
+    "@vercel/blob": "^3.0.1",
     "ai": "^7.1.17",
     "bcryptjs": "^3.0.3",
     "better-auth": "^1.7.31",

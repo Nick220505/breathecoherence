@@ -416,7 +416,7 @@ export const orderRepository = {
           name: products.name,
           description: products.description,
           priceCents: products.priceCents,
-          imageBase64: products.imageBase64,
+          imageUrl: products.imageUrl,
           categoryId: products.categoryId,
         },
       })

@@ -77,7 +77,7 @@ describe('ProductTable', () => {
       stock: 15,
       minStock: 5,
       isActive: true,
-      imageBase64: 'data:image/png;base64,test',
+      imageUrl: 'https://store.public.blob.vercel-storage.com/products/a.webp',
       categoryId: 'cat1',
       category: {
         id: 'cat1',
@@ -99,7 +99,7 @@ describe('ProductTable', () => {
       stock: 0,
       minStock: 5,
       isActive: true,
-      imageBase64: '',
+      imageUrl: null,
       categoryId: 'cat2',
       category: {
         id: 'cat2',
@@ -122,6 +122,20 @@ describe('ProductTable', () => {
     expect(screen.getByText('Product B')).toBeInTheDocument();
     expect(screen.getByText('$10.00')).toBeInTheDocument();
     expect(screen.getByText('$20.00')).toBeInTheDocument();
+  });
+
+  test('shows the photo of a product or the picture of its category', () => {
+    render(<ProductTable products={mockProducts} isAdmin />);
+
+    expect(
+      screen
+        .getAllByTestId('image-mock')
+        .map((image) => image.getAttribute('data-src'))
+        .toSorted(),
+    ).toEqual([
+      '/products/default.svg',
+      'https://store.public.blob.vercel-storage.com/products/a.webp',
+    ]);
   });
 
   test('shows out of stock badge for zero stock', () => {

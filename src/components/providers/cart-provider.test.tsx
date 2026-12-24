@@ -21,13 +21,16 @@ const { mockFetch, mockUseLocale } = vi.hoisted(() => ({
 
 vi.mock('next-intl', () => ({ useLocale: () => mockUseLocale() }));
 
+const cubePhoto =
+  'https://store.public.blob.vercel-storage.com/products/cube.webp';
+
 const cube: CartProduct = {
   id: 'cube',
   name: 'Cube',
   description: 'Earth element',
   priceCents: 1_999,
   stock: 5,
-  imageBase64: 'data:image/png;base64,AAAA',
+  imageUrl: cubePhoto,
   categoryId: 'category-1',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -38,7 +41,7 @@ const blend: CartProduct = {
   id: 'custom-blend-1',
   name: 'Custom Blend',
   stock: 999,
-  imageBase64: '/images/custom-blend.jpg',
+  imageUrl: '/images/custom-blend.jpg',
   customBlend: {
     base: 'water',
     essenceIds: ['essence-1', 'essence-2'],
@@ -54,7 +57,7 @@ const olive: CartProduct = {
   id: 'essence-1',
   name: 'Olive',
   stock: 2,
-  imageBase64: null,
+  imageUrl: null,
   base: 'water',
 };
 
@@ -63,7 +66,7 @@ const buildEssence = (id: string): Partial<LocalizedProduct> => ({
   id,
   name: id === 'essence-1' ? 'Olive' : 'Aspen',
   stock: id === 'essence-1' ? 2 : 5,
-  imageBase64: null,
+  imageUrl: null,
   category: {
     id: 'category-2',
     name: 'Flower Essence',
@@ -103,7 +106,7 @@ const CartProbe = () => {
         {cart.map((item) => `${item.id}x${item.quantity}`).join(',')}
       </output>
       <output data-testid="images">
-        {cart.map((item) => item.imageBase64 ?? 'none').join(',')}
+        {cart.map((item) => item.imageUrl ?? 'none').join(',')}
       </output>
       <output data-testid="names">
         {cart.map((item) => item.name).join(',')}
@@ -194,7 +197,7 @@ describe('CartProvider', () => {
     );
     await waitFor(() =>
       expect(screen.getByTestId('images')).toHaveTextContent(
-        'data:image/png;base64,AAAA,/images/custom-blend.jpg',
+        `${cubePhoto},/images/custom-blend.jpg`,
       ),
     );
     expect(mockFetch.mock.calls.flat().toSorted()).toEqual([
@@ -204,14 +207,31 @@ describe('CartProvider', () => {
     ]);
   });
 
-  test('does not store the image of a product', () => {
+  test('keeps a cart stored before the photos had a URL', async () => {
     renderCart();
     fireEvent.click(screen.getByText('add cube'));
+    fireEvent.click(screen.getByText('add blend'));
+    const serializedCart = window.localStorage.getItem(CART_STORAGE_KEY) ?? '';
+    window.localStorage.setItem(
+      CART_STORAGE_KEY,
+      serializedCart
+        .replace(`"imageUrl":"${cubePhoto}"`, '"imageBase64":null')
+        .replace('"imageUrl"', '"imageBase64"'),
+    );
 
-    const serializedCart = window.localStorage.getItem(CART_STORAGE_KEY);
-    expect(serializedCart).toContain('"id":"cube"');
-    expect(serializedCart).not.toContain('data:image');
-    expect(screen.getByTestId('images')).toHaveTextContent('data:image');
+    reloadPage();
+
+    expect(screen.getByTestId('items')).toHaveTextContent(
+      'cubex1,custom-blend-1x1',
+    );
+    expect(screen.getByTestId('images')).toHaveTextContent(
+      'none,/images/custom-blend.jpg',
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('images')).toHaveTextContent(
+        `${cubePhoto},/images/custom-blend.jpg`,
+      ),
+    );
   });
 
   test('uses the current price and stock after a reload', async () => {
@@ -346,7 +366,7 @@ describe('CartProvider', () => {
     );
     announceStorageChange();
     expect(screen.getByTestId('items')).toHaveTextContent('cubex4');
-    expect(screen.getByTestId('images')).toHaveTextContent('data:image');
+    expect(screen.getByTestId('images')).toHaveTextContent(cubePhoto);
     expect(mockFetch).not.toHaveBeenCalled();
 
     window.localStorage.removeItem(CART_STORAGE_KEY);

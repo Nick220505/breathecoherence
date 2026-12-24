@@ -7,7 +7,11 @@ import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 
 import { getProductUnits } from './cart-lines';
-import { CUSTOM_BLEND_PRICE_CENTS, PRODUCT_NAME_MAX_LENGTH } from './constants';
+import {
+  CUSTOM_BLEND_IMAGE_PATH,
+  CUSTOM_BLEND_PRICE_CENTS,
+  PRODUCT_NAME_MAX_LENGTH,
+} from './constants';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,
@@ -16,6 +20,7 @@ import {
   ProductNotFoundError,
   ProductStockChangedError,
 } from './errors';
+import { deleteProductImage, uploadProductImage } from './image-storage';
 import { productRepository } from './repository';
 import type { Product } from './schema';
 import { getStockStatus } from './stock-status';
@@ -247,19 +252,26 @@ export const productService = {
     return validatedItems;
   },
 
-  async create(data: CreateProduct, locale: string): Promise<Product> {
+  async create(
+    { image, ...productData }: CreateProduct,
+    locale: string,
+  ): Promise<Product> {
     const { defaultLocaleData, translations } =
       await translationService.translateFields(
-        data,
+        productData,
         locale,
         this.translationConfig,
       );
 
-    const newProduct = await productRepository.create({
-      ...data,
-      ...defaultLocaleData,
+    const newProduct = await saveWithImage(image, async (imageUrl) => {
+      const createdProduct = await productRepository.create({
+        ...productData,
+        ...defaultLocaleData,
+        imageUrl,
+      });
+      if (!createdProduct) throw new ProductNameAlreadyExistsError();
+      return createdProduct;
     });
-    if (!newProduct) throw new ProductNameAlreadyExistsError();
 
     await translationService.saveTranslations(newProduct.id, translations);
 
@@ -279,7 +291,7 @@ export const productService = {
       categoryId,
       priceCents,
       minStock,
-      imageBase64,
+      image,
       stockChange,
     }: UpdateProduct,
     locale: string,
@@ -304,23 +316,27 @@ export const productService = {
         throw new ProductNameAlreadyExistsError();
     }
 
-    const updatedProduct = await productRepository.update(
-      id,
-      {
-        ...defaultLocaleData,
-        categoryId,
-        priceCents,
-        minStock,
-        imageBase64,
-        ...(stockChange && { stock: stockChange.to }),
-      },
-      stockChange?.from,
-    );
-    if (!updatedProduct) {
-      await this.getById(id, locale);
-      throw new ProductStockChangedError();
-    }
+    const updatedProduct = await saveWithImage(image, async (imageUrl) => {
+      const savedProduct = await productRepository.update(
+        id,
+        {
+          ...defaultLocaleData,
+          categoryId,
+          priceCents,
+          minStock,
+          imageUrl,
+          ...(stockChange && { stock: stockChange.to }),
+        },
+        stockChange?.from,
+      );
+      if (!savedProduct) {
+        await this.getById(id, locale);
+        throw new ProductStockChangedError();
+      }
+      return savedProduct;
+    });
 
+    if (image !== undefined) await deleteProductImage(currentProduct.imageUrl);
     await translationService.saveTranslations(id, translations);
 
     const translatedProduct = await translationService.getTranslatedEntity(
@@ -354,10 +370,27 @@ export const productService = {
     if (hasOrders) throw new ProductHasOrdersError();
 
     await productRepository.delete(id);
+    await deleteProductImage(translatedProduct.imageUrl);
     await translationService.deleteTranslations(id, this.translationConfig);
 
     return translatedProduct;
   },
+};
+
+const saveWithImage = async (
+  image: string | null | undefined,
+  saveProduct: (imageUrl: string | null | undefined) => Promise<Product>,
+): Promise<Product> => {
+  if (!image) return saveProduct(image);
+
+  const imageUrl = await uploadProductImage(image);
+  try {
+    const savedProduct = await saveProduct(imageUrl);
+    return savedProduct;
+  } catch (error) {
+    await deleteProductImage(imageUrl);
+    throw error;
+  }
 };
 
 const buildCustomBlendItem = (
@@ -388,7 +421,7 @@ const buildCustomBlendItem = (
         ? `${name.slice(0, PRODUCT_NAME_MAX_LENGTH - 3)}...`
         : name,
     description: `Base: ${customBlend.base}; Essences: ${essenceNames.join(', ')}`,
-    imageBase64: '/images/custom-blend.jpg',
+    imageBase64: CUSTOM_BLEND_IMAGE_PATH,
     priceCents: CUSTOM_BLEND_PRICE_CENTS,
     customBlendEssenceIds: customBlend.essenceIds,
     base: customBlend.base,

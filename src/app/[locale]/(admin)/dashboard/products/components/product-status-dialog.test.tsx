@@ -36,7 +36,7 @@ const product: ProductWithCategory = {
   stock: 5,
   minStock: 5,
   isActive: true,
-  imageBase64: '',
+  imageUrl: null,
   categoryId: 'cat1',
   category: null,
   createdAt: new Date(),

@@ -33,7 +33,7 @@ export type OrderWithUser = Pick<
 export type OrderItemWithProduct = OrderItem & {
   product: Pick<
     Product,
-    'id' | 'name' | 'description' | 'priceCents' | 'imageBase64' | 'categoryId'
+    'id' | 'name' | 'description' | 'priceCents' | 'imageUrl' | 'categoryId'
   > | null;
 };
 

@@ -27,7 +27,7 @@ vi.mock('@/features/products/read-product-image', () => ({
 
 const ImageForm = () => {
   const form = useForm<ProductFormInput, unknown, ProductForm>({
-    defaultValues: { imageBase64: '' },
+    defaultValues: { image: '' },
   });
   const [isReadingImage, setIsReadingImage] = useState(false);
 

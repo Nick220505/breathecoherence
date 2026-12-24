@@ -274,7 +274,7 @@
       "price": "Price must be between {minPrice} and {maxPrice}",
       "stock": "Stock must be a whole number between 0 and {maxStock, number}",
       "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
-      "imageBase64": "The image is not valid. Choose another one or remove it."
+      "image": "The image is not valid. Choose another one or remove it."
     },
     "error": "Failed to create product. Please try again.",
     "ProductNameAlreadyExistsError": "A product with this name already exists."
@@ -294,7 +294,7 @@
       "price": "Price must be between {minPrice} and {maxPrice}",
       "stock": "Stock must be a whole number between 0 and {maxStock, number}",
       "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
-      "imageBase64": "The image is not valid. Choose another one or remove it."
+      "image": "The image is not valid. Choose another one or remove it."
     },
     "error": "Failed to update product. Please try again.",
     "ProductNotFoundError": "Product not found. It may have been deleted.",

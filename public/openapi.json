@@ -556,15 +556,17 @@
             "type": "string",
             "minLength": 10
           },
-          "imageBase64": {
-            "type": "string",
-            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
-            "maxLength": 1400000,
-            "nullable": true
-          },
           "categoryId": {
             "type": "string",
             "minLength": 1
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/newImageSchema"
+              }
+            ],
+            "nullable": true
           },
           "priceCents": {
             "$ref": "#/components/schemas/priceCentsSchema"
@@ -579,8 +581,8 @@
         "required": [
           "name",
           "description",
-          "imageBase64",
           "categoryId",
+          "image",
           "priceCents",
           "stock",
           "minStock"
@@ -598,15 +600,17 @@
             "type": "string",
             "minLength": 10
           },
-          "imageBase64": {
-            "type": "string",
-            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
-            "maxLength": 1400000,
-            "nullable": true
-          },
           "categoryId": {
             "type": "string",
             "minLength": 1
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/newImageSchema"
+              }
+            ],
+            "nullable": true
           },
           "priceCents": {
             "$ref": "#/components/schemas/priceCentsSchema"
@@ -621,8 +625,8 @@
         "required": [
           "name",
           "description",
-          "imageBase64",
           "categoryId",
+          "image",
           "priceCents",
           "stock",
           "minStock"
@@ -1049,6 +1053,11 @@
             ]
           }
         ]
+      },
+      "newImageSchema": {
+        "type": "string",
+        "pattern": "^data:image\\/(png|jpeg|webp);base64,",
+        "maxLength": 1400000
       },
       "Notification": {
         "oneOf": [
@@ -1650,6 +1659,9 @@
         "minimum": 1,
         "maximum": 99999999
       },
+      "Product": {
+        "type": "object"
+      },
       "productFormSchema": {
         "type": "object",
         "properties": {
@@ -1662,15 +1674,14 @@
             "type": "string",
             "minLength": 10
           },
-          "imageBase64": {
-            "type": "string",
-            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
-            "maxLength": 1400000,
-            "nullable": true
-          },
           "categoryId": {
             "type": "string",
             "minLength": 1
+          },
+          "image": {
+            "type": "string",
+            "pattern": "^$|^https:\\/\\/|^data:image\\/(png|jpeg|webp);base64,",
+            "maxLength": 1400000
           },
           "price": {
             "type": "number"
@@ -1685,8 +1696,8 @@
         "required": [
           "name",
           "description",
-          "imageBase64",
           "categoryId",
+          "image",
           "price",
           "stock",
           "minStock"
@@ -2130,9 +2141,10 @@
                   "type": "integer",
                   "minimum": 0
                 },
-                "imageBase64": {
+                "imageUrl": {
                   "type": "string",
-                  "nullable": true
+                  "nullable": true,
+                  "default": null
                 },
                 "categoryId": {
                   "type": "string"
@@ -2194,7 +2206,7 @@
                 "description",
                 "priceCents",
                 "stock",
-                "imageBase64",
+                "imageUrl",
                 "categoryId",
                 "createdAt",
                 "updatedAt",
@@ -2279,15 +2291,17 @@
             "type": "string",
             "minLength": 10
           },
-          "imageBase64": {
-            "type": "string",
-            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
-            "maxLength": 1400000,
-            "nullable": true
-          },
           "categoryId": {
             "type": "string",
             "minLength": 1
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/newImageSchema"
+              }
+            ],
+            "nullable": true
           },
           "priceCents": {
             "$ref": "#/components/schemas/priceCentsSchema"
@@ -2312,8 +2326,8 @@
         "required": [
           "name",
           "description",
-          "imageBase64",
           "categoryId",
+          "image",
           "priceCents",
           "minStock"
         ]
@@ -2330,15 +2344,17 @@
             "type": "string",
             "minLength": 10
           },
-          "imageBase64": {
-            "type": "string",
-            "pattern": "^$|^data:image\\/(png|jpeg|webp);base64,",
-            "maxLength": 1400000,
-            "nullable": true
-          },
           "categoryId": {
             "type": "string",
             "minLength": 1
+          },
+          "image": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/newImageSchema"
+              }
+            ],
+            "nullable": true
           },
           "priceCents": {
             "$ref": "#/components/schemas/priceCentsSchema"
@@ -2363,8 +2379,8 @@
         "required": [
           "name",
           "description",
-          "imageBase64",
           "categoryId",
+          "image",
           "priceCents",
           "minStock"
         ]
