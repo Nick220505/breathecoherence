@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 
-import { CreateCategoryDialog } from './create-category-dialog';
+import { CategoryFormDialog } from './category-form-dialog';
 
 export function CreateCategoryButton() {
   const t = useTranslations('CreateCategoryButton');
@@ -19,7 +19,7 @@ export function CreateCategoryButton() {
         {t('addCategory')}
       </Button>
 
-      <CreateCategoryDialog open={isOpen} onOpenChange={setIsOpen} />
+      <CategoryFormDialog open={isOpen} onOpenChange={setIsOpen} />
     </>
   );
 }

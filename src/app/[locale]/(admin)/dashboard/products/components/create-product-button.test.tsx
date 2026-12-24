@@ -8,15 +8,15 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('./create-product-dialog', () => ({
-  CreateProductDialog: ({
+vi.mock('./product-form-dialog', () => ({
+  ProductFormDialog: ({
     open,
     onOpenChange,
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
   }) => (
-    <div data-testid="create-product-dialog">
+    <div data-testid="product-form-dialog">
       <div>Dialog open: {open.toString()}</div>
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>
@@ -42,7 +42,7 @@ describe('CreateProductButton', () => {
     const button = screen.getByRole('button', { name: 'addProduct' });
     await user.click(button);
 
-    const dialog = screen.getByTestId('create-product-dialog');
+    const dialog = screen.getByTestId('product-form-dialog');
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Dialog open: true');
   });
@@ -57,8 +57,6 @@ describe('CreateProductButton', () => {
     const closeButton = screen.getByText('Close');
     await user.click(closeButton);
 
-    expect(
-      screen.queryByTestId('create-product-dialog'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('product-form-dialog')).not.toBeInTheDocument();
   });
 });

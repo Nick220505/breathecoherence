@@ -37,15 +37,17 @@ import {
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface CreateCategoryDialogProps extends React.ComponentProps<
-  typeof Dialog
-> {}
+interface CategoryFormDialogProps extends React.ComponentProps<typeof Dialog> {
+  category?: Category;
+}
 
-export function CreateCategoryDialog({
+export function CategoryFormDialog({
+  category,
   onOpenChange,
   ...props
-}: Readonly<CreateCategoryDialogProps>) {
-  const t = useTranslations('CreateCategoryDialog');
+}: Readonly<CategoryFormDialogProps>) {
+  const t = useTranslations('CategoryFormDialog');
+  const mode = category ? 'edit' : 'create';
   const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -54,35 +56,45 @@ export function CreateCategoryDialog({
     resolver: zodResolver(createCategorySchema, {
       error: (issue) => t(`validation.${issue.path?.join('.')}`),
     }),
-    defaultValues: { name: '', description: '' },
+    defaultValues: {
+      name: category?.name ?? '',
+      description: category?.description ?? '',
+    },
   });
 
   const handleSubmit = async (values: CreateCategory) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/categories?locale=${locale}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(values),
-        });
+        const response = await fetch(
+          category
+            ? `/api/categories/${category.id}?locale=${locale}`
+            : `/api/categories?locale=${locale}`,
+          {
+            method: category ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(values),
+          },
+        );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           const errorMessage =
-            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+            errorCode && t.has(errorCode) ? t(errorCode) : t(`${mode}.error`);
           form.setError('root', { message: errorMessage });
           return;
         }
-        const category: Category = await response.json();
-        toast.success(t('createdTitle'), {
-          description: t('createdDescription', { name: category.name }),
+        const savedCategory: Category = await response.json();
+        toast.success(t(`${mode}.savedTitle`), {
+          description: t(`${mode}.savedDescription`, {
+            name: savedCategory.name,
+          }),
         });
         onOpenChange?.(false);
-        form.reset();
+        if (!category) form.reset();
         router.refresh();
       } catch (error) {
-        console.error('Error creating category:', error);
-        form.setError('root', { message: t('error') });
+        console.error('Error saving category:', error);
+        form.setError('root', { message: t(`${mode}.error`) });
       }
     });
   };
@@ -93,9 +105,9 @@ export function CreateCategoryDialog({
         <Form {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
             <DialogHeader>
-              <DialogTitle>{t('addCategory')}</DialogTitle>
+              <DialogTitle>{t(`${mode}.title`)}</DialogTitle>
               <DialogDescription className="sr-only">
-                {t('formDescription')}
+                {t(`${mode}.description`)}
               </DialogDescription>
             </DialogHeader>
 
@@ -157,10 +169,10 @@ export function CreateCategoryDialog({
                 {isPending ? (
                   <>
                     <Spinner className="mr-2" />
-                    {t('adding')}
+                    {t(`${mode}.saving`)}
                   </>
                 ) : (
-                  <>{t('add')}</>
+                  <>{t(`${mode}.save`)}</>
                 )}
               </Button>
             </DialogFooter>

@@ -48,15 +48,15 @@ vi.mock('./product-status-dialog', () => ({
   ),
 }));
 
-vi.mock('./edit-product-dialog', () => ({
-  EditProductDialog: ({
+vi.mock('./product-form-dialog', () => ({
+  ProductFormDialog: ({
     open,
     onOpenChange,
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
   }) => (
-    <div data-testid="edit-product-dialog">
+    <div data-testid="product-form-dialog">
       <div>Dialog open: {open.toString()}</div>
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>
@@ -166,7 +166,7 @@ describe('ProductTable', () => {
 
     await user.click(screen.getAllByRole('button', { name: 'editTooltip' })[0]);
 
-    expect(screen.getByTestId('edit-product-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('product-form-dialog')).toBeInTheDocument();
   });
 
   test('opens delete dialog when delete button is clicked', async () => {

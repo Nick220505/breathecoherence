@@ -21,6 +21,7 @@ import {
 import { Form } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
 import {
+  DEFAULT_MIN_STOCK,
   MAX_PRICE_CENTS,
   MAX_STOCK_UNITS,
   MIN_PRICE_CENTS,
@@ -38,22 +39,23 @@ import type { ErrorResponse } from '@/lib/types';
 
 import { ProductFormFields } from './product-form-fields';
 
-interface EditProductDialogProps extends React.ComponentProps<typeof Dialog> {
-  product: ProductWithCategory;
+interface ProductFormDialogProps extends React.ComponentProps<typeof Dialog> {
+  product?: ProductWithCategory;
 }
 
-export function EditProductDialog({
+export function ProductFormDialog({
   product,
   onOpenChange,
   ...props
-}: Readonly<EditProductDialogProps>) {
-  const t = useTranslations('EditProductDialog');
+}: Readonly<ProductFormDialogProps>) {
+  const t = useTranslations('ProductFormDialog');
   const locale = useLocale();
   const router = useRouter();
   const [isReadingImage, setIsReadingImage] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const savedImage = product.imageUrl ?? '';
+  const mode = product ? 'edit' : 'create';
+  const savedImage = product?.imageUrl ?? '';
 
   const form = useForm<ProductFormInput, unknown, ProductForm>({
     resolver: zodResolver(productFormSchema, {
@@ -65,59 +67,65 @@ export function EditProductDialog({
         }),
     }),
     defaultValues: {
-      name: product.name,
-      description: product.description,
-      categoryId: product.categoryId,
-      price: fromCents(product.priceCents),
-      stock: product.stock,
-      minStock: product.minStock,
+      name: product?.name ?? '',
+      description: product?.description ?? '',
+      categoryId: product?.categoryId ?? '',
+      price: product ? fromCents(product.priceCents) : '',
+      stock: product?.stock ?? '',
+      minStock: product?.minStock ?? DEFAULT_MIN_STOCK,
       image: savedImage,
     },
   });
 
-  const handleSubmit = async ({
-    price,
-    stock,
-    image,
-    ...productData
-  }: ProductForm) => {
+  const getRequestBody = ({ price, image, stock, ...values }: ProductForm) => {
+    const productData = { ...values, priceCents: toCents(price) };
+
+    if (!product) return { ...productData, stock, image: image || null };
+
+    return {
+      ...productData,
+      image: image === savedImage ? undefined : image || null,
+      stockChange:
+        stock === product.stock
+          ? undefined
+          : { from: product.stock, to: stock },
+    };
+  };
+
+  const handleSubmit = async (values: ProductForm) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
         const response = await fetch(
-          `/api/products/${product.id}?locale=${locale}`,
+          product
+            ? `/api/products/${product.id}?locale=${locale}`
+            : `/api/products?locale=${locale}`,
           {
-            method: 'PUT',
+            method: product ? 'PUT' : 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              ...productData,
-              image: image === savedImage ? undefined : image || null,
-              priceCents: toCents(price),
-              stockChange:
-                stock === product.stock
-                  ? undefined
-                  : { from: product.stock, to: stock },
-            }),
+            body: JSON.stringify(getRequestBody(values)),
           },
         );
         if (!response.ok) {
           const { errorCode }: ErrorResponse = await response.json();
           const errorMessage =
-            errorCode && t.has(errorCode) ? t(errorCode) : t('error');
+            errorCode && t.has(errorCode) ? t(errorCode) : t(`${mode}.error`);
           form.setError('root', { message: errorMessage });
-          router.refresh();
+          if (product) router.refresh();
           return;
         }
-        const updatedProduct: Product = await response.json();
-        toast.success(t('updatedTitle'), {
-          description: t('updatedDescription', { name: updatedProduct.name }),
+        const savedProduct: Product = await response.json();
+        toast.success(t(`${mode}.savedTitle`), {
+          description: t(`${mode}.savedDescription`, {
+            name: savedProduct.name,
+          }),
         });
         onOpenChange?.(false);
         router.refresh();
         window.dispatchEvent(new Event('notifications:refresh'));
       } catch (error) {
-        console.error('Error updating product:', error);
-        form.setError('root', { message: t('error') });
+        console.error('Error saving product:', error);
+        form.setError('root', { message: t(`${mode}.error`) });
       }
     });
   };
@@ -126,9 +134,9 @@ export function EditProductDialog({
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-[48rem]">
         <DialogHeader>
-          <DialogTitle>{t('editProduct')}</DialogTitle>
+          <DialogTitle>{t(`${mode}.title`)}</DialogTitle>
           <DialogDescription className="sr-only">
-            {t('editFormDescription')}
+            {t(`${mode}.description`)}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -159,10 +167,10 @@ export function EditProductDialog({
                 {isPending ? (
                   <>
                     <Spinner className="mr-2" />
-                    {t('editing')}
+                    {t(`${mode}.saving`)}
                   </>
                 ) : (
-                  <>{t('edit')}</>
+                  <>{t(`${mode}.save`)}</>
                 )}
               </Button>
             </DialogFooter>
