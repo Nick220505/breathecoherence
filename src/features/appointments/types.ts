@@ -66,6 +66,7 @@ export type AppointmentNotification = Pick<
   type: 'APPOINTMENT';
   counterpartyName: string;
   priceCents: number | null;
+  isUnread: boolean;
   createdAt: string;
 };
 

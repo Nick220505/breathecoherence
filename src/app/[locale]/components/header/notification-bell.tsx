@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition } from 'react';
+import { useEffect, useEffectEvent, useState, useTransition } from 'react';
 import { Check, Bell, X } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
@@ -14,7 +14,13 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { isFutureAppointment } from '@/features/appointments/dates';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  isFutureAppointment,
+} from '@/features/appointments/dates';
+import type { AppointmentNotification } from '@/features/appointments/types';
+import type { ReadAppointmentNotifications } from '@/features/appointments/validators';
 import type { Notification } from '@/features/orders/types';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -26,6 +32,8 @@ export function NotificationBell() {
   const locale = useLocale();
   const { data: session } = authClient.useSession();
   const [notifications, setNotifications] = useState<Notification[]>([]);
+  const [isOutdated, setIsOutdated] = useState(false);
+  const [newNoticeIds, setNewNoticeIds] = useState<string[]>([]);
   const [dismissedLowStockAlerts, setDismissedLowStockAlerts] = useState<
     string[]
   >([]);
@@ -70,19 +78,77 @@ export function NotificationBell() {
     return () => window.clearTimeout(timeoutId);
   }, [dismissedAlertsStorageKey]);
 
+  const formatAppointmentDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'medium',
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
+
+  const formatHour = (hour: number) => `${hour.toString().padStart(2, '0')}:00`;
+
+  const getAppointmentText = (notification: AppointmentNotification) => {
+    const person = notification.counterpartyName;
+    if (notification.event !== 'REMINDER') {
+      return t(`appointmentEvent.${notification.event.toLowerCase()}`, {
+        person,
+      });
+    }
+
+    const time = formatHour(notification.hour);
+    const today = getCurrentDateInFlorida();
+    if (notification.appointmentDate === today) {
+      return t('appointmentEvent.reminderToday', { person, time });
+    }
+    if (notification.appointmentDate === addCalendarDays(today, 1)) {
+      return t('appointmentEvent.reminderTomorrow', { person, time });
+    }
+    return t('appointmentEvent.reminder', { person, time });
+  };
+
+  const isPendingNotice = (notification: AppointmentNotification) =>
+    notification.isUnread &&
+    (notification.event === 'REMINDER'
+      ? isFutureAppointment(notification.appointmentDate, notification.hour)
+      : session?.user.role === 'THERAPIST');
+
+  const announceNewNotices = useEffectEvent(
+    (latestNotifications: Notification[], knownIds: Set<string>) => {
+      for (const notification of latestNotifications) {
+        if (
+          notification.type === 'APPOINTMENT' &&
+          !knownIds.has(notification.id) &&
+          isPendingNotice(notification)
+        ) {
+          toast.info(getAppointmentText(notification), {
+            description: `${formatAppointmentDate(notification.appointmentDate)} · ${formatHour(notification.hour)}`,
+          });
+        }
+      }
+    },
+  );
+
   useEffect(() => {
     if (!userId) return;
 
     let isActive = true;
+    let knownIds: Set<string> | null = null;
     const loadNotifications = async () => {
       try {
         const response = await fetch('/api/notifications');
-        if (!response.ok) return;
+        if (!response.ok) throw new Error('Failed to load notifications');
 
-        const notifications: Notification[] = await response.json();
-        if (isActive) setNotifications(notifications);
-      } catch {
-        if (isActive) setNotifications([]);
+        const latestNotifications: Notification[] = await response.json();
+        if (!isActive) return;
+
+        if (knownIds) announceNewNotices(latestNotifications, knownIds);
+        knownIds = new Set(latestNotifications.map(({ id }) => id));
+        setNotifications(latestNotifications);
+        setIsOutdated(false);
+      } catch (error) {
+        if (isActive) {
+          console.error('Error loading notifications:', error);
+          setIsOutdated(true);
+        }
       }
     };
 
@@ -103,6 +169,52 @@ export function NotificationBell() {
       );
     };
   }, [userId]);
+
+  useEffect(() => {
+    const notificationIds = notifications
+      .filter(
+        (notification) =>
+          notification.type === 'APPOINTMENT' && notification.isUnread,
+      )
+      .map(({ id }) => id);
+    if (!isOpen || notificationIds.length === 0) return;
+
+    const markAsRead = async () => {
+      const readNotifications: ReadAppointmentNotifications = {
+        notificationIds,
+      };
+
+      try {
+        const response = await fetch(
+          '/api/therapeutic-appointments/notifications',
+          {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(readNotifications),
+          },
+        );
+        if (!response.ok) throw new Error('Failed to mark notices as read');
+
+        setNewNoticeIds((currentIds) => [...currentIds, ...notificationIds]);
+        setNotifications((currentNotifications) =>
+          currentNotifications.map((notification) =>
+            notificationIds.includes(notification.id)
+              ? { ...notification, isUnread: false }
+              : notification,
+          ),
+        );
+      } catch (error) {
+        console.error('Error marking appointment notices as read:', error);
+      }
+    };
+
+    void markAsRead();
+  }, [isOpen, notifications]);
+
+  const changeOpen = (open: boolean) => {
+    setNewNoticeIds([]);
+    setIsOpen(open);
+  };
 
   const refreshNotifications = async () => {
     const response = await fetch('/api/notifications');
@@ -156,12 +268,6 @@ export function NotificationBell() {
     );
   };
 
-  const formatAppointmentDate = (date: string) =>
-    new Intl.DateTimeFormat(locale, {
-      dateStyle: 'medium',
-      timeZone: 'UTC',
-    }).format(new Date(`${date}T12:00:00.000Z`));
-
   if (!session?.user) return null;
 
   const visibleNotifications = notifications.filter(
@@ -175,9 +281,7 @@ export function NotificationBell() {
   const pendingCount = visibleNotifications.filter(
     (notification) =>
       notification.type === 'LOW_STOCK' ||
-      (notification.type === 'APPOINTMENT' &&
-        notification.event === 'REMINDER' &&
-        isFutureAppointment(notification.appointmentDate, notification.hour)) ||
+      (notification.type === 'APPOINTMENT' && isPendingNotice(notification)) ||
       (notification.type === 'RETURN_REQUEST' &&
         (isStaff
           ? notification.status === 'REQUESTED'
@@ -185,7 +289,7 @@ export function NotificationBell() {
   ).length;
 
   return (
-    <Sheet open={isOpen} onOpenChange={setIsOpen}>
+    <Sheet open={isOpen} onOpenChange={changeOpen}>
       <SheetTrigger asChild>
         <Button
           variant="ghost"
@@ -208,9 +312,14 @@ export function NotificationBell() {
           <SheetDescription>{t('description')}</SheetDescription>
         </SheetHeader>
         <div className="space-y-3 px-5 pb-6">
+          {isOutdated && (
+            <p className="text-destructive py-2 text-sm" role="alert">
+              {t('error')}
+            </p>
+          )}
           {visibleNotifications.length === 0 ? (
             <p className="text-muted-foreground py-8 text-center text-sm">
-              {t('empty')}
+              {!isOutdated && t('empty')}
             </p>
           ) : (
             visibleNotifications.map((notification) => (
@@ -283,17 +392,12 @@ export function NotificationBell() {
                   <>
                     <div>
                       <p className="text-sm font-medium">
-                        {notification.event === 'REMINDER'
-                          ? t('appointmentEvent.reminder', {
-                              person: notification.counterpartyName,
-                              time: `${notification.hour
-                                .toString()
-                                .padStart(2, '0')}:00`,
-                            })
-                          : t(
-                              `appointmentEvent.${notification.event.toLowerCase()}`,
-                              { person: notification.counterpartyName },
-                            )}
+                        {getAppointmentText(notification)}
+                        {newNoticeIds.includes(notification.id) && (
+                          <span className="bg-primary text-primary-foreground ml-2 rounded-full px-2 py-0.5 text-xs">
+                            {t('new')}
+                          </span>
+                        )}
                       </p>
                       {session.user.role === 'USER' &&
                         notification.priceCents !== null && (
@@ -309,7 +413,7 @@ export function NotificationBell() {
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatAppointmentDate(notification.appointmentDate)}
                         {' · '}
-                        {notification.hour.toString().padStart(2, '0')}:00
+                        {formatHour(notification.hour)}
                         {' · '}
                         {formatDate(notification.createdAt, locale)}
                       </p>
@@ -321,16 +425,18 @@ export function NotificationBell() {
                               date: formatAppointmentDate(
                                 notification.previousAppointmentDate,
                               ),
-                              time: `${notification.previousHour
-                                .toString()
-                                .padStart(2, '0')}:00`,
+                              time: formatHour(notification.previousHour),
                             })}
                           </p>
                         )}
                     </div>
                     <Button variant="outline" size="sm" asChild>
                       <Link
-                        href="/therapeutic-appointments"
+                        href={
+                          session.user.role === 'USER'
+                            ? { pathname: '/account', hash: 'appointments' }
+                            : '/therapeutic-appointments'
+                        }
                         onClick={() => setIsOpen(false)}
                       >
                         {t('viewAppointments')}
