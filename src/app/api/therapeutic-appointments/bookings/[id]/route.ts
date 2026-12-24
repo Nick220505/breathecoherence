@@ -9,6 +9,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { ManageAppointmentResult } from '@/features/appointments/types';
 import { customerAppointmentChangeSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -56,6 +57,7 @@ export async function PATCH(
       appointmentId: id,
       customerId: session.user.id,
       change: data,
+      locale: getRequestLocale(request),
     });
 
     return NextResponse.json<ManageAppointmentResult>(appointment);

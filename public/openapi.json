@@ -52,6 +52,18 @@
           "createdAt"
         ]
       },
+      "AppointmentReminderRunResult": {
+        "type": "object",
+        "properties": {
+          "remindersSent": {
+            "type": "number"
+          },
+          "remindersFailed": {
+            "type": "number"
+          }
+        },
+        "required": ["remindersSent", "remindersFailed"]
+      },
       "AppointmentSlot": {
         "type": "object",
         "properties": {
@@ -2001,11 +2013,32 @@
         }
       }
     },
+    "/cron/appointment-reminders": {
+      "get": {
+        "operationId": "get-cron-appointment-reminders",
+        "summary": "Send customer reminders for the appointments of today and tomorrow",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Each appointment is reminded once.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppointmentReminderRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/notifications": {
       "get": {
         "operationId": "get-notifications",
         "summary": "Get notifications",
-        "description": "Get recent order notifications or pending return requests for the current role",
+        "description": "Get recent order notifications or pending return requests for the current role. Accepts an optional `locale` query parameter (`en` or `es`) with the language of the site.",
         "tags": ["Notifications"],
         "parameters": [],
         "responses": {
@@ -2810,6 +2843,9 @@
     },
     {
       "name": "Chat"
+    },
+    {
+      "name": "Cron"
     },
     {
       "name": "Notifications"

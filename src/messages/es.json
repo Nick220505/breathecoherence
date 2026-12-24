@@ -1385,6 +1385,53 @@
     "viewOrders": "Puedes ver el estado y el historial de tus pedidos en la página de tu cuenta.",
     "thanks": "¡Gracias por tu compra!"
   },
+  "AppointmentEmail": {
+    "greeting": "Hola, {name}:",
+    "customer": {
+      "counterparty": "Terapeuta:",
+      "booked": {
+        "subject": "Tu cita con {person} está confirmada",
+        "message": "Tu cita terapéutica quedó reservada."
+      },
+      "cancelled": {
+        "subject": "Cancelaste tu cita con {person}",
+        "message": "Tu cita terapéutica fue cancelada. Puedes reservar otra cuando quieras."
+      },
+      "rescheduled": {
+        "subject": "Tu cita con {person} tiene un nuevo horario",
+        "message": "Este es el nuevo horario de tu cita terapéutica."
+      },
+      "reminderToday": {
+        "subject": "Recordatorio: hoy tienes una cita con {person}",
+        "message": "Te recordamos que hoy tienes una cita terapéutica."
+      },
+      "reminderTomorrow": {
+        "subject": "Recordatorio: mañana tienes una cita con {person}",
+        "message": "Te recordamos que mañana tienes una cita terapéutica."
+      },
+      "manage": "Puedes cambiar o cancelar tu cita desde la página de tu cuenta."
+    },
+    "therapist": {
+      "counterparty": "Cliente:",
+      "booked": {
+        "subject": "Nueva cita con {person}",
+        "message": "{person} reservó una cita contigo."
+      },
+      "cancelled": {
+        "subject": "{person} canceló su cita",
+        "message": "{person} canceló su cita. Ese horario vuelve a estar libre en tu agenda."
+      },
+      "rescheduled": {
+        "subject": "{person} cambió el horario de su cita",
+        "message": "{person} movió su cita a un nuevo horario."
+      },
+      "manage": "Puedes ver todos los detalles en tu agenda."
+    },
+    "schedule": "Fecha y hora:",
+    "previousSchedule": "Horario anterior:",
+    "timeZone": "La hora corresponde a la zona horaria de Florida.",
+    "cashPayment": "Precio de la cita: {price} (USD). Paga en efectivo el día de la cita."
+  },
   "DialogContent": {
     "close": "Cerrar"
   },

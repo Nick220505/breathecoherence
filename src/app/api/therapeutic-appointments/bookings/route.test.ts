@@ -111,6 +111,7 @@ describe('Therapeutic appointment bookings API', () => {
         expect(appointmentService.createBooking).toHaveBeenCalledWith(
           validAppointment,
           'customer-1',
+          'en',
         );
       },
     });

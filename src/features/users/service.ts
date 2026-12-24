@@ -1,5 +1,7 @@
 import 'server-only';
 
+import type { Locale } from 'next-intl';
+
 import { userRepository } from './repository';
 import type { UserFilters, UserSummary } from './types';
 
@@ -17,5 +19,9 @@ export const userService = {
   async hasOrders(userId: string): Promise<boolean> {
     const hasOrders = await userRepository.hasOrders(userId);
     return hasOrders;
+  },
+
+  async updateLocale(userId: string, locale: Locale): Promise<void> {
+    await userRepository.updateLocale({ userId, locale });
   },
 };

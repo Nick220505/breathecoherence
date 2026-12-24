@@ -12,7 +12,7 @@ import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
 import { TherapistSchedule } from './therapist-schedule';
 
 vi.mock('next-intl', () => ({
-  useLocale: () => 'en-US',
+  useLocale: () => 'en',
   useTranslations: () =>
     Object.assign(
       (key: string, values?: Record<string, string>) =>
@@ -157,7 +157,7 @@ describe('TherapistSchedule', () => {
     );
     expect(toast.success).toHaveBeenCalledWith('bookingConfirmed');
     expect(fetchMock).toHaveBeenCalledWith(
-      '/api/therapeutic-appointments/bookings',
+      '/api/therapeutic-appointments/bookings?locale=en',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({

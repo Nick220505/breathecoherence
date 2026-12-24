@@ -95,6 +95,18 @@ export const auth = betterAuth({
       handler: (promise) => after(promise),
     },
   },
+  databaseHooks: {
+    session: {
+      create: {
+        after: async ({ userId }, ctx) => {
+          const locale = ctx?.headers?.get(LOCALE_HEADER);
+          if (locale) {
+            await userService.updateLocale(userId, resolveLocale(locale));
+          }
+        },
+      },
+    },
+  },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
       if (ctx.path !== '/admin/remove-user') return;

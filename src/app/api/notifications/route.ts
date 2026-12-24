@@ -1,17 +1,18 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import type { Notification } from '@/features/orders/types';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get notifications
- * @description Get recent order notifications or pending return requests for the current role
+ * @description Get recent order notifications or pending return requests for the current role. Accepts an optional `locale` query parameter (`en` or `es`) with the language of the site.
  * @response Notification[]
  * @openapi
  */
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await authService.getSession();
 
@@ -25,6 +26,7 @@ export async function GET() {
     const notifications = await orderService.getNotifications(
       session.user.id,
       session.user.role,
+      getRequestLocale(request),
     );
 
     return NextResponse.json<Notification[]>(notifications);

@@ -174,7 +174,7 @@ export function CustomerAppointments({
     setIsSubmitting(true);
     try {
       const response = await fetch(
-        `/api/therapeutic-appointments/bookings/${selectedAction.appointment.id}`,
+        `/api/therapeutic-appointments/bookings/${selectedAction.appointment.id}?locale=${locale}`,
         {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
