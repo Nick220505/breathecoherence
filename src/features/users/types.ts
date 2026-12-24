@@ -1,4 +1,7 @@
 import type { User } from '@/features/auth/schema';
+import type { UserRole } from '@/features/auth/types';
+
+import type { SetUserRole } from './validators';
 
 export type UserSummary = Pick<
   User,
@@ -8,3 +11,27 @@ export type UserSummary = Pick<
 export interface UserFilters {
   limit?: number;
 }
+
+export interface UpcomingAppointmentsQuery {
+  userId: string;
+  currentDate: string;
+  currentHour: number;
+}
+
+export interface RoleChange extends SetUserRole, UpcomingAppointmentsQuery {
+  adminId: string;
+}
+
+export interface RoleChangeState {
+  adminRole?: UserRole;
+  currentRole: UserRole;
+  newRole: UserRole;
+  isOwnRole: boolean;
+  hasUpcomingAppointments: boolean;
+}
+
+export type RoleChangeResult =
+  | 'accepted'
+  | 'admin-role-required'
+  | 'own-admin-role'
+  | 'upcoming-appointments';

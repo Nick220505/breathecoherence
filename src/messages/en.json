@@ -41,7 +41,8 @@
       "INVALID_EMAIL": "Please enter a valid email address",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters",
       "PASSWORD_TOO_LONG": "Password is too long",
-      "FAILED_TO_CREATE_USER": "We could not create your account. Please try again."
+      "FAILED_TO_CREATE_USER": "We could not create your account. Please try again.",
+      "EmailNotSentError": "We could not send you the email to continue. Please try again in a few moments."
     }
   },
   "LoginForm": {
@@ -63,7 +64,8 @@
     "forgotPassword": "Forgot your password?",
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password",
-      "BANNED_USER": "Your account has been suspended. Please contact support."
+      "BANNED_USER": "Your account has been suspended. Please contact support.",
+      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments."
     }
   },
   "VerificationForm": {
@@ -84,7 +86,8 @@
       "INVALID_OTP": "Invalid verification code",
       "OTP_EXPIRED": "The verification code has expired. Request a new one.",
       "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
-    }
+    },
+    "existingAccount": "If you already had an account with this email, we sent you instructions to sign in."
   },
   "ForgotPasswordPage": {
     "title": "Forgot Password",
@@ -605,7 +608,7 @@
     "editTooltip": "Edit user",
     "deleteTooltip": "Delete user",
     "roles": {
-      "user": "User",
+      "user": "Customer",
       "employee": "Employee",
       "therapist": "Therapist",
       "admin": "Admin"
@@ -643,7 +646,7 @@
       "admin": "Admin",
       "employee": "Employee",
       "therapist": "Therapist",
-      "user": "User"
+      "user": "Customer"
     },
     "validation": {
       "nameMin": "Name must be at least 1 character",
@@ -678,7 +681,7 @@
       "admin": "Admin",
       "employee": "Employee",
       "therapist": "Therapist",
-      "user": "User"
+      "user": "Customer"
     },
     "validation": {
       "nameMin": "Name must be at least 1 character",
@@ -690,7 +693,10 @@
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
       "INVALID_EMAIL": "Please enter a valid email",
-      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "You are not allowed to update users."
+      "YOU_ARE_NOT_ALLOWED_TO_UPDATE_USERS": "You are not allowed to update users.",
+      "AdminRoleRequiredError": "You no longer have the Administrator role, so you cannot change roles.",
+      "OwnAdminRoleError": "You cannot remove your own Administrator role. Ask another administrator to change it.",
+      "UserHasUpcomingAppointmentsError": "This person has upcoming appointments. You can change their role once they have been attended or cancelled."
     }
   },
   "DeleteUserDialog": {
@@ -705,7 +711,10 @@
     "errors": {
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "YOU_CANNOT_REMOVE_YOURSELF": "You cannot delete your own account.",
-      "UserHasOrdersError": "This user has orders and cannot be deleted."
+      "UserHasOrdersError": "This user has orders and cannot be deleted.",
+      "UserHasUpcomingAppointmentsError": "This person has upcoming appointments and cannot be deleted.",
+      "UserHasAppointmentHistoryError": "This person has past appointments and cannot be deleted.",
+      "UserHasReviewedReturnsError": "This person reviewed return requests and cannot be deleted. If they should no longer access the dashboard, change their role to Customer."
     }
   },
   "OrderTable": {
@@ -1113,7 +1122,8 @@
     "orders": "Orders",
     "login": "Sign In",
     "register": "Create Account",
-    "open": "Open user menu"
+    "open": "Open user menu",
+    "signoutError": "We could not sign you out and your session is still open. Please try again."
   },
   "NotificationBell": {
     "open": "Open notifications",
@@ -1234,7 +1244,7 @@
   },
   "ConfirmEmailChangeForm": {
     "code": "Confirmation code",
-    "description": "Enter the code we sent to {newEmail}.",
+    "description": "If the address is available, we sent a code to {newEmail}. If it does not arrive, check that it is spelled correctly or use another one.",
     "submit": "Confirm email",
     "confirming": "Confirming...",
     "cancel": "Cancel",
@@ -1419,6 +1429,15 @@
     },
     "expiration": "This code will expire in {minutes} minutes.",
     "ignore": "If you did not request this code, please ignore this email."
+  },
+  "AccountExistsEmail": {
+    "subject": "You already have a {companyName} account",
+    "heading": "You already have an account",
+    "instructions": "We received a request to create a {companyName} account with this email, but one already exists. If it was you, sign in with your password.",
+    "login": "Sign in",
+    "forgotPassword": "Don't remember your password?",
+    "resetPassword": "Reset password",
+    "ignore": "If it was not you, ignore this email. Your account has not changed."
   },
   "OrderConfirmationEmail": {
     "subject": "Order Confirmation #{orderId}",

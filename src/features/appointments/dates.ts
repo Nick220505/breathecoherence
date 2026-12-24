@@ -53,34 +53,33 @@ export function getCurrentWeekStart(now = new Date()): string {
   return getWeekStart(getCurrentDateInFlorida(now));
 }
 
+export function getCurrentHourInFlorida(now = new Date()): number {
+  const hourPart = new Intl.DateTimeFormat('en-US', {
+    timeZone: APPOINTMENT_TIME_ZONE,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  })
+    .formatToParts(now)
+    .find((part) => part.type === 'hour');
+
+  if (!hourPart) {
+    throw new Error('Could not determine the current time in Florida');
+  }
+
+  return Number(hourPart.value);
+}
+
 export function isFutureAppointment(
   appointmentDate: string,
   hour: number,
   now = new Date(),
 ): boolean {
-  const timeParts = new Intl.DateTimeFormat('en-US', {
-    timeZone: APPOINTMENT_TIME_ZONE,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(now);
-  const year = timeParts.find((part) => part.type === 'year')?.value;
-  const month = timeParts.find((part) => part.type === 'month')?.value;
-  const day = timeParts.find((part) => part.type === 'day')?.value;
-  const currentHour = timeParts.find((part) => part.type === 'hour')?.value;
-
-  if (!year || !month || !day || !currentHour) {
-    throw new Error('Could not determine the current time in Florida');
-  }
-
-  const currentDate = `${year}-${month}-${day}`;
+  const currentDate = getCurrentDateInFlorida(now);
   if (appointmentDate !== currentDate) {
     return appointmentDate > currentDate;
   }
 
-  return hour > Number(currentHour);
+  return hour > getCurrentHourInFlorida(now);
 }
 
 export function getInitialWeekStart(now = new Date()): string {

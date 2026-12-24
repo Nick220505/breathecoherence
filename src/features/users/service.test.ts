@@ -1,5 +1,15 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import type { User } from '@/features/auth/schema';
+
+import {
+  AdminRoleRequiredError,
+  OwnAdminRoleError,
+  UserHasAppointmentHistoryError,
+  UserHasOrdersError,
+  UserHasReviewedReturnsError,
+  UserHasUpcomingAppointmentsError,
+} from './errors';
 import { userRepository } from './repository';
 import { userService } from './service';
 import type { UserSummary } from './types';
@@ -7,9 +17,28 @@ import type { UserSummary } from './types';
 vi.mock('server-only', () => ({}));
 vi.mock('./repository');
 
+const user: User = {
+  id: '1',
+  name: 'John Doe',
+  email: 'john@example.com',
+  emailVerified: false,
+  image: null,
+  role: 'USER',
+  banned: false,
+  banReason: null,
+  banExpires: null,
+  locale: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
 describe('UserService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(userRepository.hasUpcomingAppointments).mockResolvedValue(false);
+    vi.mocked(userRepository.hasAppointments).mockResolvedValue(false);
+    vi.mocked(userRepository.hasOrders).mockResolvedValue(false);
+    vi.mocked(userRepository.hasReviewedReturns).mockResolvedValue(false);
   });
 
   describe('getAll', () => {
@@ -58,20 +87,115 @@ describe('UserService', () => {
     });
   });
 
-  describe('hasOrders', () => {
-    test('returns true when the user has orders', async () => {
-      vi.mocked(userRepository.hasOrders).mockResolvedValue(true);
+  describe('isConfirmed', () => {
+    test.each<[string, User | undefined, boolean]>([
+      ['a confirmed account', { ...user, emailVerified: true }, true],
+      ['an unconfirmed account', user, false],
+      ['an email without an account', undefined, false],
+    ])('answers for %s', async (_account, storedUser, isConfirmed) => {
+      vi.mocked(userRepository.findByEmail).mockResolvedValue(storedUser);
 
-      const result = await userService.hasOrders('1');
-      expect(result).toBe(true);
-      expect(userRepository.hasOrders).toHaveBeenCalledWith('1');
+      expect(await userService.isConfirmed('John@Example.com')).toBe(
+        isConfirmed,
+      );
+      expect(userRepository.findByEmail).toHaveBeenCalledWith(
+        'john@example.com',
+      );
+    });
+  });
+
+  describe('changeRole', () => {
+    test('changes the role at the current time in Florida', async () => {
+      vi.useFakeTimers({ now: new Date('2027-01-06T03:30:00.000Z') });
+      vi.mocked(userRepository.changeRole).mockResolvedValue('accepted');
+
+      await userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a');
+
+      expect(userRepository.changeRole).toHaveBeenCalledWith({
+        userId: '1',
+        role: 'EMPLOYEE',
+        adminId: 'a',
+        currentDate: '2027-01-05',
+        currentHour: 22,
+      });
+      vi.useRealTimers();
     });
 
-    test('returns false when the user has no orders', async () => {
-      vi.mocked(userRepository.hasOrders).mockResolvedValue(false);
+    test.each([
+      ['admin-role-required', AdminRoleRequiredError],
+      ['own-admin-role', OwnAdminRoleError],
+      ['upcoming-appointments', UserHasUpcomingAppointmentsError],
+    ] as const)('reports %s', async (result, error) => {
+      vi.mocked(userRepository.changeRole).mockResolvedValue(result);
 
-      const result = await userService.hasOrders('1');
-      expect(result).toBe(false);
+      await expect(
+        userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a'),
+      ).rejects.toThrow(error);
     });
+  });
+
+  describe('checkDeletion', () => {
+    test('accepts a user without history', async () => {
+      await expect(userService.checkDeletion('1')).resolves.toBeUndefined();
+    });
+
+    test('rejects a user with upcoming appointments', async () => {
+      vi.mocked(userRepository.hasUpcomingAppointments).mockResolvedValue(true);
+      vi.mocked(userRepository.hasAppointments).mockResolvedValue(true);
+
+      await expect(userService.checkDeletion('1')).rejects.toThrow(
+        UserHasUpcomingAppointmentsError,
+      );
+    });
+
+    test.each([
+      ['hasAppointments', UserHasAppointmentHistoryError],
+      ['hasOrders', UserHasOrdersError],
+      ['hasReviewedReturns', UserHasReviewedReturnsError],
+    ] as const)('rejects a user when %s is true', async (guard, error) => {
+      vi.mocked(userRepository[guard]).mockResolvedValue(true);
+
+      await expect(userService.checkDeletion('1')).rejects.toThrow(error);
+    });
+  });
+
+  describe('deleteUnconfirmed', () => {
+    test('deletes the unconfirmed account of an email', async () => {
+      vi.mocked(userRepository.findByEmail).mockResolvedValue(user);
+
+      await userService.deleteUnconfirmed('John@Example.com');
+
+      expect(userRepository.findByEmail).toHaveBeenCalledWith(
+        'john@example.com',
+      );
+      expect(userRepository.deleteUnconfirmed).toHaveBeenCalledWith('1');
+    });
+
+    test.each<[string, Partial<User>]>([
+      ['confirmed', { emailVerified: true }],
+      ['suspended', { banned: true }],
+      ['staff', { role: 'THERAPIST' }],
+    ])('keeps a %s account', async (_state, changes) => {
+      vi.mocked(userRepository.findByEmail).mockResolvedValue({
+        ...user,
+        ...changes,
+      });
+
+      await userService.deleteUnconfirmed(user.email);
+
+      expect(userRepository.deleteUnconfirmed).not.toHaveBeenCalled();
+    });
+
+    test.each(['hasAppointments', 'hasOrders', 'hasReviewedReturns'] as const)(
+      'keeps an account when %s is true',
+      async (guard) => {
+        vi.mocked(userRepository.findByEmail).mockResolvedValue(user);
+        vi.mocked(userRepository[guard]).mockResolvedValue(true);
+
+        await userService.deleteUnconfirmed(user.email);
+
+        expect(userRepository.deleteUnconfirmed).not.toHaveBeenCalled();
+      },
+    );
   });
 });

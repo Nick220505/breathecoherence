@@ -15,6 +15,28 @@
       }
     },
     "schemas": {
+      "adminUserUpdateSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "role": {
+                "$ref": "#/components/schemas/roleSchema"
+              }
+            }
+          }
+        },
+        "required": ["userId", "data"]
+      },
       "AppointmentBookingConfirmation": {
         "type": "object"
       },
@@ -1673,6 +1695,53 @@
           }
         },
         "required": ["dayOfWeek", "hour", "isAvailable"]
+      },
+      "setUserRoleSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "role": {
+            "$ref": "#/components/schemas/roleSchema"
+          }
+        },
+        "required": ["userId", "role"]
+      },
+      "signUpAnswerSchema": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              }
+            },
+            "required": ["id"]
+          }
+        },
+        "required": ["user"]
+      },
+      "signUpSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 128
+          }
+        },
+        "required": ["name", "email", "password"]
       },
       "storedCartSchema": {
         "type": "object",

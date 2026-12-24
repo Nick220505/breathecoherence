@@ -118,8 +118,15 @@ const isSlotOpen = async (
   }: AppointmentSlot & { dayOfWeek: number },
 ): Promise<boolean> => {
   const [schedule] = await transaction
-    .select()
+    .select({ isAvailable: therapistSchedules.isAvailable })
     .from(therapistSchedules)
+    .innerJoin(
+      users,
+      and(
+        eq(therapistSchedules.therapistId, users.id),
+        eq(users.role, 'THERAPIST'),
+      ),
+    )
     .where(
       and(
         eq(therapistSchedules.therapistId, therapistId),
@@ -140,6 +147,18 @@ const isSlotOpen = async (
     ),
   );
   return blockCount === 0;
+};
+
+const isCustomer = async (
+  transaction: Transaction,
+  userId: string,
+): Promise<boolean> => {
+  const [customer] = await transaction
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.role, 'USER')))
+    .for('share');
+  return customer !== undefined;
 };
 
 export const appointmentRepository = {
@@ -514,6 +533,9 @@ export const appointmentRepository = {
         hour,
       });
       if (!slotIsOpen) return undefined;
+
+      const canBook = await isCustomer(transaction, customerId);
+      if (!canBook) return undefined;
 
       const [createdAppointment] = await transaction
         .insert(therapeuticAppointments)

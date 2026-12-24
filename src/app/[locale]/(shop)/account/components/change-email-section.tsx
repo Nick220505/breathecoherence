@@ -23,5 +23,7 @@ export function ChangeEmailSection({
     );
   }
 
-  return <ChangeEmailForm email={email} onCodeSent={setPendingEmail} />;
+  return (
+    <ChangeEmailForm key={email} email={email} onCodeSent={setPendingEmail} />
+  );
 }

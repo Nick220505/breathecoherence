@@ -108,11 +108,15 @@ describe('EditUserDialog', () => {
     });
   });
 
-  test('shows the translated Better Auth error on failed submission', async () => {
+  test.each([
+    'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+    'OwnAdminRoleError',
+    'UserHasUpcomingAppointmentsError',
+  ])('shows the translated %s error on failed submission', async (code) => {
     const user = userEvent.setup();
     mockUpdateUser.mockResolvedValueOnce({
       data: null,
-      error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
+      error: { code },
     });
 
     render(
@@ -122,9 +126,7 @@ describe('EditUserDialog', () => {
     await user.click(screen.getByRole('button', { name: 'edit' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('alert')).toHaveTextContent(
-        'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
-      );
+      expect(screen.getByRole('alert')).toHaveTextContent(`errors.${code}`);
     });
     expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
