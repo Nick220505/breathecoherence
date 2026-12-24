@@ -34,7 +34,6 @@ export interface CustomBlendSelection {
 export type StockStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'IN_STOCK';
 
 export interface ProductFilters {
-  categorySlug?: string;
   isActive?: boolean;
 }
 
@@ -72,6 +71,8 @@ export type ProductStockInfo = Pick<
 > & {
   categorySlug: string | null;
 };
+
+export type ProductStock = Pick<Product, 'id' | 'stock'>;
 
 export type ProductName = Pick<Product, 'id' | 'name'>;
 

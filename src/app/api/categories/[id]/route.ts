@@ -1,4 +1,3 @@
-import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
@@ -92,7 +91,6 @@ export async function PUT(
 
     const locale = getRequestLocale(request);
     const category = await categoryService.update(id, data, locale);
-    revalidatePath('/', 'layout');
 
     return NextResponse.json<Category>(category);
   } catch (error) {
@@ -149,7 +147,6 @@ export async function DELETE(
     const { id } = await params;
 
     await categoryService.delete(id, locale);
-    revalidatePath('/', 'layout');
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

@@ -882,6 +882,22 @@ Photos are files in a public Vercel Blob store, and `products.image_url` stores 
 - **Replaced photos:** every upload gets a new name, so the URL can be cached for a year. The earlier file is deleted after the product is saved, and the new one is deleted when saving fails.
 - **Display:** `getProductImage` falls back to the picture of the category. `next/image` serves only the photos of the staging and production stores, whose hosts are listed in `images.remotePatterns` in `next.config.ts`.
 
+## Catalog Cache and Prerendering
+
+`cacheComponents` is on: Next.js prerenders every page and leaves only the parts that need the request for later. The store reads names, texts, photos and prices from a saved catalog.
+
+- **Saved:** `productService.getActive`, `productService.getByCategory` and `categoryService.getAllCached` keep the catalog of each language under the tag in `src/lib/catalog-cache.ts`. Only the store and the header use them. The dashboard, the chat, the cart validation and the checkout always read the database.
+- **Never saved:** stock and whether a product is active. `getActive` reads both on every request and adds them to the saved catalog.
+- **Every change to a product or a category calls `expireCatalogCache()`** in its service method, after the data is saved, so the next visit shows it. A change made directly in the database appears within a day or with the next deployment.
+- **Order of reads:** read the saved catalog before awaiting `params` or `searchParams` (use `Promise.all`), so the copy made while building the page is reused.
+- **No session or request data in `'use cache'`**, and no `this`: write the cached function outside the service object.
+- **Values that change on their own** (`new Date()`, `Math.random()`, `crypto.randomUUID()`) stop the build when a prerendered component uses them. Use the index as the key of a skeleton, and a cached function such as `getCurrentYear` for a date.
+- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout that waits for the session exports `instant = false`.
+- **`GET` route handlers** without a `request` read before the `try` start with `await connection()`, so the build does not run them.
+- **`partialPrefetching` stays off:** with it, Next.js renders every visited page twice, which doubled the page size and the queries.
+- **Pages stay mounted after leaving them:** React hides the last pages instead of removing them, so their state survives. Routes with forms, payments or personal data have a `template.tsx` with `ResetOnLeave`, which clears that state. Signing out loads the home page again to discard them all. Create ids with `useId`, because a hidden page can have the same one.
+- **Private routes:** `src/proxy.ts` sends visitors without a session cookie to the login page before rendering. The cookie is not verified there, so every private layout, page and route handler still checks the session.
+
 ---
 
 ## Translation System

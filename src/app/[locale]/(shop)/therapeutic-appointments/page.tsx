@@ -13,6 +13,8 @@ import { TherapistAgenda } from './components/therapist-agenda';
 import { TherapistSchedule } from './components/therapist-schedule';
 import { WeeklyScheduleForm } from './components/weekly-schedule-form';
 
+export const instant = false;
+
 export default async function TherapeuticAppointmentsPage() {
   const session = await authService.getSession();
   const t = await getTranslations('TherapeuticAppointmentsPage');

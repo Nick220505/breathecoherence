@@ -1,60 +1,22 @@
 import { Suspense } from 'react';
-import { getLocale } from 'next-intl/server';
 
-import { categoryService } from '@/features/categories/service';
-import { productService } from '@/features/products/service';
-
-import { StoreContent } from './components/store-content';
-import { StoreHeader } from './components/store-header';
+import {
+  StoreCatalog,
+  type StoreSearchParams,
+} from './components/store-catalog';
+import { StoreLoading } from './components/store-loading';
 
 interface PageProps {
-  searchParams?: Promise<{
-    category?: string;
-    categoria?: string;
-    type?: string;
-  }>;
+  searchParams?: Promise<StoreSearchParams>;
 }
 
-export default async function StorePage(props: Readonly<PageProps>) {
-  const locale = await getLocale();
-  const searchParams = await props.searchParams;
-  const categoryQueryParam =
-    searchParams?.category ?? searchParams?.categoria ?? '';
-
-  const [categories, products] = await Promise.all([
-    categoryService.getAll(locale),
-    productService.getActive(locale),
-  ]);
-
-  const targetCategory = categories.find(({ name, defaultName, slug }) =>
-    [name, defaultName, slug].some(
-      (categoryKey) =>
-        categoryKey?.toLowerCase() === categoryQueryParam.toLowerCase(),
-    ),
-  );
-
-  const filteredProducts = products.filter((product) =>
-    targetCategory ? product.categoryId === targetCategory.id : true,
-  );
-
+export default function StorePage({ searchParams }: Readonly<PageProps>) {
   return (
     <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
       <div className="container mx-auto px-4 py-12">
         <div className="space-y-12">
-          <StoreHeader category={targetCategory} />
-
-          <Suspense
-            fallback={
-              <div className="flex min-h-[50vh] items-center justify-center">
-                <div className="h-20 w-20 animate-spin rounded-full border-4 border-purple-500/30 border-t-purple-600" />
-              </div>
-            }
-          >
-            <StoreContent
-              products={filteredProducts}
-              category={targetCategory}
-              isLoading={false}
-            />
+          <Suspense fallback={<StoreLoading />}>
+            <StoreCatalog searchParams={searchParams} />
           </Suspense>
         </div>
       </div>

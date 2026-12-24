@@ -1,4 +1,3 @@
-import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -26,8 +25,6 @@ vi.mock('@/features/categories/service', () => ({
     delete: vi.fn(),
   },
 }));
-
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 
@@ -146,7 +143,6 @@ describe('Categories [id] API Route', () => {
           });
 
           expect(response.status).toBe(200);
-          expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
           const json = await response.json();
           expect(json.name).toBe('Updated Electronics');
           expect(categoryService.update).toHaveBeenCalledWith(
@@ -321,7 +317,6 @@ describe('Categories [id] API Route', () => {
           const response = await fetch({ method: 'DELETE' });
 
           expect(response.status).toBe(204);
-          expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
           expect(await response.text()).toBe('');
           expect(categoryService.delete).toHaveBeenCalledWith('cat-1', 'es');
         },

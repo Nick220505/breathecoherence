@@ -1,7 +1,10 @@
 import 'server-only';
 
+import { cacheLife, cacheTag } from 'next/cache';
+
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
+import { CATALOG_CACHE_TAG, expireCatalogCache } from '@/lib/catalog-cache';
 
 import { SLUGS_BY_DEFAULT_NAME } from './constants';
 import {
@@ -44,6 +47,15 @@ export const categoryService = {
     return localizedCategories;
   },
 
+  async getAllCached(locale: string): Promise<LocalizedCategory[]> {
+    'use cache';
+    cacheLife('days');
+    cacheTag(CATALOG_CACHE_TAG);
+
+    const localizedCategories = await categoryService.getAll(locale);
+    return localizedCategories;
+  },
+
   async getCount(): Promise<number> {
     const categoryCount = await categoryRepository.count();
     return categoryCount;
@@ -78,6 +90,7 @@ export const categoryService = {
     if (!newCategory) throw new CategoryNameAlreadyExistsError();
 
     await translationService.saveTranslations(newCategory.id, translations);
+    expireCatalogCache();
 
     const translatedCategory = await translationService.getTranslatedEntity(
       newCategory,
@@ -127,6 +140,7 @@ export const categoryService = {
     if (!updatedCategory) throw new CategoryNotFoundError();
 
     await translationService.saveTranslations(id, translations);
+    expireCatalogCache();
 
     const translatedCategory = await translationService.getTranslatedEntity(
       updatedCategory,
@@ -144,6 +158,7 @@ export const categoryService = {
 
     await categoryRepository.delete(id);
     await translationService.deleteTranslations(id, this.translationConfig);
+    expireCatalogCache();
 
     return translatedCategory;
   },

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 
 import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
@@ -14,6 +14,8 @@ import type { ErrorResponse } from '@/lib/types';
  * @openapi
  */
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
     const session = await authService.getSession();
 

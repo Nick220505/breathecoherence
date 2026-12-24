@@ -1,10 +1,13 @@
 import 'server-only';
 
+import { cacheLife, cacheTag } from 'next/cache';
+
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
+import { CATALOG_CACHE_TAG, expireCatalogCache } from '@/lib/catalog-cache';
 
 import { getProductUnits } from './cart-lines';
 import {
@@ -116,29 +119,28 @@ export const productService = {
   },
 
   async getActive(locale: string): Promise<LocalizedProduct[]> {
-    const products = await productRepository.findMany({ isActive: true });
+    const [products, currentStock] = await Promise.all([
+      getCachedCatalog(locale),
+      productRepository.findActiveStock(),
+    ]);
+    const stockById = new Map(currentStock.map(({ id, stock }) => [id, stock]));
 
-    const translatedProducts = await this.translateAllWithCategory(
-      products,
-      locale,
-    );
-    return translatedProducts;
+    const activeProducts = products.flatMap((product) => {
+      const stock = stockById.get(product.id);
+      return stock === undefined ? [] : [{ ...product, stock }];
+    });
+    return activeProducts;
   },
 
   async getByCategory(
     categorySlug: string,
     locale: string,
   ): Promise<LocalizedProduct[]> {
-    const products = await productRepository.findMany({
-      categorySlug,
-      isActive: true,
-    });
-
-    const translatedProducts = await this.translateAllWithCategory(
-      products,
-      locale,
+    const products = await this.getActive(locale);
+    const categoryProducts = products.filter(
+      ({ category }) => category?.slug === categorySlug,
     );
-    return translatedProducts;
+    return categoryProducts;
   },
 
   async getCatalog(locale: string): Promise<CatalogProduct[]> {
@@ -274,6 +276,7 @@ export const productService = {
     });
 
     await translationService.saveTranslations(newProduct.id, translations);
+    expireCatalogCache();
 
     const translatedProduct = await translationService.getTranslatedEntity(
       newProduct,
@@ -338,6 +341,7 @@ export const productService = {
 
     if (image !== undefined) await deleteProductImage(currentProduct.imageUrl);
     await translationService.saveTranslations(id, translations);
+    expireCatalogCache();
 
     const translatedProduct = await translationService.getTranslatedEntity(
       updatedProduct,
@@ -354,6 +358,7 @@ export const productService = {
   ): Promise<Product> {
     const updatedProduct = await productRepository.update(id, { isActive });
     if (!updatedProduct) throw new ProductNotFoundError();
+    expireCatalogCache();
 
     const translatedProduct = await translationService.getTranslatedEntity(
       updatedProduct,
@@ -372,9 +377,26 @@ export const productService = {
     await productRepository.delete(id);
     await deleteProductImage(translatedProduct.imageUrl);
     await translationService.deleteTranslations(id, this.translationConfig);
+    expireCatalogCache();
 
     return translatedProduct;
   },
+};
+
+const getCachedCatalog = async (
+  locale: string,
+): Promise<LocalizedProduct[]> => {
+  'use cache';
+  cacheLife('days');
+  cacheTag(CATALOG_CACHE_TAG);
+
+  const products = await productRepository.findMany({ isActive: true });
+
+  const translatedProducts = await productService.translateAllWithCategory(
+    products,
+    locale,
+  );
+  return translatedProducts;
 };
 
 const saveWithImage = async (

@@ -200,7 +200,7 @@ breathecoherence/
 │   ├── lib/                     # Core integrations (Drizzle, email, Gemini, translations)
 │   ├── messages/                # Translation files
 │   ├── providers/               # Theme, cart, and PayPal providers
-│   └── proxy.ts                 # Locale-aware request handling
+│   └── proxy.ts                 # Locale routing and login redirect
 ├── drizzle.config.ts            # Drizzle Kit configuration
 ├── package.json
 └── README.md

@@ -7,6 +7,8 @@ import { getTranslations } from 'next-intl/server';
 
 import { resolveLocale } from '@/lib/locale';
 
+export const instant = false;
+
 const inter = Inter({ subsets: ['latin'] });
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -11,6 +11,7 @@ import type {
   CatalogProductWithCategory,
   ProductFilters,
   ProductName,
+  ProductStock,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -39,22 +40,22 @@ const productWithCategoryColumns = {
 };
 
 export const productRepository = {
-  findMany({ categorySlug, isActive }: ProductFilters = {}): Promise<
-    ProductWithCategory[]
-  > {
+  findMany({ isActive }: ProductFilters = {}): Promise<ProductWithCategory[]> {
     return db
       .select(productWithCategoryColumns)
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(
-        and(
-          categorySlug === undefined
-            ? undefined
-            : eq(categories.slug, categorySlug),
-          isActive === undefined ? undefined : eq(products.isActive, isActive),
-        ),
+        isActive === undefined ? undefined : eq(products.isActive, isActive),
       )
       .orderBy(desc(products.createdAt));
+  },
+
+  findActiveStock(): Promise<ProductStock[]> {
+    return db
+      .select({ id: products.id, stock: products.stock })
+      .from(products)
+      .where(eq(products.isActive, true));
   },
 
   findCatalog(): Promise<CatalogProductWithCategory[]> {

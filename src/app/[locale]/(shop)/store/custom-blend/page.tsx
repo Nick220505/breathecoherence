@@ -5,8 +5,6 @@ import { productService } from '@/features/products/service';
 
 import { CustomBlendForm } from './components/custom-blend-form';
 
-export const dynamic = 'force-dynamic';
-
 export default async function CustomBlendPage() {
   const locale = await getLocale();
 

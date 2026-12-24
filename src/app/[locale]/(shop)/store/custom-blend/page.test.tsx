@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 
 import { productService } from '@/features/products/service';
 
-import CustomBlendPage, { dynamic } from './page';
+import CustomBlendPage from './page';
 
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'es' }));
 vi.mock('@/features/products/service', () => ({
@@ -13,10 +13,9 @@ vi.mock('./components/custom-blend-form', () => ({
 }));
 
 describe('CustomBlendPage', () => {
-  test('reads the current essences on every visit', async () => {
+  test('offers the flower essences in the language of the page', async () => {
     await CustomBlendPage();
 
-    expect(dynamic).toBe('force-dynamic');
     expect(productService.getByCategory).toHaveBeenCalledWith(
       'flower-essence',
       'es',

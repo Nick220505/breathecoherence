@@ -27,25 +27,24 @@ afterEach(() => {
 
 describe('Footer', () => {
   test('renders footer with copyright', () => {
-    render(<Footer />);
+    render(<Footer currentYear={2027} />);
 
-    const currentYear = new Date().getFullYear();
     expect(
       screen.getByText((content) =>
-        content.includes(`${currentYear} Breathe Coherence.`),
+        content.includes('2027 Breathe Coherence.'),
       ),
     ).toBeInTheDocument();
   });
 
   test('renders navigation links', () => {
-    render(<Footer />);
+    render(<Footer currentYear={2027} />);
 
     expect(screen.getByText('nav.sacredGeometry')).toBeInTheDocument();
     expect(screen.getByText('nav.flowerEssences')).toBeInTheDocument();
   });
 
   test('links to the categories by a value that survives a rename', () => {
-    render(<Footer />);
+    render(<Footer currentYear={2027} />);
 
     expect(
       screen.getByText('nav.sacredGeometry').closest('a')?.getAttribute('href'),
@@ -56,7 +55,7 @@ describe('Footer', () => {
   });
 
   test('renders logo link', () => {
-    render(<Footer />);
+    render(<Footer currentYear={2027} />);
 
     const logo = screen.getByTestId('mock-image');
     expect(logo).toBeInTheDocument();

@@ -1,5 +1,6 @@
 'use client';
 
+import { useId } from 'react';
 import {
   AlertCircle,
   FileText,
@@ -34,6 +35,7 @@ export function ShippingFormFields({
   form,
 }: Readonly<ShippingFormFieldsProps>) {
   const t = useTranslations('ShippingFormFields');
+  const formId = useId();
   const {
     register,
     formState: { errors },
@@ -51,14 +53,14 @@ export function ShippingFormFields({
       <div className="space-y-4">
         <div className="space-y-2">
           <Label
-            htmlFor="name"
+            htmlFor={`${formId}-name`}
             className="flex items-center gap-2 text-sm font-medium"
           >
             <FileText className="h-4 w-4" />
             {t('name')}
           </Label>
           <Input
-            id="name"
+            id={`${formId}-name`}
             {...register('name')}
             className={cn(errors.name && 'border-red-500')}
             placeholder={t('placeholder.name')}
@@ -77,14 +79,14 @@ export function ShippingFormFields({
 
         <div className="space-y-2">
           <Label
-            htmlFor="email"
+            htmlFor={`${formId}-email`}
             className="flex items-center gap-2 text-sm font-medium"
           >
             <Mail className="h-4 w-4" />
             {t('email')}
           </Label>
           <Input
-            id="email"
+            id={`${formId}-email`}
             type="email"
             {...register('email')}
             className={cn(errors.email && 'border-red-500')}
@@ -104,14 +106,14 @@ export function ShippingFormFields({
 
         <div className="space-y-2">
           <Label
-            htmlFor="address"
+            htmlFor={`${formId}-address`}
             className="flex items-center gap-2 text-sm font-medium"
           >
             <Home className="h-4 w-4" />
             {t('address')}
           </Label>
           <Input
-            id="address"
+            id={`${formId}-address`}
             {...register('address')}
             className={cn(errors.address && 'border-red-500')}
             placeholder={t('placeholder.address')}
@@ -131,14 +133,14 @@ export function ShippingFormFields({
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="space-y-2">
             <Label
-              htmlFor="city"
+              htmlFor={`${formId}-city`}
               className="flex items-center gap-2 text-sm font-medium"
             >
               <MapPinIcon className="h-4 w-4" />
               {t('city')}
             </Label>
             <Input
-              id="city"
+              id={`${formId}-city`}
               {...register('city')}
               className={cn(errors.city && 'border-red-500')}
               placeholder={t('placeholder.city')}
@@ -157,7 +159,7 @@ export function ShippingFormFields({
 
           <div className="space-y-2">
             <Label
-              htmlFor="state"
+              htmlFor={`${formId}-state`}
               className="flex items-center gap-2 text-sm font-medium"
             >
               <Map className="h-4 w-4" />
@@ -170,7 +172,7 @@ export function ShippingFormFields({
               }}
             >
               <SelectTrigger
-                id="state"
+                id={`${formId}-state`}
                 className={cn(errors.state && 'border-red-500')}
               >
                 <SelectValue placeholder={t('placeholder.state')} />
@@ -242,14 +244,14 @@ export function ShippingFormFields({
 
           <div className="space-y-2">
             <Label
-              htmlFor="postalCode"
+              htmlFor={`${formId}-postalCode`}
               className="flex items-center gap-2 text-sm font-medium"
             >
               <MapPinIcon className="h-4 w-4" />
               {t('zipCode')}
             </Label>
             <Input
-              id="postalCode"
+              id={`${formId}-postalCode`}
               {...register('postalCode')}
               className={cn(errors.postalCode && 'border-red-500')}
               placeholder={t('placeholder.zipCode')}
@@ -270,14 +272,14 @@ export function ShippingFormFields({
 
       <div className="space-y-2">
         <Label
-          htmlFor="orderNotes"
+          htmlFor={`${formId}-orderNotes`}
           className="flex items-center gap-2 text-sm font-medium"
         >
           <FileText className="h-4 w-4" />
           {t('orderNotes')}
         </Label>
         <Textarea
-          id="orderNotes"
+          id={`${formId}-orderNotes`}
           {...register('orderNotes')}
           className={cn('min-h-[100px]', errors.orderNotes && 'border-red-500')}
           maxLength={1000}

@@ -1,4 +1,3 @@
-import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -28,8 +27,6 @@ vi.mock('@/features/products/service', () => ({
     delete: vi.fn(),
   },
 }));
-
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 
@@ -182,7 +179,6 @@ describe('Products [id] API Route', () => {
             });
 
             expect(response.status).toBe(200);
-            expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
             const json = await response.json();
             expect(json.name).toBe('Updated Product');
             expect(productService.update).toHaveBeenCalledWith(
@@ -331,7 +327,6 @@ describe('Products [id] API Route', () => {
           expect(response.status).toBe(409);
           const json = await response.json();
           expect(json.errorCode).toBe(conflictError.name);
-          expect(revalidatePath).not.toHaveBeenCalled();
         },
       });
     });
@@ -408,7 +403,6 @@ describe('Products [id] API Route', () => {
         { isActive: false },
         'es',
       );
-      expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
     });
 
     test.each([
@@ -438,8 +432,6 @@ describe('Products [id] API Route', () => {
       vi.mocked(productService.updateStatus).mockRejectedValue(error);
 
       await updateStatus({ isActive: true }, status);
-
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
   });
 
@@ -472,7 +464,6 @@ describe('Products [id] API Route', () => {
           const response = await fetch({ method: 'DELETE' });
 
           expect(response.status).toBe(204);
-          expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
           expect(await response.text()).toBe('');
           expect(productService.delete).toHaveBeenCalledWith('prod-1', 'es');
         },

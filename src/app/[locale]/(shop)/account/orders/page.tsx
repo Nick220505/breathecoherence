@@ -19,8 +19,6 @@ import { Link, redirect } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
-export const dynamic = 'force-dynamic';
-
 interface OrderHistoryPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }
