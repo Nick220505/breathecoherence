@@ -13,6 +13,7 @@ import { ChatMessages } from './chat-messages';
 
 interface ChatWindowProps {
   form: UseFormReturn<ChatMessageForm>;
+  conversationId: number;
   messages: Message[];
   isTyping: boolean;
   messagesEndRef: React.RefObject<HTMLDivElement | null>;
@@ -23,6 +24,7 @@ interface ChatWindowProps {
 
 export function ChatWindow({
   form,
+  conversationId,
   messages,
   isTyping,
   messagesEndRef,
@@ -42,6 +44,7 @@ export function ChatWindow({
         <Card className="bg-background/95 flex h-[600px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-purple-500/20 py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
           <ChatHeader onClose={onClose} onNewConversation={onNewConversation} />
           <ChatMessages
+            key={conversationId}
             messages={messages}
             isTyping={isTyping}
             messagesEndRef={messagesEndRef}

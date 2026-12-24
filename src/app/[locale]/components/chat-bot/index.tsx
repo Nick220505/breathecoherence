@@ -183,6 +183,7 @@ export function ChatBot() {
         <ChatWindow
           key="chat-window"
           form={form}
+          conversationId={conversation.id}
           messages={messages}
           isTyping={conversation.isTyping}
           messagesEndRef={messagesEndRef}

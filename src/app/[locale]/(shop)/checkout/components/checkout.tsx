@@ -144,6 +144,11 @@ export function Checkout() {
     setCardPaymentNotice(null);
   };
 
+  const handleCartChangesDismiss = () => {
+    setCardPaymentNotice(null);
+    setPhysicalOrderError(null);
+  };
+
   const handleRetryCardPayment = () => {
     setCardPaymentNotice(null);
     setCardPaymentRetries((retries) => retries + 1);
@@ -343,7 +348,7 @@ export function Checkout() {
               </AlertDescription>
             </Alert>
           )}
-          <CartChangesNotice onDismiss={() => setCardPaymentNotice(null)} />
+          <CartChangesNotice onDismiss={handleCartChangesDismiss} />
         </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
