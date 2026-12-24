@@ -5,6 +5,8 @@ import {
   getCurrentDateInFlorida,
   getCurrentWeekStart,
   getDayOfWeek,
+  getInitialWeekStart,
+  getWeekStart,
   isFutureAppointment,
 } from './dates';
 
@@ -13,6 +15,31 @@ describe('Appointment date helpers', () => {
     expect(getCurrentWeekStart(new Date('2026-12-13T04:30:00.000Z'))).toBe(
       '2026-12-07',
     );
+  });
+
+  test.each([
+    ['during the week', '2027-01-06T15:00:00.000Z', '2027-01-04'],
+    [
+      'on Friday before the last hour',
+      '2027-01-08T20:30:00.000Z',
+      '2027-01-04',
+    ],
+    ['on Friday after the last hour', '2027-01-08T21:30:00.000Z', '2027-01-11'],
+    ['on Saturday', '2027-01-09T15:00:00.000Z', '2027-01-11'],
+    ['on Sunday', '2027-01-10T15:00:00.000Z', '2027-01-11'],
+  ])(
+    'opens the first week that still has working hours %s',
+    (_description, now, expectedWeekStart) => {
+      expect(getInitialWeekStart(new Date(now))).toBe(expectedWeekStart);
+    },
+  );
+
+  test.each([
+    ['2027-01-04', '2027-01-04'],
+    ['2027-01-08', '2027-01-04'],
+    ['2027-01-10', '2027-01-04'],
+  ])('finds the Monday of the week of %s', (date, expectedWeekStart) => {
+    expect(getWeekStart(date)).toBe(expectedWeekStart);
   });
 
   test('returns the current calendar date in Florida time', () => {

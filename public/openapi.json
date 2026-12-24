@@ -18,6 +18,11 @@
       "AppointmentBookingConfirmation": {
         "type": "object"
       },
+      "appointmentHourSchema": {
+        "type": "integer",
+        "minimum": 7,
+        "maximum": 16
+      },
       "AppointmentNotification": {
         "type": "object",
         "properties": {
@@ -38,17 +43,7 @@
         },
         "required": ["type", "counterpartyName", "priceCents", "createdAt"]
       },
-      "appointmentWeekQuerySchema": {
-        "type": "object",
-        "properties": {
-          "weekStart": {
-            "type": "string",
-            "format": "date"
-          }
-        },
-        "required": ["weekStart"]
-      },
-      "BookedAppointmentSlot": {
+      "AppointmentSlot": {
         "type": "object",
         "properties": {
           "therapistId": {
@@ -62,6 +57,16 @@
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
+      },
+      "appointmentWeekQuerySchema": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
       },
       "CapturePayPalOrderRequest": {
         "type": "object",
@@ -324,9 +329,7 @@
             "format": "date"
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
@@ -343,9 +346,7 @@
             "format": "date"
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
@@ -592,9 +593,7 @@
                 "format": "date"
               },
               "hour": {
-                "type": "integer",
-                "minimum": 7,
-                "maximum": 16
+                "$ref": "#/components/schemas/appointmentHourSchema"
               },
               "action": {
                 "type": "string",
@@ -629,9 +628,7 @@
                 "format": "date"
               },
               "hour": {
-                "type": "integer",
-                "minimum": 7,
-                "maximum": 16
+                "$ref": "#/components/schemas/appointmentHourSchema"
               },
               "action": {
                 "type": "string",
@@ -1414,9 +1411,7 @@
             "format": "date"
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           }
         },
         "required": ["appointmentDate", "hour"]
@@ -1491,18 +1486,35 @@
         "type": "string",
         "enum": ["USER", "EMPLOYEE", "THERAPIST", "ADMIN"]
       },
+      "ScheduledAppointmentSlot": {
+        "type": "object",
+        "properties": {
+          "therapistId": {
+            "type": "string"
+          },
+          "appointmentDate": {
+            "type": "string"
+          },
+          "hour": {
+            "type": "number"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["AVAILABLE", "BOOKED", "BLOCKED"]
+          }
+        },
+        "required": ["status"]
+      },
       "ScheduleSlot": {
         "type": "object",
         "properties": {
           "dayOfWeek": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 6
+            "maximum": 5
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           },
           "isAvailable": {
             "type": "boolean"
@@ -1516,12 +1528,10 @@
           "dayOfWeek": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 6
+            "maximum": 5
           },
           "hour": {
-            "type": "integer",
-            "minimum": 7,
-            "maximum": 16
+            "$ref": "#/components/schemas/appointmentHourSchema"
           },
           "isAvailable": {
             "type": "boolean"
@@ -1652,11 +1662,53 @@
             "items": {
               "$ref": "#/components/schemas/scheduleSlotSchema"
             },
-            "minItems": 60,
-            "maxItems": 60
+            "minItems": 50,
+            "maxItems": 50
           }
         },
         "required": ["slots"]
+      },
+      "UpdateScheduleBlocks": {
+        "type": "object",
+        "properties": {
+          "blockDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/appointmentHourSchema"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "isBlocked": {
+            "type": "boolean"
+          }
+        },
+        "required": ["blockDate", "hours", "isBlocked"]
+      },
+      "updateScheduleBlocksSchema": {
+        "type": "object",
+        "properties": {
+          "blockDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "hours": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/appointmentHourSchema"
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "isBlocked": {
+            "type": "boolean"
+          }
+        },
+        "required": ["blockDate", "hours", "isBlocked"]
       },
       "updateScheduleSchema": {
         "type": "object",
@@ -1666,8 +1718,8 @@
             "items": {
               "$ref": "#/components/schemas/scheduleSlotSchema"
             },
-            "minItems": 60,
-            "maxItems": 60
+            "minItems": 50,
+            "maxItems": 50
           }
         },
         "required": ["slots"]
@@ -2464,8 +2516,8 @@
     "/therapeutic-appointments/availability": {
       "get": {
         "operationId": "get-therapeutic-appointments-availability",
-        "summary": "Get occupied appointment slots for a week",
-        "description": "Retrieve occupied therapist slots without customer information. Public endpoint.",
+        "summary": "Get appointment slots for a week",
+        "description": "Retrieve the available, booked and blocked slots of every therapist without customer information. Public endpoint.",
         "tags": ["Therapeutic-appointments"],
         "parameters": [
           {
@@ -2487,11 +2539,34 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/BookedAppointmentSlot"
+                    "$ref": "#/components/schemas/ScheduledAppointmentSlot"
                   }
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/therapeutic-appointments/blocks": {
+      "put": {
+        "operationId": "put-therapeutic-appointments-blocks",
+        "summary": "Block or unblock hours of a date",
+        "description": "Close or reopen hours of a single date in the authenticated therapist's schedule.",
+        "tags": ["Therapeutic-appointments"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateScheduleBlocks"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }

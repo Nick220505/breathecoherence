@@ -1,21 +1,37 @@
 import { z } from 'zod';
 
+const appointmentHourSchema = z.int().min(7).max(16);
+
 const scheduleSlotSchema = z.object({
-  dayOfWeek: z.int().min(1).max(6),
-  hour: z.int().min(7).max(16),
+  dayOfWeek: z.int().min(1).max(5),
+  hour: appointmentHourSchema,
   isAvailable: z.boolean(),
 });
 
 export const updateScheduleSchema = z.object({
-  slots: z.array(scheduleSlotSchema).length(60),
+  slots: z.array(scheduleSlotSchema).length(50),
 });
 
 export type UpdateSchedule = z.infer<typeof updateScheduleSchema>;
 
+export const updateScheduleBlocksSchema = z.object({
+  blockDate: z.iso.date(),
+  hours: z
+    .array(appointmentHourSchema)
+    .min(1)
+    .max(10)
+    .refine((hours) => new Set(hours).size === hours.length, {
+      error: 'Hours must not be repeated',
+    }),
+  isBlocked: z.boolean(),
+});
+
+export type UpdateScheduleBlocks = z.infer<typeof updateScheduleBlocksSchema>;
+
 export const createAppointmentSchema = z.object({
   therapistId: z.string().min(1),
   appointmentDate: z.iso.date(),
-  hour: z.int().min(7).max(16),
+  hour: appointmentHourSchema,
 });
 
 export type CreateAppointment = z.infer<typeof createAppointmentSchema>;
@@ -28,7 +44,7 @@ export type AppointmentWeekQuery = z.infer<typeof appointmentWeekQuerySchema>;
 
 export const rescheduleAppointmentSchema = z.object({
   appointmentDate: z.iso.date(),
-  hour: z.int().min(7).max(16),
+  hour: appointmentHourSchema,
 });
 
 export type RescheduleAppointment = z.infer<typeof rescheduleAppointmentSchema>;

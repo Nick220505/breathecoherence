@@ -5,6 +5,13 @@ export class AppointmentSlotUnavailableError extends Error {
   }
 }
 
+export class ScheduleBlockNotAllowedError extends Error {
+  constructor() {
+    super('Only free future hours from Monday to Friday can be blocked');
+    this.name = 'ScheduleBlockNotAllowedError';
+  }
+}
+
 export class AppointmentNotFoundError extends Error {
   constructor() {
     super('Appointment not found');

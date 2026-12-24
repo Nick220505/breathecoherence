@@ -46,6 +46,35 @@ export const therapistSchedules = pgTable(
 export type TherapistSchedule = typeof therapistSchedules.$inferSelect;
 export type TherapistScheduleInsert = typeof therapistSchedules.$inferInsert;
 
+export const therapistScheduleBlocks = pgTable(
+  'therapist_schedule_blocks',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    therapistId: text('therapist_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    blockDate: date('block_date', { mode: 'string' }).notNull(),
+    hour: integer('hour').notNull(),
+    createdAt: timestamp('created_at').notNull().defaultNow(),
+    updatedAt: timestamp('updated_at')
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    uniqueIndex('therapist_schedule_blocks_therapist_date_hour_idx').on(
+      table.therapistId,
+      table.blockDate,
+      table.hour,
+    ),
+  ],
+);
+
+export type TherapistScheduleBlock =
+  typeof therapistScheduleBlocks.$inferSelect;
+
 export const therapeuticAppointmentStatusEnum = pgEnum(
   'therapeutic_appointment_status',
   ['BOOKED', 'CANCELLED'],

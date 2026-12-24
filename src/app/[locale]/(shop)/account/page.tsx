@@ -15,10 +15,6 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { appointmentService } from '@/features/appointments/service';
-import type {
-  CustomerAppointment,
-  PublicTherapistSchedule,
-} from '@/features/appointments/types';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 
@@ -36,18 +32,10 @@ export default async function AccountPage() {
   }
 
   const t = await getTranslations('AccountPage');
-  const customerAppointmentsPromise: Promise<CustomerAppointment[]> =
+  const appointments =
     session.user.role === 'USER'
-      ? appointmentService.getUpcomingForCustomer(session.user.id)
-      : Promise.resolve([]);
-  const schedulesPromise: Promise<PublicTherapistSchedule[]> =
-    session.user.role === 'USER'
-      ? appointmentService.getPublicSchedules()
-      : Promise.resolve([]);
-  const [appointments, schedules] = await Promise.all([
-    customerAppointmentsPromise,
-    schedulesPromise,
-  ]);
+      ? await appointmentService.getUpcomingForCustomer(session.user.id)
+      : [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-8">
@@ -140,10 +128,7 @@ export default async function AccountPage() {
 
       {session.user.role === 'USER' && (
         <section id="appointments" className="scroll-mt-24">
-          <CustomerAppointments
-            appointments={appointments}
-            schedules={schedules}
-          />
+          <CustomerAppointments appointments={appointments} />
         </section>
       )}
 
