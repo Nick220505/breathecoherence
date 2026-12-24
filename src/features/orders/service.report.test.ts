@@ -32,10 +32,17 @@ describe('OrderService reports', () => {
 
     const [query, params] = runQuery.mock.lastCall ?? [];
     expect(query).toContain(
-      `${floridaDate('"orders"."created_at"')} >= $1 and ${floridaDate('"orders"."created_at"')} <= $2`,
+      `${floridaDate('"orders"."created_at"')} >= $3 and ${floridaDate('"orders"."created_at"')} <= $4`,
     );
-    expect(query).toContain('"orders"."status" in ($3, $4)');
-    expect(params).toEqual(['2026-01-01', '2026-01-31', 'PAID', 'SHIPPED']);
+    expect(query).toContain('"orders"."status" in ($5, $6)');
+    expect(params).toEqual([
+      'RETURN',
+      'APPROVED',
+      '2026-01-01',
+      '2026-01-31',
+      'PAID',
+      'SHIPPED',
+    ]);
   });
 
   test('reads the charged total and the category of a custom blend from its essences', async () => {
@@ -48,11 +55,12 @@ describe('OrderService reports', () => {
     );
   });
 
-  test('groups the paid totals by Florida day', async () => {
-    await orderService.getDailyPaidTotals(dateRange);
+  test('counts only the units of approved returns as returned', async () => {
+    await orderService.getSalesReport(dateRange);
 
-    const [query, params] = runQuery.mock.lastCall ?? [];
-    expect(query).toContain(`group by ${floridaDate('"orders"."created_at"')}`);
-    expect(params).toEqual(['2026-01-01', '2026-01-31', 'PAID', 'SHIPPED']);
+    const [query] = runQuery.mock.lastCall ?? [];
+    expect(query).toContain(
+      'where ("return_requests"."type" = $1 and "return_requests"."status" = $2) group by "return_request_items"."order_item_id"',
+    );
   });
 });

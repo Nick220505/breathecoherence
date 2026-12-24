@@ -6,6 +6,7 @@ import { productService } from '@/features/products/service';
 import { PayPalApiError } from '@/lib/paypal/errors';
 
 import {
+  CheckoutTotalChangedError,
   PayPalPaymentCreationFailedError,
   PaymentIntentCreationFailedError,
 } from './errors';
@@ -57,6 +58,7 @@ describe('checkoutService', () => {
         imageBase64: '/images/custom-blend.jpg',
         priceCents: 1999,
         customBlendEssenceIds: ['essence-1', 'essence-2'],
+        base: 'water',
       },
     ]);
     vi.mocked(orderService.create).mockResolvedValue({
@@ -72,14 +74,38 @@ describe('checkoutService', () => {
       shippingState: null,
       shippingZipCode: null,
       notes: null,
+      paidWithoutStockAt: null,
+      confirmationEmailSentAt: null,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
     });
     vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue();
   });
 
+  describe('createOrder', () => {
+    test('does not create the order when its total is not the one the customer saw', async () => {
+      await expect(
+        checkoutService.createOrder({
+          userId: 'user-1',
+          items: [customBlendItem],
+          totalCents: 2000,
+          paymentMethod: 'CARD',
+          customerName: 'Customer',
+          customerEmail: 'customer@example.com',
+          shippingAddress: '1 Main Street',
+          shippingCity: 'Miami',
+          shippingState: 'FL',
+          shippingZipCode: '33101',
+          notes: null,
+        }),
+      ).rejects.toThrow(CheckoutTotalChangedError);
+      expect(orderService.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('createPhysicalOrder', () => {
     const physicalOrderRequest = {
+      totalCents: 2119,
       items: [customBlendItem],
       shippingDetails: {
         name: 'Customer',
@@ -123,6 +149,7 @@ describe('checkoutService', () => {
               'Base: water; Essences: Olive Essence, Aspen Essence',
             productImageBase64: '/images/custom-blend.jpg',
             customBlendEssenceIds: ['essence-1', 'essence-2'],
+            base: 'water',
             quantity: 1,
             priceCents: 1999,
           },
@@ -130,14 +157,7 @@ describe('checkoutService', () => {
       });
       expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
         expect.objectContaining({
-          items: [
-            {
-              name: 'Custom Blend (Olive Essence, Aspen Essence)',
-              priceCents: 1999,
-              quantity: 1,
-            },
-          ],
-          paymentMethod: 'PHYSICAL',
+          orderId: 'order-1',
           locale: 'es',
           shippingAddress: {
             address: '1 Main Street',
@@ -170,8 +190,8 @@ describe('checkoutService', () => {
 
   describe('createCardPayment', () => {
     const paymentIntentRequest = {
-      amountCents: 0,
-      items: [{ ...customBlendItem, name: 'Custom Blend', priceCents: 0 }],
+      totalCents: 2119,
+      items: [customBlendItem],
       shippingDetails: {
         name: 'Customer',
         email: 'customer@example.com',
@@ -183,7 +203,7 @@ describe('checkoutService', () => {
       },
     };
 
-    test('charges the server-side total, not the client-supplied amount', async () => {
+    test('charges the server-side total', async () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
 
       const paymentIntent = await checkoutService.createCardPayment(
@@ -244,15 +264,15 @@ describe('checkoutService', () => {
 
   describe('createPayPalPayment', () => {
     const paymentIntentRequest = {
-      amountCents: 0,
-      items: [{ ...customBlendItem, name: 'Custom Blend', priceCents: 0 }],
+      totalCents: 2119,
+      items: [customBlendItem],
       shippingDetails: {
         name: 'Customer',
         email: 'customer@example.com',
         address: '1 Main Street',
         city: 'Miami',
         state: 'FL',
-        zipCode: '33101',
+        postalCode: '33101',
         orderNotes: 'Ring twice',
       },
     };
@@ -294,16 +314,6 @@ describe('checkoutService', () => {
           shippingZipCode: '33101',
           notes: 'Ring twice',
         }),
-      );
-    });
-
-    test('ignores the client-supplied amount and charges the server-side total', async () => {
-      mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
-
-      await checkoutService.createPayPalPayment('user-1', paymentIntentRequest);
-
-      expect(mockPayPalCreateOrder).toHaveBeenCalledWith(
-        expect.objectContaining({ amountCents: 2119 }),
       );
     });
 

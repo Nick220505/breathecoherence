@@ -10,11 +10,16 @@ import {
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { CART_STORAGE_KEY } from '@/features/products/constants';
-import type { CartProduct } from '@/features/products/types';
+import type { CartProduct, LocalizedProduct } from '@/features/products/types';
 
 import { CartProvider, useCart } from './cart-provider';
 
-const mockFetch = vi.fn();
+const { mockFetch, mockUseLocale } = vi.hoisted(() => ({
+  mockFetch: vi.fn(),
+  mockUseLocale: vi.fn(() => 'en'),
+}));
+
+vi.mock('next-intl', () => ({ useLocale: () => mockUseLocale() }));
 
 const cube: CartProduct = {
   id: 'cube',
@@ -34,17 +39,60 @@ const blend: CartProduct = {
   name: 'Custom Blend',
   stock: 999,
   imageBase64: '/images/custom-blend.jpg',
-  customBlend: { base: 'water', essenceIds: ['essence-1', 'essence-2'] },
+  customBlend: {
+    base: 'water',
+    essenceIds: ['essence-1', 'essence-2'],
+    essences: [
+      { id: 'essence-1', name: 'Olive', stock: 2 },
+      { id: 'essence-2', name: 'Aspen', stock: 5 },
+    ],
+  },
 };
+
+const olive: CartProduct = {
+  ...cube,
+  id: 'essence-1',
+  name: 'Olive',
+  stock: 2,
+  imageBase64: null,
+  base: 'water',
+};
+
+const buildEssence = (id: string): Partial<LocalizedProduct> => ({
+  ...cube,
+  id,
+  name: id === 'essence-1' ? 'Olive' : 'Aspen',
+  stock: id === 'essence-1' ? 2 : 5,
+  imageBase64: null,
+  category: {
+    id: 'category-2',
+    name: 'Flower Essence',
+    defaultName: 'Flower Essence',
+    description: '',
+    slug: 'flower-essence',
+    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  },
+});
+
+const respondWithProduct = async (url: string) =>
+  Response.json(
+    url.includes('essence-')
+      ? buildEssence(url.includes('essence-1') ? 'essence-1' : 'essence-2')
+      : cube,
+  );
 
 const CartProbe = () => {
   const {
     cart,
+    cartChanges,
     isCartReady,
     total,
     addToCart,
+    updateQuantity,
     removeFromCart,
     completeCheckout,
+    dismissCartChanges,
   } = useCart();
 
   return (
@@ -57,8 +105,24 @@ const CartProbe = () => {
       <output data-testid="images">
         {cart.map((item) => item.imageBase64 ?? 'none').join(',')}
       </output>
+      <output data-testid="names">
+        {cart.map((item) => item.name).join(',')}
+      </output>
+      <output data-testid="changes">
+        {cartChanges
+          .map(({ kind, name, quantity }) => `${kind} ${name} x${quantity}`)
+          .join(',')}
+      </output>
       <button onClick={() => addToCart(cube)}>add cube</button>
       <button onClick={() => addToCart(blend)}>add blend</button>
+      <button onClick={() => addToCart(olive)}>add olive in water</button>
+      <button onClick={() => addToCart({ ...olive, base: 'brandy' })}>
+        add olive in brandy
+      </button>
+      <button onClick={() => updateQuantity('essence-1:water', 2)}>
+        two olives in water
+      </button>
+      <button onClick={dismissCartChanges}>dismiss</button>
       <button onClick={() => removeFromCart('cube')}>remove cube</button>
       <button onClick={() => completeCheckout('order-1')}>complete</button>
     </>
@@ -87,7 +151,8 @@ const reloadPage = () => {
 describe('CartProvider', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', mockFetch);
-    mockFetch.mockImplementation(async () => Response.json(cube));
+    mockUseLocale.mockReturnValue('en');
+    mockFetch.mockImplementation(respondWithProduct);
   });
 
   afterEach(() => {
@@ -132,7 +197,11 @@ describe('CartProvider', () => {
         'data:image/png;base64,AAAA,/images/custom-blend.jpg',
       ),
     );
-    expect(mockFetch.mock.calls).toEqual([['/api/products/cube']]);
+    expect(mockFetch.mock.calls.flat().toSorted()).toEqual([
+      '/api/products/cube?locale=en',
+      '/api/products/essence-1?locale=en',
+      '/api/products/essence-2?locale=en',
+    ]);
   });
 
   test('does not store the image of a product', () => {
@@ -160,6 +229,52 @@ describe('CartProvider', () => {
       expect(screen.getByTestId('total')).toHaveTextContent('7500'),
     );
     expect(screen.getByTestId('items')).toHaveTextContent('cubex3');
+    expect(screen.getByTestId('changes')).toHaveTextContent(
+      'REDUCED Cube x3,PRICE_CHANGED Cube x3',
+    );
+
+    fireEvent.click(screen.getByText('dismiss'));
+    reloadPage();
+    expect(screen.getByTestId('changes')).toBeEmptyDOMElement();
+  });
+
+  test('shows the names in the language of the page', async () => {
+    renderCart();
+    fireEvent.click(screen.getByText('add cube'));
+    mockUseLocale.mockReturnValue('es');
+    mockFetch.mockImplementation(async (url: string) =>
+      Response.json({ ...cube, name: url.endsWith('es') ? 'Cubo' : 'Cube' }),
+    );
+
+    reloadPage();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('names')).toHaveTextContent('Cubo'),
+    );
+    expect(screen.getByTestId('changes')).toBeEmptyDOMElement();
+  });
+
+  test('keeps the bases of an essence apart and shares its stock', () => {
+    renderCart();
+    fireEvent.click(screen.getByText('add olive in water'));
+    fireEvent.click(screen.getByText('add olive in brandy'));
+    fireEvent.click(screen.getByText('add olive in brandy'));
+    fireEvent.click(screen.getByText('two olives in water'));
+
+    expect(screen.getByTestId('items')).toHaveTextContent(
+      'essence-1x1,essence-1x1',
+    );
+  });
+
+  test('does not add a blend when its essences are already in the cart', () => {
+    renderCart();
+    fireEvent.click(screen.getByText('add olive in water'));
+    fireEvent.click(screen.getByText('add olive in brandy'));
+    fireEvent.click(screen.getByText('add blend'));
+
+    expect(screen.getByTestId('items')).toHaveTextContent(
+      'essence-1x1,essence-1x1',
+    );
   });
 
   test.each([
@@ -176,6 +291,9 @@ describe('CartProvider', () => {
 
       await waitFor(() =>
         expect(screen.getByTestId('items')).toBeEmptyDOMElement(),
+      );
+      expect(screen.getByTestId('changes')).toHaveTextContent(
+        'REMOVED Cube x0',
       );
     },
   );

@@ -1,11 +1,14 @@
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
 
-import type { PaymentIntentRequest } from '@/features/orders/validators';
+import type { CheckoutRequest } from '@/features/orders/validators';
 
 import { PayPalPaymentButton } from './paypal-payment-button';
 
-const mockRouterPush = vi.hoisted(() => vi.fn());
+const { mockRefreshCart, mockRouterPush } = vi.hoisted(() => ({
+  mockRefreshCart: vi.fn(),
+  mockRouterPush: vi.fn(),
+}));
 const paypalState = vi.hoisted(() => ({
   loadingStatus: 'resolved',
   eligibleMethods: ['paypal'],
@@ -23,7 +26,13 @@ vi.mock('next-intl', () => ({
   useLocale: () => 'es',
   useTranslations: () =>
     Object.assign((key: string) => key, {
-      has: (key: string) => key === 'InsufficientStockError',
+      has: (key: string) =>
+        [
+          'InsufficientStockError',
+          'createError.CheckoutTotalChangedError',
+          'createError.InsufficientStockError',
+          'createError.ProductNotFoundError',
+        ].includes(key),
     }),
 }));
 
@@ -50,18 +59,23 @@ vi.mock('@paypal/react-paypal-js/sdk-v6', () => ({
   PayPalGuestPaymentButton: () => <div data-testid="guest-button" />,
 }));
 
+vi.mock('@/components/providers/cart-provider', () => ({
+  useCart: () => ({ refreshCart: mockRefreshCart }),
+}));
+
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: mockRouterPush }),
 }));
 
-const items: PaymentIntentRequest['items'] = [
-  { id: 'prod-1', name: 'Product 1', priceCents: 1_000, quantity: 2 },
+const items: CheckoutRequest['items'] = [
+  { id: 'prod-1', quantity: 2, base: 'water' },
 ];
 
 const renderButton = (isFormValid: boolean) => {
   return render(
     <PayPalPaymentButton
       items={items}
+      totalCents={2_120}
       getValues={() => ({
         name: 'Test',
         email: 'test@example.com',
@@ -137,7 +151,7 @@ describe('PayPalPaymentButton', () => {
     );
     const init = fetchMock.mock.calls[0][1];
     expect(JSON.parse(init.body)).toEqual({
-      amountCents: 0,
+      totalCents: 2_120,
       items,
       shippingDetails: {
         name: 'Test',
@@ -145,7 +159,7 @@ describe('PayPalPaymentButton', () => {
         address: '123 St',
         city: 'City',
         state: 'CA',
-        zipCode: '12345',
+        postalCode: '12345',
         orderNotes: 'Ring twice',
       },
     });
@@ -165,6 +179,44 @@ describe('PayPalPaymentButton', () => {
     );
     expect(await screen.findByText('error.paymentFailed')).toBeInTheDocument();
   });
+
+  test.each([
+    { status: 401, body: {}, message: 'error.signInRequired', refreshes: 0 },
+    {
+      status: 409,
+      body: { errorCode: 'CheckoutTotalChangedError' },
+      message: 'createError.CheckoutTotalChangedError',
+      refreshes: 1,
+    },
+    {
+      status: 409,
+      body: { errorCode: 'InsufficientStockError' },
+      message: 'createError.InsufficientStockError',
+      refreshes: 1,
+    },
+    {
+      status: 404,
+      body: { errorCode: 'ProductNotFoundError' },
+      message: 'createError.ProductNotFoundError',
+      refreshes: 1,
+    },
+  ])(
+    'keeps showing $message after PayPal reports the failure',
+    async ({ status, body, message, refreshes }) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockResolvedValue(Response.json(body, { status })),
+      );
+      renderButton(true);
+
+      await expect(capturedHandlers.createOrder?.()).rejects.toThrow();
+      capturedHandlers.onError?.(new Error('PayPal session failed'));
+
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.queryByText('error.paymentFailed')).not.toBeInTheDocument();
+      expect(mockRefreshCart).toHaveBeenCalledTimes(refreshes);
+    },
+  );
 
   test('shows an error message when the order request never reaches the server', async () => {
     vi.stubGlobal(

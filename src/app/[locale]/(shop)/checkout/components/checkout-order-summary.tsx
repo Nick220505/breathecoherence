@@ -3,10 +3,16 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { OrderItemName } from '@/components/order-item-name';
 import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutTotals } from '@/features/checkout/types';
+import {
+  getCartLineId,
+  getEssenceNames,
+  getLineBase,
+} from '@/features/products/cart-lines';
 import { formatMoney } from '@/lib/money';
 
 interface CheckoutOrderSummaryProps {
@@ -25,8 +31,8 @@ export function CheckoutOrderSummary({
       <h2 className="mb-4 text-xl font-semibold">{t('orderSummary')}</h2>
       <div className="space-y-4">
         {cartItems.map((item) => (
-          <div key={item.id} className="flex gap-4">
-            <div className="relative h-16 w-16 overflow-hidden rounded-md border-2 border-dashed">
+          <div key={getCartLineId(item)} className="flex gap-4">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-dashed">
               {item.imageBase64 ? (
                 <Image
                   fill
@@ -52,8 +58,16 @@ export function CheckoutOrderSummary({
                 </div>
               )}
             </div>
-            <div className="flex-1">
-              <h3 className="truncate leading-none font-medium">{item.name}</h3>
+            <div className="min-w-0 flex-1">
+              <h3 className="leading-tight font-medium">
+                <OrderItemName
+                  item={{
+                    productName: item.name,
+                    essenceNames: getEssenceNames(item),
+                    base: getLineBase(item),
+                  }}
+                />
+              </h3>
               <p className="text-muted-foreground mt-1 text-sm">
                 x{item.quantity}
               </p>

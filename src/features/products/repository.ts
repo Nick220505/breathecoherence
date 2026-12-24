@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { and, asc, desc, eq, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { categories } from '@/features/categories/schema';
 import { orderItems } from '@/features/orders/schema';
@@ -10,6 +10,7 @@ import { products, type Product, type ProductInsert } from './schema';
 import type {
   CatalogProductWithCategory,
   ProductFilters,
+  ProductName,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -86,6 +87,13 @@ export const productRepository = {
       .orderBy(asc(products.stock), asc(products.name));
   },
 
+  findNames(ids: string[]): Promise<ProductName[]> {
+    return db
+      .select({ id: products.id, name: products.name })
+      .from(products)
+      .where(inArray(products.id, ids));
+  },
+
   count(): Promise<number> {
     return db.$count(products);
   },
@@ -106,8 +114,10 @@ export const productRepository = {
         name: products.name,
         description: products.description,
         priceCents: products.priceCents,
+        categorySlug: categories.slug,
       })
       .from(products)
+      .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(and(eq(products.id, id), eq(products.isActive, true)));
     return product;
   },

@@ -18,14 +18,25 @@ interface MockElementsProps {
   options: { clientSecret: string };
 }
 
-const { cartState, mockFetch, mockPush, translate } = vi.hoisted(() => {
+const {
+  cartState,
+  mockCompleteCheckout,
+  mockFetch,
+  mockPush,
+  mockRefreshCart,
+  mockUseSession,
+  translate,
+} = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = 'pk_test_123';
-  const errorCodes = ['InsufficientStockError', 'ProductNotFoundError'];
+  const errorCodes = ['CheckoutTotalChangedError', 'InsufficientStockError'];
 
   return {
     cartState: { cart: [{}], isCartReady: true, total: 0 },
     mockFetch: vi.fn(),
     mockPush: vi.fn(),
+    mockCompleteCheckout: vi.fn(),
+    mockRefreshCart: vi.fn(),
+    mockUseSession: vi.fn(),
     translate: Object.assign((key: string) => key, {
       has: (key: string) => errorCodes.includes(key),
     }),
@@ -39,12 +50,23 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  ),
   useRouter: () => ({ push: mockPush }),
 }));
 
 vi.mock('@/components/providers/cart-provider', () => ({
-  useCart: () => ({ ...cartState, removeFromCart: vi.fn() }),
+  useCart: () => ({
+    ...cartState,
+    cartChanges: [],
+    completeCheckout: mockCompleteCheckout,
+    refreshCart: mockRefreshCart,
+  }),
+}));
+
+vi.mock('@/lib/auth-client', () => ({
+  authClient: { useSession: mockUseSession },
 }));
 
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
@@ -114,6 +136,12 @@ beforeEach(() => {
   setCartQuantity(1);
   mockFetch.mockReset();
   mockPush.mockReset();
+  mockCompleteCheckout.mockReset();
+  mockRefreshCart.mockReset();
+  mockUseSession.mockReturnValue({
+    data: { user: { id: 'user-1' } },
+    isPending: false,
+  });
   vi.stubGlobal('fetch', mockFetch);
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
 });
@@ -139,6 +167,29 @@ describe('Checkout cart', () => {
   });
 });
 
+describe('Checkout start', () => {
+  test('refreshes the prices when it opens', () => {
+    render(<Checkout />);
+
+    expect(mockRefreshCart).toHaveBeenCalledExactlyOnceWith('es');
+    expect(screen.queryByText('guest.title')).not.toBeInTheDocument();
+  });
+
+  test('tells visitors at the top that they need to sign in', () => {
+    mockUseSession.mockReturnValue({ data: null, isPending: false });
+    render(<Checkout />);
+
+    expect(screen.getByText('guest.title')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'guest.signIn' })).toHaveAttribute(
+      'href',
+      '/login',
+    );
+    expect(
+      screen.getByRole('link', { name: 'guest.createAccount' }),
+    ).toHaveAttribute('href', '/register');
+  });
+});
+
 describe('Checkout card payment', () => {
   test('shows the card form once the payment is set up', async () => {
     succeedWith('secret_1');
@@ -154,6 +205,30 @@ describe('Checkout card payment', () => {
 
     expect(await screen.findByText('InsufficientStockError')).toBeVisible();
     expect(screen.queryByText('loadingPaymentForm')).not.toBeInTheDocument();
+  });
+
+  test('refreshes the cart when the total changed', async () => {
+    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
+    renderFilledCheckout();
+
+    expect(await screen.findByText('CheckoutTotalChangedError')).toBeVisible();
+    expect(mockRefreshCart).toHaveBeenCalledTimes(2);
+  });
+
+  test('keeps saying why the total changed next to the new card form', async () => {
+    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
+    setCartQuantity(2);
+    const { rerender } = renderFilledCheckout();
+    await screen.findByText('CheckoutTotalChangedError');
+
+    succeedWith('secret_1');
+    setCartQuantity(1);
+    rerender(<Checkout />);
+
+    expect(await screen.findByTestId('stripe-payment-form')).toBeVisible();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'CheckoutTotalChangedError',
+    );
   });
 
   test('shows a general message for an unknown error', async () => {
@@ -202,11 +277,7 @@ describe('Checkout card payment', () => {
     rerender(<Checkout />);
 
     expect(await screen.findByTestId('stripe-payment-form')).toBeVisible();
-    await waitFor(() =>
-      expect(
-        screen.queryByText('InsufficientStockError'),
-      ).not.toBeInTheDocument(),
-    );
+    expect(screen.queryByText('retryCardPayment')).not.toBeInTheDocument();
   });
 
   test('pays with the newest payment when the cart changes', async () => {
@@ -270,6 +341,10 @@ describe('Checkout card payment', () => {
     await screen.findByTestId('secret_1');
 
     const paymentIntentRequest = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(paymentIntentRequest).toMatchObject({
+      totalCents: 2119,
+      items: [{ id: 'cube', quantity: 1 }],
+    });
     expect(paymentIntentRequest.shippingDetails).toEqual({
       name: 'Test Buyer',
       email: 'buyer@example.com',
@@ -322,6 +397,11 @@ describe('Checkout physical payment', () => {
         query: { order_id: 'order-1', payment_method: 'physical' },
       }),
     );
+    expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
+      totalCents: 2119,
+      items: [{ id: 'cube', quantity: 1 }],
+    });
   });
 
   test.each([

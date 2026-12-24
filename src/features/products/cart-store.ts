@@ -1,12 +1,20 @@
+import type { Locale } from 'next-intl';
+
+import { getCartLineId, getProductUnits, reconcileCart } from './cart-lines';
 import { CART_STORAGE_KEY, CUSTOM_BLEND_PRICE_CENTS } from './constants';
-import type { Product } from './schema';
-import type { CartItem } from './types';
+import type { CartItem, LocalizedProduct } from './types';
 import { storedCartSchema, type StoredCart } from './validators';
 
-const EMPTY_CART: StoredCart = { items: [], completedCheckoutId: null };
+const EMPTY_CART: StoredCart = {
+  items: [],
+  changes: [],
+  completedCheckoutId: null,
+};
 
 const listeners = new Set<() => void>();
 let currentCart: StoredCart | null = null;
+let latestRefresh: { locale: Locale } | null = null;
+let refreshInProgress: Promise<void> | null = null;
 
 const readStoredCart = (): StoredCart => {
   try {
@@ -56,19 +64,22 @@ const handleStorageChange = (event: StorageEvent) => {
   if (event.key !== null && event.key !== CART_STORAGE_KEY) return;
 
   const knownImages = new Map(
-    getCart().items.map((item) => [item.id, item.imageBase64]),
+    getCart().items.map((item) => [getCartLineId(item), item.imageBase64]),
   );
   const storedCart = readStoredCart();
   setCurrentCart({
     ...storedCart,
     items: storedCart.items.map((item) => ({
       ...item,
-      imageBase64: item.imageBase64 ?? knownImages.get(item.id) ?? null,
+      imageBase64:
+        item.imageBase64 ?? knownImages.get(getCartLineId(item)) ?? null,
     })),
   });
-  void refreshCartProducts(
-    storedCart.items.filter((item) => !knownImages.has(item.id)),
+
+  const hasNewItems = storedCart.items.some(
+    (item) => !knownImages.has(getCartLineId(item)),
   );
+  if (hasNewItems && latestRefresh) void refreshCart(latestRefresh.locale);
 };
 
 export function getCart(): StoredCart {
@@ -91,66 +102,89 @@ export function subscribeToCart(listener: () => void) {
     if (listeners.size === 0) {
       window.removeEventListener('storage', handleStorageChange);
       currentCart = null;
+      latestRefresh = null;
+      refreshInProgress = null;
     }
   };
 }
+
+const saveCart = (cart: StoredCart) => {
+  setCurrentCart(cart);
+  writeStoredCart(cart);
+};
 
 export function updateCartItems(
   getNextItems: (items: CartItem[]) => CartItem[],
 ) {
   const cart = getCart();
-  const nextCart = { ...cart, items: getNextItems(cart.items) };
-  setCurrentCart(nextCart);
-  writeStoredCart(nextCart);
+  saveCart({ ...cart, items: getNextItems(cart.items) });
+}
+
+export function dismissCartChanges() {
+  saveCart({ ...getCart(), changes: [] });
 }
 
 export function completeCheckout(checkoutId: string) {
   if (getCart().completedCheckoutId === checkoutId) return;
 
-  const nextCart = { items: [], completedCheckoutId: checkoutId };
-  setCurrentCart(nextCart);
-  writeStoredCart(nextCart);
+  saveCart({ items: [], changes: [], completedCheckoutId: checkoutId });
 }
 
-const refreshCartProduct = async (productId: string) => {
+const fetchProduct = async (
+  productId: string,
+  locale: Locale,
+): Promise<LocalizedProduct | null | undefined> => {
   try {
     const response = await fetch(
-      `/api/products/${encodeURIComponent(productId)}`,
+      `/api/products/${encodeURIComponent(productId)}?locale=${locale}`,
     );
-    if (response.status === 404) {
-      updateCartItems((items) => items.filter((item) => item.id !== productId));
-      return;
-    }
+    if (response.status === 404) return null;
     if (!response.ok) {
       console.error('Failed to refresh a cart product:', response.status);
-      return;
+      return undefined;
     }
 
-    const product: Product = await response.json();
-    updateCartItems((items) =>
-      items
-        .map((item) =>
-          item.id === productId
-            ? {
-                ...item,
-                priceCents: product.priceCents,
-                stock: product.stock,
-                imageBase64: product.imageBase64,
-                quantity: Math.min(item.quantity, product.stock),
-              }
-            : item,
-        )
-        .filter((item) => item.quantity > 0),
-    );
+    const product: LocalizedProduct = await response.json();
+    return product;
   } catch (error) {
     console.error('Failed to refresh a cart product:', error);
+    return undefined;
   }
 };
 
-export async function refreshCartProducts(items: CartItem[]) {
+const refreshItems = async (refresh: NonNullable<typeof latestRefresh>) => {
+  const products = new Map<string, LocalizedProduct | null>();
   await Promise.all(
-    items
-      .filter((item) => !item.customBlend)
-      .map((item) => refreshCartProduct(item.id)),
+    [...getProductUnits(getCart().items).keys()].map(async (productId) => {
+      const product = await fetchProduct(productId, refresh.locale);
+      if (product !== undefined) products.set(productId, product);
+    }),
   );
+  if (latestRefresh !== refresh) return;
+
+  const cart = getCart();
+  const { items, changes } = reconcileCart(cart.items, products);
+  if (JSON.stringify(items) === JSON.stringify(cart.items)) return;
+
+  const changedLineIds = new Set(changes.map((change) => change.lineId));
+  saveCart({
+    ...cart,
+    items,
+    changes: [
+      ...cart.changes.filter((change) => !changedLineIds.has(change.lineId)),
+      ...changes,
+    ],
+  });
+};
+
+export async function refreshCart(locale: Locale) {
+  if (refreshInProgress && latestRefresh?.locale === locale)
+    return refreshInProgress;
+
+  const refresh = { locale };
+  latestRefresh = refresh;
+  const refreshPromise = refreshItems(refresh);
+  refreshInProgress = refreshPromise;
+  await refreshPromise;
+  if (latestRefresh === refresh) refreshInProgress = null;
 }

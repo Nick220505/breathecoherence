@@ -7,6 +7,7 @@ import {
   PaymentOrderNotFoundError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
+import type { PaymentDetails } from '@/features/payments/types';
 import { InsufficientStockError } from '@/features/products/errors';
 
 import { GET } from './route';
@@ -29,16 +30,26 @@ const sessionUser = {
   role: 'USER',
 };
 
+const paymentDetails: PaymentDetails = {
+  paymentIntentId: 'pi_123',
+  status: 'succeeded',
+  receipt: {
+    orderId: 'order-1',
+    status: 'PAID',
+    subtotalCents: 2125,
+    taxCents: 128,
+    totalCents: 2253,
+    isConfirmationEmailSent: true,
+  },
+};
+
 describe('Payments [id] API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({ user: sessionUser });
-    vi.mocked(paymentService.getPaymentDetails).mockResolvedValue({
-      paymentIntentId: 'pi_123',
-      orderId: 'order-1',
-      status: 'succeeded',
-      amountCents: 2125,
-    });
+    vi.mocked(paymentService.getPaymentDetails).mockResolvedValue(
+      paymentDetails,
+    );
   });
 
   test('returns payment details for the session user', async () => {
@@ -48,12 +59,7 @@ describe('Payments [id] API Route', () => {
       test: async ({ fetch }) => {
         const response = await fetch();
         expect(response.status).toBe(200);
-        expect(await response.json()).toEqual({
-          paymentIntentId: 'pi_123',
-          orderId: 'order-1',
-          status: 'succeeded',
-          amountCents: 2125,
-        });
+        expect(await response.json()).toEqual(paymentDetails);
         expect(paymentService.getPaymentDetails).toHaveBeenCalledWith(
           'pi_123',
           sessionUser,

@@ -38,8 +38,10 @@ const TestCheckoutPaymentMethod = () => {
     <CheckoutPaymentMethod
       cardPayment={undefined}
       cardPaymentError={null}
+      cardPaymentNotice={null}
       form={form}
       items={[]}
+      totalCents={0}
       paymentMethod="card"
       onPaymentMethodChange={onPaymentMethodChange}
       onRetryCardPayment={vi.fn()}

@@ -7,57 +7,8 @@ import {
   OrderNotFoundError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
-import type { OrderDelivery } from '@/features/orders/types';
 import { checkoutSchema } from '@/features/orders/validators';
 import type { ErrorResponse } from '@/lib/types';
-
-/**
- * Get the delivery details of an order
- * @description Retrieve the customer, address, notes and payment method of an order (admin and employee only)
- * @pathParams id
- * @response OrderDelivery
- * @responseDescription Delivery details, null for orders created before they were stored
- * @openapi
- */
-export async function GET(
-  _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
-
-    const { id } = await params;
-    const delivery = await orderService.getDelivery(id);
-
-    return NextResponse.json<OrderDelivery>(delivery);
-  } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    console.error('Error fetching delivery details:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch delivery details' },
-      { status: 500 },
-    );
-  }
-}
 
 /**
  * Update the delivery details of an order

@@ -61,9 +61,13 @@ const buildOrder = (index: number): OrderWithUser => ({
   totalCents: 5_000,
   status: 'SHIPPED',
   paymentMethod: 'CARD',
+  paidWithoutStockAt: null,
   createdAt: new Date('2026-12-01T12:00:00.000Z'),
   user: 'customer@example.com',
   itemCount: 1,
+  returnedUnits: 0,
+  exchangedUnits: 0,
+  hasOpenReturnRequest: false,
 });
 
 const buildGeneration = (

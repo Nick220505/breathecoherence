@@ -33,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { isPaidWithoutStock } from '@/features/orders/payment-state';
 import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type {
   OrderWithItemsAndProducts,
@@ -79,6 +80,7 @@ export function UpdateOrderStatusDialog({
           const errorMessage =
             errorCode && t.has(errorCode) ? t(errorCode) : t('error');
           form.setError('root', { message: errorMessage });
+          if (response.status === 409) router.refresh();
           return;
         }
         const updatedOrder: OrderWithItemsAndProducts = await response.json();
@@ -99,6 +101,7 @@ export function UpdateOrderStatusDialog({
   };
 
   const getPaymentWarning = () => {
+    if (isPaidWithoutStock(order)) return t('paidWithoutStockWarning');
     if (order.status === 'PENDING') {
       return order.paymentMethod === 'PHYSICAL'
         ? t('reservedWarning')
@@ -111,6 +114,10 @@ export function UpdateOrderStatusDialog({
   };
 
   const paymentWarning = getPaymentWarning();
+  const hasReturns =
+    order.returnedUnits > 0 ||
+    order.exchangedUnits > 0 ||
+    order.hasOpenReturnRequest;
 
   return (
     <Dialog onOpenChange={handleOpenChange} {...props}>
@@ -128,6 +135,12 @@ export function UpdateOrderStatusDialog({
                 <Alert>
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription>{paymentWarning}</AlertDescription>
+                </Alert>
+              )}
+              {order.status === 'PAID' && hasReturns && (
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>{t('returnsWarning')}</AlertDescription>
                 </Alert>
               )}
 

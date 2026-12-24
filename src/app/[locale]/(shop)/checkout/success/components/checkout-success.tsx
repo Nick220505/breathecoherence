@@ -18,8 +18,9 @@ import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
-import type { OrderWithItemsAndProducts } from '@/features/orders/types';
+import { getOrderReceipt } from '@/features/checkout/pricing';
+import type { OrderReceipt } from '@/features/checkout/types';
+import type { LocalizedOrder } from '@/features/orders/types';
 import type { PaymentDetails } from '@/features/payments/types';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -33,12 +34,11 @@ export function CheckoutSuccess() {
   const paymentIntentId = searchParams.get('payment_intent');
   const orderId = searchParams.get('order_id');
   const isPhysicalPayment = searchParams.get('payment_method') === 'physical';
-  const [orderDetails, setOrderDetails] = useState<CheckoutConfirmation | null>(
-    null,
-  );
+  const [receipt, setReceipt] = useState<OrderReceipt | null>(null);
   const [stripeStatus, setStripeStatus] = useState<string>();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [hasCheckedEmailAgain, setHasCheckedEmailAgain] = useState(false);
   const { completeCheckout } = useCart();
   const isConfirmingPayment = Boolean(paymentIntentId) && isLoading;
   const isPaymentProcessing = stripeStatus === 'processing';
@@ -73,25 +73,16 @@ export function CheckoutSuccess() {
         const response = await fetch(
           paymentIntentId
             ? `/api/payments/${paymentIntentId}`
-            : `/api/orders/${orderId}`,
+            : `/api/orders/${orderId}?locale=${locale}`,
         );
         if (response.ok) {
           if (paymentIntentId) {
             const paymentDetails: PaymentDetails = await response.json();
             setStripeStatus(paymentDetails.status);
-            setOrderDetails({
-              orderId: paymentDetails.orderId,
-              status:
-                paymentDetails.status === 'succeeded' ? 'PAID' : 'PENDING',
-              amountCents: paymentDetails.amountCents,
-            });
+            setReceipt(paymentDetails.receipt);
           } else {
-            const order: OrderWithItemsAndProducts = await response.json();
-            setOrderDetails({
-              orderId: order.id,
-              status: order.status,
-              amountCents: order.totalCents,
-            });
+            const order: LocalizedOrder = await response.json();
+            setReceipt(getOrderReceipt(order));
           }
         } else {
           const { errorCode }: ErrorResponse = await response.json();
@@ -110,7 +101,42 @@ export function CheckoutSuccess() {
     };
 
     void fetchOrderFromPayment();
-  }, [paymentIntentId, orderId, t]);
+  }, [paymentIntentId, orderId, locale, t]);
+
+  const isConfirmationEmailPending =
+    stripeStatus === 'succeeded' &&
+    receipt !== null &&
+    receipt.status !== 'PENDING' &&
+    !receipt.isConfirmationEmailSent &&
+    !hasCheckedEmailAgain;
+
+  useEffect(() => {
+    if (!paymentIntentId || !isConfirmationEmailPending) return;
+
+    const checkEmailAgain = async () => {
+      try {
+        const response = await fetch(`/api/payments/${paymentIntentId}`);
+        if (!response.ok) throw new Error('Failed to load the payment');
+        const paymentDetails: PaymentDetails = await response.json();
+        setReceipt(paymentDetails.receipt);
+      } catch (error) {
+        console.error('Error checking the confirmation email:', error);
+      } finally {
+        setHasCheckedEmailAgain(true);
+      }
+    };
+
+    const timer = setTimeout(() => void checkEmailAgain(), 3_000);
+    return () => clearTimeout(timer);
+  }, [paymentIntentId, isConfirmationEmailPending]);
+
+  const getConfirmationEmailMessage = ({
+    isConfirmationEmailSent,
+  }: OrderReceipt) => {
+    if (isConfirmationEmailSent) return t('confirmationSent');
+    if (isConfirmationEmailPending) return t('confirmationSending');
+    return t('confirmationNotSent');
+  };
 
   const getHeading = () => {
     if (isPhysicalPayment) {
@@ -163,31 +189,35 @@ export function CheckoutSuccess() {
       );
     }
 
-    if (orderDetails?.orderId) {
+    if (receipt) {
       return (
         <>
           <p>
             <span className="text-muted-foreground mr-2">{t('orderId')}:</span>
-            <span className="font-medium">
-              #{orderDetails.orderId.slice(0, 8)}
-            </span>
+            <span className="font-medium">#{receipt.orderId.slice(0, 8)}</span>
           </p>
-          {Boolean(orderDetails.amountCents) && (
-            <p>
-              <span className="text-muted-foreground mr-2">
-                {t('totalAmount')}:
-              </span>
-              <span className="font-medium">
-                {formatMoney(orderDetails.amountCents, locale)}
-              </span>
-            </p>
-          )}
+          <dl className="mx-auto max-w-sm space-y-2 text-left">
+            <div className="flex justify-between gap-4 text-sm">
+              <dt>{t('subtotal')}</dt>
+              <dd>{formatMoney(receipt.subtotalCents, locale)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 text-sm">
+              <dt>{t('tax')}</dt>
+              <dd>{formatMoney(receipt.taxCents, locale)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 font-bold">
+              <dt>{t('totalAmount')}</dt>
+              <dd>{formatMoney(receipt.totalCents, locale)}</dd>
+            </div>
+          </dl>
           <p>
             <span className="text-muted-foreground mr-2">{t('status')}:</span>
-            <OrderStatusBadge status={orderDetails.status} />
+            <OrderStatusBadge status={receipt.status} />
           </p>
           {!isPaymentProcessing && (
-            <p className="text-muted-foreground">{t('confirmationSent')}</p>
+            <p className="text-muted-foreground">
+              {getConfirmationEmailMessage(receipt)}
+            </p>
           )}
         </>
       );
@@ -233,7 +263,7 @@ export function CheckoutSuccess() {
               {renderOrderDetails()}
 
               <div className="flex flex-col items-center justify-center space-y-4 pt-4 sm:flex-row sm:space-y-0 sm:space-x-4">
-                {orderDetails?.orderId && (
+                {receipt && (
                   <Button
                     className="w-full bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 sm:w-auto"
                     asChild
@@ -241,7 +271,7 @@ export function CheckoutSuccess() {
                     <Link
                       href={{
                         pathname: '/account/orders/[id]',
-                        params: { id: orderDetails.orderId },
+                        params: { id: receipt.orderId },
                       }}
                     >
                       {t('viewOrder')}

@@ -4,20 +4,21 @@ import { z } from 'zod';
 import { authService } from '@/features/auth/service';
 import {
   OrderNotFoundError,
+  ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
 } from '@/features/orders/errors';
-import type { ReturnRequest } from '@/features/orders/schema';
 import { orderService } from '@/features/orders/service';
+import type { OrderReturnRequest } from '@/features/orders/types';
 import { createReturnRequestSchema } from '@/features/orders/validators';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
- * Request an order return
- * @description Create a return request for an owned paid or shipped order
+ * Request an order return or exchange
+ * @description Request the return or the exchange of some units of an owned paid or shipped order
  * @pathParams id
  * @body CreateReturnRequest
- * @response 201:ReturnRequest
+ * @response 201:OrderReturnRequest
  * @openapi
  */
 export async function POST(
@@ -51,7 +52,9 @@ export async function POST(
       requesterId: session.user.id,
     });
 
-    return NextResponse.json<ReturnRequest>(returnRequest, { status: 201 });
+    return NextResponse.json<OrderReturnRequest>(returnRequest, {
+      status: 201,
+    });
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
@@ -61,7 +64,8 @@ export async function POST(
     }
     if (
       error instanceof ReturnRequestNotAllowedError ||
-      error instanceof ReturnRequestAlreadyExistsError
+      error instanceof ReturnRequestAlreadyExistsError ||
+      error instanceof ReturnQuantityExceededError
     ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

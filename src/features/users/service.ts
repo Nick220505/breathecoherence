@@ -6,6 +6,7 @@ import {
   getCurrentDateInFlorida,
   getCurrentHourInFlorida,
 } from '@/features/appointments/dates';
+import { resolveLocale } from '@/lib/locale';
 
 import {
   AdminRoleRequiredError,
@@ -28,6 +29,11 @@ export const userService = {
   async getCount(): Promise<number> {
     const userCount = await userRepository.count();
     return userCount;
+  },
+
+  async getLocale(userId: string): Promise<Locale> {
+    const user = await userRepository.findById(userId);
+    return resolveLocale(user?.locale);
   },
 
   async isConfirmed(email: string): Promise<boolean> {

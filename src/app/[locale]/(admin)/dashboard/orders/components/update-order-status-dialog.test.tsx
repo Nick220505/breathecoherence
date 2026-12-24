@@ -40,6 +40,10 @@ const renderDialog = (overrides: Partial<OrderWithUser> = {}) => {
         createdAt: new Date(),
         user: 'user-1',
         itemCount: 1,
+        returnedUnits: 0,
+        exchangedUnits: 0,
+        hasOpenReturnRequest: false,
+        paidWithoutStockAt: null,
         ...overrides,
       }}
       open
@@ -77,6 +81,22 @@ afterEach(() => {
 });
 
 describe('UpdateOrderStatusDialog', () => {
+  test.each([
+    { returnedUnits: 1 },
+    { exchangedUnits: 1 },
+    { hasOpenReturnRequest: true },
+  ])('warns before shipping an order with %o', (returns) => {
+    renderDialog({ status: 'PAID', ...returns });
+
+    expect(screen.getByText('returnsWarning')).toBeInTheDocument();
+  });
+
+  test('does not mention returns when there are none', () => {
+    renderDialog({ status: 'PAID' });
+
+    expect(screen.queryByText('returnsWarning')).not.toBeInTheDocument();
+  });
+
   test('renders the title, the description and both buttons', () => {
     renderDialog();
 
@@ -132,6 +152,10 @@ describe('UpdateOrderStatusDialog', () => {
     {
       overrides: { status: 'PAID', paymentMethod: null },
       warning: 'unrecordedPaymentWarning',
+    },
+    {
+      overrides: { paidWithoutStockAt: new Date('2026-01-01T00:00:00Z') },
+      warning: 'paidWithoutStockWarning',
     },
   ])('warns with $warning for $overrides', ({ overrides, warning }) => {
     renderDialog(overrides);
@@ -207,6 +231,7 @@ describe('UpdateOrderStatusDialog', () => {
       await chooseStatusAndSave('status.paid');
 
       expect(await screen.findByText(errorCode)).toBeInTheDocument();
+      expect(mockRefresh).toHaveBeenCalledOnce();
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(toast.success).not.toHaveBeenCalled();
     },

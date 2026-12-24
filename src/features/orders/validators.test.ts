@@ -6,12 +6,13 @@ import {
   decideReturnRequestSchema,
   checkoutSchema,
   paymentIntentRequestSchema,
-  physicalOrderRequestSchema,
+  checkoutRequestSchema,
   type OrderStatusUpdate,
   type CreateReturnRequest,
+  returnRequestFormSchema,
   type Checkout,
   type PaymentIntentRequest,
-  type PhysicalOrderRequest,
+  type CheckoutRequest,
 } from './validators';
 
 describe('Order Validators', () => {
@@ -54,6 +55,8 @@ describe('Order Validators', () => {
 
   describe('createReturnRequestSchema', () => {
     const validData: CreateReturnRequest = {
+      type: 'RETURN',
+      items: [{ orderItemId: 'item-1', quantity: 1 }],
       reason: 'The item arrived damaged',
     };
 
@@ -67,6 +70,7 @@ describe('Order Validators', () => {
 
     test('trims reason', () => {
       const result = createReturnRequestSchema.safeParse({
+        ...validData,
         reason: '  The item arrived damaged  ',
       });
       expect(result.success).toBe(true);
@@ -77,6 +81,7 @@ describe('Order Validators', () => {
 
     test('rejects reason shorter than 5 characters', () => {
       const result = createReturnRequestSchema.safeParse({
+        ...validData,
         reason: 'Bad',
       });
       expect(result.success).toBe(false);
@@ -88,6 +93,7 @@ describe('Order Validators', () => {
     test('rejects reason longer than 1000 characters', () => {
       const longReason = 'a'.repeat(1001);
       const result = createReturnRequestSchema.safeParse({
+        ...validData,
         reason: longReason,
       });
       expect(result.success).toBe(false);
@@ -98,9 +104,50 @@ describe('Order Validators', () => {
 
     test('rejects empty reason after trimming', () => {
       const result = createReturnRequestSchema.safeParse({
+        ...validData,
         reason: '   ',
       });
       expect(result.success).toBe(false);
+    });
+
+    test.each([
+      { type: 'REFUND' },
+      { items: [] },
+      { items: [{ orderItemId: 'item-1', quantity: 0 }] },
+      { items: [{ orderItemId: 'item-1', quantity: 1.5 }] },
+      {
+        items: [
+          { orderItemId: 'item-1', quantity: 1 },
+          { orderItemId: 'item-1', quantity: 1 },
+        ],
+      },
+    ])('rejects %o', (overrides) => {
+      const result = createReturnRequestSchema.safeParse({
+        ...validData,
+        ...overrides,
+      });
+      expect(result.success).toBe(false);
+    });
+  });
+
+  describe('returnRequestFormSchema', () => {
+    const parseQuantity = (quantity: string) =>
+      returnRequestFormSchema.safeParse({
+        type: 'EXCHANGE',
+        reason: 'The item arrived damaged',
+        items: [{ orderItemId: 'item-1', availableQuantity: 2, quantity }],
+      });
+
+    test('reads the units typed by the customer', () => {
+      expect(parseQuantity('2').data?.items[0].quantity).toBe(2);
+    });
+
+    test.each([
+      ['0', ['items']],
+      ['3', ['items', 0, 'quantity']],
+      ['-1', ['items', 0, 'quantity']],
+    ])('rejects %s units', (quantity, path) => {
+      expect(parseQuantity(quantity).error?.issues[0].path).toEqual(path);
     });
   });
 
@@ -212,12 +259,10 @@ describe('Order Validators', () => {
 
   describe('paymentIntentRequestSchema', () => {
     const validData: PaymentIntentRequest = {
-      amountCents: 10_000,
+      totalCents: 10_000,
       items: [
         {
           id: 'prod-1',
-          name: 'Product 1',
-          priceCents: 5_000,
           quantity: 2,
         },
       ],
@@ -261,7 +306,7 @@ describe('Order Validators', () => {
     test('rejects negative amount', () => {
       const result = paymentIntentRequestSchema.safeParse({
         ...validData,
-        amountCents: -10_000,
+        totalCents: -10_000,
       });
       expect(result.success).toBe(false);
     });
@@ -280,24 +325,7 @@ describe('Order Validators', () => {
         items: [
           {
             id: 'prod-1',
-            name: 'Product 1',
-            priceCents: 5_000,
             quantity: 0,
-          },
-        ],
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects item with negative price', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [
-          {
-            id: 'prod-1',
-            name: 'Product 1',
-            priceCents: -5_000,
-            quantity: 2,
           },
         ],
       });
@@ -321,8 +349,6 @@ describe('Order Validators', () => {
         items: [
           {
             id: 'prod-1',
-            name: 'Product 1',
-            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -340,8 +366,6 @@ describe('Order Validators', () => {
         items: [
           {
             id: 'prod-1',
-            name: 'Product 1',
-            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -359,8 +383,6 @@ describe('Order Validators', () => {
         items: [
           {
             id: 'prod-1',
-            name: 'Product 1',
-            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -378,8 +400,6 @@ describe('Order Validators', () => {
         items: [
           {
             id: 'prod-1',
-            name: 'Product 1',
-            priceCents: 5_000,
             quantity: 2,
             customBlend: {
               base: 'brandy',
@@ -392,8 +412,9 @@ describe('Order Validators', () => {
     });
   });
 
-  describe('physicalOrderRequestSchema', () => {
-    const validData: PhysicalOrderRequest = {
+  describe('checkoutRequestSchema', () => {
+    const validData: CheckoutRequest = {
+      totalCents: 10_600,
       items: [
         {
           id: 'prod-1',
@@ -410,21 +431,29 @@ describe('Order Validators', () => {
       },
     };
 
-    test('accepts valid physical order request', () => {
-      const result = physicalOrderRequestSchema.safeParse(validData);
+    test('accepts a valid request', () => {
+      const result = checkoutRequestSchema.safeParse(validData);
       expect(result.success).toBe(true);
     });
 
     test('rejects empty items array', () => {
-      const result = physicalOrderRequestSchema.safeParse({
+      const result = checkoutRequestSchema.safeParse({
         ...validData,
         items: [],
       });
       expect(result.success).toBe(false);
     });
 
+    test('rejects a request without the total the customer saw', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        totalCents: undefined,
+      });
+      expect(result.success).toBe(false);
+    });
+
     test('validates shipping details through checkout schema', () => {
-      const result = physicalOrderRequestSchema.safeParse({
+      const result = checkoutRequestSchema.safeParse({
         ...validData,
         shippingDetails: {
           ...validData.shippingDetails,

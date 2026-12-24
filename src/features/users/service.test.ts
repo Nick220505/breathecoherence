@@ -41,6 +41,20 @@ describe('UserService', () => {
     vi.mocked(userRepository.hasReviewedReturns).mockResolvedValue(false);
   });
 
+  describe('getLocale', () => {
+    test.each<{ locale: User['locale']; expected: string }>([
+      { locale: 'es', expected: 'es' },
+      { locale: null, expected: 'en' },
+    ])('answers $expected when $locale is stored', async (example) => {
+      vi.mocked(userRepository.findById).mockResolvedValue({
+        ...user,
+        locale: example.locale,
+      });
+
+      await expect(userService.getLocale('1')).resolves.toBe(example.expected);
+    });
+  });
+
   describe('getAll', () => {
     test('returns user summaries', async () => {
       const mockUsers: UserSummary[] = [

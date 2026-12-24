@@ -53,6 +53,8 @@ const buildOrder = (
   shippingState: null,
   shippingZipCode: null,
   notes: null,
+  paidWithoutStockAt: null,
+  confirmationEmailSentAt: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   items: [
@@ -64,6 +66,7 @@ const buildOrder = (
       productDescription: 'A pendant',
       productImageBase64: null,
       customBlendEssenceIds: null,
+      base: null,
       quantity: 1,
       priceCents: 2125,
       createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -155,7 +158,9 @@ const buildPaymentIntent = (
 describe('paymentService.handlePaymentIntentSucceeded', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+      buildOrder(),
+    );
     vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
     vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue(
       undefined,
@@ -173,7 +178,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
       'Invalid metadata on payment intent',
       'pi_123',
     );
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
   });
 
@@ -182,8 +187,8 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
       buildPaymentIntent({ orderId: 'order-1' }),
     );
 
-    expect(orderService.processPayment).toHaveBeenCalledTimes(1);
-    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledTimes(1);
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
   });
 
   test('sends the confirmation email when a customer email is provided', async () => {
@@ -201,14 +206,12 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
         orderId: 'order-1',
         customerEmail: 'john@example.com',
         customerName: 'John Doe',
-        items: [{ name: 'Tourmaline Pendant', priceCents: 2125, quantity: 1 }],
-        totalCents: 2125,
       }),
     );
   });
 
   test('emails the details stored on the order instead of the first ones sent to Stripe', async () => {
-    vi.mocked(orderService.processPayment).mockResolvedValue(
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
       buildOrder(storedDeliveryDetails),
     );
 
@@ -303,6 +306,26 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
   });
 
   test('does not send an email when no customer email is provided', async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    await paymentService.handlePaymentIntentSucceeded(
+      buildPaymentIntent({ orderId: 'order-1' }),
+    );
+
+    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('Manual review required'),
+    );
+    consoleErrorSpy.mockRestore();
+  });
+
+  test('does not confirm an order that was cancelled', async () => {
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+      buildOrder({ ...storedDeliveryDetails, status: 'CANCELLED' }),
+    );
+
     await paymentService.handlePaymentIntentSucceeded(
       buildPaymentIntent({ orderId: 'order-1' }),
     );
@@ -310,8 +333,23 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
   });
 
+  test('lets Stripe retry the event when the email fails', async () => {
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockRejectedValue(
+      new OrderEmailSendFailedError(),
+    );
+
+    await expect(
+      paymentService.handlePaymentIntentSucceeded(
+        buildPaymentIntent({
+          orderId: 'order-1',
+          customerEmail: 'john@example.com',
+        }),
+      ),
+    ).rejects.toThrow(OrderEmailSendFailedError);
+  });
+
   test('treats a missing order as terminal and skips the email', async () => {
-    vi.mocked(orderService.processPayment).mockRejectedValue(
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
       new OrderNotFoundError(),
     );
     const consoleErrorSpy = vi
@@ -330,7 +368,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
   });
 
   test('handles insufficient stock without sending a confirmation email', async () => {
-    vi.mocked(orderService.processPayment).mockRejectedValue(
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
       new InsufficientStockError(),
     );
     const consoleErrorSpy = vi
@@ -352,7 +390,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
   });
 
   test('rethrows unexpected errors so Stripe retries the event', async () => {
-    vi.mocked(orderService.processPayment).mockRejectedValue(
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
       new Error('Database exploded'),
     );
 
@@ -375,7 +413,7 @@ describe('paymentService.handlePaymentIntentFailed', () => {
     );
 
     expect(orderService.updateStatus).not.toHaveBeenCalled();
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
     expect(orderService.getById).not.toHaveBeenCalled();
   });
 
@@ -409,7 +447,13 @@ describe('paymentService.getPaymentDetails', () => {
       amount: 2125,
       metadata: { orderId: 'order-1', userId: 'user-1' },
     });
-    vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+      buildOrder(storedDeliveryDetails),
+    );
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ totalCents: 2253, confirmationEmailSentAt: new Date() }),
+    );
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue();
   });
 
   test('returns details and processes a succeeded payment for the owner', async () => {
@@ -420,11 +464,52 @@ describe('paymentService.getPaymentDetails', () => {
 
     expect(paymentDetails).toEqual({
       paymentIntentId: 'pi_123',
-      orderId: 'order-1',
       status: 'succeeded',
-      amountCents: 2125,
+      receipt: {
+        orderId: 'order-1',
+        status: 'PAID',
+        subtotalCents: 2125,
+        taxCents: 128,
+        totalCents: 2253,
+        isConfirmationEmailSent: true,
+      },
     });
-    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
+  });
+
+  test('sends the confirmation email without waiting for the webhook', async () => {
+    mockRetrieve.mockResolvedValue({
+      id: 'pi_123',
+      status: 'succeeded',
+      amount: 2253,
+      metadata: { orderId: 'order-1', userId: 'user-1', locale: 'es' },
+    });
+
+    await paymentService.getPaymentDetails('pi_123', owner);
+
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith({
+      orderId: 'order-1',
+      ...storedRecipient,
+      locale: 'es',
+    });
+  });
+
+  test('shows the receipt and does not claim the email when it fails', async () => {
+    vi.mocked(orderService.sendOrderConfirmationEmail).mockRejectedValue(
+      new OrderEmailSendFailedError(),
+    );
+    vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const { receipt } = await paymentService.getPaymentDetails('pi_123', owner);
+
+    expect(receipt).toMatchObject({
+      status: 'PAID',
+      isConfirmationEmailSent: false,
+    });
+    consoleErrorSpy.mockRestore();
   });
 
   test('does not process the payment when the intent has not succeeded', async () => {
@@ -437,7 +522,8 @@ describe('paymentService.getPaymentDetails', () => {
 
     await paymentService.getPaymentDetails('pi_123', owner);
 
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
   });
 
   test('denies a non-admin who does not own the payment', async () => {
@@ -451,7 +537,7 @@ describe('paymentService.getPaymentDetails', () => {
     await expect(
       paymentService.getPaymentDetails('pi_123', owner),
     ).rejects.toThrow(PaymentAccessDeniedError);
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
   test('denies a non-admin when the payment has no owner', async () => {
@@ -480,7 +566,7 @@ describe('paymentService.getPaymentDetails', () => {
       role: 'ADMIN',
     });
 
-    expect(paymentDetails.orderId).toBe('order-1');
+    expect(paymentDetails.receipt.orderId).toBe('order-1');
   });
 
   test('throws when the payment has no order reference', async () => {
@@ -500,7 +586,9 @@ describe('paymentService.getPaymentDetails', () => {
 describe('paymentService.processWebhook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+      buildOrder(),
+    );
     vi.mocked(orderService.getById).mockResolvedValue(buildOrder());
     vi.mocked(orderService.updateStatus).mockResolvedValue(
       buildOrder({ status: 'PENDING' }),
@@ -530,7 +618,7 @@ describe('paymentService.processWebhook', () => {
     await expect(
       paymentService.processWebhook('{}', 'bad-signature'),
     ).rejects.toThrow(InvalidWebhookSignatureError);
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
 
     consoleErrorSpy.mockRestore();
   });
@@ -543,7 +631,7 @@ describe('paymentService.processWebhook', () => {
 
     await paymentService.processWebhook('{}', 'signature');
 
-    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
     expect(orderService.updateStatus).not.toHaveBeenCalled();
   });
 
@@ -556,7 +644,7 @@ describe('paymentService.processWebhook', () => {
     await paymentService.processWebhook('{}', 'signature');
 
     expect(orderService.updateStatus).not.toHaveBeenCalled();
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
   test('ignores unrelated event types', async () => {
@@ -567,7 +655,7 @@ describe('paymentService.processWebhook', () => {
 
     await paymentService.processWebhook('{}', 'signature');
 
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
     expect(orderService.updateStatus).not.toHaveBeenCalled();
   });
 });
@@ -593,7 +681,9 @@ describe('paymentService.capturePayPalOrder', () => {
     vi.mocked(orderService.getById).mockResolvedValue(
       buildOrder({ userId: 'user-1', status: 'PENDING' }),
     );
-    vi.mocked(orderService.processPayment).mockResolvedValue(buildOrder());
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+      buildOrder(),
+    );
     vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue(
       undefined,
     );
@@ -619,7 +709,7 @@ describe('paymentService.capturePayPalOrder', () => {
       'paypal-order-1',
       'paypal-capture-order-1',
     );
-    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
     expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
       expect.objectContaining({
         orderId: 'order-1',
@@ -637,7 +727,7 @@ describe('paymentService.capturePayPalOrder', () => {
   });
 
   test('emails the details stored on the order even without payer information', async () => {
-    vi.mocked(orderService.processPayment).mockResolvedValue(
+    vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
       buildOrder(storedDeliveryDetails),
     );
     mockPayPalGetOrder.mockResolvedValue(
@@ -676,7 +766,7 @@ describe('paymentService.capturePayPalOrder', () => {
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
   });
 
-  test('skips capturing and the email when PayPal already captured the order', async () => {
+  test('does not capture again an order that PayPal already captured', async () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({ status: 'COMPLETED' }),
     );
@@ -688,9 +778,9 @@ describe('paymentService.capturePayPalOrder', () => {
     );
 
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
-    expect(orderService.processPayment).toHaveBeenCalledWith('order-1');
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
     expect(confirmation.status).toBe('PAID');
-    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledTimes(1);
   });
 
   test('marks the order paid but skips the email when payer info is missing', async () => {
@@ -740,7 +830,7 @@ describe('paymentService.capturePayPalOrder', () => {
   });
 
   test('rethrows insufficient stock so the API route maps it to 409', async () => {
-    vi.mocked(orderService.processPayment).mockRejectedValue(
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
       new InsufficientStockError(),
     );
     const consoleErrorSpy = vi
@@ -781,7 +871,7 @@ describe('paymentService.capturePayPalOrder', () => {
       ),
     ).rejects.toThrow(PayPalCaptureFailedError);
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
   test('throws when the PayPal capture does not complete', async () => {
@@ -799,7 +889,7 @@ describe('paymentService.capturePayPalOrder', () => {
         'es',
       ),
     ).rejects.toThrow(PayPalCaptureFailedError);
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
   test('throws when the PayPal order is not linked to an order', async () => {
@@ -836,7 +926,7 @@ describe('paymentService.capturePayPalOrder', () => {
       ),
     ).rejects.toThrow(PaymentAccessDeniedError);
     expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
-    expect(orderService.processPayment).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
   test('allows an admin to capture for another user', async () => {

@@ -1,42 +1,142 @@
-import { render, screen, cleanup } from '@testing-library/react';
-import { describe, expect, test, vi, afterEach } from 'vitest';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { CartProvider } from '@/components/providers/cart-provider';
+import { CART_STORAGE_KEY } from '@/features/products/constants';
+import type { CartItem } from '@/features/products/types';
+import es from '@/messages/es.json';
 
 import { CartButton } from './cart-button';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-  useLocale: () => 'en',
-}));
+const mockFetch = vi.hoisted(() => vi.fn());
 
 vi.mock('@/i18n/navigation', () => ({
-  useRouter: () => ({
-    push: vi.fn(),
-  }),
-}));
-
-vi.mock('@/components/providers/cart-provider', () => ({
-  useCart: () => ({
-    cart: [],
-    isCartOpen: false,
-    setIsCartOpen: vi.fn(),
-    removeFromCart: vi.fn(),
-    updateQuantity: vi.fn(),
-    getTotalPrice: () => 0,
-    getTotalItems: () => 0,
-  }),
+  useRouter: () => ({ push: vi.fn() }),
 }));
 
 vi.mock('next/image', () => ({
-  default: () => <div data-testid="next-image" />,
+  default: ({ alt }: { alt: string }) => <span>{alt}</span>,
 }));
 
-describe('CartButton', () => {
-  afterEach(() => {
-    cleanup();
+const olive: CartItem = {
+  id: 'olive',
+  name: 'Olivo',
+  description: 'Esencia de olivo',
+  priceCents: 1200,
+  stock: 3,
+  imageBase64: null,
+  categoryId: 'category-1',
+  createdAt: new Date('2026-01-01T00:00:00.000Z'),
+  updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+  base: 'water',
+  quantity: 1,
+};
+
+const buildProductResponse = (overrides = {}) =>
+  Response.json({
+    ...olive,
+    category: { name: 'Esencia Floral', slug: 'flower-essence' },
+    ...overrides,
   });
 
-  test('renders cart button', () => {
-    render(<CartButton />);
-    expect(screen.getByRole('button')).toBeInTheDocument();
+const openCart = (items: CartItem[]) => {
+  window.localStorage.setItem(
+    CART_STORAGE_KEY,
+    JSON.stringify({ items, changes: [], completedCheckoutId: null }),
+  );
+  render(
+    <NextIntlClientProvider locale="es" messages={es}>
+      <CartProvider>
+        <CartButton />
+      </CartProvider>
+    </NextIntlClientProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir carrito' }));
+};
+
+describe('CartButton', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', mockFetch);
+    mockFetch.mockImplementation(async () => buildProductResponse());
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    vi.unstubAllGlobals();
+  });
+
+  test('says that the cart is empty', () => {
+    openCart([]);
+
+    expect(screen.getByText('Tu carrito está vacío')).toBeInTheDocument();
+    expect(screen.queryByText('Subtotal')).not.toBeInTheDocument();
+  });
+
+  test('shows the subtotal and when the tax is calculated', () => {
+    openCart([{ ...olive, quantity: 2 }]);
+
+    expect(screen.getByText('Subtotal').parentElement).toHaveTextContent(
+      /24,00/,
+    );
+    expect(
+      screen.getByText('El impuesto se calcula al pagar.'),
+    ).toBeInTheDocument();
+  });
+
+  test('shows two bases of an essence that share its stock', () => {
+    openCart([olive, { ...olive, base: 'brandy' }]);
+
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Aumentar la cantidad de Olivo (Base: Agua)',
+      }),
+    );
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Aumentar la cantidad de Olivo (Base: Agua)',
+      }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', {
+        name: 'Aumentar la cantidad de Olivo (Base: Brandy)',
+      }),
+    ).toHaveAccessibleDescription('Cantidad máxima alcanzada');
+    expect(screen.getAllByText('Cantidad máxima alcanzada')).toHaveLength(2);
+  });
+
+  test('cannot go below one unit', () => {
+    openCart([olive]);
+
+    expect(
+      screen.getByRole('button', {
+        name: 'Reducir la cantidad de Olivo (Base: Agua)',
+      }),
+    ).toBeDisabled();
+  });
+
+  test('tells the customer what changed until it is dismissed', async () => {
+    mockFetch.mockImplementation(async () =>
+      buildProductResponse({ stock: 1, priceCents: 1500 }),
+    );
+    openCart([{ ...olive, quantity: 3 }]);
+
+    const notice = await screen.findByRole('status');
+    expect(notice).toHaveTextContent('Tu carrito cambió');
+    expect(notice).toHaveTextContent(
+      /Ahora solo hay 1 disponibles de OlivoBase: Agua/,
+    );
+    expect(notice).toHaveTextContent(/El precio de Olivo.* ahora es 15,00/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Entendido' }));
+    await waitFor(() => expect(notice).not.toBeInTheDocument());
   });
 });

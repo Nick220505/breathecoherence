@@ -95,6 +95,11 @@ export const userRepository = {
     return reviewedReturnCount > 0;
   },
 
+  async findById(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  },
+
   async findByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;

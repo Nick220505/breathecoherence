@@ -19,6 +19,13 @@ export class ProductStockChangedError extends Error {
   }
 }
 
+export class ProductBaseRequiredError extends Error {
+  constructor() {
+    super('A flower essence needs a base');
+    this.name = 'ProductBaseRequiredError';
+  }
+}
+
 export class InsufficientStockError extends Error {
   constructor(productName?: string, available?: number, requested?: number) {
     super(

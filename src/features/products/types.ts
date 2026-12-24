@@ -38,8 +38,11 @@ export interface ProductFilters {
   isActive?: boolean;
 }
 
+export type CartEssence = Pick<Product, 'id' | 'name' | 'stock'>;
+
 export type CartProduct = Omit<Product, 'minStock' | 'isActive'> & {
-  customBlend?: CustomBlendSelection;
+  base?: CustomBlendBase;
+  customBlend?: CustomBlendSelection & { essences: CartEssence[] };
 };
 
 export type CartItem = CartProduct & { quantity: number };
@@ -47,6 +50,7 @@ export type CartItem = CartProduct & { quantity: number };
 export interface CartItemInput {
   id: string;
   quantity: number;
+  base?: CustomBlendBase;
   customBlend?: CustomBlendSelection;
 }
 
@@ -59,12 +63,19 @@ export interface ValidatedCartItem {
   imageBase64: string | null;
   priceCents: number;
   customBlendEssenceIds: string[] | null;
+  base: CustomBlendBase | null;
 }
 
 export type ProductStockInfo = Pick<
   Product,
   'stock' | 'name' | 'description' | 'priceCents'
->;
+> & {
+  categorySlug: string | null;
+};
+
+export type ProductName = Pick<Product, 'id' | 'name'>;
+
+export type LocalizedProductName = ProductName & { defaultName: string };
 
 export type ProductStockLevel = Pick<
   Product,

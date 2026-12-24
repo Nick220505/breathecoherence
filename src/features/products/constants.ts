@@ -1,7 +1,7 @@
 export const CART_STORAGE_KEY = 'breathecoherence-cart';
-export const CUSTOM_BLEND_CART_ID = 'custom-blend';
-export const CUSTOM_BLEND_CART_ID_PREFIX = `${CUSTOM_BLEND_CART_ID}-`;
+export const CUSTOM_BLEND_CART_ID_PREFIX = 'custom-blend-';
 export const CUSTOM_BLEND_PRICE_CENTS = 1999;
+export const PRODUCT_NAME_MAX_LENGTH = 255;
 export const DEFAULT_MIN_STOCK = 5;
 export const MAX_STOCK_UNITS = 999_999;
 export const MIN_PRICE_CENTS = 1;

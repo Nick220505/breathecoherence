@@ -1,7 +1,7 @@
 'use client';
 
 import Image from 'next/image';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
@@ -18,6 +18,10 @@ import {
 import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { LocalizedProduct } from '@/features/products/types';
+import {
+  type CustomBlendBase,
+  customBlendBaseEnum,
+} from '@/features/products/validators';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
@@ -41,7 +45,8 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const t = useTranslations('ProductDetails');
   const locale = useLocale();
   const { addToCart, canAddToCart } = useCart();
-  const [selectedBase, setSelectedBase] = useState<string>('');
+  const [selectedBase, setSelectedBase] = useState<CustomBlendBase>();
+  const baseId = useId();
   const [isAdding, setIsAdding] = useState(false);
   const [addToCartError, setAddToCartError] = useState<string>('');
 
@@ -58,22 +63,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
     setAddToCartError('');
 
     try {
-      let success = false;
-      if (isFlowerEssence && selectedBase) {
-        const baseName = t(`base.${selectedBase}`);
-        success = addToCart({
-          ...product,
-          name: t('cart.name', { name: product.name, base: baseName }),
-          description: t('cart.description', {
-            base: baseName,
-            description: product.description,
-          }),
-        });
-      } else {
-        success = addToCart(product);
-      }
-
-      if (!success) {
+      if (!addToCart({ ...product, base: selectedBase })) {
         setAddToCartError(t('outOfStock'));
       }
     } finally {
@@ -200,12 +190,21 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 className="space-y-4 rounded-xl border border-purple-500/10 bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5"
               >
                 <div className="space-y-2">
-                  <label className="text-sm font-medium text-gray-900 dark:text-gray-100">
+                  <label
+                    htmlFor={baseId}
+                    className="text-sm font-medium text-gray-900 dark:text-gray-100"
+                  >
                     {t('base.label')}
                     <span className="ml-1 text-red-500">*</span>
                   </label>
-                  <Select onValueChange={setSelectedBase} value={selectedBase}>
-                    <SelectTrigger className="w-full">
+                  <Select
+                    onValueChange={(value: string) => {
+                      const { data } = customBlendBaseEnum.safeParse(value);
+                      if (data) setSelectedBase(data);
+                    }}
+                    value={selectedBase ?? ''}
+                  >
+                    <SelectTrigger id={baseId} className="w-full">
                       <SelectValue placeholder={t('selectOption')} />
                     </SelectTrigger>
                     <SelectContent>

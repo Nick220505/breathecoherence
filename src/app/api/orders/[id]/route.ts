@@ -7,21 +7,25 @@ import {
   OrderStatusTransitionError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
-import type { OrderWithItemsAndProducts } from '@/features/orders/types';
+import type {
+  OrderDetails,
+  OrderWithItemsAndProducts,
+} from '@/features/orders/types';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import { InsufficientStockError } from '@/features/products/errors';
+import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get order by ID
- * @description Retrieve a single order with its items and products
+ * @description Retrieve a single order with its items and products. Accepts an optional `locale` query parameter (`en` or `es`) for the names of the products and essences.
  * @pathParams id
- * @response OrderWithItemsAndProducts
- * @responseDescription Order details with items and products
+ * @response OrderDetails
+ * @responseDescription Order details with items, products and return requests
  * @openapi
  */
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
@@ -39,9 +43,13 @@ export async function GET(
       session.user.role === 'ADMIN' || session.user.role === 'EMPLOYEE'
         ? undefined
         : session.user.id;
-    const order = await orderService.getById(id, userId);
+    const order = await orderService.getDetailsById(
+      id,
+      getRequestLocale(request),
+      userId,
+    );
 
-    return NextResponse.json<OrderWithItemsAndProducts>(order);
+    return NextResponse.json<OrderDetails>(order);
   } catch (error) {
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(

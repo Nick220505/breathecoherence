@@ -25,6 +25,8 @@ describe('Notifications API Route', () => {
       {
         id: 'return-1',
         type: 'RETURN_REQUEST',
+        requestType: 'RETURN',
+        items: [],
         orderId: 'order-1',
         status: 'REQUESTED',
         reason: 'The item arrived damaged',

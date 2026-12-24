@@ -1,11 +1,11 @@
+import type { OrderReceipt } from '@/features/checkout/types';
 import type { OrderConfirmationEmailData } from '@/features/orders/types';
 import type { UserSummary } from '@/features/users/types';
 
 export interface PaymentDetails {
   paymentIntentId: string;
-  orderId: string;
   status: string;
-  amountCents: number;
+  receipt: OrderReceipt;
 }
 
 export interface WebhookResponse {

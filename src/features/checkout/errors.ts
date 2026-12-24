@@ -1,3 +1,10 @@
+export class CheckoutTotalChangedError extends Error {
+  constructor() {
+    super('The total of the order changed');
+    this.name = 'CheckoutTotalChangedError';
+  }
+}
+
 export class PaymentIntentCreationFailedError extends Error {
   constructor() {
     super('Failed to create payment intent');

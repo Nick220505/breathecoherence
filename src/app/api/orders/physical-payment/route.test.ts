@@ -1,8 +1,12 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
-import { InsufficientStockError } from '@/features/products/errors';
+import {
+  InsufficientStockError,
+  ProductBaseRequiredError,
+} from '@/features/products/errors';
 
 import { POST } from './route';
 
@@ -18,6 +22,7 @@ vi.mock('@/features/auth/service', () => ({
 }));
 
 const requestBody = {
+  totalCents: 2119,
   items: [
     {
       id: 'custom-blend-uuid',
@@ -115,6 +120,27 @@ describe('Physical payment API Route', () => {
         expect((await response.json()).errorCode).toBe(
           'InsufficientStockError',
         );
+      },
+    });
+  });
+
+  test.each([
+    [new CheckoutTotalChangedError(), 409],
+    [new ProductBaseRequiredError(), 400],
+  ])('explains %s with status %i', async (error, status) => {
+    vi.mocked(checkoutService.createPhysicalOrder).mockRejectedValue(error);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(requestBody),
+        });
+
+        expect(response.status).toBe(status);
+        expect((await response.json()).errorCode).toBe(error.name);
       },
     });
   });
