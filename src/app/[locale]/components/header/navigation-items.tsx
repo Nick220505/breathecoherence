@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { getCategoryKey } from '@/features/categories/category-link';
 import { categoryService } from '@/features/categories/service';
 import { Link } from '@/i18n/navigation';
 
@@ -36,7 +37,7 @@ export async function NavigationItems() {
           }
         >
           <NavigationCategoryButton
-            categoryKey={category.slug ?? category.defaultName}
+            categoryKey={getCategoryKey(category)}
             categoryName={category.name}
             locale={locale}
           />

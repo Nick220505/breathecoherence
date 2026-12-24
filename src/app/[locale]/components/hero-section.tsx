@@ -65,14 +65,13 @@ export function HeroSection() {
             {t('subtitle')}
           </motion.p>
           <motion.div className="pt-8" variants={fadeInUp}>
-            <Link href="/store">
-              <Button
-                size="lg"
-                className="h-auto transform bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg transition-transform duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 dark:from-purple-500 dark:to-blue-500 dark:hover:from-purple-600 dark:hover:to-blue-600"
-              >
-                {t('cta')}
-              </Button>
-            </Link>
+            <Button
+              size="lg"
+              className="h-auto transform bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg transition-transform duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 dark:from-purple-500 dark:to-blue-500 dark:hover:from-purple-600 dark:hover:to-blue-600"
+              asChild
+            >
+              <Link href="/store">{t('cta')}</Link>
+            </Button>
           </motion.div>
         </motion.div>
       </div>

@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 const withNextIntl = createNextIntlPlugin();
@@ -11,6 +12,7 @@ const productionPhotosUrl =
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: false,
+  htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`),
   experimental: {
     globalNotFound: true,
   },

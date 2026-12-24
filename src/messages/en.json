@@ -367,7 +367,8 @@
       "description": "Flower essences work in a subtle but profound way, facilitating connection with our emotions and fostering greater understanding and inner clarity. When using them, the harmonization of the body's energy centers is promoted, which can result in an overall improvement in emotional and mental state."
     },
     "benefits": "The use of flower essences is a natural and conscious way to work with our internal energies, allowing the flower's vibration to interweave with our own frequency, and guiding us towards a state of greater peace and balance.",
-    "cta": "Explore Our Flower Essences"
+    "cta": "Explore Our Flower Essences",
+    "metadataDescription": "Learn what flower essences are, how they are prepared and how people use them."
   },
   "DashboardPage": {
     "title": "Dashboard",
@@ -814,7 +815,7 @@
     "subtotal": "Subtotal",
     "taxAtCheckout": "Tax is calculated at checkout.",
     "checkout": "Checkout",
-    "open": "Open cart"
+    "open": "{count, plural, =0 {Open cart} one {Open cart, # item} other {Open cart, # items}}"
   },
   "CartLine": {
     "decreaseQuantity": "Decrease quantity of {name}",
@@ -871,7 +872,8 @@
     "status": "Status"
   },
   "CheckoutSuccessPage": {
-    "loading": "Loading..."
+    "loading": "Loading...",
+    "title": "Order Confirmation"
   },
   "CTASection": {
     "title": "Ready to Begin Your Journey?",
@@ -1239,7 +1241,8 @@
     "login": "Sign In",
     "register": "Create Account",
     "open": "Open user menu",
-    "signoutError": "We could not sign you out and your session is still open. Please try again."
+    "signoutError": "We could not sign you out and your session is still open. Please try again.",
+    "openGuest": "Sign in or create an account"
   },
   "NotificationBell": {
     "open": "Open notifications",
@@ -1675,5 +1678,16 @@
   },
   "ChatButton": {
     "open": "Open chat"
+  },
+  "StorePage": {
+    "title": "Store",
+    "description": "Browse sacred geometry figures and flower essences, with prices and live availability."
+  },
+  "CustomBlendPage": {
+    "title": "Custom Flower Essence Blend",
+    "description": "Design your own blend of 2 to 7 flower essences and choose its base."
+  },
+  "VerifyPage": {
+    "title": "Verify Your Email"
   }
 }

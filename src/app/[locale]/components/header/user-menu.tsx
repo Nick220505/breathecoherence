@@ -1,11 +1,11 @@
 'use client';
 
-import { LogOut, Package, User } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
+import { CircleUserRound, LogOut, Package, User } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -39,23 +39,22 @@ export function UserMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-          <Button
-            variant="ghost"
-            className="relative h-8 w-8 overflow-hidden rounded-full"
-            aria-label={t('open')}
-          >
+        <Button
+          variant="ghost"
+          size="icon"
+          className="overflow-hidden rounded-full motion-safe:hover:scale-110 motion-safe:active:scale-90"
+          aria-label={session ? t('open') : t('openGuest')}
+        >
+          {session ? (
             <Avatar className="h-8 w-8">
-              <AvatarImage
-                alt={session?.user.name ?? t('open')}
-                className="object-cover"
-              />
               <AvatarFallback className="bg-linear-to-br from-purple-600 to-blue-600 text-white">
-                {session?.user.name?.[0] ?? 'U'}
+                {session.user.name[0]}
               </AvatarFallback>
             </Avatar>
-          </Button>
-        </motion.div>
+          ) : (
+            <CircleUserRound className="size-6" />
+          )}
+        </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"

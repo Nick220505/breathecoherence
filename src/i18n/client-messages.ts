@@ -1,0 +1,118 @@
+import type { Messages } from 'next-intl';
+
+export const SERVER_ONLY_NAMESPACES = [
+  'AccountExistsEmail',
+  'AccountPage',
+  'AppointmentEmail',
+  'AppointmentsCard',
+  'CategoriesCard',
+  'CategoriesLoading',
+  'CategoriesPage',
+  'CheckoutPage',
+  'CheckoutSuccessPage',
+  'CustomBlendPage',
+  'DashboardLayout',
+  'DashboardPage',
+  'EmailLayout',
+  'ForgotPasswordPage',
+  'GlobalNotFound',
+  'LocaleLayout',
+  'LoginPage',
+  'NavigationItems',
+  'OrderConfirmationEmail',
+  'OrderDetailLoading',
+  'OrderDetailPage',
+  'OrderHistoryLoading',
+  'OrderHistoryPage',
+  'OrderStatusChart',
+  'OrdersCard',
+  'OrdersLoading',
+  'OrdersPage',
+  'ProductStockChart',
+  'ProductsCard',
+  'ProductsLoading',
+  'ProductsPage',
+  'RecentActivityChart',
+  'RegisterPage',
+  'ReportsPage',
+  'ResetPasswordPage',
+  'SalesOverviewChart',
+  'StorePage',
+  'TherapeuticAppointmentsPage',
+  'UsersCard',
+  'UsersLoading',
+  'UsersPage',
+  'VerificationEmail',
+  'VerifyPage',
+];
+
+export const DASHBOARD_NAMESPACES = [
+  'CategoriesError',
+  'CategoryTable',
+  'CreateCategoryButton',
+  'CreateCategoryDialog',
+  'CreateProductButton',
+  'CreateProductDialog',
+  'CreateUserButton',
+  'CreateUserDialog',
+  'DashboardError',
+  'DeleteCategoryDialog',
+  'DeleteProductDialog',
+  'DeleteUserDialog',
+  'EditCategoryDialog',
+  'EditProductDialog',
+  'EditUserDialog',
+  'MonthlyTotalsTable',
+  'OrderDetailsDialog',
+  'OrderReturnNotes',
+  'OrderStatusPieChart',
+  'OrderStatusTooltip',
+  'OrderTable',
+  'OrdersError',
+  'ProductFormFields',
+  'ProductImageField',
+  'ProductStatusDialog',
+  'ProductStockBarChart',
+  'ProductStockTooltip',
+  'ProductTable',
+  'ProductsError',
+  'RefundList',
+  'ReportPeriodForm',
+  'RevenueChart',
+  'SalesHistoryTable',
+  'SalesOverviewBarChart',
+  'SalesOverviewTooltip',
+  'ServiceDemandChart',
+  'ServiceDemandTooltip',
+  'SidebarHeader',
+  'SidebarNav',
+  'UpdateOrderStatusDialog',
+  'UserTable',
+  'UsersError',
+];
+
+const filterNamespaces = (
+  messages: Messages,
+  isIncluded: (namespace: string) => boolean,
+): Messages =>
+  Object.fromEntries(
+    Object.entries(messages).filter(([namespace]) => isIncluded(namespace)),
+  );
+
+export function getSharedMessages(messages: Messages): Messages {
+  const excludedNamespaces = new Set([
+    ...SERVER_ONLY_NAMESPACES,
+    ...DASHBOARD_NAMESPACES,
+  ]);
+  return filterNamespaces(
+    messages,
+    (namespace) => !excludedNamespaces.has(namespace),
+  );
+}
+
+export function getDashboardMessages(messages: Messages): Messages {
+  const dashboardNamespaces = new Set(DASHBOARD_NAMESPACES);
+  return filterNamespaces(messages, (namespace) =>
+    dashboardNamespaces.has(namespace),
+  );
+}

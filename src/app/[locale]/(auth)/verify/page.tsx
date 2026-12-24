@@ -1,5 +1,6 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { redirect } from '@/i18n/navigation';
 
@@ -10,6 +11,12 @@ interface VerifyPageProps {
   searchParams?: Promise<{
     email?: string;
   }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('VerifyPage');
+
+  return { title: t('title') };
 }
 
 export default async function VerifyPage(props: Readonly<VerifyPageProps>) {

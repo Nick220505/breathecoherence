@@ -16,15 +16,16 @@ export function AdminDashboardLink() {
 
   return (
     <div>
-      <Link href="/dashboard" className="w-full">
-        <Button
-          variant="ghost"
-          className="hover:bg-primary/10 flex w-full items-center justify-start gap-2 transition-colors duration-300 md:w-auto"
-        >
+      <Button
+        variant="ghost"
+        className="hover:bg-primary/10 flex w-full items-center justify-start gap-2 transition-colors duration-300 md:w-auto"
+        asChild
+      >
+        <Link href="/dashboard">
           <LayoutDashboard className="h-4 w-4" />
           {t('dashboard')}
-        </Button>
-      </Link>
+        </Link>
+      </Button>
     </div>
   );
 }

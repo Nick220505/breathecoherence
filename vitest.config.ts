@@ -28,6 +28,7 @@ export default defineConfig({
           include: [
             'src/features/**/*.test.ts',
             'src/lib/**/*.test.ts',
+            'src/app/*.test.ts',
             'src/proxy.test.ts',
           ],
           exclude: ['**/*.database.test.ts'],

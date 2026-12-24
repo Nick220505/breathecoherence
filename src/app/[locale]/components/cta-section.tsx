@@ -48,26 +48,24 @@ export function CTASection() {
             viewport={{ once: true }}
           >
             <motion.div variants={fadeInUp}>
-              <Link href="/store">
-                <Button
-                  variant="default"
-                  size="lg"
-                  className="h-auto transform bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg transition-transform duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 dark:from-purple-500 dark:to-blue-500 dark:hover:from-purple-600 dark:hover:to-blue-600"
-                >
-                  {t('shop')}
-                </Button>
-              </Link>
+              <Button
+                variant="default"
+                size="lg"
+                className="h-auto transform bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg transition-transform duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 dark:from-purple-500 dark:to-blue-500 dark:hover:from-purple-600 dark:hover:to-blue-600"
+                asChild
+              >
+                <Link href="/store">{t('shop')}</Link>
+              </Button>
             </motion.div>
             <motion.div variants={fadeInUp}>
-              <Link href="/login">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="h-auto transform border-purple-500/20 px-8 py-6 text-lg transition-transform duration-300 hover:scale-105 hover:bg-purple-500/10"
-                >
-                  {t('signin')}
-                </Button>
-              </Link>
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-auto transform border-purple-500/20 px-8 py-6 text-lg transition-transform duration-300 hover:scale-105 hover:bg-purple-500/10"
+                asChild
+              >
+                <Link href="/login">{t('signin')}</Link>
+              </Button>
             </motion.div>
           </motion.div>
         </motion.div>

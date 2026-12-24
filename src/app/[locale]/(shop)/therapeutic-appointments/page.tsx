@@ -1,4 +1,5 @@
-import { getTranslations } from 'next-intl/server';
+import type { Metadata } from 'next';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import {
   getCurrentDateInFlorida,
@@ -8,12 +9,24 @@ import {
 import { appointmentService } from '@/features/appointments/service';
 import { authService } from '@/features/auth/service';
 import { Link } from '@/i18n/navigation';
+import { getPageAlternates } from '@/lib/site-metadata';
 
 import { TherapistAgenda } from './components/therapist-agenda';
 import { TherapistSchedule } from './components/therapist-schedule';
 import { WeeklyScheduleForm } from './components/weekly-schedule-form';
 
 export const instant = false;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = await getTranslations('TherapeuticAppointmentsPage');
+
+  return {
+    title: t('title'),
+    description: t('description'),
+    alternates: getPageAlternates(locale, () => '/therapeutic-appointments'),
+  };
+}
 
 export default async function TherapeuticAppointmentsPage() {
   const session = await authService.getSession();

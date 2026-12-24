@@ -28,6 +28,8 @@ export function CartButton() {
   const { cart, isCartOpen, setIsCartOpen, getTotalPrice, getTotalItems } =
     useCart();
 
+  const totalItems = getTotalItems();
+
   const handleCheckout = () => {
     setIsCartOpen(false);
     router.push('/checkout');
@@ -36,24 +38,21 @@ export function CartButton() {
   return (
     <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
       <SheetTrigger asChild>
-        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-          <Button
-            variant="outline"
-            size="icon"
-            className="bg-background/50 hover:bg-background/80 relative transition-colors duration-300"
-            aria-label={t('open')}
-            onClick={() => setIsCartOpen(true)}
+        <Button
+          variant="outline"
+          size="icon"
+          className="bg-background/50 hover:bg-background/80 relative duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90"
+          aria-label={t('open', { count: totalItems })}
+        >
+          <motion.span
+            initial={{ scale: 0 }}
+            animate={{ scale: 1 }}
+            className="bg-primary text-primary-foreground absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs"
           >
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: 1 }}
-              className="bg-primary text-primary-foreground absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs"
-            >
-              {getTotalItems()}
-            </motion.div>
-            <ShoppingCart className="h-5 w-5" />
-          </Button>
-        </motion.div>
+            {totalItems}
+          </motion.span>
+          <ShoppingCart className="h-5 w-5" />
+        </Button>
       </SheetTrigger>
       <SheetContent className="bg-background/95 fixed top-0 right-0 flex h-full w-full flex-col border-l backdrop-blur-lg sm:max-w-md">
         <SheetHeader>

@@ -22,11 +22,12 @@ export function CheckoutEmptyCart() {
         <ShoppingBag className="text-muted-foreground/50 mx-auto h-12 w-12" />
         <h1 className="text-3xl font-bold">{t('emptyCart')}</h1>
         <p className="text-muted-foreground mb-6">{t('emptyCartMessage')}</p>
-        <Link href="/store" className="inline-block">
-          <Button className="bg-linear-to-r from-purple-600 to-blue-600 px-8 hover:from-purple-700 hover:to-blue-700">
-            {t('continueShopping')}
-          </Button>
-        </Link>
+        <Button
+          className="bg-linear-to-r from-purple-600 to-blue-600 px-8 hover:from-purple-700 hover:to-blue-700"
+          asChild
+        >
+          <Link href="/store">{t('continueShopping')}</Link>
+        </Button>
       </motion.div>
     </div>
   );

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -13,6 +14,12 @@ import { ResetPasswordForm } from './components/reset-password-form';
 
 interface ResetPasswordPageProps {
   searchParams: Promise<{ email?: string }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('ResetPasswordPage');
+
+  return { title: t('title'), description: t('description') };
 }
 
 export default async function ResetPasswordPage({

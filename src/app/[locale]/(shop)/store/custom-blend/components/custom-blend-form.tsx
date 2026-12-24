@@ -150,14 +150,13 @@ export function CustomBlendForm({
             </div>
 
             <div className="mb-12">
-              <Link href="/store/flower-essences">
-                <Button
-                  variant="outline"
-                  className="w-full border-purple-500/20 hover:bg-purple-500/5"
-                >
-                  {t('learnMore')}
-                </Button>
-              </Link>
+              <Button
+                variant="outline"
+                className="w-full border-purple-500/20 hover:bg-purple-500/5"
+                asChild
+              >
+                <Link href="/store/flower-essences">{t('learnMore')}</Link>
+              </Button>
             </div>
 
             <div className="space-y-6 rounded-xl border border-purple-500/10 bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">

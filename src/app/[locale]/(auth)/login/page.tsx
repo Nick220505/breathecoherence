@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
@@ -10,6 +11,12 @@ import {
 import { Link } from '@/i18n/navigation';
 
 import { LoginForm } from './components/login-form';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('LoginPage');
+
+  return { title: t('title'), description: t('description') };
+}
 
 export default async function LoginPage() {
   const t = await getTranslations('LoginPage');

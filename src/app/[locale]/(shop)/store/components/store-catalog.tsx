@@ -1,18 +1,17 @@
 import { getLocale } from 'next-intl/server';
 
+import {
+  findRequestedCategory,
+  type CategorySearchParams,
+} from '@/features/categories/category-link';
 import { categoryService } from '@/features/categories/service';
 import { productService } from '@/features/products/service';
 
 import { StoreContent } from './store-content';
 import { StoreHeader } from './store-header';
 
-export interface StoreSearchParams {
-  category?: string;
-  categoria?: string;
-}
-
 interface StoreCatalogProps {
-  searchParams?: Promise<StoreSearchParams>;
+  searchParams?: Promise<CategorySearchParams>;
 }
 
 export async function StoreCatalog({
@@ -25,14 +24,7 @@ export async function StoreCatalog({
     productService.getActive(locale),
     searchParams,
   ]);
-  const categoryQueryParam = query?.category ?? query?.categoria ?? '';
-
-  const targetCategory = categories.find(({ name, defaultName, slug }) =>
-    [name, defaultName, slug].some(
-      (categoryKey) =>
-        categoryKey?.toLowerCase() === categoryQueryParam.toLowerCase(),
-    ),
-  );
+  const targetCategory = findRequestedCategory(categories, query);
 
   const filteredProducts = products.filter((product) =>
     targetCategory ? product.categoryId === targetCategory.id : true,

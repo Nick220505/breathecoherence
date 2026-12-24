@@ -78,7 +78,7 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
                 {t('name')}
               </FormLabel>
               <FormControl>
-                <Input disabled={isPending} {...field} />
+                <Input autoComplete="name" disabled={isPending} {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -87,6 +87,7 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
 
         {feedback && (
           <p
+            role={feedback === 'success' ? 'status' : 'alert'}
             className={`flex items-center gap-2 rounded-md p-3 text-sm ${feedback === 'success' ? 'bg-green-500/10 text-green-700' : 'bg-red-500/10 text-red-600'}`}
           >
             {feedback === 'success' ? (

@@ -190,7 +190,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                       </FormControl>
                       <FormMessage />
                       {form.formState.errors.root && (
-                        <p className="flex items-center gap-1 pt-2 text-sm text-red-500">
+                        <p
+                          role="alert"
+                          className="flex items-center gap-1 pt-2 text-sm text-red-500"
+                        >
                           <AlertCircle className="h-4 w-4" />
                           {form.formState.errors.root.message}
                         </p>

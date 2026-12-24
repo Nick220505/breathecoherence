@@ -2,7 +2,6 @@
 
 import { useParams } from 'next/navigation';
 import { Check, Globe } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useLocale, useTranslations, type Locale } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -48,35 +47,38 @@ export function LanguageToggle() {
   };
 
   return (
-    <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={t('toggleLanguage')}>
-            <Globe className="h-[1.2rem] w-[1.2rem]" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-40">
-          {routing.locales.map((locale) => (
-            <DropdownMenuItem
-              key={locale}
-              onClick={() => handleLanguageChange(locale)}
-              className="hover:bg-accent/50 focus:bg-accent flex cursor-pointer items-center justify-between"
-              aria-label={t(`languages.${locale}.label`)}
-              aria-current={currentLocale === locale ? 'true' : undefined}
-            >
-              <div className="flex items-center gap-2">
-                <span className="text-base" aria-hidden="true">
-                  {t(`languages.${locale}.flag`)}
-                </span>
-                <span>{t(`languages.${locale}.name`)}</span>
-              </div>
-              {currentLocale === locale && (
-                <Check className="h-4 w-4" aria-hidden="true" />
-              )}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-    </motion.div>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="motion-safe:hover:scale-110 motion-safe:active:scale-90"
+          aria-label={t('toggleLanguage')}
+        >
+          <Globe className="h-[1.2rem] w-[1.2rem]" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        {routing.locales.map((locale) => (
+          <DropdownMenuItem
+            key={locale}
+            onClick={() => handleLanguageChange(locale)}
+            className="hover:bg-accent/50 focus:bg-accent flex cursor-pointer items-center justify-between"
+            aria-label={t(`languages.${locale}.label`)}
+            aria-current={currentLocale === locale ? 'true' : undefined}
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-base" aria-hidden="true">
+                {t(`languages.${locale}.flag`)}
+              </span>
+              <span>{t(`languages.${locale}.name`)}</span>
+            </div>
+            {currentLocale === locale && (
+              <Check className="h-4 w-4" aria-hidden="true" />
+            )}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

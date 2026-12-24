@@ -367,7 +367,8 @@
       "description": "Las esencias florales trabajan de manera sutil pero profunda, facilitando la conexión con nuestras emociones y fomentando una mayor comprensión y claridad interior. Al usarlas, se promueve la armonización de los centros energéticos del cuerpo, lo que puede resultar en una mejora general del estado emocional y mental."
     },
     "benefits": "El uso de esencias florales es una forma natural y consciente de trabajar con nuestras energías internas, permitiendo que la vibración de la flor se entrelace con nuestra propia frecuencia, y guiándonos hacia un estado de mayor paz y equilibrio.",
-    "cta": "Explora Nuestras Esencias Florales"
+    "cta": "Explora Nuestras Esencias Florales",
+    "metadataDescription": "Conoce qué son las esencias florales, cómo se preparan y cómo se usan."
   },
   "DashboardPage": {
     "title": "Panel de Control",
@@ -814,7 +815,7 @@
     "subtotal": "Subtotal",
     "taxAtCheckout": "El impuesto se calcula al pagar.",
     "checkout": "Pagar",
-    "open": "Abrir carrito"
+    "open": "{count, plural, =0 {Abrir carrito} one {Abrir carrito, # producto} other {Abrir carrito, # productos}}"
   },
   "CartLine": {
     "decreaseQuantity": "Reducir la cantidad de {name}",
@@ -871,7 +872,8 @@
     "status": "Estado"
   },
   "CheckoutSuccessPage": {
-    "loading": "Cargando..."
+    "loading": "Cargando...",
+    "title": "Confirmación del Pedido"
   },
   "CTASection": {
     "title": "¿Listo para Comenzar tu Viaje?",
@@ -1239,7 +1241,8 @@
     "login": "Iniciar Sesión",
     "register": "Crear Cuenta",
     "open": "Abrir menú de usuario",
-    "signoutError": "No pudimos cerrar tu sesión y sigue abierta. Inténtalo de nuevo."
+    "signoutError": "No pudimos cerrar tu sesión y sigue abierta. Inténtalo de nuevo.",
+    "openGuest": "Iniciar sesión o crear una cuenta"
   },
   "NotificationBell": {
     "open": "Abrir notificaciones",
@@ -1675,5 +1678,16 @@
   },
   "ChatButton": {
     "open": "Abrir chat"
+  },
+  "StorePage": {
+    "title": "Tienda",
+    "description": "Explora figuras de geometría sagrada y esencias florales, con precios y disponibilidad al momento."
+  },
+  "CustomBlendPage": {
+    "title": "Mezcla Personalizada de Esencias Florales",
+    "description": "Diseña tu propia mezcla de 2 a 7 esencias florales y elige su base."
+  },
+  "VerifyPage": {
+    "title": "Verifica Tu Correo"
   }
 }
