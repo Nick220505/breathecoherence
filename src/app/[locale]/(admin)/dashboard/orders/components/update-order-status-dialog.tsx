@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2, Package } from 'lucide-react';
+import { AlertCircle, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -33,6 +33,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { isPaidWithoutStock } from '@/features/orders/payment-state';
 import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type {
@@ -199,7 +200,7 @@ export function UpdateOrderStatusDialog({
                 <Button type="submit" disabled={isPending || !selectedStatus}>
                   {isPending ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Spinner className="mr-2" />
                       {t('updating')}
                     </>
                   ) : (

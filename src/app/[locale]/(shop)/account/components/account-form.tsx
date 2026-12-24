@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Check, Loader2, User } from 'lucide-react';
+import { AlertCircle, Check, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -16,6 +16,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import {
   updateProfileSchema,
   type UpdateProfile,
@@ -107,7 +108,7 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
         <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
           {isPending ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Spinner className="mr-2" />
               {t('saving')}
             </>
           ) : (

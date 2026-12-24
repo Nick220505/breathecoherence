@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2 } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Form } from '@/components/ui/form';
+import { Spinner } from '@/components/ui/spinner';
 import {
   DEFAULT_MIN_STOCK,
   MAX_PRICE_CENTS,
@@ -145,7 +146,7 @@ export function CreateProductDialog({
               <Button type="submit" disabled={isPending || isReadingImage}>
                 {isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Spinner className="mr-2" />
                     {t('adding')}
                   </>
                 ) : (

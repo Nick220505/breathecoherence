@@ -18,6 +18,7 @@ import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Spinner } from '@/components/ui/spinner';
 import { getOrderReceipt } from '@/features/checkout/pricing';
 import type { OrderReceipt } from '@/features/checkout/types';
 import { RESERVATION_DAYS } from '@/features/orders/constants';
@@ -178,7 +179,7 @@ export function CheckoutSuccess() {
     if (isLoading) {
       return (
         <div className="flex justify-center py-8">
-          <div className="border-primary h-6 w-6 animate-spin rounded-full border-t-2 border-b-2"></div>
+          <Spinner className="text-primary size-6" />
           <span className="ml-2">{t('loadingDetails')}</span>
         </div>
       );

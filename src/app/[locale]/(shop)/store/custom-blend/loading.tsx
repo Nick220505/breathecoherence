@@ -1,9 +1,17 @@
-import { Loader2 } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 
-export default function CustomBlendLoading() {
+import { Spinner } from '@/components/ui/spinner';
+
+export default async function CustomBlendLoading() {
+  const t = await getTranslations('CustomBlendLoading');
+
   return (
     <div className="container mx-auto flex min-h-[50vh] items-center justify-center px-4 py-8">
-      <Loader2 className="text-primary h-12 w-12 animate-spin" />
+      <Spinner
+        role="status"
+        aria-label={t('loading')}
+        className="text-primary size-12"
+      />
     </div>
   );
 }

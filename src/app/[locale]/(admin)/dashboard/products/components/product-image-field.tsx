@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useRef } from 'react';
-import { Image as ImageIcon, Loader2, Trash2 } from 'lucide-react';
+import { Image as ImageIcon, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
 
@@ -15,6 +15,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
+import { Spinner } from '@/components/ui/spinner';
 import {
   MAX_IMAGE_FILE_MEGABYTES,
   PRODUCT_IMAGE_TYPES,
@@ -91,7 +92,7 @@ export function ProductImageField({
               <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border-2 border-dashed">
                 {isReadingImage && (
                   <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-xs">
-                    <Loader2 className="text-primary h-6 w-6 animate-spin" />
+                    <Spinner className="text-primary size-6" />
                   </div>
                 )}
                 {field.value ? (

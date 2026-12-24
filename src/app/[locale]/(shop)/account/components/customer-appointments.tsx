@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CalendarDays } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from '@/components/ui/native-select';
 import {
   getCurrentDateInFlorida,
   getWeekStart,
@@ -71,7 +83,6 @@ export function CustomerAppointments({
       hour: 7,
     },
   });
-  const appointmentDateField = form.register('appointmentDate');
   const selectedDate = useWatch({
     control: form.control,
     name: 'appointmentDate',
@@ -330,84 +341,93 @@ export function CustomerAppointments({
             </DialogFooter>
           ) : (
             <form className="space-y-4" onSubmit={submitReschedule}>
-              <div className="space-y-2">
-                <label
-                  htmlFor="reschedule-date"
-                  className="text-sm font-medium"
-                >
-                  {t('date')}
-                </label>
-                <input
-                  id="reschedule-date"
-                  type="date"
-                  min={getCurrentDateInFlorida()}
-                  className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                  {...appointmentDateField}
-                  onChange={(event) => {
-                    void appointmentDateField.onChange(event);
-                    if (event.target.value) reloadAvailability();
-                    else setSlots([]);
-                  }}
+              <FieldGroup>
+                <Controller
+                  control={form.control}
+                  name="appointmentDate"
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor="reschedule-date">
+                        {t('date')}
+                      </FieldLabel>
+                      <Input
+                        {...field}
+                        id="reschedule-date"
+                        type="date"
+                        min={getCurrentDateInFlorida()}
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? 'reschedule-date-error'
+                            : undefined
+                        }
+                        onChange={(event) => {
+                          field.onChange(event);
+                          if (event.target.value) reloadAvailability();
+                          else setSlots([]);
+                        }}
+                      />
+                      {fieldState.invalid && (
+                        <FieldError id="reschedule-date-error">
+                          {t('invalidDate')}
+                        </FieldError>
+                      )}
+                    </Field>
+                  )}
                 />
-                {form.formState.errors.appointmentDate && (
-                  <p className="text-destructive text-sm" role="alert">
-                    {t('invalidDate')}
-                  </p>
-                )}
-              </div>
-              <div className="space-y-2">
-                <label
-                  htmlFor="reschedule-hour"
-                  className="text-sm font-medium"
-                >
-                  {t('time')}
-                </label>
-                <select
-                  id="reschedule-hour"
-                  className="border-input bg-background w-full rounded-md border px-3 py-2 text-sm"
-                  disabled={
-                    isLoadingAvailability ||
-                    isAvailabilityUnavailable ||
-                    availableHours.length === 0
-                  }
-                  value={hasAvailableHour ? selectedHour : ''}
-                  onChange={(event) =>
-                    form.setValue('hour', Number(event.target.value), {
-                      shouldValidate: true,
-                    })
-                  }
-                >
-                  {!hasAvailableHour && (
-                    <option value="" disabled>
-                      {availableHours.length === 0
-                        ? t('noAvailableTimes')
-                        : t('chooseTime')}
-                    </option>
+                <Controller
+                  control={form.control}
+                  name="hour"
+                  render={({ field }) => (
+                    <Field>
+                      <FieldLabel htmlFor="reschedule-hour">
+                        {t('time')}
+                      </FieldLabel>
+                      <NativeSelect
+                        {...field}
+                        id="reschedule-hour"
+                        disabled={
+                          isLoadingAvailability ||
+                          isAvailabilityUnavailable ||
+                          availableHours.length === 0
+                        }
+                        value={hasAvailableHour ? field.value : ''}
+                        onChange={(event) =>
+                          field.onChange(Number(event.target.value))
+                        }
+                      >
+                        {!hasAvailableHour && (
+                          <NativeSelectOption value="" disabled>
+                            {availableHours.length === 0
+                              ? t('noAvailableTimes')
+                              : t('chooseTime')}
+                          </NativeSelectOption>
+                        )}
+                        {availableHours.map((hour) => (
+                          <NativeSelectOption key={hour} value={hour}>
+                            {hour.toString().padStart(2, '0')}:00
+                          </NativeSelectOption>
+                        ))}
+                      </NativeSelect>
+                      {isLoadingAvailability && (
+                        <FieldDescription>
+                          {t('loadingAvailability')}
+                        </FieldDescription>
+                      )}
+                      {isAvailabilityUnavailable && (
+                        <FieldError>{t('availabilityError')}</FieldError>
+                      )}
+                      {!isLoadingAvailability &&
+                        !isAvailabilityUnavailable &&
+                        availableHours.length === 0 && (
+                          <FieldDescription>
+                            {t('noAvailableTimes')}
+                          </FieldDescription>
+                        )}
+                    </Field>
                   )}
-                  {availableHours.map((hour) => (
-                    <option key={hour} value={hour}>
-                      {hour.toString().padStart(2, '0')}:00
-                    </option>
-                  ))}
-                </select>
-                {isLoadingAvailability && (
-                  <p className="text-muted-foreground text-sm">
-                    {t('loadingAvailability')}
-                  </p>
-                )}
-                {isAvailabilityUnavailable && (
-                  <p className="text-destructive text-sm" role="alert">
-                    {t('availabilityError')}
-                  </p>
-                )}
-                {!isLoadingAvailability &&
-                  !isAvailabilityUnavailable &&
-                  availableHours.length === 0 && (
-                    <p className="text-muted-foreground text-sm">
-                      {t('noAvailableTimes')}
-                    </p>
-                  )}
-              </div>
+                />
+              </FieldGroup>
               <DialogFooter>
                 <Button
                   type="button"

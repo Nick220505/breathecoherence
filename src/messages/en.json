@@ -886,6 +886,9 @@
     "tryAgain": "Try again",
     "description": "An unexpected error occurred. Please try again."
   },
+  "CustomBlendLoading": {
+    "loading": "Loading"
+  },
   "CustomBlendForm": {
     "title": "Create Your Custom Blend",
     "subtitle": "Custom Flower Essence",
@@ -939,6 +942,9 @@
     "signInError": "Sign In Error",
     "tryAgainLater": "Please try again later",
     "tryAgain": "Try Again"
+  },
+  "VerificationLoading": {
+    "loading": "Loading"
   },
   "LoginLoading": {
     "loading": "Loading"
@@ -1180,6 +1186,9 @@
       "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
       "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store."
     }
+  },
+  "ProductLoading": {
+    "loading": "Loading"
   },
   "ProductDetails": {
     "backToStore": "Back to Store",

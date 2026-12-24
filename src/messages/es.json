@@ -886,6 +886,9 @@
     "tryAgain": "Intentar de nuevo",
     "description": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo."
   },
+  "CustomBlendLoading": {
+    "loading": "Cargando"
+  },
   "CustomBlendForm": {
     "title": "Crea Tu Mezcla Personalizada",
     "subtitle": "Esencia Floral Personalizada",
@@ -939,6 +942,9 @@
     "signInError": "Error de Inicio de Sesión",
     "tryAgainLater": "Por favor intenta más tarde",
     "tryAgain": "Intentar de nuevo"
+  },
+  "VerificationLoading": {
+    "loading": "Cargando"
   },
   "LoginLoading": {
     "loading": "Cargando"
@@ -1180,6 +1186,9 @@
       "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
       "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda."
     }
+  },
+  "ProductLoading": {
+    "loading": "Cargando"
   },
   "ProductDetails": {
     "backToStore": "Volver a la Tienda",

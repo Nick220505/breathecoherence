@@ -1,6 +1,5 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -12,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 
 interface ScheduleBlockDialogProps {
   date: string;
@@ -82,7 +82,7 @@ export function ScheduleBlockDialog({
             disabled={isSaving}
             onClick={() => onConfirm([hour])}
           >
-            {isSaving && <Loader2 className="h-4 w-4 animate-spin" />}
+            {isSaving && <Spinner />}
             {isBlocked ? t('unblockHour') : t('blockHour')}
           </Button>
         </DialogFooter>

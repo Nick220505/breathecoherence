@@ -1,7 +1,9 @@
-import { Loader2, ShoppingCart } from 'lucide-react';
+import { ShoppingCart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+
+import { Spinner } from '@/components/ui/spinner';
 
 interface AddToCartButtonProps {
   isAdding: boolean;
@@ -34,7 +36,7 @@ export function AddToCartButton({
     >
       {isAdding ? (
         <>
-          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <Spinner className="mr-2" />
           {t('addingToCart')}
         </>
       ) : isOutOfStock ? (

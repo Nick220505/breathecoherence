@@ -463,11 +463,37 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 ### UI Components
 
-- **shadcn/ui:** Use components from `@/components/ui` (already configured)
+- **shadcn/ui:** Use components from `@/components/ui`. They are our own code, with our own changes (the `brand` button, translated close labels, `Field` spacing). To add or update one, look at it first with `npx shadcn@latest add <component> --diff` and bring over only what is needed, importing `cn` from `@/lib/utils`. Never run `shadcn apply` or `shadcn add --overwrite`: they replace those changes. Stay on Radix and the `new-york` style.
+- **Loading spinners:** Use `<Spinner />` from `@/components/ui/spinner`, never an icon with `animate-spin`. It is silent for screen readers because the text next to it already says what is happening. When there is no visible text, add `role="status"` and a translated `aria-label`. Change its size with `size-*`, not with `h-*` and `w-*`.
+- **Native selects:** Use `NativeSelect` from `@/components/ui/native-select`, never a plain `<select>`. For a styled list use `Select`.
 - **Icons:** Use `lucide-react` (already installed)
 - **Styling:** Tailwind CSS v4 utility classes
 - **Brand colors:** `src/app/globals.css` defines them once: `brand-*` (purple today) and `brand-accent-*` (blue today). Use those names, never `purple-*` or `blue-*`. Gradients are `bg-brand-gradient`, `text-brand-gradient` (titles, with their dark mode colors) and `<Button variant="brand">`. To change the brand, edit that block together with `--primary` and `--ring` in the same file, and the `brand` color in `src/components/email-templates/email-layout.tsx`, because emails cannot read the stylesheet.
 - **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
+- **Form fields:** New forms use `Controller` with `Field`, `FieldLabel` and `FieldError` from `@/components/ui/field`, inside a `FieldGroup`. `FormField`, `FormItem` and the rest of `@/components/ui/form` are the older way: they still work, so move a form to `Field` only when you are already changing it, and never mix both in one form. `Field` does not connect the message to the control by itself, so always add the ids:
+
+  ```tsx
+  <Controller
+    control={form.control}
+    name="email"
+    render={({ field, fieldState }) => (
+      <Field data-invalid={fieldState.invalid}>
+        <FieldLabel htmlFor="contact-email">{t('email')}</FieldLabel>
+        <Input
+          {...field}
+          id="contact-email"
+          type="email"
+          aria-invalid={fieldState.invalid}
+          aria-describedby={
+            fieldState.invalid ? 'contact-email-error' : undefined
+          }
+        />
+        <FieldError id="contact-email-error" errors={[fieldState.error]} />
+      </Field>
+    )}
+  />
+  ```
+
 - **Toasts:** Use `sonner` for notifications
 - **Dialogs:** Use Radix UI Dialog from shadcn/ui
 - **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder

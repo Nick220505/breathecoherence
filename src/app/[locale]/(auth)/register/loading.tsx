@@ -1,10 +1,9 @@
 'use client';
 
 import Image from 'next/image';
-import { Loader2 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
+import { Spinner } from '@/components/ui/spinner';
 import { Link } from '@/i18n/navigation';
 
 export default function RegisterLoading() {
@@ -33,16 +32,7 @@ export default function RegisterLoading() {
 
         <div className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 shadow-xl backdrop-blur-lg dark:bg-gray-950/50">
           <div className="flex flex-col items-center justify-center space-y-6 p-8">
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{
-                duration: 1.5,
-                repeat: Infinity,
-                ease: 'linear',
-              }}
-            >
-              <Loader2 className="text-brand-600 dark:text-brand-400 h-12 w-12" />
-            </motion.div>
+            <Spinner className="text-brand-600 dark:text-brand-400 size-12" />
             <p className="text-center text-gray-600 dark:text-gray-400">
               {t('loading')}...
             </p>

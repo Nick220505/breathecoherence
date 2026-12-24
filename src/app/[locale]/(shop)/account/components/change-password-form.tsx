@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2, Lock, Shield } from 'lucide-react';
+import { AlertCircle, Lock, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import {
   changePasswordSchema,
   type ChangePassword,
@@ -163,7 +164,7 @@ export function ChangePasswordForm() {
         <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
           {isPending ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Spinner className="mr-2" />
               {t('saving')}
             </>
           ) : (

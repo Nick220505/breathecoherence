@@ -1,9 +1,13 @@
 'use client';
 
-import { Loader2 } from 'lucide-react';
 import { motion } from 'motion/react';
+import { useTranslations } from 'next-intl';
+
+import { Spinner } from '@/components/ui/spinner';
 
 export default function ProductLoading() {
+  const t = useTranslations('ProductLoading');
+
   return (
     <motion.div
       className="container mx-auto flex min-h-[50vh] items-center justify-center px-4 py-8"
@@ -11,7 +15,11 @@ export default function ProductLoading() {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.3 }}
     >
-      <Loader2 className="text-primary h-12 w-12 animate-spin" />
+      <Spinner
+        role="status"
+        aria-label={t('loading')}
+        className="text-primary size-12"
+      />
     </motion.div>
   );
 }
