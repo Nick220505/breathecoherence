@@ -117,7 +117,11 @@ const eslintConfig = defineConfig([
     },
   },
   {
-    files: ['src/features/*/service.ts', 'src/features/*/service.test.ts'],
+    files: [
+      'src/features/*/service.ts',
+      'src/features/*/service.test.ts',
+      'src/features/*/repository.database.test.ts',
+    ],
     rules: {
       '@typescript-eslint/no-restricted-imports': 'off',
     },
