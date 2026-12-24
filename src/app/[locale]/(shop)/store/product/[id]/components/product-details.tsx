@@ -147,7 +147,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3 }}
-                className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-4xl font-bold text-transparent md:text-5xl dark:from-purple-400 dark:to-blue-400"
+                className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text py-1 text-4xl leading-tight font-bold text-transparent md:text-5xl md:leading-tight dark:from-purple-400 dark:to-blue-400"
               >
                 {product.name}
               </motion.h1>

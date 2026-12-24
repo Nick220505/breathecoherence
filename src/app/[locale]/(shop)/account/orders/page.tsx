@@ -78,8 +78,12 @@ export default async function OrderHistoryPage({
             <TableHeader>
               <TableRow>
                 <TableHead>{t('orderId')}</TableHead>
-                <TableHead>{t('date')}</TableHead>
-                <TableHead>{t('paymentMethod')}</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  {t('date')}
+                </TableHead>
+                <TableHead className="hidden md:table-cell">
+                  {t('paymentMethod')}
+                </TableHead>
                 <TableHead>{t('status')}</TableHead>
                 <TableHead className="text-right">{t('total')}</TableHead>
                 <TableHead className="text-right">{t('actions')}</TableHead>
@@ -90,11 +94,14 @@ export default async function OrderHistoryPage({
                 <TableRow key={order.id}>
                   <TableCell className="font-medium">
                     #{order.id.slice(0, 8)}
+                    <span className="text-muted-foreground block text-xs font-normal sm:hidden">
+                      {formatDate(order.createdAt, locale, { withTime: false })}
+                    </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden sm:table-cell">
                     {formatDate(order.createdAt, locale, { withTime: false })}
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden md:table-cell">
                     <PaymentMethodLabel paymentMethod={order.paymentMethod} />
                   </TableCell>
                   <TableCell>

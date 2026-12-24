@@ -1,12 +1,17 @@
 import { useTranslations } from 'next-intl';
 
 import type { OrderItemSelection } from '@/features/orders/types';
+import { cn } from '@/lib/utils';
 
 interface OrderItemNameProps {
   item: OrderItemSelection;
+  isInline?: boolean;
 }
 
-export function OrderItemName({ item }: Readonly<OrderItemNameProps>) {
+export function OrderItemName({
+  item,
+  isInline = false,
+}: Readonly<OrderItemNameProps>) {
   const t = useTranslations('OrderItemName');
 
   return (
@@ -15,7 +20,13 @@ export function OrderItemName({ item }: Readonly<OrderItemNameProps>) {
         ? t('customBlend', { essences: item.essenceNames.join(', ') })
         : item.productName}
       {item.base && (
-        <span className="text-muted-foreground block text-sm font-normal">
+        <span
+          className={cn(
+            'text-muted-foreground text-sm font-normal',
+            !isInline && 'block',
+          )}
+        >
+          {isInline && ' · '}
           {t('baseLabel', { base: t(`base.${item.base}`) })}
         </span>
       )}

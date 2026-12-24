@@ -59,10 +59,13 @@ describe('ReportPeriodForm', () => {
     await user.click(screen.getByRole('button', { name: 'Ver reporte' }));
 
     await waitFor(() =>
-      expect(mockPush).toHaveBeenCalledWith({
-        pathname: '/dashboard/reports',
-        query: { period: 'last-quarter' },
-      }),
+      expect(mockPush).toHaveBeenCalledWith(
+        {
+          pathname: '/dashboard/reports',
+          query: { period: 'last-quarter' },
+        },
+        { scroll: false },
+      ),
     );
   });
 
@@ -70,10 +73,13 @@ describe('ReportPeriodForm', () => {
     await submitDates('2025-01-01', '2025-03-31');
 
     await waitFor(() =>
-      expect(mockPush).toHaveBeenCalledWith({
-        pathname: '/dashboard/reports',
-        query: { period: 'custom', from: '2025-01-01', to: '2025-03-31' },
-      }),
+      expect(mockPush).toHaveBeenCalledWith(
+        {
+          pathname: '/dashboard/reports',
+          query: { period: 'custom', from: '2025-01-01', to: '2025-03-31' },
+        },
+        { scroll: false },
+      ),
     );
   });
 

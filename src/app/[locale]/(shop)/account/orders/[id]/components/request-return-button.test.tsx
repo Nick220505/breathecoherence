@@ -120,6 +120,19 @@ describe('RequestReturnButton', () => {
     expect(mockFetch).not.toHaveBeenCalled();
   });
 
+  test('stops asking for units as soon as one is chosen', async () => {
+    openDialog();
+    submit();
+    await screen.findByText('Elige al menos una unidad');
+    setUnits(/Olivo/, '1');
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Elige al menos una unidad'),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   test('does not accept more units than can be returned', async () => {
     openDialog();
     setUnits(/Olivo/, '3');

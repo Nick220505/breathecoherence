@@ -57,6 +57,7 @@ export function CustomerAppointments({
   const [appointments, setAppointments] = useState(initialAppointments);
   const [selectedAction, setSelectedAction] =
     useState<AppointmentAction | null>(null);
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [slots, setSlots] = useState<ScheduledAppointmentSlot[]>([]);
   const [refreshCount, setRefreshCount] = useState(0);
   const [isLoadingAvailability, setIsLoadingAvailability] = useState(false);
@@ -70,12 +71,12 @@ export function CustomerAppointments({
       hour: 7,
     },
   });
-  const { getValues, setValue } = form;
   const appointmentDateField = form.register('appointmentDate');
   const selectedDate = useWatch({
     control: form.control,
     name: 'appointmentDate',
   });
+  const selectedHour = useWatch({ control: form.control, name: 'hour' });
 
   const availableHours = useMemo(
     () =>
@@ -125,28 +126,7 @@ export function CustomerAppointments({
     };
   }, [refreshCount, selectedAction, selectedDate]);
 
-  useEffect(() => {
-    if (
-      selectedAction?.action !== 'reschedule' ||
-      isLoadingAvailability ||
-      availableHours.length === 0
-    ) {
-      return;
-    }
-
-    const selectedHour = getValues('hour');
-    setValue(
-      'hour',
-      availableHours.includes(selectedHour) ? selectedHour : availableHours[0],
-      { shouldValidate: true },
-    );
-  }, [
-    availableHours,
-    getValues,
-    isLoadingAvailability,
-    selectedAction,
-    setValue,
-  ]);
+  const hasAvailableHour = availableHours.includes(selectedHour);
 
   const formatAppointmentDate = (date: string) =>
     formatDate(new Date(`${date}T12:00:00.000Z`), locale, {
@@ -161,8 +141,7 @@ export function CustomerAppointments({
   };
 
   const closeDialog = () => {
-    if (isSubmitting) return;
-    setSelectedAction(null);
+    if (!isSubmitting) setIsDialogOpen(false);
   };
 
   const applyAppointmentChange = async (
@@ -218,7 +197,7 @@ export function CustomerAppointments({
       }
 
       window.dispatchEvent(new Event('notifications:refresh'));
-      setSelectedAction(null);
+      setIsDialogOpen(false);
     } catch (error) {
       console.error('Error updating customer appointment:', error);
       toast.error(t('changeError'));
@@ -232,6 +211,7 @@ export function CustomerAppointments({
     action: 'cancel' | 'reschedule',
   ) => {
     setSelectedAction({ appointment, action });
+    setIsDialogOpen(true);
     if (action === 'reschedule') {
       reloadAvailability();
       form.reset({
@@ -310,7 +290,7 @@ export function CustomerAppointments({
         )}
       </CardContent>
       <Dialog
-        open={selectedAction !== null}
+        open={isDialogOpen}
         onOpenChange={(open) => {
           if (!open) closeDialog();
         }}
@@ -390,17 +370,25 @@ export function CustomerAppointments({
                     isAvailabilityUnavailable ||
                     availableHours.length === 0
                   }
-                  {...form.register('hour', { valueAsNumber: true })}
+                  value={hasAvailableHour ? selectedHour : ''}
+                  onChange={(event) =>
+                    form.setValue('hour', Number(event.target.value), {
+                      shouldValidate: true,
+                    })
+                  }
                 >
-                  {availableHours.length === 0 ? (
-                    <option value={7}>{t('noAvailableTimes')}</option>
-                  ) : (
-                    availableHours.map((hour) => (
-                      <option key={hour} value={hour}>
-                        {hour.toString().padStart(2, '0')}:00
-                      </option>
-                    ))
+                  {!hasAvailableHour && (
+                    <option value="" disabled>
+                      {availableHours.length === 0
+                        ? t('noAvailableTimes')
+                        : t('chooseTime')}
+                    </option>
                   )}
+                  {availableHours.map((hour) => (
+                    <option key={hour} value={hour}>
+                      {hour.toString().padStart(2, '0')}:00
+                    </option>
+                  ))}
                 </select>
                 {isLoadingAvailability && (
                   <p className="text-muted-foreground text-sm">
@@ -435,7 +423,7 @@ export function CustomerAppointments({
                     isSubmitting ||
                     isLoadingAvailability ||
                     isAvailabilityUnavailable ||
-                    availableHours.length === 0
+                    !hasAvailableHour
                   }
                 >
                   {isSubmitting ? t('saving') : t('confirmReschedule')}

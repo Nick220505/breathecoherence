@@ -29,7 +29,7 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
       <div className="space-y-6">
         <h1
           className={cn(
-            'bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text leading-tight font-bold text-transparent dark:from-purple-400 dark:to-blue-400',
+            'bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text pb-2 leading-tight font-bold text-transparent dark:from-purple-400 dark:to-blue-400',
             'text-5xl md:text-6xl lg:text-7xl',
           )}
         >

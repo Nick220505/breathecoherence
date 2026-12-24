@@ -169,7 +169,15 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   render={({ field }) => (
                     <FormItem className="flex flex-col items-center justify-center">
                       <FormControl>
-                        <InputOTP maxLength={6} {...field} disabled={isPending}>
+                        <InputOTP
+                          maxLength={6}
+                          {...field}
+                          onChange={(code) => {
+                            form.clearErrors('root');
+                            field.onChange(code);
+                          }}
+                          disabled={isPending}
+                        >
                           <InputOTPGroup>
                             <InputOTPSlot index={0} />
                             <InputOTPSlot index={1} />

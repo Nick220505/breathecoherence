@@ -101,8 +101,12 @@ export function ProductTable({
               </div>
             </TableHead>
             <TableHead>{t('minStock')}</TableHead>
-            <TableHead>{t('createdAt')}</TableHead>
-            <TableHead>{t('updatedAt')}</TableHead>
+            <TableHead className="hidden 2xl:table-cell">
+              {t('createdAt')}
+            </TableHead>
+            <TableHead className="hidden 2xl:table-cell">
+              {t('updatedAt')}
+            </TableHead>
             <TableHead className="text-right">{t('actions')}</TableHead>
           </TableRow>
         </TableHeader>
@@ -168,8 +172,12 @@ export function ProductTable({
                   />
                 </TableCell>
                 <TableCell>{product.minStock}</TableCell>
-                <TableCell>{formatDate(product.createdAt, locale)}</TableCell>
-                <TableCell>{formatDate(product.updatedAt, locale)}</TableCell>
+                <TableCell className="hidden 2xl:table-cell">
+                  {formatDate(product.createdAt, locale)}
+                </TableCell>
+                <TableCell className="hidden 2xl:table-cell">
+                  {formatDate(product.updatedAt, locale)}
+                </TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Tooltip>

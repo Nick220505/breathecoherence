@@ -45,7 +45,7 @@ export async function NavigationItems() {
 
       <Link
         href={{ pathname: '/therapeutic-appointments' }}
-        className="hover:bg-muted flex items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition-colors"
+        className="hover:bg-muted flex items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition-colors lg:whitespace-nowrap"
       >
         {t('appointments')}
       </Link>

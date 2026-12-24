@@ -58,6 +58,7 @@ describe('ChatWindow', () => {
     render(
       <ChatWindow
         form={result.current}
+        conversationId={0}
         messages={mockMessages}
         isTyping={false}
         messagesEndRef={messagesEndRef}
@@ -81,6 +82,7 @@ describe('ChatWindow', () => {
     render(
       <ChatWindow
         form={result.current}
+        conversationId={0}
         messages={mockMessages}
         isTyping={false}
         messagesEndRef={messagesEndRef}

@@ -15,7 +15,7 @@ export function Footer() {
 
   return (
     <footer className="bg-background/80 border-t backdrop-blur-xs">
-      <div className="container mx-auto px-4 py-3">
+      <div className="container mx-auto py-3 pr-20 pl-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Link href="/" className="flex items-center">

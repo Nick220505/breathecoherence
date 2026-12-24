@@ -193,6 +193,11 @@ export function RequestReturnButton({
                           min={0}
                           max={item.availableQuantity}
                           value={value}
+                          onChange={(event) => {
+                            field.onChange(event);
+                            if (form.formState.isSubmitted)
+                              void form.trigger('items');
+                          }}
                         />
                       </FormControl>
                       <FormDescription>

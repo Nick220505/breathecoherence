@@ -370,7 +370,7 @@
     "cta": "Explore Our Flower Essences"
   },
   "DashboardPage": {
-    "title": "Admin Dashboard",
+    "title": "Dashboard",
     "metadataDescription": "Manage your products and inventory"
   },
   "ReportsPage": {
@@ -800,7 +800,7 @@
     "createdAt": "Created At",
     "actions": "Actions",
     "paymentMethod": "Payment Method",
-    "itemCount": "Item Count"
+    "itemCount": "Units"
   },
   "AdminDashboardLink": {
     "dashboard": "Dashboard"
@@ -830,8 +830,8 @@
   "CartChangesNotice": {
     "title": "Your cart changed",
     "change": {
-      "REMOVED": "We removed <item></item> because it is no longer available.",
-      "REDUCED": "Only {quantity} of <item></item> are available now. We updated the quantity.",
+      "REMOVED": "We removed <item></item> because there are no more units available.",
+      "REDUCED": "{quantity, plural, one {Only # of <item></item> is available now} other {Only # of <item></item> are available now}}. We updated the quantity.",
       "PRICE_CHANGED": "The price of <item></item> is now {price}.",
       "BASE_REQUIRED": "We removed <item></item> because it has no base. Add it again from the store and choose brandy or water."
     },
@@ -1202,7 +1202,7 @@
     "users": "Users"
   },
   "SidebarHeader": {
-    "panel": "Admin Panel"
+    "panel": "Dashboard"
   },
   "UserMenu": {
     "signout": "Sign Out",
@@ -1216,9 +1216,10 @@
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Recent orders, appointments, return requests, and inventory alerts",
-    "empty": "No notifications yet.",
+    "description": "Your most recent notices",
+    "empty": "You have no notifications.",
     "new": "New",
+    "appointmentNoticeDate": "Notice from {date}",
     "orderTitle": "Order #{id}",
     "orderStatus": {
       "pending": "Pending",
@@ -1271,6 +1272,7 @@
     "approvedToast": "Return approved. The units are back in the inventory.",
     "exchangeApprovedToast": "Exchange approved. The inventory did not change.",
     "rejectedToast": "Request declined.",
+    "alreadyReviewed": "Someone else already reviewed this request. We updated the list.",
     "error": "Could not update notifications. Please try again.",
     "loadError": "Notifications could not be loaded. We will try again in a few seconds."
   },
@@ -1290,6 +1292,7 @@
     "rescheduleDescription": "Choose a future available date and time.",
     "date": "Date",
     "time": "Available time",
+    "chooseTime": "Choose a time",
     "invalidDate": "Select a valid appointment date.",
     "noAvailableTimes": "No available times for this date.",
     "loadingAvailability": "Checking availability...",
@@ -1415,7 +1418,7 @@
   },
   "SalesOverviewTooltip": {
     "revenue": "Revenue",
-    "orders": "orders"
+    "orders": "Orders"
   },
   "OrderStatusBadge": {
     "status": {
@@ -1439,7 +1442,8 @@
     }
   },
   "OrderStatusChart": {
-    "title": "Order Status"
+    "title": "Order Status",
+    "noOrders": "There are no orders yet."
   },
   "OrderStatusPieChart": {
     "status": {

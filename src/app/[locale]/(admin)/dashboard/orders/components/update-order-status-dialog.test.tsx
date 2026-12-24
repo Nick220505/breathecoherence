@@ -220,6 +220,31 @@ describe('UpdateOrderStatusDialog', () => {
     expect(screen.queryByText('error')).not.toBeInTheDocument();
   });
 
+  test('asks for the status again when another person changed the order', async () => {
+    mockFetch.mockResolvedValueOnce(
+      Response.json(
+        { error: 'x', errorCode: 'OrderStatusTransitionError' },
+        { status: 409 },
+      ),
+    );
+    renderDialog({ status: 'PAID' });
+
+    await chooseStatusAndSave('status.shipped');
+
+    expect(await screen.findByText('statusPlaceholder')).toBeInTheDocument();
+    expect(screen.getByText('OrderStatusTransitionError')).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'update' }),
+    ).toBeDisabled();
+  });
+
+  test('offers nothing for an order without next statuses', () => {
+    renderDialog({ status: 'RETURNED' });
+
+    expect(screen.getByRole('combobox')).toBeDisabled();
+    expect(screen.getByText('statusPlaceholder')).toBeInTheDocument();
+  });
+
   test.each(['OrderStatusTransitionError', 'InsufficientStockError'])(
     'explains %s and keeps the dialog open',
     async (errorCode) => {

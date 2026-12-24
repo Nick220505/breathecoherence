@@ -67,7 +67,9 @@ export function OrderDetailsDialog({
               <ul className="space-y-2">
                 {order.items.map((item) => (
                   <li key={item.id} className="flex gap-2">
-                    <span>{t('units', { quantity: item.quantity })}</span>
+                    <span className="shrink-0">
+                      {t('units', { quantity: item.quantity })}
+                    </span>
                     <OrderItemName item={item} />
                   </li>
                 ))}

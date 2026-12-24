@@ -65,6 +65,12 @@ vi.mock('@/components/providers/cart-provider', () => ({
   }),
 }));
 
+vi.mock('@/components/cart-changes-notice', () => ({
+  CartChangesNotice: ({ onDismiss }: { onDismiss: () => void }) => (
+    <button onClick={onDismiss}>accept changes</button>
+  ),
+}));
+
 vi.mock('@/lib/auth-client', () => ({
   authClient: { useSession: mockUseSession },
 }));
@@ -402,6 +408,20 @@ describe('Checkout physical payment', () => {
       totalCents: 2119,
       items: [{ id: 'cube', quantity: 1 }],
     });
+  });
+
+  test('removes the price warning when the customer accepts the changes', async () => {
+    const orderPlaced = placePhysicalOrder();
+    await screen.findByTestId('secret_1');
+    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
+    await orderPlaced;
+    expect(await screen.findByText('CheckoutTotalChangedError')).toBeVisible();
+
+    fireEvent.click(screen.getByText('accept changes'));
+
+    expect(
+      screen.queryByText('CheckoutTotalChangedError'),
+    ).not.toBeInTheDocument();
   });
 
   test.each([

@@ -60,8 +60,8 @@ export function NotificationBell() {
   const [isOpen, setIsOpen] = useState(false);
   const [pendingRequestId, setPendingRequestId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
-  const isStaff =
-    session?.user.role === 'EMPLOYEE' || session?.user.role === 'ADMIN';
+  const role = session?.user.role;
+  const isStaff = role === 'EMPLOYEE' || role === 'ADMIN';
   const dismissedAlertsStorageKey = session?.user.id
     ? `breathecoherence-dismissed-low-stock-${session.user.id}`
     : null;
@@ -97,7 +97,7 @@ export function NotificationBell() {
     notification.isUnread &&
     (notification.event === 'REMINDER'
       ? isFutureAppointment(notification.appointmentDate, notification.hour)
-      : session?.user.role === 'THERAPIST');
+      : role === 'THERAPIST');
 
   const announceNewNotices = useEffectEvent(
     (latestNotifications: Notification[], knownIds: Set<string>) => {
@@ -161,13 +161,14 @@ export function NotificationBell() {
 
     return () => {
       isActive = false;
+      setNotifications([]);
       window.clearInterval(intervalId);
       window.removeEventListener(
         'notifications:refresh',
         handleNotificationRefresh,
       );
     };
-  }, [dismissedAlertsStorageKey, locale]);
+  }, [dismissedAlertsStorageKey, locale, role]);
 
   useEffect(() => {
     const notificationIds = notifications
@@ -228,6 +229,12 @@ export function NotificationBell() {
           body: JSON.stringify({ status }),
         });
 
+        if (response.status === 409) {
+          window.dispatchEvent(new Event('notifications:refresh'));
+          router.refresh();
+          toast.error(t('alreadyReviewed'));
+          return;
+        }
         if (!response.ok) {
           toast.error(t('error'));
           return;
@@ -444,8 +451,11 @@ export function NotificationBell() {
                         {formatAppointmentDate(notification.appointmentDate)}
                         {' · '}
                         {formatHour(notification.hour)}
-                        {' · '}
-                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {t('appointmentNoticeDate', {
+                          date: formatDate(notification.createdAt, locale),
+                        })}
                       </p>
                       {notification.event === 'RESCHEDULED' &&
                         notification.previousAppointmentDate &&
@@ -497,7 +507,7 @@ export function NotificationBell() {
                       <ul className="mt-2 space-y-1 text-sm">
                         {notification.items.map((item, index) => (
                           <li key={index} className="flex gap-2">
-                            <span>
+                            <span className="shrink-0">
                               {t('units', { quantity: item.quantity })}
                             </span>
                             <OrderItemName item={item} />

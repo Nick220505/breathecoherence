@@ -75,6 +75,12 @@ export function TherapistSchedule({
       timeZone: 'UTC',
     }).format(new Date(`${date}T12:00:00.000Z`));
 
+  const formatShortDate = (date: string) =>
+    new Intl.DateTimeFormat(locale, {
+      dateStyle: 'long',
+      timeZone: 'UTC',
+    }).format(new Date(`${date}T12:00:00.000Z`));
+
   const formatDay = (date: string) =>
     new Intl.DateTimeFormat(locale, {
       weekday: 'long',
@@ -212,7 +218,7 @@ export function TherapistSchedule({
             >
               <span className="block">{formatDay(date)}</span>
               <span className="text-muted-foreground text-sm">
-                {formatDate(date)}
+                {formatShortDate(date)}
               </span>
             </div>
           ))}

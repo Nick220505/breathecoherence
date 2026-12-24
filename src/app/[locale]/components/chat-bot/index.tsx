@@ -93,18 +93,20 @@ export function ChatBot() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   };
 
+  const hasMessages = conversation.messages.length > 0;
+
   useEffect(() => {
     if (isOpen) {
       setTimeout(() => {
         form.setFocus('message');
-        scrollToBottom();
+        if (hasMessages) scrollToBottom();
       }, 600);
     }
-  }, [isOpen, form]);
+  }, [isOpen, form, hasMessages]);
 
   useEffect(() => {
     form.reset({ message: conversation.draft });
-    scrollToBottom();
+    if (conversation.messages.length > 0) scrollToBottom();
   }, [conversation, form]);
 
   const handleNewConversation = () => {
@@ -181,6 +183,7 @@ export function ChatBot() {
         <ChatWindow
           key="chat-window"
           form={form}
+          conversationId={conversation.id}
           messages={messages}
           isTyping={conversation.isTyping}
           messagesEndRef={messagesEndRef}
