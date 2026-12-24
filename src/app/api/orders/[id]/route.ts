@@ -13,6 +13,7 @@ import type {
 } from '@/features/orders/types';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import { InsufficientStockError } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -57,7 +58,7 @@ export async function GET(
         { status: 404 },
       );
     }
-    console.error('Error fetching order:', error);
+    reportError('Error fetching order:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch order' },
       { status: 500 },
@@ -125,7 +126,7 @@ export async function PATCH(
         { status: 409 },
       );
     }
-    console.error('Error updating order:', error);
+    reportError('Error updating order:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update order' },
       { status: 500 },

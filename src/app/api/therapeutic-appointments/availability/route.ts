@@ -5,6 +5,7 @@ import { getDayOfWeek } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
 import { appointmentWeekQuerySchema } from '@/features/appointments/validators';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -33,7 +34,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<ScheduledAppointmentSlot[]>(slots);
   } catch (error) {
-    console.error('Error fetching appointment slots:', error);
+    reportError('Error fetching appointment slots:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch appointment slots' },
       { status: 500 },

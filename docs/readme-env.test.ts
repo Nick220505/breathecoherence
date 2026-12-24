@@ -3,10 +3,13 @@ import path from 'node:path';
 
 import { describe, expect, test } from 'vitest';
 
+import { getMissingEnvironmentVariables } from '../src/lib/environment';
+
 const projectRoot = path.resolve(import.meta.dirname, '..');
 const sourceDirectory = path.join(projectRoot, 'src');
 const environmentVariablePattern = /process\.env\.([A-Z0-9_]+)/g;
 const ignoredVariableNames = new Set(['NODE_ENV']);
+const optionalVariableNames = ['PAYPAL_ENV', 'VERCEL_ENV'];
 
 interface PackageJson {
   dependencies: Record<string, string>;
@@ -48,6 +51,17 @@ describe('README environment variables', () => {
     );
 
     expect(undocumentedVariables).toEqual([]);
+  });
+
+  test('every required environment variable is checked when the server starts', () => {
+    const checkedVariables = getMissingEnvironmentVariables({}).join(' ');
+    const uncheckedVariables = getEnvironmentVariableNames().filter(
+      (name) =>
+        !optionalVariableNames.includes(name) &&
+        !checkedVariables.includes(name),
+    );
+
+    expect(uncheckedVariables).toEqual([]);
   });
 });
 

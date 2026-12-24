@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { deletePublicFile, uploadPublicFile } from '@/lib/blob';
+import { reportError } from '@/lib/error-alerts';
 
 import { InvalidProductImageError } from './errors';
 
@@ -27,6 +28,6 @@ export async function deleteProductImage(
   try {
     await deletePublicFile(imageUrl);
   } catch (error) {
-    console.error('Failed to delete a product image:', error);
+    reportError('Failed to delete a product image:', error);
   }
 }

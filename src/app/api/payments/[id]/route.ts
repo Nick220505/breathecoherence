@@ -9,6 +9,7 @@ import {
 import { paymentService } from '@/features/payments/service';
 import type { PaymentDetails } from '@/features/payments/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -62,7 +63,7 @@ export async function GET(
         { status: 409 },
       );
     }
-    console.error('Error fetching payment details:', error);
+    reportError('Error fetching payment details:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error fetching payment details' },
       { status: 500 },

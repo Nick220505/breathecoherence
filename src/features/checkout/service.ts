@@ -14,6 +14,7 @@ import type {
   PaymentIntentRequest,
 } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
+import { reportError } from '@/lib/error-alerts';
 import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
@@ -85,7 +86,7 @@ export const checkoutService = {
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
-      console.error('Physical payment order email failed:', error);
+      reportError('Physical payment order email failed:', error);
     }
 
     const confirmation: CheckoutConfirmation = {
@@ -169,7 +170,7 @@ export const checkoutService = {
       return payPalOrderResponse;
     } catch (error) {
       if (!(error instanceof PayPalApiError)) throw error;
-      console.error('PayPal order creation failed:', error);
+      reportError('PayPal order creation failed:', error);
       throw new PayPalPaymentCreationFailedError();
     }
   },

@@ -11,6 +11,7 @@ import {
 import { orderService } from '@/features/orders/service';
 import type { OrderReturnRequest } from '@/features/orders/types';
 import { createReturnRequestSchema } from '@/features/orders/validators';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -72,7 +73,7 @@ export async function POST(
         { status: 409 },
       );
     }
-    console.error('Error creating return request:', error);
+    reportError('Error creating return request:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create return request' },
       { status: 500 },

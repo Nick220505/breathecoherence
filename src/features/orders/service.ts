@@ -12,6 +12,7 @@ import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
+import { reportError } from '@/lib/error-alerts';
 
 import {
   OrderAlreadyProcessedError,
@@ -404,7 +405,7 @@ const sendDelayedConfirmation = async ({
     });
   } catch (error) {
     if (!(error instanceof OrderEmailSendFailedError)) throw error;
-    console.error('Delayed order confirmation email failed:', error);
+    reportError('Delayed order confirmation email failed:', error);
   }
 };
 

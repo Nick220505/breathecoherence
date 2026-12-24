@@ -11,6 +11,7 @@ import {
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { updateCategorySchema } from '@/features/categories/validators';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -40,7 +41,7 @@ export async function GET(
         { status: 404 },
       );
     }
-    console.error('Error fetching category:', error);
+    reportError('Error fetching category:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch category' },
       { status: 500 },
@@ -107,7 +108,7 @@ export async function PUT(
         { status: 409 },
       );
     }
-    console.error('Error updating category:', error);
+    reportError('Error updating category:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update category' },
       { status: 500 },
@@ -164,7 +165,7 @@ export async function DELETE(
         { status: 409 },
       );
     }
-    console.error('Error deleting category:', error);
+    reportError('Error deleting category:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to delete category' },
       { status: 500 },

@@ -379,6 +379,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Pass `data` directly:** Do not destructure the validated Zod `data` object before passing it to a service. Pass it as-is and let the service unpack what it needs.
 - **Type json() responses with variable annotations, not `as` assertions:** When typing the result of `await response.json()` or `await request.json()`, use a typed variable declaration or typed destructuring instead of a type assertion (`as`). This is one case of the general [no type assertions](#code-style) rule.
 - **Error handling:** Catch custom errors and map to appropriate HTTP status codes
+- **Unexpected errors:** Report them with `reportError(title, error)` from `@/lib/error-alerts`, never with `console.error`. It logs the error and emails `ALERT_EMAIL` after the response, at most once a day per title. The email leaves out addresses and everything after the first line of the message, because a failed query lists its values there. Put no personal data in the title. Errors that nobody caught arrive through `onRequestError` in `src/instrumentation.ts`.
 - **Success responses:** Return `NextResponse.json<Type>(data)` with 200 (default, omit status) or 201 (for creation).
 - **Collection responses:** For collections that are NOT paginated, return arrays directly from the API (e.g., `NextResponse.json<Type[]>(items)`) instead of wrapping them in `{ data }`.
 - **No content responses:** Use `new NextResponse(null, { status: 204 })` for operations that don't return data (like DELETE or void operations)
@@ -392,6 +393,10 @@ The `users` feature needs no exception of its own: it owns no schema and queries
     errorCode?: string;
   }
   ```
+
+### Environment Variables
+
+Every variable read in `src` is documented in `README.md` and listed with its purpose in `src/lib/environment.ts`, which `src/instrumentation.ts` checks when the server starts. `docs/readme-env.test.ts` fails when one is missing from either place.
 
 ### API Documentation (MANDATORY)
 
@@ -616,6 +621,7 @@ import { authService } from '@/features/auth/service';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -631,7 +637,7 @@ export async function GET() {
 
     return NextResponse.json<Product[]>(products);
   } catch (error) {
-    console.error('Error fetching products:', error);
+    reportError('Error fetching products:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch products' },
       { status: 500 },
@@ -679,7 +685,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
-    console.error('Error creating product:', error);
+    reportError('Error creating product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create product' },
       { status: 500 },
@@ -697,6 +703,7 @@ import { authService } from '@/features/auth/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -723,7 +730,7 @@ export async function GET(
         { status: 404 },
       );
     }
-    console.error('Error fetching product:', error);
+    reportError('Error fetching product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch product' },
       { status: 500 },
@@ -771,7 +778,7 @@ export async function DELETE(
         { status: 404 },
       );
     }
-    console.error('Error deleting product:', error);
+    reportError('Error deleting product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to delete product' },
       { status: 500 },

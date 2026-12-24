@@ -6,6 +6,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { TherapistAppointmentDetails } from '@/features/appointments/types';
 import { appointmentWeekQuerySchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -54,7 +55,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<TherapistAppointmentDetails[]>(appointments);
   } catch (error) {
-    console.error('Error fetching therapist appointment details:', error);
+    reportError('Error fetching therapist appointment details:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch therapist appointment details' },
       { status: 500 },

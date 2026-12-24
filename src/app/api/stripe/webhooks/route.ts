@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { InvalidWebhookSignatureError } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import type { WebhookResponse } from '@/features/payments/types';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
-    console.error('Error processing webhook:', error);
+    reportError('Error processing webhook:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error processing webhook' },
       { status: 500 },

@@ -14,6 +14,7 @@ import {
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
-    console.error('Error creating PayPal order:', error);
+    reportError('Error creating PayPal order:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error creating PayPal order' },
       { status: 500 },

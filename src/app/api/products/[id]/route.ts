@@ -15,6 +15,7 @@ import {
   updateProductSchema,
   updateProductStatusSchema,
 } from '@/features/products/validators';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -44,7 +45,7 @@ export async function GET(
         { status: 404 },
       );
     }
-    console.error('Error fetching product:', error);
+    reportError('Error fetching product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch product' },
       { status: 500 },
@@ -114,7 +115,7 @@ export async function PUT(
         { status: 409 },
       );
     }
-    console.error('Error updating product:', error);
+    reportError('Error updating product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update product' },
       { status: 500 },
@@ -175,7 +176,7 @@ export async function PATCH(
         { status: 404 },
       );
     }
-    console.error('Error updating product status:', error);
+    reportError('Error updating product status:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update product status' },
       { status: 500 },
@@ -232,7 +233,7 @@ export async function DELETE(
         { status: 409 },
       );
     }
-    console.error('Error deleting product:', error);
+    reportError('Error deleting product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to delete product' },
       { status: 500 },

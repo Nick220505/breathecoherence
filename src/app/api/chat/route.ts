@@ -6,6 +6,7 @@ import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
 import type { ChatResponse } from '@/features/chat/types';
 import { chatRequestSchema } from '@/features/chat/validators';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -55,7 +56,7 @@ export async function POST(request: NextRequest) {
         { status: 500 },
       );
     }
-    console.error('Error processing chat request:', error);
+    reportError('Error processing chat request:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to process chat request' },
       { status: 500 },
