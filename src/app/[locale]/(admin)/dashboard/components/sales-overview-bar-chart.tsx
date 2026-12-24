@@ -71,7 +71,7 @@ export function SalesOverviewBarChart({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-muted-foreground text-sm font-medium">
-            {t('totalRevenue')}
+            {t('productSales')}
           </p>
           <p className="text-2xl font-bold">
             {formatMoney(totalRevenueCents, locale)}

@@ -351,36 +351,88 @@
   },
   "ReportsPage": {
     "title": "Reportes Financieros",
-    "metadataDescription": "Ingresos, impuestos e historial de ventas",
-    "totalRevenue": "Ingresos Totales",
-    "totalTax": "Impuesto Recaudado",
-    "revenueByCategory": "Ingresos por Categoría y Mes",
+    "metadataDescription": "Ingresos, impuestos, citas e historial de ventas",
+    "serviceDemand": "Demanda de Servicios por Mes",
+    "serviceDemandDescription": "Citas reservadas por mes en los últimos 12 meses, sin contar las canceladas. Incluye todos los días del mes actual y no cambia con el período del reporte.",
+    "incomeAndTax": "Ingresos e Impuestos",
+    "invalidPeriod": "El período de la dirección no es válido. Se muestran los últimos 12 meses.",
+    "coveredDates": "Fechas incluidas: del {startDate} al {endDate} (hora de Florida)",
+    "orderDateNotice": "Cada venta cuenta en la fecha en que se hizo el pedido. Si un pedido se paga o se devuelve después, cambian las cifras del mes en que se hizo.",
+    "incomeBeforeTax": "Ingresos sin Impuesto",
+    "incomeBeforeTaxDescription": "Ventas de productos pagadas, antes del impuesto.",
+    "taxCollected": "Impuesto Recaudado",
+    "taxCollectedDescription": "El impuesto que se cobró en esas ventas.",
+    "totalWithTax": "Total con Impuesto",
+    "totalWithTaxDescription": "Lo que pagaron los clientes por los productos.",
+    "bookedAppointments": "Citas Reservadas",
+    "bookedAppointmentsDescription": "Valor de las citas reservadas. Se pagan en efectivo y aquí no consta si ya se pagaron, por eso no se suman al total.",
+    "monthlyTotals": "Ingresos e Impuesto por Mes",
+    "revenueByCategory": "Ingresos por Categoría",
+    "revenueByCategoryDescription": "Montos sin impuesto. Las citas reservadas aparecen aparte.",
     "salesHistory": "Historial de Ventas"
   },
-  "RevenueChart": {
-    "essences": "Esencias Florales",
-    "geometry": "Geometría Sagrada",
-    "appointments": "Citas Terapéuticas",
+  "ReportPeriodForm": {
     "period": "Período del reporte",
-    "week": "Semana",
+    "periods": {
+      "this-month": "Este mes",
+      "last-month": "Mes pasado",
+      "this-quarter": "Este trimestre",
+      "last-quarter": "Trimestre pasado",
+      "this-year": "Este año",
+      "last-year": "Año pasado",
+      "last-12-months": "Últimos 12 meses",
+      "custom": "Elegir fechas"
+    },
+    "from": "Desde",
+    "to": "Hasta",
+    "submit": "Ver reporte",
+    "validation": {
+      "date": "Elige una fecha",
+      "from": "Elige una fecha a partir del {date}",
+      "to": "Elige una fecha entre la fecha inicial y hoy"
+    }
+  },
+  "ServiceDemandChart": {
+    "highestDemand": "{count, plural, one {Mes con mayor demanda: {months}, con} other {Meses con mayor demanda: {months}, cada uno con}} {appointments, plural, one {# cita} other {# citas}}",
+    "chartLabel": "Citas reservadas por mes",
     "month": "Mes",
-    "year": "Año",
+    "appointments": "Citas",
+    "noAppointments": "No hay citas reservadas en los últimos 12 meses"
+  },
+  "ServiceDemandTooltip": {
+    "appointments": "{count, plural, one {# cita} other {# citas}}"
+  },
+  "MonthlyTotalsTable": {
+    "tableLabel": "Ingresos e impuesto por mes",
+    "month": "Mes",
+    "subtotal": "Sin impuesto",
+    "tax": "Impuesto",
+    "total": "Total con impuesto",
+    "appointments": "Citas reservadas"
+  },
+  "RevenueChart": {
+    "appointments": "Citas reservadas",
+    "uncategorized": "Sin categoría",
     "noRevenue": "No hay ingresos en este período"
   },
   "SalesHistoryTable": {
+    "tableLabel": "Historial de ventas",
     "date": "Fecha",
     "sale": "Venta",
     "category": "Categoría",
     "subtotal": "Subtotal",
     "tax": "Impuesto",
     "total": "Total",
-    "essences": "Esencias Florales",
-    "geometry": "Geometría Sagrada",
-    "appointments": "Citas Terapéuticas",
-    "appointmentCount": "{count, plural, one {# cita terapéutica} other {# citas terapéuticas}}"
+    "appointments": "Citas reservadas",
+    "uncategorized": "Sin categoría",
+    "productLine": "{quantity} × {product}",
+    "customBlend": "Mezcla Personalizada ({essences})",
+    "appointmentCount": "{count, plural, one {# cita terapéutica} other {# citas terapéuticas}}",
+    "noSales": "No hay ventas en este período"
   },
   "AppointmentsCard": {
-    "appointmentsLabel": "Citas Reservadas"
+    "upcoming": "Próximas citas (desde hoy)",
+    "currentMonth": "Citas de este mes"
   },
   "DashboardLayout": {
     "openNavigation": "Abrir menú de navegación",
@@ -1238,7 +1290,7 @@
     "title": "Resumen de Ventas"
   },
   "SalesOverviewBarChart": {
-    "totalRevenue": "Ingresos Totales",
+    "productSales": "Ventas de productos (con impuesto)",
     "period": "Período de ventas",
     "week": "Semana",
     "month": "Mes",

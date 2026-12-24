@@ -77,8 +77,8 @@ export interface OrderFilters {
 }
 
 export interface OrderDateRange {
-  startDate: Date;
-  endDate: Date;
+  startDate: string;
+  endDate: string;
 }
 
 export interface OrderStatusCount {
@@ -93,13 +93,15 @@ export interface DailyOrderTotal {
 }
 
 export interface SalesReportRow {
+  id: string;
   orderId: string;
-  createdAt: Date;
+  date: string;
+  orderTotalCents: number;
   customerEmail: string | null;
+  productId: string | null;
   productName: string;
-  categoryName: string | null;
+  categoryId: string | null;
   quantity: number;
-  priceCents: number;
   subtotalCents: number;
   customBlendEssenceIds: string[] | null;
 }

@@ -1,62 +1,90 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, describe, expect, test } from 'vitest';
 
 import type { SalesHistoryRow } from '@/features/dashboard/types';
+import messages from '@/messages/es.json';
 
 import { SalesHistoryTable } from './sales-history-table';
 
-vi.mock('next-intl', () => ({
-  useLocale: () => 'en-US',
-  useTranslations: () => (key: string) => key,
-}));
+const buildRow = (row: Partial<SalesHistoryRow>): SalesHistoryRow => ({
+  id: 'line-1',
+  type: 'PRODUCT',
+  date: '2026-12-12',
+  customerEmail: 'customer@example.com',
+  description: 'Esencia de Olivo',
+  customBlendEssenceNames: null,
+  quantity: 2,
+  categoryId: 'candles',
+  categoryName: 'Velas',
+  subtotalCents: 2500,
+  taxCents: 150,
+  totalCents: 2650,
+  ...row,
+});
+
+const renderTable = (rows: SalesHistoryRow[]) =>
+  render(
+    <NextIntlClientProvider locale="es" messages={messages}>
+      <SalesHistoryTable rows={rows} />
+    </NextIntlClientProvider>,
+  );
 
 afterEach(() => {
   cleanup();
 });
 
 describe('SalesHistoryTable', () => {
-  const rows: SalesHistoryRow[] = [
-    {
-      id: 'order-1',
-      date: '2026-12-12',
-      customerEmail: 'customer@example.com',
-      description: 'Flower essence',
-      quantity: 2,
-      category: 'essences',
-      subtotalCents: 2_500,
-      taxCents: 150,
-      totalCents: 2_650,
-    },
-    {
-      id: 'appointments-2026-12-13',
-      date: '2026-12-13',
-      customerEmail: null,
-      description: '',
-      quantity: 3,
-      category: 'therapeuticAppointments',
-      subtotalCents: 15_000,
-      taxCents: 0,
-      totalCents: 15_000,
-    },
-  ];
+  test('shows each sale with its category and amounts', () => {
+    renderTable([buildRow({})]);
 
-  test('renders sales, categories, tax and appointment counts', () => {
-    render(<SalesHistoryTable rows={rows} />);
-
-    expect(screen.getByText('Flower essence')).toBeInTheDocument();
-    expect(screen.getByText('customer@example.com')).toBeInTheDocument();
-    expect(screen.getByText('essences')).toBeInTheDocument();
-    expect(screen.getByText('appointments')).toBeInTheDocument();
-    expect(screen.getByText('appointmentCount')).toBeInTheDocument();
-    expect(screen.getByText('$25.00')).toBeInTheDocument();
-    expect(screen.getByText('$1.50')).toBeInTheDocument();
-    expect(screen.getByText('$26.50')).toBeInTheDocument();
+    const row = screen.getByRole('row', { name: /Esencia de Olivo/ });
+    expect(row).toHaveTextContent('12 dic 2026');
+    expect(row).toHaveTextContent('2 × Esencia de Olivo');
+    expect(row).toHaveTextContent('customer@example.com');
+    expect(row).toHaveTextContent('Velas');
+    expect(row).toHaveTextContent(/25,00.*1,50.*26,50/);
   });
 
-  test('renders an empty table when there are no sales', () => {
-    render(<SalesHistoryTable rows={[]} />);
+  test('names custom blends in the panel language', () => {
+    renderTable([
+      buildRow({
+        description: 'Custom Blend (Olive, Rose)',
+        customBlendEssenceNames: ['Olivo', 'Rosa'],
+        quantity: 1,
+      }),
+    ]);
 
-    expect(screen.getByText('date')).toBeInTheDocument();
-    expect(screen.queryByText('Flower essence')).not.toBeInTheDocument();
+    expect(
+      screen.getByText('1 × Mezcla Personalizada (Olivo, Rosa)'),
+    ).toBeInTheDocument();
+  });
+
+  test('labels appointments as booked and products without a category', () => {
+    renderTable([
+      buildRow({
+        id: 'appointments-2026-12-13',
+        type: 'APPOINTMENTS',
+        quantity: 3,
+        categoryName: null,
+      }),
+      buildRow({ categoryName: null }),
+    ]);
+
+    expect(
+      screen.getByRole('row', { name: /3 citas terapéuticas/ }),
+    ).toHaveTextContent('Citas reservadas');
+    expect(
+      screen.getByRole('row', { name: /Esencia de Olivo/ }),
+    ).toHaveTextContent('Sin categoría');
+  });
+
+  test('shows a message when the period has no sales', () => {
+    renderTable([]);
+
+    expect(
+      screen.getByText('No hay ventas en este período'),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

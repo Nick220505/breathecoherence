@@ -44,7 +44,8 @@ describe('SalesOverviewBarChart', () => {
     render(<SalesOverviewBarChart data={mockData} />);
 
     expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
-    expect(screen.getByTestId('bar-chart')).toBeInTheDocument();
+    expect(screen.getByText('productSales')).toBeInTheDocument();
+    expect(screen.getByText('$450.00')).toBeInTheDocument();
   });
 
   test('renders empty chart with no data', () => {

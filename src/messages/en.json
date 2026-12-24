@@ -351,36 +351,88 @@
   },
   "ReportsPage": {
     "title": "Financial Reports",
-    "metadataDescription": "Revenue, tax and sales reports",
-    "totalRevenue": "Total Revenue",
-    "totalTax": "Tax Collected",
-    "revenueByCategory": "Revenue by Category and Month",
+    "metadataDescription": "Income, tax, appointments and sales history",
+    "serviceDemand": "Service Demand by Month",
+    "serviceDemandDescription": "Appointments booked per month in the last 12 months, without the cancelled ones. It includes every day of the current month and does not change with the report period.",
+    "incomeAndTax": "Income and Tax",
+    "invalidPeriod": "The period in the address is not valid. The last 12 months are shown.",
+    "coveredDates": "Dates included: {startDate} to {endDate} (Florida time)",
+    "orderDateNotice": "Each sale counts on the date the order was placed. If an order is paid or returned later, the figures of the month when it was placed change.",
+    "incomeBeforeTax": "Income Before Tax",
+    "incomeBeforeTaxDescription": "Paid product sales, before tax.",
+    "taxCollected": "Tax Collected",
+    "taxCollectedDescription": "The tax charged on those sales.",
+    "totalWithTax": "Total With Tax",
+    "totalWithTaxDescription": "What customers paid for the products.",
+    "bookedAppointments": "Booked Appointments",
+    "bookedAppointmentsDescription": "Value of the booked appointments. They are paid in cash and payments are not recorded here, so they are not added to the total.",
+    "monthlyTotals": "Income and Tax by Month",
+    "revenueByCategory": "Income by Category",
+    "revenueByCategoryDescription": "Amounts before tax. Booked appointments are shown separately.",
     "salesHistory": "Sales History"
   },
-  "RevenueChart": {
-    "essences": "Flower Essences",
-    "geometry": "Sacred Geometry",
-    "appointments": "Therapeutic Appointments",
+  "ReportPeriodForm": {
     "period": "Report period",
-    "week": "Week",
+    "periods": {
+      "this-month": "This month",
+      "last-month": "Last month",
+      "this-quarter": "This quarter",
+      "last-quarter": "Last quarter",
+      "this-year": "This year",
+      "last-year": "Last year",
+      "last-12-months": "Last 12 months",
+      "custom": "Choose dates"
+    },
+    "from": "From",
+    "to": "To",
+    "submit": "View report",
+    "validation": {
+      "date": "Choose a date",
+      "from": "Choose a date from {date} on",
+      "to": "Choose a date between the start date and today"
+    }
+  },
+  "ServiceDemandChart": {
+    "highestDemand": "{count, plural, one {Month with the highest demand: {months}, with} other {Months with the highest demand: {months}, each with}} {appointments, plural, one {# appointment} other {# appointments}}",
+    "chartLabel": "Booked appointments by month",
     "month": "Month",
-    "year": "Year",
-    "noRevenue": "No revenue in this period"
+    "appointments": "Appointments",
+    "noAppointments": "No appointments booked in the last 12 months"
+  },
+  "ServiceDemandTooltip": {
+    "appointments": "{count, plural, one {# appointment} other {# appointments}}"
+  },
+  "MonthlyTotalsTable": {
+    "tableLabel": "Income and tax by month",
+    "month": "Month",
+    "subtotal": "Before tax",
+    "tax": "Tax",
+    "total": "Total with tax",
+    "appointments": "Booked appointments"
+  },
+  "RevenueChart": {
+    "appointments": "Booked appointments",
+    "uncategorized": "Uncategorized",
+    "noRevenue": "No income in this period"
   },
   "SalesHistoryTable": {
+    "tableLabel": "Sales history",
     "date": "Date",
     "sale": "Sale",
     "category": "Category",
     "subtotal": "Subtotal",
     "tax": "Tax",
     "total": "Total",
-    "essences": "Flower Essences",
-    "geometry": "Sacred Geometry",
-    "appointments": "Therapeutic Appointments",
-    "appointmentCount": "{count, plural, one {# therapeutic appointment} other {# therapeutic appointments}}"
+    "appointments": "Booked appointments",
+    "uncategorized": "Uncategorized",
+    "productLine": "{quantity} × {product}",
+    "customBlend": "Custom Blend ({essences})",
+    "appointmentCount": "{count, plural, one {# therapeutic appointment} other {# therapeutic appointments}}",
+    "noSales": "No sales in this period"
   },
   "AppointmentsCard": {
-    "appointmentsLabel": "Booked Appointments"
+    "upcoming": "Upcoming appointments (from today)",
+    "currentMonth": "Appointments this month"
   },
   "DashboardLayout": {
     "openNavigation": "Open navigation menu",
@@ -1238,7 +1290,7 @@
     "title": "Sales Overview"
   },
   "SalesOverviewBarChart": {
-    "totalRevenue": "Total Revenue",
+    "productSales": "Product sales (with tax)",
     "period": "Sales period",
     "week": "Week",
     "month": "Month",

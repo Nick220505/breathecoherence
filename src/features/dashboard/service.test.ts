@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { appointmentService } from '@/features/appointments/service';
+import { categoryService } from '@/features/categories/service';
 import { orderService } from '@/features/orders/service';
+import type { SalesReportRow } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
+import { translationService } from '@/features/translations/service';
 
 import { dashboardService } from './service';
 
@@ -20,8 +23,19 @@ vi.mock('@/features/appointments/service', () => ({
     getDailyDemand: vi.fn(),
   },
 }));
+vi.mock('@/features/categories/service', () => ({
+  categoryService: {
+    getAll: vi.fn(),
+  },
+}));
+vi.mock('@/features/translations/service', () => ({
+  translationService: {
+    getTranslatedEntities: vi.fn(),
+  },
+}));
 vi.mock('@/features/products/service', () => ({
   productService: {
+    translationConfig: { entityType: 'Product', translatableFields: ['name'] },
     getStockLevels: vi.fn(),
   },
 }));
@@ -31,120 +45,289 @@ vi.mock('@/features/users/service', () => ({
   },
 }));
 
+const buildCategory = (id: string, name: string, createdAt: string) => ({
+  id,
+  name,
+  defaultName: name,
+  description: name,
+  createdAt: new Date(createdAt),
+  updatedAt: new Date(createdAt),
+});
+
+const buildSale = (sale: Partial<SalesReportRow> = {}): SalesReportRow => ({
+  id: 'line-1',
+  orderId: 'order-1',
+  date: '2026-12-20',
+  orderTotalCents: 1060,
+  customerEmail: 'customer@example.com',
+  productId: 'olive',
+  productName: 'Olive Essence',
+  categoryId: 'essences',
+  quantity: 1,
+  subtotalCents: 1000,
+  customBlendEssenceIds: null,
+  ...sale,
+});
+
 describe('DashboardService', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
+    vi.useFakeTimers({ now: new Date('2027-01-01T00:30:00Z') });
+    vi.mocked(orderService.getSalesReport).mockResolvedValue([]);
+    vi.mocked(appointmentService.getDailyDemand).mockResolvedValue([]);
+    vi.mocked(translationService.getTranslatedEntities).mockResolvedValue([]);
+    vi.mocked(categoryService.getAll).mockResolvedValue([
+      buildCategory('candles', 'Velas', '2026-05-01'),
+      buildCategory('essences', 'Esencias Florales', '2026-01-01'),
+    ]);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   describe('getReportData', () => {
-    test('groups sales and appointments by category and reconciles order tax', async () => {
-      const now = new Date();
-      const today = now.toISOString().slice(0, 10);
+    test('uses the tax that was charged and separates booked appointments', async () => {
       vi.mocked(orderService.getSalesReport).mockResolvedValue([
-        {
-          orderId: 'order-1',
-          createdAt: now,
-          customerEmail: 'customer@example.com',
-          productName: 'Essence',
-          categoryName: 'Flower Essence',
-          quantity: 1,
-          priceCents: 1999,
-          subtotalCents: 1999,
-          customBlendEssenceIds: null,
-        },
-        {
-          orderId: 'order-1',
-          createdAt: now,
-          customerEmail: 'customer@example.com',
-          productName: 'Pendant',
-          categoryName: 'Sacred Geometry',
-          quantity: 1,
-          priceCents: 1000,
+        buildSale({ id: 'line-1', subtotalCents: 1999, orderTotalCents: 3179 }),
+        buildSale({
+          id: 'line-2',
+          productId: 'pendant',
+          categoryId: 'geometry',
           subtotalCents: 1000,
-          customBlendEssenceIds: null,
-        },
+          orderTotalCents: 3179,
+        }),
       ]);
       vi.mocked(appointmentService.getDailyDemand).mockResolvedValue([
-        { date: today, appointments: 1, revenueCents: 5000 },
+        { date: '2026-12-10', appointments: 2, revenueCents: 10_000 },
       ]);
 
-      const report = await dashboardService.getReportData();
-      const currentDay = report.dailyRevenue.at(-1);
+      const report = await dashboardService.getReportData(
+        { period: 'this-month' },
+        'en',
+      );
 
-      expect(currentDay).toMatchObject({
-        date: today,
-        essencesCents: 2119,
-        geometryCents: 1060,
-        appointmentsCents: 5000,
-        appointments: 1,
+      expect(report.totals).toEqual({
+        subtotalCents: 2999,
         taxCents: 180,
+        totalCents: 3179,
+        appointmentsCents: 10_000,
       });
-      expect(report.totalRevenueCents).toBe(8179);
-      expect(report.totalTaxCents).toBe(180);
+      expect(report.monthlyTotals).toEqual([
+        { month: '2026-12', ...report.totals },
+      ]);
       expect(
-        report.salesHistory.reduce((total, row) => total + row.taxCents, 0),
-      ).toBe(report.totalTaxCents);
+        report.salesHistory.map(({ id, taxCents, totalCents }) => ({
+          id,
+          taxCents,
+          totalCents,
+        })),
+      ).toEqual([
+        { id: 'line-1', taxCents: 120, totalCents: 2119 },
+        { id: 'line-2', taxCents: 60, totalCents: 1060 },
+        { id: 'appointments-2026-12-10', taxCents: 0, totalCents: 10_000 },
+      ]);
+    });
+
+    test('reports no tax for an old order that was charged without it', async () => {
+      vi.mocked(orderService.getSalesReport).mockResolvedValue([
+        buildSale({ subtotalCents: 10_000, orderTotalCents: 10_000 }),
+      ]);
+
+      const report = await dashboardService.getReportData(
+        { period: 'this-month' },
+        'en',
+      );
+
+      expect(report.totals).toMatchObject({
+        subtotalCents: 10_000,
+        taxCents: 0,
+        totalCents: 10_000,
+      });
+      expect(report.salesHistory[0]).toMatchObject({
+        taxCents: 0,
+        totalCents: 10_000,
+      });
+    });
+
+    test('ends the range on the Florida date and asks for the chosen period', async () => {
+      const report = await dashboardService.getReportData(
+        { period: 'last-12-months' },
+        'en',
+      );
+
+      expect(report).toMatchObject({
+        startDate: '2026-01-01',
+        endDate: '2026-12-31',
+      });
+      expect(report.monthlyTotals).toHaveLength(12);
+      expect(orderService.getSalesReport).toHaveBeenCalledWith({
+        startDate: '2026-01-01',
+        endDate: '2026-12-31',
+      });
+      expect(appointmentService.getDailyDemand).toHaveBeenCalledWith(
+        '2026-01-01',
+        '2026-12-31',
+      );
+    });
+
+    test('groups the income by the real categories, by day in one month and by month in longer periods', async () => {
+      vi.mocked(orderService.getSalesReport).mockResolvedValue([
+        buildSale({ id: 'line-1', orderId: 'order-1' }),
+        buildSale({ id: 'line-2', orderId: 'order-2' }),
+        buildSale({ id: 'line-3', orderId: 'order-3', categoryId: 'candles' }),
+        buildSale({ id: 'line-4', orderId: 'order-4', categoryId: null }),
+      ]);
+      vi.mocked(appointmentService.getDailyDemand).mockResolvedValue([
+        { date: '2026-12-20', appointments: 1, revenueCents: 5000 },
+      ]);
+      const point = {
+        categoryCents: { essences: 2000, candles: 1000 },
+        uncategorizedCents: 1000,
+        appointmentsCents: 5000,
+      };
+
+      const month = await dashboardService.getReportData(
+        { period: 'this-month' },
+        'en',
+      );
+      const quarter = await dashboardService.getReportData(
+        { period: 'this-quarter' },
+        'en',
+      );
+
+      expect(month.revenueChart.granularity).toBe('day');
+      expect(month.revenueChart.points).toHaveLength(31);
+      expect(month.revenueChart.points[19]).toEqual({
+        date: '2026-12-20',
+        ...point,
+      });
+      expect(quarter.revenueChart.granularity).toBe('month');
+      expect(quarter.revenueChart.points.map(({ date }) => date)).toEqual([
+        '2026-10',
+        '2026-11',
+        '2026-12',
+      ]);
+      expect(quarter.revenueChart.points[2]).toEqual({
+        date: '2026-12',
+        ...point,
+      });
+      expect(month.categories.map(({ id }) => id)).toEqual([
+        'essences',
+        'candles',
+      ]);
+    });
+
+    test('names products, blends and categories in the panel language', async () => {
+      vi.mocked(translationService.getTranslatedEntities).mockResolvedValue([
+        { id: 'olive', name: 'Esencia de Olivo' },
+        { id: 'rose', name: 'Esencia de Rosa' },
+        { id: 'untranslated', name: '' },
+      ]);
+      vi.mocked(orderService.getSalesReport).mockResolvedValue([
+        buildSale({ id: 'line-1' }),
+        buildSale({
+          id: 'line-2',
+          productId: 'untranslated',
+          productName: 'New Essence',
+        }),
+        buildSale({
+          id: 'line-3',
+          productId: null,
+          productName: 'Custom Blend (Olive, Rose)',
+          customBlendEssenceIds: ['olive', 'rose'],
+        }),
+        buildSale({
+          id: 'line-4',
+          productId: null,
+          productName: 'Custom Blend (Olive, Deleted)',
+          customBlendEssenceIds: ['olive', 'deleted'],
+        }),
+      ]);
+
+      const { salesHistory } = await dashboardService.getReportData(
+        { period: 'this-month' },
+        'es',
+      );
+
+      expect(
+        salesHistory.map(
+          ({ description, customBlendEssenceNames, categoryName }) => ({
+            description,
+            customBlendEssenceNames,
+            categoryName,
+          }),
+        ),
+      ).toEqual([
+        {
+          description: 'Esencia de Olivo',
+          customBlendEssenceNames: null,
+          categoryName: 'Esencias Florales',
+        },
+        {
+          description: 'New Essence',
+          customBlendEssenceNames: null,
+          categoryName: 'Esencias Florales',
+        },
+        {
+          description: 'Custom Blend (Olive, Rose)',
+          customBlendEssenceNames: ['Esencia de Olivo', 'Esencia de Rosa'],
+          categoryName: 'Esencias Florales',
+        },
+        {
+          description: 'Custom Blend (Olive, Deleted)',
+          customBlendEssenceNames: null,
+          categoryName: 'Esencias Florales',
+        },
+      ]);
+      expect(categoryService.getAll).toHaveBeenCalledWith('es');
+    });
+  });
+
+  describe('getServiceDemandData', () => {
+    test('counts the appointments of twelve months with every day of the current one', async () => {
+      vi.mocked(appointmentService.getDailyDemand).mockResolvedValue([
+        { date: '2026-03-02', appointments: 4, revenueCents: 20_000 },
+        { date: '2026-03-31', appointments: 5, revenueCents: 25_000 },
+        { date: '2026-12-31', appointments: 1, revenueCents: 5000 },
+      ]);
+
+      const demand = await dashboardService.getServiceDemandData();
+
+      expect(appointmentService.getDailyDemand).toHaveBeenCalledWith(
+        '2026-01-01',
+        '2026-12-31',
+      );
+      expect(demand).toHaveLength(12);
+      expect(demand.filter(({ appointments }) => appointments > 0)).toEqual([
+        { month: '2026-03', appointments: 9 },
+        { month: '2026-12', appointments: 1 },
+      ]);
     });
   });
 
   describe('getSalesOverviewData', () => {
-    test('fills the yearly window with the daily SQL totals', async () => {
-      const today = new Date().toISOString().split('T')[0];
-
+    test('fills every Florida day of the last twelve months', async () => {
       vi.mocked(orderService.getDailyPaidTotals).mockResolvedValue([
-        { date: today, revenueCents: 8450, orders: 2 },
+        { date: '2026-12-31', revenueCents: 8450, orders: 2 },
       ]);
 
       const result = await dashboardService.getSalesOverviewData();
-
-      expect(result.length).toBeGreaterThanOrEqual(330);
-      expect(result.length).toBeLessThanOrEqual(366);
-      expect(result.at(-1)).toEqual({
-        date: today,
-        revenueCents: 8450,
-        orders: 2,
-      });
-
-      const emptyDays = result.filter((day) => day.date !== today);
-      expect(emptyDays).toHaveLength(result.length - 1);
-      expect(
-        emptyDays.every(
-          ({ revenueCents, orders }) => revenueCents === 0 && orders === 0,
-        ),
-      ).toBe(true);
-    });
-
-    test('ignores daily totals outside the window', async () => {
-      const fourHundredDaysAgo = new Date();
-      fourHundredDaysAgo.setDate(fourHundredDaysAgo.getDate() - 400);
-
-      vi.mocked(orderService.getDailyPaidTotals).mockResolvedValue([
-        {
-          date: fourHundredDaysAgo.toISOString().split('T')[0],
-          revenueCents: 5000,
-          orders: 1,
-        },
-      ]);
-
-      const result = await dashboardService.getSalesOverviewData();
-
-      expect(result.length).toBeGreaterThanOrEqual(330);
-      expect(result.length).toBeLessThanOrEqual(366);
-      expect(
-        result.every(
-          ({ revenueCents, orders }) => revenueCents === 0 && orders === 0,
-        ),
-      ).toBe(true);
-    });
-
-    test('asks the order service for the paid totals of the range', async () => {
-      vi.mocked(orderService.getDailyPaidTotals).mockResolvedValue([]);
-
-      await dashboardService.getSalesOverviewData();
 
       expect(orderService.getDailyPaidTotals).toHaveBeenCalledWith({
-        startDate: expect.any(Date),
-        endDate: expect.any(Date),
+        startDate: '2026-01-01',
+        endDate: '2026-12-31',
+      });
+      expect(result).toHaveLength(365);
+      expect(result[0]).toEqual({
+        date: '2026-01-01',
+        revenueCents: 0,
+        orders: 0,
+      });
+      expect(result.at(-1)).toEqual({
+        date: '2026-12-31',
+        revenueCents: 8450,
+        orders: 2,
       });
     });
   });
