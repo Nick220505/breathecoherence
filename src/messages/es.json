@@ -482,7 +482,9 @@
   "Checkout": {
     "title": "Pago Seguro",
     "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
-    "cardPaymentError": "No pudimos cargar el formulario de pago con tarjeta. Inténtalo de nuevo o elige otro método de pago.",
+    "cardPaymentError": "No pudimos iniciar el pago con tarjeta, por lo que no se realizó ningún cargo. Inténtalo de nuevo o elige otro método de pago.",
+    "deliveryDetailsError": "No pudimos guardar tus detalles de entrega, por lo que no se realizó ningún cargo a tu tarjeta. Inténtalo de nuevo.",
+    "OrderAlreadyProcessedError": "Este pedido ya fue procesado. Revisa tus pedidos antes de pagar de nuevo.",
     "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido.",
     "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
@@ -520,13 +522,10 @@
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Método de Pago",
-    "completeForm": "Por favor completa el formulario para proceder con el pago",
     "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
     "physicalPayment": "Pago en punto físico",
     "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico.",
-    "loadingPaymentForm": "Cargando formulario de pago...",
-    "retryCardPayment": "Intentar de nuevo",
     "placePhysicalOrder": "Realizar Pedido",
     "placingPhysicalOrder": "Realizando pedido..."
   },
@@ -1088,7 +1087,10 @@
   },
   "RefundList": {
     "title": "Reembolsos",
-    "provider": { "STRIPE": "Stripe", "PAYPAL": "PayPal" },
+    "provider": {
+      "STRIPE": "Stripe",
+      "PAYPAL": "PayPal"
+    },
     "refunded": "Reembolsado por {provider}",
     "refundedByHand": "Reembolsado a mano",
     "giveBackByHand": "No hay un pago con tarjeta o PayPal para reembolsar. Devuelve el dinero a mano y luego márcalo aquí.",
@@ -1430,11 +1432,8 @@
     "processing": "Procesando...",
     "error": {
       "unknown": "Ocurrió un error desconocido",
-      "unexpected": "Ocurrió un error inesperado",
-      "signInRequired": "Tu sesión ha expirado. Inicia sesión de nuevo para pagar.",
-      "saveDeliveryDetails": "No pudimos guardar tus detalles de entrega, por lo que no se realizó ningún cargo a tu tarjeta. Inténtalo de nuevo."
-    },
-    "OrderAlreadyProcessedError": "Este pedido ya fue procesado. Revisa tus pedidos antes de pagar de nuevo."
+      "unexpected": "Ocurrió un error inesperado"
+    }
   },
   "SalesOverviewChart": {
     "title": "Resumen de Ventas"

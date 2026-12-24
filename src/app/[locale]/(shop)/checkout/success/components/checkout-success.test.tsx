@@ -201,6 +201,7 @@ describe('CheckoutSuccess', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText('confirmationNotSent')).not.toBeInTheDocument();
+    expect(mockFetch).toHaveBeenLastCalledWith('/api/payments/pi_1');
   });
 
   test.each([
@@ -250,6 +251,10 @@ describe('CheckoutSuccess', () => {
     expect(await screen.findByText('title')).toBeInTheDocument();
     expect(screen.getByText('confirmationSent')).toBeInTheDocument();
     expect(mockCompleteCheckout).toHaveBeenCalledWith('pi_1');
+    expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
+      '/api/payments/pi_1/confirm',
+      { method: 'POST' },
+    );
   });
 
   test('explains that the bank is still confirming the payment', async () => {

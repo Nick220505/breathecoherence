@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -13,26 +13,32 @@ import type { Checkout as CheckoutForm } from '@/features/orders/validators';
 
 import { Checkout } from './checkout';
 
-interface MockElementsProps {
-  children: React.ReactNode;
-  options: { clientSecret: string };
+interface MockStripePaymentFormProps {
+  error: string | null;
+  onPreparePayment: () => Promise<string | null>;
 }
 
 const {
   cartState,
   mockCompleteCheckout,
   mockFetch,
+  mockPaidSecret,
   mockPush,
   mockRefreshCart,
   mockUseSession,
   translate,
 } = vi.hoisted(() => {
   process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY = 'pk_test_123';
-  const errorCodes = ['CheckoutTotalChangedError', 'InsufficientStockError'];
+  const errorCodes = [
+    'CheckoutTotalChangedError',
+    'InsufficientStockError',
+    'OrderAlreadyProcessedError',
+  ];
 
   return {
     cartState: { cart: [{}], isCartReady: true, total: 0 },
     mockFetch: vi.fn(),
+    mockPaidSecret: vi.fn(),
     mockPush: vi.fn(),
     mockCompleteCheckout: vi.fn(),
     mockRefreshCart: vi.fn(),
@@ -78,10 +84,7 @@ vi.mock('@/lib/auth-client', () => ({
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
 
 vi.mock('@stripe/react-stripe-js', () => ({
-  Elements: ({ children, options }: MockElementsProps) => {
-    const [mountedClientSecret] = useState(options.clientSecret);
-    return <div data-testid={mountedClientSecret}>{children}</div>;
-  },
+  Elements: ({ children }: { children: React.ReactNode }) => children,
 }));
 
 vi.mock('./checkout-order-summary', () => ({
@@ -93,8 +96,16 @@ vi.mock('./paypal-payment-button', () => ({
 }));
 
 vi.mock('./stripe-payment-form', () => ({
-  StripePaymentForm: ({ orderId }: { orderId: string }) => (
-    <div data-testid="stripe-payment-form">{orderId}</div>
+  StripePaymentForm: ({
+    error,
+    onPreparePayment,
+  }: MockStripePaymentFormProps) => (
+    <>
+      <button onClick={async () => mockPaidSecret(await onPreparePayment())}>
+        pay with card
+      </button>
+      {error && <p role="alert">{error}</p>}
+    </>
   ),
 }));
 
@@ -132,6 +143,9 @@ const succeedWith = (clientSecret: string) =>
     Response.json({ clientSecret, orderId: `order-${clientSecret}` }),
   );
 
+const payWithCard = () =>
+  act(async () => fireEvent.click(screen.getByText('pay with card')));
+
 const renderFilledCheckout = () => {
   const view = render(<Checkout />);
   fireEvent.click(screen.getByText('fill form'));
@@ -141,6 +155,7 @@ const renderFilledCheckout = () => {
 beforeEach(() => {
   setCartQuantity(1);
   mockFetch.mockReset();
+  mockPaidSecret.mockReset();
   mockPush.mockReset();
   mockCompleteCheckout.mockReset();
   mockRefreshCart.mockReset();
@@ -197,201 +212,170 @@ describe('Checkout start', () => {
 });
 
 describe('Checkout card payment', () => {
-  test('shows the card form once the payment is set up', async () => {
+  test('creates nothing until the customer pays', async () => {
+    renderFilledCheckout();
+    await act(async () => undefined);
+
+    expect(screen.getByText('pay with card')).toBeVisible();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  test('creates the order with the details, notes and total on the screen', async () => {
     succeedWith('secret_1');
     renderFilledCheckout();
 
-    expect(await screen.findByTestId('stripe-payment-form')).toBeVisible();
-    expect(screen.queryByText('retryCardPayment')).not.toBeInTheDocument();
+    await payWithCard();
+
+    expect(mockPaidSecret).toHaveBeenCalledExactlyOnceWith('secret_1');
+    expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
+      '/api/stripe/create-payment-intent?locale=es',
+      expect.objectContaining({ method: 'POST' }),
+    );
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+      totalCents: 2119,
+      items: [{ id: 'cube', quantity: 1 }],
+      shippingDetails: {
+        name: 'Test Buyer',
+        email: 'buyer@example.com',
+        address: '123 Main St',
+        city: 'Austin',
+        state: 'TX',
+        zipCode: '78701',
+        orderNotes: 'Ring twice',
+      },
+    });
   });
 
-  test('explains a known error returned by the API', async () => {
-    failWith(409, { error: 'x', errorCode: 'InsufficientStockError' });
-    renderFilledCheckout();
-
-    expect(await screen.findByText('InsufficientStockError')).toBeVisible();
-    expect(screen.queryByText('loadingPaymentForm')).not.toBeInTheDocument();
-  });
-
-  test('refreshes the cart when the total changed', async () => {
-    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
-    renderFilledCheckout();
-
-    expect(await screen.findByText('CheckoutTotalChangedError')).toBeVisible();
-    expect(mockRefreshCart).toHaveBeenCalledTimes(2);
-  });
-
-  test('keeps saying why the total changed next to the new card form', async () => {
-    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
-    setCartQuantity(2);
-    const { rerender } = renderFilledCheckout();
-    await screen.findByText('CheckoutTotalChangedError');
-
+  test('pays the same order again after a declined card, with the latest details', async () => {
     succeedWith('secret_1');
-    setCartQuantity(1);
-    rerender(<Checkout />);
+    renderFilledCheckout();
+    await payWithCard();
 
-    expect(await screen.findByTestId('stripe-payment-form')).toBeVisible();
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'CheckoutTotalChangedError',
+    mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await payWithCard();
+
+    expect(mockPaidSecret.mock.calls).toEqual([['secret_1'], ['secret_1']]);
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(mockFetch).toHaveBeenLastCalledWith(
+      '/api/orders/order-secret_1/shipping',
+      expect.objectContaining({
+        method: 'PUT',
+        body: expect.stringContaining('"postalCode":"78701"'),
+      }),
     );
   });
 
-  test('shows a general message for an unknown error', async () => {
-    failWith(500, { error: 'Error creating payment intent' });
+  test('keeps the order when the customer looks at another payment method', async () => {
+    succeedWith('secret_1');
     renderFilledCheckout();
+    await payWithCard();
+    fireEvent.click(screen.getByLabelText('paypal'));
+    fireEvent.click(screen.getByLabelText('cardPayment'));
 
-    expect(await screen.findByText('cardPaymentError')).toBeVisible();
+    mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
+    await payWithCard();
+
+    expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_1');
   });
 
-  test('asks a signed out customer to sign in', async () => {
-    failWith(401, { error: 'Authentication required' });
-    renderFilledCheckout();
+  test('creates another order when the cart changed', async () => {
+    succeedWith('secret_1');
+    const { rerender } = renderFilledCheckout();
+    await payWithCard();
 
-    expect(await screen.findByText('signInRequired')).toBeVisible();
+    succeedWith('secret_2');
+    setCartQuantity(2);
+    rerender(<Checkout />);
+    await payWithCard();
+
+    expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_2');
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
+      totalCents: 4238,
+      items: [{ id: 'cube', quantity: 2 }],
+    });
   });
+
+  test('refreshes the cart and keeps saying why the total changed', async () => {
+    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
+    const { rerender } = renderFilledCheckout();
+
+    await payWithCard();
+    setCartQuantity(2);
+    rerender(<Checkout />);
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'CheckoutTotalChangedError',
+    );
+    expect(mockRefreshCart).toHaveBeenCalledTimes(2);
+    expect(mockPaidSecret).toHaveBeenCalledExactlyOnceWith(null);
+
+    fireEvent.click(screen.getByText('accept changes'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  test.each([
+    {
+      status: 409,
+      body: { error: 'x', errorCode: 'InsufficientStockError' },
+      message: 'InsufficientStockError',
+    },
+    { status: 401, body: { error: 'x' }, message: 'signInRequired' },
+    { status: 500, body: { error: 'x' }, message: 'cardPaymentError' },
+  ])(
+    'explains why the order was not created ($status)',
+    async ({ status, body, message }) => {
+      failWith(status, body);
+      renderFilledCheckout();
+
+      await payWithCard();
+
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
+      expect(mockPaidSecret).toHaveBeenCalledExactlyOnceWith(null);
+    },
+  );
+
+  test.each([
+    {
+      status: 409,
+      body: { error: 'x', errorCode: 'OrderAlreadyProcessedError' },
+      message: 'OrderAlreadyProcessedError',
+    },
+    { status: 500, body: { error: 'x' }, message: 'deliveryDetailsError' },
+  ])(
+    'does not pay again when the details cannot be saved ($status)',
+    async ({ status, body, message }) => {
+      succeedWith('secret_1');
+      renderFilledCheckout();
+      await payWithCard();
+
+      failWith(status, body);
+      await payWithCard();
+
+      expect(screen.getByRole('alert')).toHaveTextContent(message);
+      expect(mockPaidSecret).toHaveBeenLastCalledWith(null);
+    },
+  );
 
   test('shows a general message when the network fails', async () => {
     mockFetch.mockRejectedValueOnce(new Error('offline'));
     renderFilledCheckout();
 
-    expect(await screen.findByText('cardPaymentError')).toBeVisible();
-    expect(mockFetch).toHaveBeenCalledTimes(1);
-  });
+    await payWithCard();
 
-  test('loads the card form after a successful retry', async () => {
-    failWith(500, { error: 'Error creating payment intent' });
-    renderFilledCheckout();
-    const retryButton = await screen.findByText('retryCardPayment');
-
-    succeedWith('secret_1');
-    fireEvent.click(retryButton);
-
-    expect(await screen.findByTestId('stripe-payment-form')).toBeVisible();
-    expect(screen.queryByText('cardPaymentError')).not.toBeInTheDocument();
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-  });
-
-  test('tries again on its own when the cart changes', async () => {
-    failWith(409, { error: 'x', errorCode: 'InsufficientStockError' });
-    setCartQuantity(2);
-    const { rerender } = renderFilledCheckout();
-    await screen.findByText('InsufficientStockError');
-
-    succeedWith('secret_1');
-    setCartQuantity(1);
-    rerender(<Checkout />);
-
-    expect(await screen.findByTestId('stripe-payment-form')).toBeVisible();
-    expect(screen.queryByText('retryCardPayment')).not.toBeInTheDocument();
-  });
-
-  test('pays with the newest payment when the cart changes', async () => {
-    succeedWith('secret_1');
-    const { rerender } = renderFilledCheckout();
-    await screen.findByTestId('secret_1');
-
-    succeedWith('secret_2');
-    setCartQuantity(2);
-    rerender(<Checkout />);
-
-    expect(await screen.findByTestId('secret_2')).toBeVisible();
-    expect(screen.queryByTestId('secret_1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('stripe-payment-form')).toHaveTextContent(
-      'order-secret_2',
-    );
-  });
-
-  test('hides the old card form until the payment for the changed cart is ready', async () => {
-    succeedWith('secret_1');
-    const { rerender } = renderFilledCheckout();
-    await screen.findByTestId('secret_1');
-
-    const newPayment = Promise.withResolvers<Response>();
-    mockFetch.mockReturnValueOnce(newPayment.promise);
-    setCartQuantity(2);
-    rerender(<Checkout />);
-
-    expect(await screen.findByText('loadingPaymentForm')).toBeVisible();
-    expect(screen.queryByTestId('secret_1')).not.toBeInTheDocument();
-
-    newPayment.resolve(
-      Response.json({ clientSecret: 'secret_2', orderId: 'order-2' }),
-    );
-    expect(await screen.findByTestId('secret_2')).toBeVisible();
-  });
-
-  test('keeps each payment with its own order when the cart changes back', async () => {
-    succeedWith('secret_1');
-    const { rerender } = renderFilledCheckout();
-    await screen.findByTestId('secret_1');
-
-    succeedWith('secret_2');
-    setCartQuantity(2);
-    rerender(<Checkout />);
-    await screen.findByTestId('secret_2');
-
-    setCartQuantity(1);
-    rerender(<Checkout />);
-
-    await screen.findByTestId('secret_1');
-    expect(screen.getByTestId('stripe-payment-form')).toHaveTextContent(
-      'order-secret_1',
-    );
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-  });
-
-  test('sends the order notes with the payment', async () => {
-    succeedWith('secret_1');
-    renderFilledCheckout();
-    await screen.findByTestId('secret_1');
-
-    const paymentIntentRequest = JSON.parse(mockFetch.mock.calls[0][1].body);
-    expect(paymentIntentRequest).toMatchObject({
-      totalCents: 2119,
-      items: [{ id: 'cube', quantity: 1 }],
-    });
-    expect(paymentIntentRequest.shippingDetails).toEqual({
-      name: 'Test Buyer',
-      email: 'buyer@example.com',
-      address: '123 Main St',
-      city: 'Austin',
-      state: 'TX',
-      zipCode: '78701',
-      orderNotes: 'Ring twice',
-    });
-  });
-
-  test('never shows the previous card form after a failed cart change', async () => {
-    succeedWith('secret_1');
-    const { rerender } = renderFilledCheckout();
-    await screen.findByTestId('stripe-payment-form');
-
-    failWith(500, { error: 'Error creating payment intent' });
-    setCartQuantity(2);
-    rerender(<Checkout />);
-    const retryButton = await screen.findByText('retryCardPayment');
-
-    mockFetch.mockReturnValueOnce(new Promise(() => undefined));
-    fireEvent.click(retryButton);
-
-    expect(await screen.findByText('loadingPaymentForm')).toBeVisible();
-    expect(screen.queryByTestId('stripe-payment-form')).not.toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent('cardPaymentError');
+    expect(mockPaidSecret).toHaveBeenCalledExactlyOnceWith(null);
   });
 });
 
 describe('Checkout physical payment', () => {
   const placePhysicalOrder = async () => {
-    succeedWith('secret_1');
     renderFilledCheckout();
-    await screen.findByTestId('secret_1');
     fireEvent.click(screen.getByLabelText('physicalPayment'));
     fireEvent.click(await screen.findByText('placePhysicalOrder'));
   };
 
   test('opens the confirmation page after placing the order', async () => {
     const orderPlaced = placePhysicalOrder();
-    await screen.findByTestId('secret_1');
     mockFetch.mockResolvedValueOnce(
       Response.json({ orderId: 'order-1', status: 'PENDING' }, { status: 201 }),
     );
@@ -404,7 +388,7 @@ describe('Checkout physical payment', () => {
       }),
     );
     expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
-    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
+    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({
       totalCents: 2119,
       items: [{ id: 'cube', quantity: 1 }],
     });
@@ -412,7 +396,6 @@ describe('Checkout physical payment', () => {
 
   test('removes the price warning when the customer accepts the changes', async () => {
     const orderPlaced = placePhysicalOrder();
-    await screen.findByTestId('secret_1');
     failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
     await orderPlaced;
     expect(await screen.findByText('CheckoutTotalChangedError')).toBeVisible();
@@ -447,7 +430,6 @@ describe('Checkout physical payment', () => {
     'shows a translated message for a $status response',
     async ({ status, body, message }) => {
       const orderPlaced = placePhysicalOrder();
-      await screen.findByTestId('secret_1');
       failWith(status, body);
       await orderPlaced;
 

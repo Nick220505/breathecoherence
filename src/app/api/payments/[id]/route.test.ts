@@ -8,7 +8,6 @@ import {
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import type { PaymentDetails } from '@/features/payments/types';
-import { InsufficientStockError } from '@/features/products/errors';
 
 import { GET } from './route';
 
@@ -86,7 +85,6 @@ describe('Payments [id] API Route', () => {
     [new PaymentAccessDeniedError(), 403],
     [new PaymentOrderNotFoundError(), 404],
     [new OrderNotFoundError(), 404],
-    [new InsufficientStockError(), 409],
   ])('maps %s to status %i', async (error, status) => {
     vi.mocked(paymentService.getPaymentDetails).mockRejectedValue(error);
 

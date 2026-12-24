@@ -455,6 +455,46 @@ describe('paymentService.handlePaymentIntentFailed', () => {
 });
 
 describe('paymentService.getPaymentDetails', () => {
+  const owner = { id: 'user-1', role: 'USER' as const };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRetrieve.mockResolvedValue({
+      id: 'pi_123',
+      status: 'succeeded',
+      amount: 2253,
+      metadata: { orderId: 'order-1', userId: 'user-1' },
+    });
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ status: 'PENDING', totalCents: 2253 }),
+    );
+  });
+
+  test('reads a paid order without confirming it or sending its email', async () => {
+    const paymentDetails = await paymentService.getPaymentDetails(
+      'pi_123',
+      owner,
+    );
+
+    expect(paymentDetails).toMatchObject({
+      paymentIntentId: 'pi_123',
+      status: 'succeeded',
+      receipt: { orderId: 'order-1', status: 'PENDING', totalCents: 2253 },
+    });
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    expect(paymentRepository.create).not.toHaveBeenCalled();
+  });
+
+  test('denies a customer who does not own the payment', async () => {
+    await expect(
+      paymentService.getPaymentDetails('pi_123', { ...owner, id: 'user-2' }),
+    ).rejects.toThrow(PaymentAccessDeniedError);
+    expect(orderService.getById).not.toHaveBeenCalled();
+  });
+});
+
+describe('paymentService.confirmCardPayment', () => {
   const owner: { id: string; role: 'USER' | 'EMPLOYEE' | 'ADMIN' } = {
     id: 'user-1',
     role: 'USER',
@@ -478,7 +518,7 @@ describe('paymentService.getPaymentDetails', () => {
   });
 
   test('returns details and processes a succeeded payment for the owner', async () => {
-    const paymentDetails = await paymentService.getPaymentDetails(
+    const paymentDetails = await paymentService.confirmCardPayment(
       'pi_123',
       owner,
     );
@@ -506,7 +546,7 @@ describe('paymentService.getPaymentDetails', () => {
       metadata: { orderId: 'order-1', userId: 'user-1', locale: 'es' },
     });
 
-    await paymentService.getPaymentDetails('pi_123', owner);
+    await paymentService.confirmCardPayment('pi_123', owner);
 
     expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith({
       orderId: 'order-1',
@@ -524,7 +564,10 @@ describe('paymentService.getPaymentDetails', () => {
       .spyOn(console, 'error')
       .mockImplementation(() => {});
 
-    const { receipt } = await paymentService.getPaymentDetails('pi_123', owner);
+    const { receipt } = await paymentService.confirmCardPayment(
+      'pi_123',
+      owner,
+    );
 
     expect(receipt).toMatchObject({
       status: 'PAID',
@@ -541,7 +584,7 @@ describe('paymentService.getPaymentDetails', () => {
       metadata: { orderId: 'order-1', userId: 'user-1' },
     });
 
-    await paymentService.getPaymentDetails('pi_123', owner);
+    await paymentService.confirmCardPayment('pi_123', owner);
 
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
@@ -556,7 +599,7 @@ describe('paymentService.getPaymentDetails', () => {
     });
 
     await expect(
-      paymentService.getPaymentDetails('pi_123', owner),
+      paymentService.confirmCardPayment('pi_123', owner),
     ).rejects.toThrow(PaymentAccessDeniedError);
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
@@ -570,7 +613,7 @@ describe('paymentService.getPaymentDetails', () => {
     });
 
     await expect(
-      paymentService.getPaymentDetails('pi_123', owner),
+      paymentService.confirmCardPayment('pi_123', owner),
     ).rejects.toThrow(PaymentAccessDeniedError);
   });
 
@@ -582,7 +625,7 @@ describe('paymentService.getPaymentDetails', () => {
       metadata: { orderId: 'order-1', userId: 'someone-else' },
     });
 
-    const paymentDetails = await paymentService.getPaymentDetails('pi_123', {
+    const paymentDetails = await paymentService.confirmCardPayment('pi_123', {
       id: 'admin-1',
       role: 'ADMIN',
     });
@@ -599,7 +642,7 @@ describe('paymentService.getPaymentDetails', () => {
     });
 
     await expect(
-      paymentService.getPaymentDetails('pi_123', owner),
+      paymentService.confirmCardPayment('pi_123', owner),
     ).rejects.toThrow(PaymentOrderNotFoundError);
   });
 });

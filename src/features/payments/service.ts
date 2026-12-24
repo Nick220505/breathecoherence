@@ -33,6 +33,7 @@ import {
 import { paymentRepository } from './repository';
 import type { PaymentInsert } from './schema';
 import type {
+  CardPayment,
   OrderEmailRecipient,
   PaymentDetails,
   PaymentRequester,
@@ -45,18 +46,24 @@ import {
 export const paymentService = {
   async getPaymentDetails(
     paymentIntentId: string,
-    { id: requesterId, role }: PaymentRequester,
+    requester: PaymentRequester,
   ): Promise<PaymentDetails> {
-    const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
-
-    const isPaymentOwner = paymentIntent.metadata?.userId === requesterId;
-    if (role !== 'ADMIN' && !isPaymentOwner)
-      throw new PaymentAccessDeniedError();
-
-    const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
-      paymentIntent.metadata,
+    const { paymentIntent, metadata } = await getCardPayment(
+      paymentIntentId,
+      requester,
     );
-    if (!success) throw new PaymentOrderNotFoundError();
+    const order = await orderService.getById(metadata.orderId);
+    return toPaymentDetails(paymentIntent, order);
+  },
+
+  async confirmCardPayment(
+    paymentIntentId: string,
+    requester: PaymentRequester,
+  ): Promise<PaymentDetails> {
+    const { paymentIntent, metadata } = await getCardPayment(
+      paymentIntentId,
+      requester,
+    );
 
     if (paymentIntent.status === 'succeeded') {
       const paidOrder = await confirmPayment(
@@ -72,12 +79,7 @@ export const paymentService = {
     }
 
     const order = await orderService.getById(metadata.orderId);
-    const paymentDetails: PaymentDetails = {
-      paymentIntentId,
-      status: paymentIntent.status,
-      receipt: getOrderReceipt(order),
-    };
-    return paymentDetails;
+    return toPaymentDetails(paymentIntent, order);
   },
 
   async capturePayPalOrder(
@@ -284,6 +286,32 @@ export const paymentService = {
     }
   },
 };
+
+const getCardPayment = async (
+  paymentIntentId: string,
+  { id: requesterId, role }: PaymentRequester,
+): Promise<CardPayment> => {
+  const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+  const isPaymentOwner = paymentIntent.metadata?.userId === requesterId;
+  if (role !== 'ADMIN' && !isPaymentOwner) throw new PaymentAccessDeniedError();
+
+  const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
+    paymentIntent.metadata,
+  );
+  if (!success) throw new PaymentOrderNotFoundError();
+
+  return { paymentIntent, metadata };
+};
+
+const toPaymentDetails = (
+  { id: paymentIntentId, status }: Stripe.PaymentIntent,
+  order: OrderWithItemsAndProducts,
+): PaymentDetails => ({
+  paymentIntentId,
+  status,
+  receipt: getOrderReceipt(order),
+});
 
 const toCardPayment = (
   { id, amount_received: amountCents }: Stripe.PaymentIntent,

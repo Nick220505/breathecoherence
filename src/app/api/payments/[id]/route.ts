@@ -8,13 +8,12 @@ import {
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import type { PaymentDetails } from '@/features/payments/types';
-import { InsufficientStockError } from '@/features/products/errors';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Get payment details
- * @description Retrieve payment intent details and associated order information
+ * @description Retrieve payment intent details and associated order information. It changes nothing.
  * @pathParams id
  * @response PaymentDetails
  * @responseDescription Payment intent details with order reference
@@ -55,12 +54,6 @@ export async function GET(
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 404 },
-      );
-    }
-    if (error instanceof InsufficientStockError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
       );
     }
     reportError('Error fetching payment details:', error);

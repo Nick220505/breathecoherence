@@ -2,16 +2,15 @@
 
 import { useId, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
-import { AlertCircle, Banknote, CreditCard, Wallet2 } from 'lucide-react';
+import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
 import { hasLocale, useLocale, useTranslations } from 'next-intl';
 import { UseFormReturn } from 'react-hook-form';
 
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import type { PaymentIntentResponse } from '@/features/checkout/types';
+import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
 import { routing } from '@/i18n/routing';
 import { loadLocalizedStripe } from '@/lib/stripe-client';
@@ -20,29 +19,27 @@ import { PayPalPaymentButton } from './paypal-payment-button';
 import { StripePaymentForm } from './stripe-payment-form';
 
 interface CheckoutPaymentMethodProps {
-  cardPayment: PaymentIntentResponse | undefined;
   cardPaymentError: string | null;
-  cardPaymentNotice: string | null;
+  onCardPaymentErrorChange: (error: string | null) => void;
+  onPrepareCardPayment: () => Promise<string | null>;
   form: UseFormReturn<Checkout>;
   items: CheckoutRequest['items'];
   totalCents: number;
   paymentMethod: string;
   onPaymentMethodChange: (value: string) => void;
-  onRetryCardPayment: () => void;
   physicalOrderError: string | null;
   onPlacePhysicalOrder: () => void;
 }
 
 export function CheckoutPaymentMethod({
-  cardPayment,
   cardPaymentError,
-  cardPaymentNotice,
+  onCardPaymentErrorChange,
+  onPrepareCardPayment,
   form,
   items,
   totalCents,
   paymentMethod,
   onPaymentMethodChange,
-  onRetryCardPayment,
   physicalOrderError,
   onPlacePhysicalOrder,
 }: Readonly<CheckoutPaymentMethodProps>) {
@@ -88,47 +85,23 @@ export function CheckoutPaymentMethod({
       </RadioGroup>
 
       {paymentMethod === 'card' && (
-        <div className="mt-6 space-y-4">
-          {cardPaymentNotice && !cardPaymentError && isValid && (
-            <Alert role="status">
-              <AlertCircle />
-              <AlertDescription>{cardPaymentNotice}</AlertDescription>
-            </Alert>
-          )}
-          {cardPaymentError && isValid ? (
-            <div className="flex min-h-[100px] flex-col items-center justify-center gap-4 text-center">
-              <p className="text-sm text-red-500">{cardPaymentError}</p>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onRetryCardPayment}
-              >
-                {t('retryCardPayment')}
-              </Button>
-            </div>
-          ) : cardPayment && isValid ? (
-            <Elements
-              key={cardPayment.clientSecret}
-              stripe={stripePromise}
-              options={{
-                clientSecret: cardPayment.clientSecret,
-                locale: stripeLocale,
-              }}
-            >
-              <StripePaymentForm
-                orderId={cardPayment.orderId}
-                getValues={getValues}
-              />
-            </Elements>
-          ) : isValid ? (
-            <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
-              {t('loadingPaymentForm')}
-            </div>
-          ) : (
-            <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
-              {t('completeForm')}
-            </div>
-          )}
+        <div className="mt-6">
+          <Elements
+            stripe={stripePromise}
+            options={{
+              mode: 'payment',
+              amount: totalCents,
+              currency: CARD_PAYMENT_CURRENCY,
+              locale: stripeLocale,
+            }}
+          >
+            <StripePaymentForm
+              form={form}
+              error={cardPaymentError}
+              onErrorChange={onCardPaymentErrorChange}
+              onPreparePayment={onPrepareCardPayment}
+            />
+          </Elements>
         </div>
       )}
 

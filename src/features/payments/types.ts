@@ -1,6 +1,15 @@
+import type Stripe from 'stripe';
+
 import type { OrderReceipt } from '@/features/checkout/types';
 import type { OrderConfirmationEmailData } from '@/features/orders/types';
 import type { UserSummary } from '@/features/users/types';
+
+import type { PaymentIntentMetadata } from './validators';
+
+export interface CardPayment {
+  paymentIntent: Stripe.PaymentIntent;
+  metadata: PaymentIntentMetadata;
+}
 
 export interface PaymentDetails {
   paymentIntentId: string;

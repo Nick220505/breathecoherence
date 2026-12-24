@@ -3071,7 +3071,7 @@
       "get": {
         "operationId": "get-payments-{id}",
         "summary": "Get payment details",
-        "description": "Retrieve payment intent details and associated order information",
+        "description": "Retrieve payment intent details and associated order information. It changes nothing.",
         "tags": ["Payments"],
         "parameters": [
           {
@@ -3088,6 +3088,38 @@
         "responses": {
           "200": {
             "description": "Payment intent details with order reference",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/{id}/confirm": {
+      "post": {
+        "operationId": "post-payments-{id}-confirm",
+        "summary": "Confirm a card payment",
+        "description": "Ask Stripe for the state of the customer's own payment and, when it succeeded, mark its order as paid and send the confirmation email. The webhook does the same, so calling it again changes nothing.",
+        "tags": ["Payments"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment intent details with the updated order",
             "content": {
               "application/json": {
                 "schema": {
