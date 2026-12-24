@@ -862,7 +862,7 @@ Photos are files in a public Vercel Blob store, and `products.image_url` stores 
 - **Product rules:** `src/features/products/image-storage.ts` decodes, names and deletes the file of a photo. Only `productService` calls it.
 - **New photos:** the browser shrinks the photo (`read-product-image.ts`) and sends it encoded in `image`. In an update, a missing `image` keeps the saved photo and `null` removes it. The API never accepts a URL.
 - **Replaced photos:** every upload gets a new name, so the URL can be cached for a year. The earlier file is deleted after the product is saved, and the new one is deleted when saving fails.
-- **Display:** `getProductImage` falls back to the picture of the category. `next/image` serves the photos through `images.remotePatterns` in `next.config.ts`.
+- **Display:** `getProductImage` falls back to the picture of the category. `next/image` serves only the photos of the staging and production stores, whose hosts are listed in `images.remotePatterns` in `next.config.ts`.
 
 ---
 
