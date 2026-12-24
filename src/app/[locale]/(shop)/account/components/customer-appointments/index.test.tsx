@@ -18,7 +18,7 @@ import type {
   ScheduledAppointmentSlot,
 } from '@/features/appointments/types';
 
-import { CustomerAppointments } from './customer-appointments';
+import { CustomerAppointments } from './index';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',

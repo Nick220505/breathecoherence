@@ -968,6 +968,12 @@
     "empty": "There are no therapists with published hours yet."
   },
   "TherapistSchedule": {
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "timezone": "Appointment times use Eastern Time (Florida).",
+    "availabilityError": "Could not refresh availability. Booking is temporarily disabled."
+  },
+  "ScheduleSlot": {
     "days": {
       "1": "Monday",
       "2": "Tuesday",
@@ -975,13 +981,11 @@
       "4": "Thursday",
       "5": "Friday"
     },
-    "previousWeek": "Previous week",
-    "nextWeek": "Next week",
     "available": "Available",
     "unavailable": "Unavailable",
-    "occupied": "Occupied",
-    "timezone": "Appointment times use Eastern Time (Florida).",
-    "availabilityError": "Could not refresh availability. Booking is temporarily disabled.",
+    "occupied": "Occupied"
+  },
+  "BookingDialog": {
     "confirmTitle": "Confirm your appointment",
     "confirmDescription": "Review your appointment with {therapistName}.",
     "cashAppointmentFee": "Appointment fee: {price} USD",
@@ -996,23 +1000,27 @@
   "TherapistAgenda": {
     "title": "My agenda",
     "description": "Select an appointment to see its details, or a free hour to block it. The agenda updates by itself.",
-    "view": "Agenda view",
-    "day": "Day",
-    "week": "Week",
-    "today": "Today",
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "appointmentCount": "{count, plural, =0 {No appointments} one {# appointment} other {# appointments}}",
-    "available": "Available",
-    "blocked": "Blocked",
-    "unavailable": "Unavailable",
     "loadError": "Could not refresh your agenda. The information may be out of date.",
     "blockSaved": "Hours blocked. Customers can no longer book them.",
     "blockRemoved": "Hours available again.",
     "blockNotAllowed": "These hours can no longer be blocked. They may have just been booked.",
     "blockError": "Could not update your agenda. Please try again."
+  },
+  "AgendaToolbar": {
+    "view": "Agenda view",
+    "day": "Day",
+    "week": "Week",
+    "today": "Today"
+  },
+  "AgendaSlot": {
+    "available": "Available",
+    "blocked": "Blocked",
+    "unavailable": "Unavailable"
   },
   "WeeklyScheduleForm": {
     "title": "My weekly hours",
@@ -1345,13 +1353,23 @@
     "description": "Manage your upcoming therapeutic appointments.",
     "appointmentCount": "{count, plural, one {# upcoming appointment} other {# upcoming appointments}}",
     "empty": "You do not have any upcoming appointments.",
-    "book": "Book an appointment",
+    "book": "Book an appointment"
+  },
+  "AppointmentCard": {
     "reschedule": "Reschedule",
-    "cancel": "Cancel",
+    "cancel": "Cancel"
+  },
+  "CancelAppointmentDialog": {
     "cancelTitle": "Cancel appointment",
     "cancelDescription": "Are you sure you want to cancel this appointment?",
     "keepAppointment": "Keep appointment",
     "confirmCancel": "Confirm cancellation",
+    "slotUnavailable": "That time is no longer available. Choose another time.",
+    "saving": "Saving...",
+    "cancelled": "Appointment cancelled.",
+    "changeError": "Could not update the appointment. Please try again."
+  },
+  "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reschedule appointment",
     "rescheduleDescription": "Choose a future available date and time.",
     "date": "Date",
@@ -1365,7 +1383,6 @@
     "confirmReschedule": "Confirm new time",
     "close": "Close",
     "saving": "Saving...",
-    "cancelled": "Appointment cancelled.",
     "rescheduled": "Appointment rescheduled.",
     "changeError": "Could not update the appointment. Please try again."
   },

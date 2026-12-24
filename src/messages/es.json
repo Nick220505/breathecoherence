@@ -968,6 +968,12 @@
     "empty": "Todavía no hay terapeutas con horarios publicados."
   },
   "TherapistSchedule": {
+    "previousWeek": "Semana anterior",
+    "nextWeek": "Siguiente semana",
+    "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
+    "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas."
+  },
+  "ScheduleSlot": {
     "days": {
       "1": "Lunes",
       "2": "Martes",
@@ -975,13 +981,11 @@
       "4": "Jueves",
       "5": "Viernes"
     },
-    "previousWeek": "Semana anterior",
-    "nextWeek": "Siguiente semana",
     "available": "Disponible",
     "unavailable": "No disponible",
-    "occupied": "Ocupado",
-    "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
-    "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas.",
+    "occupied": "Ocupado"
+  },
+  "BookingDialog": {
     "confirmTitle": "Confirma tu cita",
     "confirmDescription": "Revisa tu cita con {therapistName}.",
     "cashAppointmentFee": "Precio de la cita: {price} (USD)",
@@ -996,23 +1000,27 @@
   "TherapistAgenda": {
     "title": "Mi agenda",
     "description": "Selecciona una cita para ver sus detalles o una hora libre para bloquearla. La agenda se actualiza sola.",
-    "view": "Vista de la agenda",
-    "day": "Día",
-    "week": "Semana",
-    "today": "Hoy",
     "previousDay": "Día anterior",
     "nextDay": "Siguiente día",
     "previousWeek": "Semana anterior",
     "nextWeek": "Siguiente semana",
     "appointmentCount": "{count, plural, =0 {Sin citas} one {# cita} other {# citas}}",
-    "available": "Disponible",
-    "blocked": "Bloqueado",
-    "unavailable": "No disponible",
     "loadError": "No se pudo actualizar tu agenda. Es posible que la información no esté al día.",
     "blockSaved": "Horario bloqueado. Los clientes ya no pueden reservarlo.",
     "blockRemoved": "Horario disponible de nuevo.",
     "blockNotAllowed": "Ya no es posible bloquear ese horario. Puede que se acabe de reservar.",
     "blockError": "No se pudo actualizar tu agenda. Inténtalo de nuevo."
+  },
+  "AgendaToolbar": {
+    "view": "Vista de la agenda",
+    "day": "Día",
+    "week": "Semana",
+    "today": "Hoy"
+  },
+  "AgendaSlot": {
+    "available": "Disponible",
+    "blocked": "Bloqueado",
+    "unavailable": "No disponible"
   },
   "WeeklyScheduleForm": {
     "title": "Mi jornada semanal",
@@ -1345,13 +1353,23 @@
     "description": "Administra tus próximas citas terapéuticas.",
     "appointmentCount": "{count, plural, one {# cita próxima} other {# citas próximas}}",
     "empty": "No tienes próximas citas.",
-    "book": "Agendar una cita",
+    "book": "Agendar una cita"
+  },
+  "AppointmentCard": {
     "reschedule": "Reprogramar",
-    "cancel": "Cancelar",
+    "cancel": "Cancelar"
+  },
+  "CancelAppointmentDialog": {
     "cancelTitle": "Cancelar cita",
     "cancelDescription": "¿Seguro que deseas cancelar esta cita?",
     "keepAppointment": "Conservar cita",
     "confirmCancel": "Confirmar cancelación",
+    "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
+    "saving": "Guardando...",
+    "cancelled": "Cita cancelada.",
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
+  },
+  "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reprogramar cita",
     "rescheduleDescription": "Elige una fecha futura y un horario disponible.",
     "date": "Fecha",
@@ -1365,7 +1383,6 @@
     "confirmReschedule": "Confirmar nuevo horario",
     "close": "Cerrar",
     "saving": "Guardando...",
-    "cancelled": "Cita cancelada.",
     "rescheduled": "Cita reprogramada.",
     "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
   },

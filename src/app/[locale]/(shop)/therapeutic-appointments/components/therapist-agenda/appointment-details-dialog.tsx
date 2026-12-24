@@ -9,7 +9,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { formatHour } from '@/features/appointments/dates';
 import type { TherapistAppointmentDetails } from '@/features/appointments/types';
+import { formatCalendarDate } from '@/lib/format-date';
 
 interface AppointmentDetailsDialogProps {
   appointment: TherapistAppointmentDetails;
@@ -22,10 +24,6 @@ export function AppointmentDetailsDialog({
 }: Readonly<AppointmentDetailsDialogProps>) {
   const t = useTranslations('AppointmentDetailsDialog');
   const locale = useLocale();
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'full',
-    timeZone: 'UTC',
-  }).format(new Date(`${appointment.appointmentDate}T12:00:00.000Z`));
 
   return (
     <Dialog
@@ -42,11 +40,13 @@ export function AppointmentDetailsDialog({
         <dl className="space-y-3 text-sm">
           <div>
             <dt className="text-muted-foreground">{t('date')}</dt>
-            <dd>{formattedDate}</dd>
+            <dd>
+              {formatCalendarDate(appointment.appointmentDate, locale, 'full')}
+            </dd>
           </div>
           <div>
             <dt className="text-muted-foreground">{t('time')}</dt>
-            <dd>{`${appointment.hour.toString().padStart(2, '0')}:00`}</dd>
+            <dd>{formatHour(appointment.hour)}</dd>
           </div>
           <div>
             <dt className="text-muted-foreground">{t('customerName')}</dt>

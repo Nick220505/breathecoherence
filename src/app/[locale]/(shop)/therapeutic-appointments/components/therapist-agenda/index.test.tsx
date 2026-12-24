@@ -12,7 +12,7 @@ import type {
   TherapistAppointmentDetails,
 } from '@/features/appointments/types';
 
-import { TherapistAgenda } from './therapist-agenda';
+import { TherapistAgenda } from './index';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'en-US',
