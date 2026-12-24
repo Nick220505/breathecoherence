@@ -15,6 +15,8 @@ import {
 } from '@/components/ui/dialog';
 import type { OrderDetails } from '@/features/orders/types';
 
+import { RefundList } from './refund-list';
+
 interface OrderDetailsDialogProps extends React.ComponentProps<typeof Dialog> {
   orderId: string;
 }
@@ -111,6 +113,7 @@ export function OrderDetailsDialog({
         {order.returnRequests.length > 0 && (
           <ReturnRequestList requests={order.returnRequests} />
         )}
+        {order.refunds.length > 0 && <RefundList refunds={order.refunds} />}
       </div>
     );
   };

@@ -1102,6 +1102,10 @@
               "reason": {
                 "type": "string"
               },
+              "refundCents": {
+                "type": "number",
+                "nullable": true
+              },
               "createdAt": {
                 "type": "string"
               },
@@ -1121,6 +1125,7 @@
               "items",
               "status",
               "reason",
+              "refundCents",
               "createdAt",
               "customerName",
               "customerEmail"
@@ -1190,6 +1195,23 @@
               "customerName",
               "customerEmail"
             ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "object",
+                "nullable": true
+              },
+              "type": {
+                "type": "string",
+                "enum": ["REFUND"]
+              },
+              "createdAt": {
+                "type": "string"
+              }
+            },
+            "required": ["type", "createdAt"]
           },
           {
             "type": "object",
@@ -1314,9 +1336,25 @@
               },
               "required": ["orderId", "items"]
             }
+          },
+          "refunds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "provider": {
+                  "type": "object",
+                  "nullable": true
+                },
+                "isSent": {
+                  "type": "boolean"
+                }
+              },
+              "required": ["provider", "isSent"]
+            }
           }
         },
-        "required": ["items", "returnRequests"]
+        "required": ["items", "returnRequests", "refunds"]
       },
       "orderEditableStatusEnum": {
         "type": "string",
@@ -1406,6 +1444,19 @@
           "totalCents",
           "isConfirmationEmailSent"
         ]
+      },
+      "OrderRefund": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "object",
+            "nullable": true
+          },
+          "isSent": {
+            "type": "boolean"
+          }
+        },
+        "required": ["provider", "isSent"]
       },
       "OrderReturnRequest": {
         "type": "object",
@@ -1645,6 +1696,9 @@
         },
         "required": ["clientSecret", "orderId"]
       },
+      "PaymentProvider": {
+        "type": "object"
+      },
       "PayPalOrderResponse": {
         "type": "object",
         "properties": {
@@ -1773,6 +1827,43 @@
         },
         "required": ["id", "name", "priceCents", "stock", "category"]
       },
+      "RefundAction": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["RETRY", "MARK_AS_REFUNDED"]
+          }
+        },
+        "required": ["action"]
+      },
+      "refundActionSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": ["RETRY", "MARK_AS_REFUNDED"]
+          }
+        },
+        "required": ["action"]
+      },
+      "RefundNotification": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "object",
+            "nullable": true
+          },
+          "type": {
+            "type": "string",
+            "enum": ["REFUND"]
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "createdAt"]
+      },
       "registerSchema": {
         "type": "object",
         "properties": {
@@ -1895,6 +1986,29 @@
         },
         "required": ["email", "code", "password", "confirmPassword"]
       },
+      "ResolvedReturnRequest": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "refund": {
+            "type": "object",
+            "properties": {
+              "provider": {
+                "type": "object",
+                "nullable": true
+              },
+              "isSent": {
+                "type": "boolean"
+              }
+            },
+            "required": ["provider", "isSent"],
+            "nullable": true
+          }
+        },
+        "required": ["orderId", "refund"]
+      },
       "returnReasonField": {
         "type": "string",
         "minLength": 5,
@@ -1973,6 +2087,10 @@
           "reason": {
             "type": "string"
           },
+          "refundCents": {
+            "type": "number",
+            "nullable": true
+          },
           "createdAt": {
             "type": "string"
           },
@@ -1992,6 +2110,7 @@
           "items",
           "status",
           "reason",
+          "refundCents",
           "createdAt",
           "customerName",
           "customerEmail"
@@ -2227,6 +2346,21 @@
           }
         },
         "required": ["items", "changes", "completedCheckoutId"]
+      },
+      "stripeRefundMetadataSchema": {
+        "type": "object",
+        "properties": {
+          "refundId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "attempt": {
+            "type": "integer",
+            "exclusiveMinimum": true,
+            "minimum": 0
+          }
+        },
+        "required": ["refundId", "attempt"]
       },
       "TherapistAppointmentDetails": {
         "type": "object",
@@ -3210,11 +3344,52 @@
         }
       }
     },
+    "/refunds/{id}": {
+      "patch": {
+        "operationId": "patch-refunds-{id}",
+        "summary": "Finish a refund",
+        "description": "Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only)",
+        "tags": ["Refunds"],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: id",
+            "example": "123"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The refund after the action. A refund that the provider rejected again comes back as FAILED.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderRefund"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/return-requests/{id}": {
       "patch": {
         "operationId": "patch-return-requests-{id}",
         "summary": "Resolve a return or exchange request",
-        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock, an approved exchange does not change the stock.",
+        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither.",
         "tags": ["Return-requests"],
         "parameters": [
           {
@@ -3243,7 +3418,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OrderReturnRequest"
+                  "$ref": "#/components/schemas/ResolvedReturnRequest"
                 }
               }
             }
@@ -3569,6 +3744,9 @@
     },
     {
       "name": "Products"
+    },
+    {
+      "name": "Refunds"
     },
     {
       "name": "Return-requests"

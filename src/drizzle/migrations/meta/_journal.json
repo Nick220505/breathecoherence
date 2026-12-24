@@ -169,6 +169,13 @@
       "when": 1798137079964,
       "tag": "0023_chat_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798138101622,
+      "tag": "0024_payments_and_refunds",
+      "breakpoints": true
     }
   ]
 }

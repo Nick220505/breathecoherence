@@ -32,6 +32,16 @@ describe('Return request decision API Route', () => {
       reviewedAt: new Date('2026-01-03T00:00:00Z'),
       createdAt: new Date('2026-01-02T00:00:00Z'),
       updatedAt: new Date('2026-01-03T00:00:00Z'),
+      refund: {
+        id: 'refund-1',
+        orderId: 'order-1',
+        amountCents: 2650,
+        status: 'SUCCEEDED',
+        failureReason: null,
+        createdAt: new Date('2026-01-03T00:00:00Z'),
+        provider: 'STRIPE',
+        isSent: true,
+      },
     });
   });
 
@@ -47,6 +57,9 @@ describe('Return request decision API Route', () => {
         });
 
         expect(response.status).toBe(200);
+        expect(await response.json()).toMatchObject({
+          refund: { amountCents: 2650, status: 'SUCCEEDED' },
+        });
         expect(orderService.resolveReturnRequest).toHaveBeenCalledWith(
           'return-1',
           'employee-1',

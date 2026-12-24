@@ -789,7 +789,7 @@
     "OrderNotFoundError": "Order not found. It may have been deleted.",
     "OrderStatusTransitionError": "This order can no longer change to that status. We updated the table with its current status.",
     "InsufficientStockError": "There is not enough stock for this order. Add stock and then mark it as paid.",
-    "paidWithoutStockWarning": "The customer already paid for this order, but there is not enough stock. Add stock and mark it as paid, or refund the money in Stripe or PayPal and cancel it."
+    "paidWithoutStockWarning": "The customer already paid for this order, but there is not enough stock. Add stock and mark it as paid, or cancel it to refund the full amount."
   },
   "OrdersPage": {
     "title": "Order Management"
@@ -1086,6 +1086,29 @@
     "ReturnRequestAlreadyExistsError": "This order already has a request waiting for review.",
     "ReturnQuantityExceededError": "You asked for more units than can still be returned. Reload the page to see how many are left."
   },
+  "RefundList": {
+    "title": "Refunds",
+    "provider": { "STRIPE": "Stripe", "PAYPAL": "PayPal" },
+    "refunded": "Refunded through {provider}",
+    "refundedByHand": "Refunded by hand",
+    "giveBackByHand": "There is no card or PayPal payment to refund. Give the money back by hand and then mark it here.",
+    "processing": "{provider} is processing the refund",
+    "unconfirmed": "{provider} has not confirmed the refund yet",
+    "rejected": "{provider} rejected the refund",
+    "reason": "Reason: {reason}",
+    "retry": "Try again",
+    "checkStatus": "Check status",
+    "markAsRefunded": "I gave the money back",
+    "completed": "The refund is complete.",
+    "error": "Could not update the refund. Please try again.",
+    "RefundNotFoundError": "This refund no longer exists.",
+    "RefundActionNotAllowedError": "This refund changed in the meantime. Close the order details and open them again."
+  },
+  "OrderRefunds": {
+    "title": "Refunds",
+    "sent": "Refund sent. Your bank may take a few days to show it.",
+    "inProgress": "We are processing this refund."
+  },
   "ReturnRequestList": {
     "title": "Returns and exchanges",
     "type": {
@@ -1244,6 +1267,12 @@
     },
     "units": "{quantity} ×",
     "reason": "Reason: {reason}",
+    "approvalRefund": "If you approve, these units go back to the inventory and the customer gets {amount} back. Card and PayPal payments are refunded right away.",
+    "refundSentToast": "Return approved. {amount} is on its way back to the customer.",
+    "refundByHandToast": "Return approved. Give {amount} back to the customer by hand and mark it in the order details.",
+    "refundFailedToast": "Return approved, but the refund of {amount} did not go through. Try again from the order details.",
+    "refundByHand": "Give {amount} back by hand for order #{id}, then mark it in the order details.",
+    "unfinishedRefund": "The refund of {amount} for order #{id} is not complete. Open the order details to finish it.",
     "approvalEffect": {
       "RETURN": "If you approve, these units go back to the inventory.",
       "EXCHANGE": "If you approve, the inventory does not change: one unit comes in and another of the same product goes out."

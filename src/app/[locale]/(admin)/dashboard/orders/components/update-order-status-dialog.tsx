@@ -91,6 +91,7 @@ export function UpdateOrderStatusDialog({
           description: t('updatedDescription', { id: updatedOrder.id }),
         });
         onOpenChange?.(false);
+        window.dispatchEvent(new Event('notifications:refresh'));
         router.refresh();
       } catch (error) {
         console.error('Error updating order status:', error);

@@ -250,6 +250,100 @@ describe('paypal.captureOrder', () => {
   });
 });
 
+describe('paypal refunds', () => {
+  const refundInput = {
+    captureId: 'capture-1',
+    amountCents: 1050,
+    refundId: 'refund-1',
+    paypalRequestId: 'refund-refund-1-1',
+  };
+
+  test('reads the capture that a refund needs', async () => {
+    mockPayPalApi(() =>
+      Response.json({
+        id: 'paypal-order-1',
+        status: 'COMPLETED',
+        purchase_units: [
+          {
+            custom_id: 'order-1',
+            payments: {
+              captures: [
+                {
+                  id: 'capture-1',
+                  status: 'COMPLETED',
+                  amount: { currency_code: 'USD', value: '21.19' },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const { paypal } = await import('./index');
+
+    const order = await paypal.getOrder('paypal-order-1');
+
+    expect(order.capture).toEqual({ id: 'capture-1', amountCents: 2119 });
+  });
+
+  test('refunds part of a capture once per request id', async () => {
+    mockPayPalApi(() =>
+      Response.json({ id: 'paypal-refund-1', status: 'COMPLETED' }),
+    );
+    const { paypal } = await import('./index');
+
+    await expect(paypal.refundCapture(refundInput)).resolves.toEqual({
+      id: 'paypal-refund-1',
+      status: 'COMPLETED',
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      `${SANDBOX_BASE}/v2/payments/captures/capture-1/refund`,
+      expect.objectContaining({
+        method: 'POST',
+        body: JSON.stringify({
+          amount: { currency_code: 'USD', value: '10.50' },
+          custom_id: 'refund-1',
+        }),
+        headers: expect.objectContaining({
+          'PayPal-Request-Id': 'refund-refund-1-1',
+        }),
+      }),
+    );
+  });
+
+  test.each([
+    { status: 422, isRejection: true },
+    { status: 409, isRejection: false },
+    { status: 429, isRejection: false },
+    { status: 500, isRejection: false },
+  ])(
+    'tells a definite rejection from a failure to repeat: $status',
+    async ({ status, isRejection }) => {
+      mockPayPalApi(() =>
+        Response.json(
+          {
+            message: 'The requested action could not be performed.',
+            details: [
+              {
+                issue: 'REFUND_AMOUNT_EXCEEDED',
+                description: 'The refund amount is too high.',
+              },
+            ],
+          },
+          { status },
+        ),
+      );
+      const { paypal } = await import('./index');
+
+      await expect(paypal.refundCapture(refundInput)).rejects.toMatchObject({
+        name: 'PayPalApiError',
+        isRejection,
+        reason: 'The refund amount is too high.',
+      });
+    },
+  );
+});
+
 describe('paypal error handling', () => {
   test('wraps network failures', async () => {
     mockPayPalApi(() => {

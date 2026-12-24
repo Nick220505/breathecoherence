@@ -16,6 +16,7 @@ import type {
   ShippingAddress,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { refundService } from '@/features/refunds/service';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
 import { paypal } from '@/lib/paypal';
@@ -29,6 +30,8 @@ import {
   PayPalCaptureFailedError,
   StripeWebhookSecretMissingError,
 } from './errors';
+import { paymentRepository } from './repository';
+import type { PaymentInsert } from './schema';
 import type {
   OrderEmailRecipient,
   PaymentDetails,
@@ -56,8 +59,8 @@ export const paymentService = {
     if (!success) throw new PaymentOrderNotFoundError();
 
     if (paymentIntent.status === 'succeeded') {
-      const paidOrder = await orderService.confirmOnlinePayment(
-        metadata.orderId,
+      const paidOrder = await confirmPayment(
+        toCardPayment(paymentIntent, metadata.orderId),
       );
 
       try {
@@ -89,6 +92,7 @@ export const paymentService = {
     if (role !== 'ADMIN' && order.userId !== requesterId)
       throw new PaymentAccessDeniedError();
 
+    let capture = paypalOrder.capture;
     if (paypalOrder.status !== 'COMPLETED') {
       if (paypalOrder.status !== 'APPROVED' || order.status !== 'PENDING')
         throw new PayPalCaptureFailedError();
@@ -99,10 +103,22 @@ export const paymentService = {
       );
       if (capturedOrder.status !== 'COMPLETED')
         throw new PayPalCaptureFailedError();
+      capture = capturedOrder.capture;
     }
 
     try {
-      const paidOrder = await orderService.confirmOnlinePayment(order.id);
+      if (!capture)
+        reportError(
+          `PayPal did not return the capture of order ${order.id}; a refund will have to be made by hand.`,
+        );
+      const paidOrder = capture
+        ? await confirmPayment({
+            orderId: order.id,
+            provider: 'PAYPAL',
+            providerPaymentId: capture.id,
+            amountCents: capture.amountCents,
+          })
+        : await orderService.confirmOnlinePayment(order.id);
       await this.sendPayPalConfirmationEmail(paidOrder, paypalOrder, locale);
 
       const confirmation: CheckoutConfirmation = {
@@ -213,6 +229,10 @@ export const paymentService = {
       case 'payment_intent.payment_failed':
         await this.handlePaymentIntentFailed(event.data.object);
         break;
+      case 'refund.updated':
+      case 'refund.failed':
+        await refundService.recordStripeRefund(event.data.object);
+        break;
       default:
         break;
     }
@@ -231,7 +251,9 @@ export const paymentService = {
     }
 
     try {
-      const order = await orderService.confirmOnlinePayment(metadata.orderId);
+      const order = await confirmPayment(
+        toCardPayment(paymentIntent, metadata.orderId),
+      );
       await this.sendCardConfirmationEmail(order, metadata);
     } catch (error) {
       if (error instanceof OrderNotFoundError) {
@@ -261,6 +283,25 @@ export const paymentService = {
       reportError(`Invalid metadata on payment intent ${paymentIntent.id}`);
     }
   },
+};
+
+const toCardPayment = (
+  { id, amount_received: amountCents }: Stripe.PaymentIntent,
+  orderId: string,
+): PaymentInsert => ({
+  orderId,
+  provider: 'STRIPE',
+  providerPaymentId: id,
+  amountCents,
+});
+
+const confirmPayment = async (
+  payment: PaymentInsert,
+): Promise<OrderWithItemsAndProducts> => {
+  await orderService.getById(payment.orderId);
+  await paymentRepository.create(payment);
+  const paidOrder = await orderService.confirmOnlinePayment(payment.orderId);
+  return paidOrder;
 };
 
 const getEmailRecipient = (

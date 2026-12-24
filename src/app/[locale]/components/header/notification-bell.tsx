@@ -26,6 +26,7 @@ import type { ReadAppointmentNotifications } from '@/features/appointments/valid
 import type {
   LowStockNotification,
   Notification,
+  ResolvedReturnRequest,
   ReturnRequestNotification,
 } from '@/features/orders/types';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -216,6 +217,26 @@ export function NotificationBell() {
     setIsOpen(open);
   };
 
+  const announceApproval = (
+    requestType: ReturnRequestNotification['requestType'],
+    refund: ResolvedReturnRequest['refund'],
+  ) => {
+    if (requestType === 'EXCHANGE') {
+      toast.success(t('exchangeApprovedToast'));
+      return;
+    }
+    if (!refund) {
+      toast.success(t('approvedToast'));
+      return;
+    }
+
+    const amount = formatMoney(refund.amountCents, locale);
+    if (!refund.provider) toast.info(t('refundByHandToast', { amount }));
+    else if (refund.status === 'FAILED' || !refund.isSent)
+      toast.warning(t('refundFailedToast', { amount }));
+    else toast.success(t('refundSentToast', { amount }));
+  };
+
   const handleDecision = (
     { id: requestId, requestType }: ReturnRequestNotification,
     status: 'APPROVED' | 'REJECTED',
@@ -245,13 +266,9 @@ export function NotificationBell() {
         );
         window.dispatchEvent(new Event('notifications:refresh'));
         router.refresh();
-        const approvedMessage =
-          requestType === 'EXCHANGE'
-            ? t('exchangeApprovedToast')
-            : t('approvedToast');
-        toast.success(
-          status === 'APPROVED' ? approvedMessage : t('rejectedToast'),
-        );
+        const { refund }: ResolvedReturnRequest = await response.json();
+        if (status === 'APPROVED') announceApproval(requestType, refund);
+        else toast.success(t('rejectedToast'));
       } catch (error) {
         console.error('Error resolving return request:', error);
         toast.error(t('error'));
@@ -287,6 +304,7 @@ export function NotificationBell() {
     (notification) =>
       notification.type === 'LOW_STOCK' ||
       notification.type === 'UNFULFILLED_PAYMENT' ||
+      notification.type === 'REFUND' ||
       (notification.type === 'APPOINTMENT' && isPendingNotice(notification)) ||
       (notification.type === 'RETURN_REQUEST' &&
         (isStaff
@@ -373,6 +391,39 @@ export function NotificationBell() {
                             notification.customerEmail,
                           id: notification.orderId.slice(0, 8),
                         })}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {formatDate(notification.createdAt, locale)}
+                      </p>
+                    </div>
+                    <Button variant="outline" size="sm" asChild>
+                      <Link
+                        href="/dashboard/orders"
+                        onClick={() => setIsOpen(false)}
+                      >
+                        {t('viewOrders')}
+                      </Link>
+                    </Button>
+                  </>
+                ) : notification.type === 'REFUND' ? (
+                  <>
+                    <div>
+                      <p className="text-sm font-medium">
+                        {notification.provider
+                          ? t('unfinishedRefund', {
+                              amount: formatMoney(
+                                notification.amountCents,
+                                locale,
+                              ),
+                              id: notification.orderId.slice(0, 8),
+                            })
+                          : t('refundByHand', {
+                              amount: formatMoney(
+                                notification.amountCents,
+                                locale,
+                              ),
+                              id: notification.orderId.slice(0, 8),
+                            })}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
                         {formatDate(notification.createdAt, locale)}
@@ -521,7 +572,14 @@ export function NotificationBell() {
                       )}
                       {isStaff && notification.status === 'REQUESTED' && (
                         <p className="text-muted-foreground mt-2 text-sm">
-                          {t(`approvalEffect.${notification.requestType}`)}
+                          {notification.refundCents
+                            ? t('approvalRefund', {
+                                amount: formatMoney(
+                                  notification.refundCents,
+                                  locale,
+                                ),
+                              })
+                            : t(`approvalEffect.${notification.requestType}`)}
                         </p>
                       )}
                     </div>

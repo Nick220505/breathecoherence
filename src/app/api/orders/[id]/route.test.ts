@@ -84,6 +84,7 @@ const orderDetails: OrderDetails = {
   ...buildOrder(),
   items: buildOrder().items.map((item) => ({ ...item, essenceNames: null })),
   returnRequests: [],
+  refunds: [],
 };
 
 const asAdmin = () =>

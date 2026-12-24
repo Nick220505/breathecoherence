@@ -8,6 +8,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({ appointmentService: {} }));
 vi.mock('@/features/products/service', () => ({ productService: {} }));
+vi.mock('@/features/refunds/service', () => ({ refundService: {} }));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   OrderConfirmationEmail: vi.fn(() => null),
 }));

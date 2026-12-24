@@ -5,13 +5,18 @@ import type {
   LocalizedOrder,
   LocalizedReturnRequest,
 } from '@/features/orders/types';
+import type { OrderRefund } from '@/features/refunds/types';
 
 import { OrderDetailsDialog } from './order-details-dialog';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'es',
-  useTranslations: () => (key: string, values?: Record<string, string>) =>
-    values ? `${key}:${Object.values(values).join(',')}` : key,
+  useTranslations: () =>
+    Object.assign(
+      (key: string, values?: Record<string, string>) =>
+        values ? `${key}:${Object.values(values).join(',')}` : key,
+      { has: () => true },
+    ),
 }));
 
 const mockFetch = vi.fn();
@@ -33,6 +38,7 @@ type OrderDetails = Pick<
     'id' | 'productName' | 'essenceNames' | 'base' | 'quantity'
   >[];
   returnRequests: LocalizedReturnRequest[];
+  refunds: OrderRefund[];
 };
 
 const order: OrderDetails = {
@@ -46,6 +52,7 @@ const order: OrderDetails = {
   shippingZipCode: '33101',
   notes: 'Ring twice',
   returnRequests: [],
+  refunds: [],
   items: [
     {
       id: 'item-1',
@@ -142,6 +149,28 @@ describe('OrderDetailsDialog', () => {
     );
   });
 
+  test('shows the refunds of the order', async () => {
+    renderDialog({
+      ...order,
+      refunds: [
+        {
+          id: 'refund-1',
+          orderId: 'order-1',
+          amountCents: 2650,
+          status: 'SUCCEEDED',
+          failureReason: null,
+          createdAt: new Date('2026-01-03T12:00:00Z'),
+          provider: 'STRIPE',
+          isSent: true,
+        },
+      ],
+    });
+
+    expect(
+      await screen.findByText('refunded:provider.STRIPE'),
+    ).toBeInTheDocument();
+  });
+
   test('says when the customer left no notes', async () => {
     renderDialog({ ...order, notes: null });
 
@@ -161,6 +190,7 @@ describe('OrderDetailsDialog', () => {
       notes: null,
       items: [],
       returnRequests: [],
+      refunds: [],
     });
 
     expect(await screen.findAllByText('notRecorded')).toHaveLength(2);

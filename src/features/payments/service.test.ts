@@ -8,6 +8,7 @@ import {
 import { orderService } from '@/features/orders/service';
 import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { refundService } from '@/features/refunds/service';
 
 import {
   InvalidWebhookSignatureError,
@@ -16,10 +17,15 @@ import {
   PayPalCaptureFailedError,
   StripeWebhookSecretMissingError,
 } from './errors';
+import { paymentRepository } from './repository';
 import { paymentService } from './service';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service');
+vi.mock('@/features/refunds/service', () => ({
+  refundService: { recordStripeRefund: vi.fn() },
+}));
+vi.mock('./repository', () => ({ paymentRepository: { create: vi.fn() } }));
 const mockRetrieve = vi.hoisted(() => vi.fn());
 const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockPayPalGetOrder = vi.hoisted(() => vi.fn());
@@ -190,6 +196,24 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
     expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
   });
 
+  test('saves the payment before confirming the order, so it can be refunded', async () => {
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
+      new InsufficientStockError(),
+    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await paymentService.handlePaymentIntentSucceeded(
+      buildPaymentIntent({ orderId: 'order-1' }),
+    );
+
+    expect(paymentRepository.create).toHaveBeenCalledExactlyOnceWith({
+      orderId: 'order-1',
+      provider: 'STRIPE',
+      providerPaymentId: 'pi_123',
+      amountCents: 1000,
+    });
+  });
+
   test('sends the confirmation email when a customer email is provided', async () => {
     await paymentService.handlePaymentIntentSucceeded(
       buildPaymentIntent({
@@ -348,9 +372,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
   });
 
   test('treats a missing order as terminal and skips the email', async () => {
-    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
-      new OrderNotFoundError(),
-    );
+    vi.mocked(orderService.getById).mockRejectedValue(new OrderNotFoundError());
     const consoleErrorSpy = vi
       .spyOn(console, 'error')
       .mockImplementation(() => {});
@@ -359,6 +381,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
       buildPaymentIntent({ orderId: 'missing' }),
     );
 
+    expect(paymentRepository.create).not.toHaveBeenCalled();
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
     expect(consoleErrorSpy).toHaveBeenCalledWith(
       expect.stringContaining('missing order'),
@@ -645,6 +668,23 @@ describe('paymentService.processWebhook', () => {
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
+  test.each(['refund.updated', 'refund.failed'])(
+    'records what Stripe says about a refund in %s events',
+    async (type) => {
+      const stripeRefund = { id: 're_1', status: 'failed' };
+      mockConstructEvent.mockReturnValue({
+        type,
+        data: { object: stripeRefund },
+      });
+
+      await paymentService.processWebhook('{}', 'signature');
+
+      expect(refundService.recordStripeRefund).toHaveBeenCalledWith(
+        stripeRefund,
+      );
+    },
+  );
+
   test('ignores unrelated event types', async () => {
     mockConstructEvent.mockReturnValue({
       type: 'charge.refunded',
@@ -687,8 +727,48 @@ describe('paymentService.capturePayPalOrder', () => {
     );
     mockPayPalGetOrder.mockResolvedValue(buildPayPalOrder());
     mockPayPalCaptureOrder.mockResolvedValue(
+      buildPayPalOrder({
+        status: 'COMPLETED',
+        capture: { id: 'capture-1', amountCents: 2125 },
+      }),
+    );
+  });
+
+  test('saves the capture of PayPal, so it can be refunded', async () => {
+    await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'user-1', role: 'USER' },
+      'es',
+    );
+
+    expect(paymentRepository.create).toHaveBeenCalledExactlyOnceWith({
+      orderId: 'order-1',
+      provider: 'PAYPAL',
+      providerPaymentId: 'capture-1',
+      amountCents: 2125,
+    });
+  });
+
+  test('confirms the order and warns when PayPal does not return its capture', async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    mockPayPalCaptureOrder.mockResolvedValue(
       buildPayPalOrder({ status: 'COMPLETED' }),
     );
+
+    await paymentService.capturePayPalOrder(
+      'paypal-order-1',
+      { id: 'user-1', role: 'USER' },
+      'es',
+    );
+
+    expect(paymentRepository.create).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledWith('order-1');
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('did not return the capture of order order-1'),
+    );
+    consoleErrorSpy.mockRestore();
   });
 
   test('captures an approved order for the owner, marks it paid and emails the payer', async () => {
@@ -766,7 +846,10 @@ describe('paymentService.capturePayPalOrder', () => {
 
   test('does not capture again an order that PayPal already captured', async () => {
     mockPayPalGetOrder.mockResolvedValue(
-      buildPayPalOrder({ status: 'COMPLETED' }),
+      buildPayPalOrder({
+        status: 'COMPLETED',
+        capture: { id: 'capture-1', amountCents: 2125 },
+      }),
     );
 
     const confirmation = await paymentService.capturePayPalOrder(
