@@ -14,7 +14,12 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { WORKING_DAYS, WORKING_HOURS } from '@/features/appointments/constants';
-import { addCalendarDays, getDayOfWeek } from '@/features/appointments/dates';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getDayOfWeek,
+  getWeekStart,
+} from '@/features/appointments/dates';
 import type {
   ScheduledAppointmentSlot,
   TherapistAppointmentDetails,
@@ -28,7 +33,7 @@ import { ScheduleBlockDialog } from './schedule-block-dialog';
 
 interface TherapistAgendaProps {
   therapistId: string;
-  initialWeekStart: string;
+  initialDate: string;
   initialSlots: ScheduledAppointmentSlot[];
   initialAppointments: TherapistAppointmentDetails[];
 }
@@ -41,15 +46,18 @@ interface SelectedSlot {
 
 export function TherapistAgenda({
   therapistId,
-  initialWeekStart,
+  initialDate,
   initialSlots,
   initialAppointments,
 }: Readonly<TherapistAgendaProps>) {
   const t = useTranslations('TherapistAgenda');
   const locale = useLocale();
   const [isSavingBlocks, startSavingBlocks] = useTransition();
-  const [weekStart, setWeekStart] = useState(initialWeekStart);
-  const [loadedWeekStart, setLoadedWeekStart] = useState(initialWeekStart);
+  const [view, setView] = useState<'DAY' | 'WEEK'>('WEEK');
+  const [selectedDate, setSelectedDate] = useState(initialDate);
+  const [loadedWeekStart, setLoadedWeekStart] = useState(
+    getWeekStart(initialDate),
+  );
   const [refreshCount, setRefreshCount] = useState(0);
   const [appointments, setAppointments] = useState(initialAppointments);
   const [slots, setSlots] = useState(initialSlots);
@@ -57,6 +65,7 @@ export function TherapistAgenda({
   const [selectedAppointment, setSelectedAppointment] =
     useState<TherapistAppointmentDetails | null>(null);
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
+  const weekStart = getWeekStart(selectedDate);
 
   useEffect(() => {
     let isActive = true;
@@ -115,13 +124,19 @@ export function TherapistAgenda({
   }, [refreshCount, weekStart]);
 
   const isLoading = loadedWeekStart !== weekStart;
-  const dates = Array.from({ length: 7 }, (_, dayIndex) =>
+  const isDayView = view === 'DAY';
+  const navigationDays = isDayView ? 1 : 7;
+  const weekDates = Array.from({ length: 7 }, (_, dayIndex) =>
     addCalendarDays(weekStart, dayIndex),
   ).filter(
     (date) =>
       WORKING_DAYS.includes(getDayOfWeek(date)) ||
       appointments.some((appointment) => appointment.appointmentDate === date),
   );
+  const dates = isDayView ? [selectedDate] : weekDates;
+  const appointmentCount = appointments.filter((appointment) =>
+    dates.includes(appointment.appointmentDate),
+  ).length;
 
   const formatDate = (date: string) =>
     new Intl.DateTimeFormat(locale, {
@@ -150,6 +165,12 @@ export function TherapistAgenda({
         slot.appointmentDate === date &&
         slot.hour === hour,
     )?.status;
+
+  const showDay = () => {
+    setView('DAY');
+    if (selectedDate === initialDate)
+      setSelectedDate(getCurrentDateInFlorida());
+  };
 
   const saveBlocks = (hours: number[]) => {
     if (!selectedSlot) return;
@@ -202,23 +223,61 @@ export function TherapistAgenda({
             {t('loadError')}
           </p>
         )}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label={t('view')} className="flex gap-2">
+            <Button
+              variant={isDayView ? 'default' : 'outline'}
+              size="sm"
+              aria-pressed={isDayView}
+              onClick={showDay}
+            >
+              {t('day')}
+            </Button>
+            <Button
+              variant={isDayView ? 'outline' : 'default'}
+              size="sm"
+              aria-pressed={!isDayView}
+              onClick={() => setView('WEEK')}
+            >
+              {t('week')}
+            </Button>
+          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setSelectedDate(getCurrentDateInFlorida())}
+          >
+            {t('today')}
+          </Button>
+        </div>
         <div className="flex items-center justify-between gap-4">
           <Button
             variant="outline"
             size="icon"
-            aria-label={t('previousWeek')}
-            onClick={() => setWeekStart(addCalendarDays(weekStart, -7))}
+            aria-label={isDayView ? t('previousDay') : t('previousWeek')}
+            onClick={() =>
+              setSelectedDate(addCalendarDays(selectedDate, -navigationDays))
+            }
           >
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <p className="text-center font-medium">
-            {formatDate(dates[0])} - {formatDate(dates[dates.length - 1])}
-          </p>
+          <div className="text-center" aria-live="polite">
+            <p className="font-medium">
+              {isDayView
+                ? `${formatDay(selectedDate)}, ${formatDate(selectedDate)}`
+                : `${formatDate(dates[0])} - ${formatDate(dates[dates.length - 1])}`}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              {t('appointmentCount', { count: appointmentCount })}
+            </p>
+          </div>
           <Button
             variant="outline"
             size="icon"
-            aria-label={t('nextWeek')}
-            onClick={() => setWeekStart(addCalendarDays(weekStart, 7))}
+            aria-label={isDayView ? t('nextDay') : t('nextWeek')}
+            onClick={() =>
+              setSelectedDate(addCalendarDays(selectedDate, navigationDays))
+            }
           >
             <ChevronRight className="h-4 w-4" />
           </Button>
@@ -231,9 +290,11 @@ export function TherapistAgenda({
           )}
         >
           <div
-            className="grid min-w-[720px]"
+            className={cn('grid', !isDayView && 'min-w-[720px]')}
             style={{
-              gridTemplateColumns: `repeat(${dates.length + 1}, minmax(0, 1fr))`,
+              gridTemplateColumns: isDayView
+                ? '5rem minmax(0, 1fr)'
+                : `repeat(${dates.length + 1}, minmax(0, 1fr))`,
             }}
           >
             <div className="bg-muted border-b p-3" />
@@ -270,6 +331,11 @@ export function TherapistAgenda({
                         className={`${cellClassName} bg-primary/15 hover:bg-primary/25 truncate font-medium`}
                       >
                         {appointment.customerName}
+                        {isDayView && (
+                          <span className="text-muted-foreground block truncate font-normal">
+                            {appointment.customerEmail}
+                          </span>
+                        )}
                       </button>
                     );
                   }

@@ -1,6 +1,10 @@
 import { getTranslations } from 'next-intl/server';
 
-import { getInitialWeekStart } from '@/features/appointments/dates';
+import {
+  getCurrentDateInFlorida,
+  getInitialWeekStart,
+  getWeekStart,
+} from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import { authService } from '@/features/auth/service';
 import { Link } from '@/i18n/navigation';
@@ -12,6 +16,7 @@ import { WeeklyScheduleForm } from './components/weekly-schedule-form';
 export default async function TherapeuticAppointmentsPage() {
   const session = await authService.getSession();
   const t = await getTranslations('TherapeuticAppointmentsPage');
+  const today = getCurrentDateInFlorida();
   const weekStart = getInitialWeekStart();
   const therapistId =
     session?.user.role === 'THERAPIST' ? session.user.id : null;
@@ -59,7 +64,7 @@ export default async function TherapeuticAppointmentsPage() {
         <>
           <TherapistAgenda
             therapistId={therapistId}
-            initialWeekStart={weekStart}
+            initialDate={getWeekStart(today) === weekStart ? today : weekStart}
             initialSlots={slots}
             initialAppointments={therapistAppointments}
           />
