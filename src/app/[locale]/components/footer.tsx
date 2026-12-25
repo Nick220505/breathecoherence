@@ -1,7 +1,5 @@
-'use client';
-
 import Image from 'next/image';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
 import {
   FLOWER_ESSENCE_SLUG,
@@ -13,8 +11,8 @@ interface FooterProps {
   currentYear: number;
 }
 
-export function Footer({ currentYear }: Readonly<FooterProps>) {
-  const t = useTranslations('Footer');
+export async function Footer({ currentYear }: Readonly<FooterProps>) {
+  const t = await getTranslations('Footer');
 
   return (
     <footer className="bg-background/80 border-t backdrop-blur-xs">
