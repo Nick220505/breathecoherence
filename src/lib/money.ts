@@ -1,4 +1,4 @@
-const CURRENCY = 'USD';
+export const CURRENCY = 'USD';
 const CENTS_PER_UNIT = 100;
 
 export function toCents(amount: number): number {

@@ -99,11 +99,13 @@ describe('ProductCard', () => {
     expect(screen.getByText('viewDetails')).toBeInTheDocument();
   });
 
-  test('disables button when out of stock', () => {
+  test('stays a single link when out of stock', () => {
     const outOfStockProduct = { ...mockProduct, stock: 0 };
     render(<ProductCard product={outOfStockProduct} index={0} />);
 
-    const button = screen.getByText('viewDetails');
-    expect(button).toBeDisabled();
+    expect(screen.getByRole('link')).toContainElement(
+      screen.getByText('viewDetails'),
+    );
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

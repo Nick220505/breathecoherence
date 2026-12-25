@@ -4,7 +4,7 @@ import Image from 'next/image';
 import { Package } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -47,12 +47,18 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
         <CardHeader className="border-b border-purple-500/10">
           <CardTitle className="flex items-center gap-3 bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-lg text-transparent md:text-xl dark:from-purple-400 dark:to-blue-400">
             {product.category?.slug === SACRED_GEOMETRY_SLUG && (
-              <span className="rotate-slow inline-block text-2xl text-purple-600 md:text-3xl dark:text-purple-400">
+              <span
+                aria-hidden="true"
+                className="rotate-slow inline-block text-2xl text-purple-600 md:text-3xl dark:text-purple-400"
+              >
                 ⬡
               </span>
             )}
             {product.category?.slug === FLOWER_ESSENCE_SLUG && (
-              <span className="inline-block text-2xl text-pink-500 md:text-3xl dark:text-pink-400">
+              <span
+                aria-hidden="true"
+                className="inline-block text-2xl text-pink-500 md:text-3xl dark:text-pink-400"
+              >
                 🌸
               </span>
             )}
@@ -98,18 +104,17 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
           <span className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
             {formatMoney(product.priceCents, locale)}
           </span>
-          <Button
-            size="lg"
-            disabled={isOutOfStock}
+          <span
             className={cn(
+              buttonVariants({ size: 'lg' }),
               'shadow-lg transition-all duration-300',
               isOutOfStock
-                ? 'cursor-not-allowed bg-gray-300 text-gray-500 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-400'
+                ? 'bg-gray-300 text-gray-500 opacity-50 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-400'
                 : 'bg-linear-to-r from-purple-600 to-blue-600 text-white group-hover:shadow-xl hover:from-purple-700 hover:to-blue-700',
             )}
           >
             {t('viewDetails')}
-          </Button>
+          </span>
         </CardFooter>
       </Card>
     </Link>

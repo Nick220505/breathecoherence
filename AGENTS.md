@@ -270,6 +270,8 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   4. Relative imports (`./...`, `../...`)
 - **Server Components:** Default for all pages unless client interactivity needed
 - **Client Components:** Mark with `'use client'` directive at top
+- **Links and menus:** A link that looks like a button is `<Button asChild><Link /></Button>`, never a button inside a link. The trigger of a menu or dialog is the button itself, so it announces whether it is open. Do not put `whileTap` on an element that wraps a control: Motion makes the wrapper an extra stop for the keyboard.
+- **Form errors:** Mark the field with `aria-invalid` and connect its message with `aria-describedby` (`FormControl` and `FormMessage` already do it). An error that does not belong to a field has `role="alert"`.
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
 
   ```typescript
@@ -896,6 +898,8 @@ Photos are files in a public Vercel Blob store, and `products.image_url` stores 
 - **`GET` route handlers** without a `request` read before the `try` start with `await connection()`, so the build does not run them.
 - **`partialPrefetching` stays off:** with it, Next.js renders every visited page twice, which doubled the page size and the queries.
 - **Pages stay mounted after leaving them:** React hides the last pages instead of removing them, so their state survives. Routes with forms, payments or personal data have a `template.tsx` with `ResetOnLeave`, which clears that state. Signing out loads the home page again to discard them all. Create ids with `useId`, because a hidden page can have the same one.
+- **Titles and addresses for search engines:** a public page exports `generateMetadata` with `getPageAlternates` from `src/lib/site-metadata.ts`, and its address goes in `src/app/sitemap.ts`. Private pages set `robots: { index: false }` in their layout. Read `getActiveCached` there, not `getActive`, so the page keeps a single stock query. `next.config.ts` adds Googlebot to `htmlLimitedBots`, because Google ignores the canonical and language links that Next.js streams into the body. Only the production deployment allows search engines (`src/app/robots.ts`).
+- **Texts sent to the browser:** `src/i18n/client-messages.ts` lists the namespaces that stay on the server and the ones that only the dashboard receives. `src/messages/client-messages.test.ts` fails and names what to add or remove when a component changes place.
 - **Private routes:** `src/proxy.ts` sends visitors without a session cookie to the login page before rendering. The cookie is not verified there, so every private layout, page and route handler still checks the session.
 
 ---

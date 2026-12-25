@@ -58,7 +58,7 @@ const openCart = (items: CartItem[]) => {
       </CartProvider>
     </NextIntlClientProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Abrir carrito' }));
+  fireEvent.click(screen.getByRole('button', { name: /Abrir carrito/ }));
 };
 
 describe('CartButton', () => {
@@ -111,6 +111,17 @@ describe('CartButton', () => {
       }),
     ).toHaveAccessibleDescription('Cantidad máxima alcanzada');
     expect(screen.getAllByText('Cantidad máxima alcanzada')).toHaveLength(2);
+  });
+
+  test('is one button that says how many products it has and whether it is open', () => {
+    openCart([{ ...olive, quantity: 2 }]);
+
+    const cartButton = screen.getByRole('button', {
+      name: 'Abrir carrito, 2 productos',
+      hidden: true,
+    });
+    expect(cartButton).toHaveAttribute('aria-expanded', 'true');
+    expect(cartButton.parentElement).not.toHaveAttribute('tabindex');
   });
 
   test('cannot go below one unit', () => {

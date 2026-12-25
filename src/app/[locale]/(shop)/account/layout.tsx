@@ -1,9 +1,12 @@
+import type { Metadata } from 'next';
 import { getLocale } from 'next-intl/server';
 
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 
 export const instant = false;
+
+export const metadata: Metadata = { robots: { index: false } };
 
 interface AccountLayoutProps {
   children: React.ReactNode;

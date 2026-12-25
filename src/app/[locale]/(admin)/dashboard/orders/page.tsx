@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,6 +7,12 @@ import { orderService } from '@/features/orders/service';
 import { redirect } from '@/i18n/navigation';
 
 import { OrderTable } from './components/order-table';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('OrdersPage');
+
+  return { title: t('title') };
+}
 
 export default async function OrdersPage() {
   const locale = await getLocale();

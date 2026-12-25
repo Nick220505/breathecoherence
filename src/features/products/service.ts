@@ -132,6 +132,11 @@ export const productService = {
     return activeProducts;
   },
 
+  async getActiveCached(locale: string): Promise<LocalizedProduct[]> {
+    const products = await getCachedCatalog(locale);
+    return products;
+  },
+
   async getByCategory(
     categorySlug: string,
     locale: string,

@@ -100,6 +100,7 @@ export function RegisterForm() {
                 </FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="name"
                     type="text"
                     placeholder={t('placeholder.name')}
                     disabled={isPending}
@@ -127,6 +128,7 @@ export function RegisterForm() {
                 </FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="email"
                     type="email"
                     placeholder={t('placeholder.email')}
                     disabled={isPending}
@@ -154,6 +156,7 @@ export function RegisterForm() {
                 </FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="new-password"
                     type="password"
                     placeholder={t('placeholder.password')}
                     disabled={isPending}
@@ -181,6 +184,7 @@ export function RegisterForm() {
                 </FormLabel>
                 <FormControl>
                   <Input
+                    autoComplete="new-password"
                     type="password"
                     placeholder={t('placeholder.confirmPassword')}
                     disabled={isPending}
@@ -195,6 +199,7 @@ export function RegisterForm() {
 
         {form.formState.errors.root && (
           <motion.p
+            role="alert"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"

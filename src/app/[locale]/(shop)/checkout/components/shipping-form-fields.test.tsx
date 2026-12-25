@@ -1,0 +1,106 @@
+import { zodResolver } from '@hookform/resolvers/zod';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { useForm } from 'react-hook-form';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import { checkoutSchema, type Checkout } from '@/features/orders/validators';
+import en from '@/messages/en.json';
+
+import { ShippingFormFields } from './shipping-form-fields';
+
+const validDetails: Checkout = {
+  name: 'Test Buyer',
+  email: 'buyer@example.com',
+  address: '123 Main St',
+  city: 'Austin',
+  state: 'TX',
+  postalCode: '78701',
+  orderNotes: '',
+};
+
+const mockSubmit = vi.fn();
+
+const TestForm = ({ defaultValues }: { defaultValues: Checkout }) => {
+  const form = useForm<Checkout>({
+    resolver: zodResolver(checkoutSchema),
+    defaultValues,
+  });
+
+  return (
+    <form onSubmit={(event) => void form.handleSubmit(mockSubmit)(event)}>
+      <ShippingFormFields form={form} />
+      <button type="submit">Send</button>
+    </form>
+  );
+};
+
+const renderForm = (overrides: Partial<Checkout> = {}) =>
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <TestForm defaultValues={{ ...validDetails, ...overrides }} />
+    </NextIntlClientProvider>,
+  );
+
+describe('ShippingFormFields', () => {
+  afterEach(() => {
+    cleanup();
+    vi.clearAllMocks();
+  });
+
+  test.each([
+    ['name', 'name'],
+    ['email', 'email'],
+    ['address', 'shipping street-address'],
+    ['city', 'shipping address-level2'],
+    ['state', 'shipping address-level1'],
+    ['postalCode', 'shipping postal-code'],
+  ])('lets the browser fill in %s', (name, autoComplete) => {
+    const { container } = renderForm();
+
+    expect(container.querySelector(`[name="${name}"]`)).toHaveAttribute(
+      'autocomplete',
+      autoComplete,
+    );
+  });
+
+  test('sends the state that the browser filled in', async () => {
+    const user = userEvent.setup();
+    const { container } = renderForm({ state: '' });
+    const nativeSelect = container.querySelector('select[name="state"]');
+    if (!nativeSelect) throw new Error('The native state list is missing');
+
+    fireEvent.change(nativeSelect, { target: { value: 'FL' } });
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(mockSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ state: 'FL' }),
+      expect.anything(),
+    );
+  });
+
+  test('connects the error with its field and moves there', async () => {
+    const user = userEvent.setup();
+    renderForm({ city: '' });
+
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    const city = await screen.findByRole('textbox', { name: /city/i });
+    expect(city).toBeInvalid();
+    expect(city).toHaveAccessibleDescription();
+    expect(city).toHaveFocus();
+    expect(mockSubmit).not.toHaveBeenCalled();
+  });
+
+  test('moves to the state list when only the state is missing', async () => {
+    const user = userEvent.setup();
+    renderForm({ state: '' });
+
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    const state = await screen.findByRole('combobox', { name: /state/i });
+    expect(state).toHaveAccessibleDescription();
+    expect(state).toHaveFocus();
+  });
+});

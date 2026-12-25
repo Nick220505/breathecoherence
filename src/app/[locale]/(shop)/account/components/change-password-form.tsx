@@ -151,7 +151,10 @@ export function ChangePasswordForm() {
         />
 
         {form.formState.errors.root && (
-          <p className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600">
+          <p
+            role="alert"
+            className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600"
+          >
             <AlertCircle className="h-4 w-4" />
             {form.formState.errors.root.message}
           </p>

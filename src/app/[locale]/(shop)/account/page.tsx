@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import {
   CalendarDays,
   ChevronRight,
@@ -22,6 +23,12 @@ import { AccountForm } from './components/account-form';
 import { ChangeEmailSection } from './components/change-email-section';
 import { ChangePasswordForm } from './components/change-password-form';
 import { CustomerAppointments } from './components/customer-appointments';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('AccountPage');
+
+  return { title: t('title'), description: t('description') };
+}
 
 export default async function AccountPage() {
   const session = await authService.getSession();

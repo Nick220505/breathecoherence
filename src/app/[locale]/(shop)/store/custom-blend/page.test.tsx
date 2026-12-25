@@ -5,6 +5,7 @@ import { productService } from '@/features/products/service';
 import CustomBlendPage from './page';
 
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'es' }));
+vi.mock('@/i18n/navigation', () => ({ getPathname: vi.fn() }));
 vi.mock('@/features/products/service', () => ({
   productService: { getByCategory: vi.fn().mockResolvedValue([]) },
 }));

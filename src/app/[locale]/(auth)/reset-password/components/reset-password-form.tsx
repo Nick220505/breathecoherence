@@ -179,6 +179,7 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
 
         {form.formState.errors.root && (
           <motion.p
+            role="alert"
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"

@@ -1,10 +1,26 @@
-import { useTranslations } from 'next-intl';
+import type { Metadata } from 'next';
+import { useLocale, useTranslations } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Button } from '@/components/ui/button';
+import { getCategoryHref } from '@/features/categories/category-link';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
+import { getPageAlternates } from '@/lib/site-metadata';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = await getTranslations('FlowerEssencesPage');
+
+  return {
+    title: t('title'),
+    description: t('metadataDescription'),
+    alternates: getPageAlternates(locale, () => '/store/flower-essences'),
+  };
+}
 
 export default function FlowerEssencesPage() {
+  const locale = useLocale();
   const t = useTranslations('FlowerEssencesPage');
 
   return (
@@ -50,19 +66,15 @@ export default function FlowerEssencesPage() {
 
           <div className="flex flex-col items-center space-y-6 pt-8">
             <div className="h-px w-full max-w-xs bg-linear-to-r from-transparent via-purple-500/20 to-transparent" />
-            <Link
-              href={{
-                pathname: '/store',
-                query: { category: FLOWER_ESSENCE_SLUG },
-              }}
+            <Button
+              size="lg"
+              className="h-auto bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg hover:from-purple-700 hover:to-blue-700"
+              asChild
             >
-              <Button
-                size="lg"
-                className="h-auto bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg hover:from-purple-700 hover:to-blue-700"
-              >
+              <Link href={getCategoryHref(locale, FLOWER_ESSENCE_SLUG)}>
                 {t('cta')}
-              </Button>
-            </Link>
+              </Link>
+            </Button>
           </div>
         </div>
       </div>

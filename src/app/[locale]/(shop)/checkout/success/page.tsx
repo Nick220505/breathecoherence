@@ -1,8 +1,15 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { CheckoutSuccess } from './components/checkout-success';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('CheckoutSuccessPage');
+
+  return { title: t('title'), robots: { index: false } };
+}
 
 export default async function CheckoutSuccessPage() {
   const t = await getTranslations('CheckoutSuccessPage');

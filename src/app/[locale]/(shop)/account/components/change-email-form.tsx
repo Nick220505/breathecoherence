@@ -92,7 +92,12 @@ export function ChangeEmailForm({
                 {t('email')}
               </FormLabel>
               <FormControl>
-                <Input type="email" disabled={isPending} {...field} />
+                <Input
+                  type="email"
+                  autoComplete="email"
+                  disabled={isPending}
+                  {...field}
+                />
               </FormControl>
               <FormDescription>{t('description')}</FormDescription>
               <FormMessage />
@@ -101,7 +106,10 @@ export function ChangeEmailForm({
         />
 
         {form.formState.errors.root && (
-          <p className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600">
+          <p
+            role="alert"
+            className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600"
+          >
             <AlertCircle className="h-4 w-4" />
             {form.formState.errors.root.message}
           </p>

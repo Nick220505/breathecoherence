@@ -148,7 +148,11 @@ export function PayPalPaymentButton({
   }
 
   if (loadingStatus === INSTANCE_LOADING_STATE.REJECTED) {
-    return <p className="text-sm text-red-500">{t('error.unavailable')}</p>;
+    return (
+      <p role="alert" className="text-sm text-red-500">
+        {t('error.unavailable')}
+      </p>
+    );
   }
 
   if (
@@ -174,7 +178,11 @@ export function PayPalPaymentButton({
         <VenmoOneTimePaymentButton {...paymentCallbacks} />
       )}
       <PayPalGuestPaymentButton key={failedAttempts} {...paymentCallbacks} />
-      {captureError && <p className="text-sm text-red-500">{captureError}</p>}
+      {captureError && (
+        <p role="alert" className="text-sm text-red-500">
+          {captureError}
+        </p>
+      )}
     </div>
   );
 }

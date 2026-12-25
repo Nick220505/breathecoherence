@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
@@ -21,6 +22,12 @@ import { formatMoney } from '@/lib/money';
 
 interface OrderHistoryPageProps {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('OrderHistoryPage');
+
+  return { title: t('title'), description: t('subtitle') };
 }
 
 export default async function OrderHistoryPage({
@@ -51,9 +58,9 @@ export default async function OrderHistoryPage({
           <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
           <h1 className="text-3xl font-bold">{t('noOrdersTitle')}</h1>
           <p className="text-muted-foreground mb-6">{t('noOrdersMessage')}</p>
-          <Link href="/store" className="inline-block">
-            <Button className="w-full">{t('browseProducts')}</Button>
-          </Link>
+          <Button asChild>
+            <Link href="/store">{t('browseProducts')}</Link>
+          </Button>
         </div>
       </div>
     );

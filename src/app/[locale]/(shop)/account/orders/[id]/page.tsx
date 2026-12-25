@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import { AlertCircle, ArrowLeft, CalendarClock, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -28,6 +29,12 @@ import { RequestReturnButton } from './components/request-return-button';
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations('OrderDetailPage');
+
+  return { title: t('title') };
 }
 
 export default async function OrderDetailPage({

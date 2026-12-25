@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { Menu } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -29,20 +28,14 @@ export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
   return (
     <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
       <SheetTrigger asChild>
-        <motion.div
-          whileHover={{ scale: 1.1 }}
-          whileTap={{ scale: 0.9 }}
-          className="md:hidden"
+        <Button
+          variant="ghost"
+          size="icon"
+          className="hover:bg-primary/10 duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90 md:hidden"
+          aria-label={t('open')}
         >
-          <Button
-            variant="ghost"
-            size="icon"
-            className="hover:bg-primary/10 transition-colors duration-300"
-            aria-label={t('open')}
-          >
-            <Menu className="h-6 w-6" />
-          </Button>
-        </motion.div>
+          <Menu className="h-6 w-6" />
+        </Button>
       </SheetTrigger>
       <SheetContent
         side="left"
