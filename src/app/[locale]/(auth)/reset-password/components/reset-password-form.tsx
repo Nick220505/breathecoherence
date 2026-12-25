@@ -2,12 +2,14 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, KeyRound, Lock, Shield } from 'lucide-react';
-import { motion } from 'motion/react';
+import { KeyRound, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { CodeInput } from '@/components/code-input';
+import { FormError } from '@/components/form-error';
+import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -17,12 +19,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
 import {
   resetPasswordSchema,
@@ -116,79 +112,33 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
                 {t('code')}
               </FormLabel>
               <FormControl>
-                <InputOTP maxLength={6} {...field} disabled={isPending}>
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
+                <CodeInput {...field} disabled={isPending} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <FormField
+        <PasswordField
           control={form.control}
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
-                {t('password')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder={t('placeholder.password')}
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('password')}
+          autoComplete="new-password"
+          placeholder={t('placeholder.password')}
+          disabled={isPending}
         />
 
-        <FormField
+        <PasswordField
           control={form.control}
           name="confirmPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                {t('confirmPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  placeholder={t('placeholder.confirmPassword')}
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('confirmPassword')}
+          autoComplete="new-password"
+          icon={Shield}
+          placeholder={t('placeholder.confirmPassword')}
+          disabled={isPending}
         />
 
-        {form.formState.errors.root && (
-          <motion.p
-            role="alert"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </motion.p>
-        )}
+        <FormError message={form.formState.errors.root?.message} />
 
         <Button
           variant="brand"

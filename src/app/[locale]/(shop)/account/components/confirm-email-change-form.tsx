@@ -2,11 +2,12 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { CodeInput } from '@/components/code-input';
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -17,11 +18,6 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
 import {
   confirmEmailChangeSchema,
@@ -98,31 +94,14 @@ export function ConfirmEmailChangeForm({
                 {t('description', { newEmail })}
               </FormDescription>
               <FormControl>
-                <InputOTP maxLength={6} {...field} disabled={isPending}>
-                  <InputOTPGroup>
-                    <InputOTPSlot index={0} />
-                    <InputOTPSlot index={1} />
-                    <InputOTPSlot index={2} />
-                    <InputOTPSlot index={3} />
-                    <InputOTPSlot index={4} />
-                    <InputOTPSlot index={5} />
-                  </InputOTPGroup>
-                </InputOTP>
+                <CodeInput {...field} disabled={isPending} />
               </FormControl>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        {form.formState.errors.root && (
-          <p
-            role="alert"
-            className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </p>
-        )}
+        <FormError message={form.formState.errors.root?.message} />
 
         <div className="flex flex-col gap-2 sm:flex-row">
           <Button type="submit" disabled={isPending}>

@@ -2,11 +2,13 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AtSign, Lock } from 'lucide-react';
+import { AtSign } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
+import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -122,49 +124,25 @@ export function LoginForm() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <FormField
+          <PasswordField
             control={form.control}
             name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Lock className="h-4 w-4" />
-                  {t('password')}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="current-password"
-                    type="password"
-                    placeholder={t('placeholder.password')}
-                    disabled={isPending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-                <div className="text-right text-sm">
-                  <Link
-                    href="/forgot-password"
-                    className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
-                  >
-                    {t('forgotPassword')}
-                  </Link>
-                </div>
-              </FormItem>
-            )}
+            label={t('password')}
+            autoComplete="current-password"
+            placeholder={t('placeholder.password')}
+            disabled={isPending}
           />
+          <div className="mt-2 text-right text-sm">
+            <Link
+              href="/forgot-password"
+              className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
+            >
+              {t('forgotPassword')}
+            </Link>
+          </div>
         </motion.div>
 
-        {form.formState.errors.root && (
-          <motion.p
-            role="alert"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </motion.p>
-        )}
+        <FormError message={form.formState.errors.root?.message} />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

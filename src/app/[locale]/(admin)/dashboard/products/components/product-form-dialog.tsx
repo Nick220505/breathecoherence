@@ -2,12 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -147,14 +146,7 @@ export function ProductFormDialog({
                 onReadingImageChange={setIsReadingImage}
               />
 
-              {form.formState.errors.root && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.message}
-                  </AlertDescription>
-                </Alert>
-              )}
+              <FormError message={form.formState.errors.root?.message} />
             </div>
 
             <DialogFooter className="mt-6">

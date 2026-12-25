@@ -2,11 +2,12 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AtSign } from 'lucide-react';
+import { AtSign } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -98,17 +99,7 @@ export function ForgotPasswordForm() {
           />
         </motion.div>
 
-        {form.formState.errors.root && (
-          <motion.p
-            role="alert"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </motion.p>
-        )}
+        <FormError message={form.formState.errors.root?.message} />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

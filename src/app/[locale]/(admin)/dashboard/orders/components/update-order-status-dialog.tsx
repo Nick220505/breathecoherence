@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { FormError } from '@/components/form-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -182,14 +183,7 @@ export function UpdateOrderStatusDialog({
                 )}
               />
 
-              {form.formState.errors.root && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.message}
-                  </AlertDescription>
-                </Alert>
-              )}
+              <FormError message={form.formState.errors.root?.message} />
 
               <DialogFooter>
                 <DialogClose asChild>
