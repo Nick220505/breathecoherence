@@ -432,9 +432,6 @@
     "appointments": "Appointments",
     "noAppointments": "No appointments booked in the last 12 months"
   },
-  "ServiceDemandTooltip": {
-    "appointments": "{count, plural, one {# appointment} other {# appointments}}"
-  },
   "MonthlyTotalsTable": {
     "tableLabel": "Income and tax by month",
     "month": "Month",
@@ -1597,9 +1594,7 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
-    "noSales": "No sales in this period"
-  },
-  "SalesOverviewTooltip": {
+    "noSales": "No sales in this period",
     "revenue": "Revenue",
     "orders": "Orders"
   },
@@ -1638,9 +1633,6 @@
     },
     "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
   },
-  "OrderStatusTooltip": {
-    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Product Stock",
     "inStock": "In Stock",
@@ -1649,13 +1641,8 @@
   },
   "ProductStockBarChart": {
     "noProductsFound": "No products found",
-    "stockOverview": "Stock Overview"
-  },
-  "ProductStockTooltip": {
-    "inStock": "In Stock",
-    "lowStock": "Low Stock",
-    "outOfStock": "Out of Stock",
-    "stock": "Stock: {stock, plural, one {# unit} other {# units}}"
+    "stockOverview": "Stock Overview",
+    "stock": "Stock"
   },
   "RecentActivityChart": {
     "title": "Recent Activity",
