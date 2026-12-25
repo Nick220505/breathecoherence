@@ -538,6 +538,9 @@
     "placingPhysicalOrder": "Realizando pedido"
   },
   "ChatBot": {
+    "loadError": "No pudimos abrir el chat. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "Chat": {
     "welcome": "¡Bienvenido al asistente de Breathe Coherence! 👋\n\nPuedo ayudarte con:\n\n**Productos**\n- Productos de Geometría Sagrada y remedios florales de Bach\n- Información, precios y recomendaciones\n\n**Citas terapéuticas**\n- Cómo agendar y consultar los horarios disponibles en el calendario\n- Las citas cuestan $50 USD y se pagan en efectivo el día de la cita\n\n**Punto físico**\n- Horario de atención: 7:00–18:00, hora del Este de Florida\n\n¿En qué puedo ayudarte?",
     "error": "No pudimos responder tu mensaje. Revisa tu conexión e inténtalo de nuevo.",
     "ChatProcessingError": "El asistente no está disponible temporalmente. Inténtalo de nuevo en unos momentos.",
@@ -1824,7 +1827,8 @@
     "close": "Cerrar"
   },
   "ChatButton": {
-    "open": "Abrir chat"
+    "open": "Abrir chat",
+    "opening": "Abriendo chat"
   },
   "StorePage": {
     "title": "Tienda",
