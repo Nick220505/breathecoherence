@@ -48,7 +48,7 @@ export const roles = {
     schedule: ['manage'],
   }),
   ADMIN: accessControl.newRole({
-    user: ['create', 'update', 'set-email', 'set-role', 'delete'],
+    user: ['create', 'update', 'set-email', 'set-role', 'ban', 'delete'],
     session: [],
     dashboard: ['view'],
     activity: ['view'],

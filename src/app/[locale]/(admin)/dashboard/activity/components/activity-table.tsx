@@ -44,7 +44,7 @@ export function ActivityTable({ entries }: Readonly<ActivityTableProps>) {
   const describeItem = ({ action, entityId, entityName }: ActivityLog) => {
     if (entityName) return entityName;
     const shortId = entityId.slice(0, 8);
-    return action === 'USER_DELETED'
+    return action.startsWith('USER_')
       ? t('account', { shortId })
       : t('order', { shortId });
   };

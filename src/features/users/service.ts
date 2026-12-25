@@ -103,6 +103,35 @@ export const userService = {
     }
   },
 
+  async changeSuspension(
+    userId: string,
+    isSuspended: boolean,
+    adminId: string,
+  ): Promise<void> {
+    const result = await userRepository.changeSuspension({
+      userId,
+      isSuspended,
+      adminId,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
+    });
+
+    if (result === 'admin-role-required') throw new AdminRoleRequiredError();
+    if (result === 'upcoming-appointments') {
+      throw new UserHasUpcomingAppointmentsError();
+    }
+
+    if (result === 'accepted') {
+      const user = await userRepository.findById(userId);
+      await activityService.record({
+        action: isSuspended ? 'USER_SUSPENDED' : 'USER_REACTIVATED',
+        staffId: adminId,
+        entityId: userId,
+        entityName: user?.role === 'USER' ? undefined : user?.name,
+      });
+    }
+  },
+
   async updateLocale(userId: string, locale: Locale): Promise<void> {
     await userRepository.updateLocale({ userId, locale });
   },
