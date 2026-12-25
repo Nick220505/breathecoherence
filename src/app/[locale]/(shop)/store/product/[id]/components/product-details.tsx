@@ -62,9 +62,9 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
         <div className="enter-from-left">
           <Link
             href="/store"
-            className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center transition-colors"
+            className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
           >
-            <ArrowLeft className="mr-2 h-4 w-4" />
+            <ArrowLeft className="size-4" />
             {t('backToStore')}
           </Link>
         </div>

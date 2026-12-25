@@ -99,9 +99,9 @@ export default async function OrderDetailPage({
             pathname: '/account/orders',
             query: isGuestOrder ? { guestId: guestOrderId } : undefined,
           }}
-          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center transition-colors"
+          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="size-4" />
           {t('backToOrders')}
         </Link>
 
