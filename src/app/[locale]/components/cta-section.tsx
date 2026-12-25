@@ -36,7 +36,7 @@ export function CTASection() {
           <h2 className="text-brand-gradient text-3xl font-bold md:text-4xl">
             {t('title')}
           </h2>
-          <p className="text-xl leading-relaxed text-gray-600 dark:text-gray-300">
+          <p className="text-muted-foreground text-xl leading-relaxed">
             {t('description')}
           </p>
           <div className="via-brand-500/20 mx-auto h-px w-full max-w-xs bg-linear-to-r from-transparent to-transparent" />

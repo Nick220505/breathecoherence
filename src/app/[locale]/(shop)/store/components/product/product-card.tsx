@@ -70,7 +70,7 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
             )}
             {product.name}
           </CardTitle>
-          <CardDescription className="flex items-center justify-between text-sm text-gray-600 dark:text-gray-400">
+          <CardDescription className="text-muted-foreground flex items-center justify-between text-sm">
             <span>{product.category?.name}</span>
             <StockStatusBadge
               stock={product.stock}
@@ -95,7 +95,7 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
             <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
           </div>
           <div className="space-y-3">
-            <p className="line-clamp-2 text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+            <p className="text-muted-foreground line-clamp-2 text-sm leading-relaxed">
               {product.description}
             </p>
           </div>
@@ -107,12 +107,12 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
           <span
             className={cn(
               buttonVariants({
-                variant: isOutOfStock ? 'default' : 'brand',
+                variant: isOutOfStock ? 'secondary' : 'brand',
                 size: 'lg',
               }),
               'shadow-lg transition-all duration-300',
               isOutOfStock
-                ? 'bg-gray-300 text-gray-500 opacity-50 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-400'
+                ? 'group-hover:bg-secondary/80'
                 : 'group-hover:shadow-xl',
             )}
           >

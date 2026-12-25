@@ -18,7 +18,7 @@ export default function ProductLoading() {
       <Spinner
         role="status"
         aria-label={t('loading')}
-        className="text-primary size-12"
+        className="text-brand size-12"
       />
     </motion.div>
   );

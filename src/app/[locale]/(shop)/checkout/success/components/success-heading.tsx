@@ -53,10 +53,12 @@ export function SuccessHeading({ result }: Readonly<SuccessHeadingProps>) {
       <div
         className={cn(
           'mb-6 flex h-24 w-24 items-center justify-center rounded-full',
-          result === 'incomplete' ? 'bg-destructive' : 'bg-primary',
+          result === 'incomplete'
+            ? 'bg-destructive text-destructive-foreground'
+            : 'bg-primary text-primary-foreground',
         )}
       >
-        <Icon className="h-12 w-12 text-white" />
+        <Icon className="h-12 w-12" />
       </div>
       <h1 className="text-brand-gradient text-4xl font-bold">{title}</h1>
       <p className="text-muted-foreground mt-4 max-w-lg">{subtitle}</p>

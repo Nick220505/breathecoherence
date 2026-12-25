@@ -87,7 +87,7 @@ export function FeaturesSection() {
                   <h3 className="text-brand-gradient mb-4 text-xl font-semibold">
                     {feature.title}
                   </h3>
-                  <p className="leading-relaxed text-gray-600 dark:text-gray-300">
+                  <p className="text-muted-foreground leading-relaxed">
                     {feature.description}
                   </p>
                 </CardContent>

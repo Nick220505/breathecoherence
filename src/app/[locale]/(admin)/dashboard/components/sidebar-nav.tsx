@@ -54,8 +54,8 @@ export function SidebarNav() {
             key={item.label}
             href={item.href}
             className={cn(
-              'text-muted-foreground hover:text-primary flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
-              isActive && 'bg-muted text-primary',
+              'text-muted-foreground hover:text-brand flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
+              isActive && 'bg-muted text-brand',
             )}
           >
             <item.icon className="h-4 w-4" />

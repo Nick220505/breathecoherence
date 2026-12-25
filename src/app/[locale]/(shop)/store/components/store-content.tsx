@@ -51,12 +51,10 @@ export function StoreContent({
           )}
         >
           <div className="text-6xl">🔍</div>
-          <h2 className="text-2xl font-semibold text-gray-600 dark:text-gray-400">
+          <h2 className="text-muted-foreground text-2xl font-semibold">
             {t('noProducts')}
           </h2>
-          <p className="text-gray-500 dark:text-gray-500">
-            {t('tryAdjusting')}
-          </p>
+          <p className="text-muted-foreground">{t('tryAdjusting')}</p>
         </div>
       )}
       {products.map((product, index) => (

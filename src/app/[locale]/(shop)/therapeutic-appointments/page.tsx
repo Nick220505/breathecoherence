@@ -68,7 +68,7 @@ export default async function TherapeuticAppointmentsPage() {
             link: (chunks) => (
               <Link
                 href="/login"
-                className="text-primary font-medium underline underline-offset-4"
+                className="text-brand font-medium underline underline-offset-4"
               >
                 {chunks}
               </Link>

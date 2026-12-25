@@ -51,7 +51,7 @@ export default async function AccountPage() {
     <div className="mx-auto max-w-5xl space-y-8 py-8">
       <header className="from-primary/10 via-background relative overflow-hidden rounded-2xl border bg-linear-to-br to-violet-500/10 p-6 shadow-sm sm:p-8">
         <div className="relative flex items-start gap-4">
-          <div className="bg-primary/10 text-primary flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
+          <div className="bg-primary/10 text-brand flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl">
             <UserRound className="h-6 w-6" />
           </div>
           <div className="space-y-1">
@@ -74,7 +74,7 @@ export default async function AccountPage() {
               href="#appointments"
               className="bg-background/80 hover:bg-background group flex items-center gap-3 rounded-xl border p-3 transition-colors"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600">
+              <span className="bg-warning text-warning-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-lg">
                 <CalendarDays className="h-5 w-5" />
               </span>
               <span className="min-w-0 flex-1">

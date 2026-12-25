@@ -41,7 +41,7 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2 }}
-            className="bg-primary/10 text-primary inline-flex items-center rounded-full px-4 py-2 text-sm font-medium"
+            className="bg-primary/10 text-brand inline-flex items-center rounded-full px-4 py-2 text-sm font-medium"
           >
             {category.name}
           </motion.div>

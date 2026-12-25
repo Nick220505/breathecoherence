@@ -124,7 +124,7 @@ export function CheckoutPaymentMethod({
             {t('physicalPaymentDescription', { days: RESERVATION_DAYS })}
           </p>
           {physicalOrderError && (
-            <p role="alert" className="text-sm text-red-500">
+            <p role="alert" className="text-destructive text-sm">
               {physicalOrderError}
             </p>
           )}

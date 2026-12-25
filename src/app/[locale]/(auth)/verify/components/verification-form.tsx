@@ -122,7 +122,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
         >
           <Link
             href="/"
-            className="mb-8 flex items-center justify-center gap-2 text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+            className="text-muted-foreground hover:text-foreground mb-8 flex items-center justify-center gap-2 transition-colors"
           >
             <div className="relative h-16 w-48">
               <Image
@@ -140,17 +140,15 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50"
+          className="border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg"
         >
           <CardHeader className="space-y-2 pb-6">
             <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
               {t('title')}
             </CardTitle>
-            <CardDescription className="text-center text-gray-600 dark:text-gray-400">
+            <CardDescription className="text-muted-foreground text-center">
               {t('description')}{' '}
-              <span className="font-bold text-gray-900 dark:text-gray-100">
-                {email}
-              </span>
+              <span className="text-foreground font-bold">{email}</span>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -197,7 +195,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     t('submit')
                   )}
                 </Button>
-                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-muted-foreground text-center text-sm">
                   {t('noCode')}{' '}
                   <Button
                     type="button"
@@ -209,7 +207,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     {t('resend')}
                   </Button>
                 </p>
-                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-muted-foreground text-center text-sm">
                   {t('existingAccount')}
                 </p>
               </form>

@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { FormError } from '@/components/form-error';
 import { useCart } from '@/components/providers/cart-provider';
 import { StockStatusBadge } from '@/components/stock-status-badge';
 import {
@@ -78,7 +79,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
         >
           <Link
             href="/store"
-            className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+            className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center transition-colors"
           >
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t('backToStore')}
@@ -135,7 +136,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.2 }}
                 >
-                  <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
+                  <div className="bg-primary/10 text-brand inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
                     {product.category.name}
                   </div>
                 </motion.div>
@@ -152,7 +153,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.4 }}
-                className="text-primary text-3xl font-bold"
+                className="text-brand text-3xl font-bold"
               >
                 {formatMoney(product.priceCents, locale)}
               </motion.p>
@@ -174,7 +175,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               transition={{ delay: 0.5 }}
               className="prose prose-gray dark:prose-invert max-w-none"
             >
-              <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
+              <p className="text-muted-foreground text-lg leading-relaxed">
                 {product.description}
               </p>
             </motion.div>
@@ -189,10 +190,10 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 <div className="space-y-2">
                   <label
                     htmlFor={baseId}
-                    className="text-sm font-medium text-gray-900 dark:text-gray-100"
+                    className="text-foreground text-sm font-medium"
                   >
                     {t('base.label')}
-                    <span className="ml-1 text-red-500">*</span>
+                    <span className="text-destructive ml-1">*</span>
                   </label>
                   <Select
                     onValueChange={(value: string) => {
@@ -219,18 +220,14 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               transition={{ delay: 0.7 }}
               className="space-y-3"
             >
-              {addToCartError && (
-                <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-400">
-                  {addToCartError}
-                </div>
-              )}
+              <FormError message={addToCartError} />
               <AddToCartButton
                 onClick={handleAddToCart}
                 isAdding={isAdding}
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
                 disabled={isFlowerEssence && !selectedBase}
-                className="w-full transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
+                className="w-full transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl disabled:hover:scale-100"
               />
             </motion.div>
           </motion.div>

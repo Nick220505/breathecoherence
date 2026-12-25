@@ -73,7 +73,7 @@ export function CheckoutSuccess() {
         {!isPaymentIncomplete && (
           <Card className="bg-card/50 mb-8 overflow-hidden p-6 text-center shadow-lg backdrop-blur-lg">
             <div className="mb-4 flex items-center justify-center">
-              <Package className="mr-2 h-5 w-5 text-green-500" />
+              <Package className="text-success-foreground mr-2 h-5 w-5" />
               <h2 className="text-xl font-semibold">{t('orderDetails')}</h2>
             </div>
 

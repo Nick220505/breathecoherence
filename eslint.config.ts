@@ -3,7 +3,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import importX from 'eslint-plugin-import-x';
 
-import { noHardcodedBrandColors } from './eslint-rules/no-hardcoded-brand-colors';
+import { noHardcodedColors } from './eslint-rules/no-hardcoded-colors';
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
 const eslintConfig = defineConfig([
@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     plugins: {
       local: {
         rules: {
-          'no-hardcoded-brand-colors': noHardcodedBrandColors,
+          'no-hardcoded-colors': noHardcodedColors,
           'translation-namespace-matches-component':
             translationNamespaceMatchesComponent,
         },
@@ -121,7 +121,13 @@ const eslintConfig = defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'local/no-hardcoded-brand-colors': 'error',
+      'local/no-hardcoded-colors': 'error',
+    },
+  },
+  {
+    files: ['src/components/email-templates/**/*.tsx'],
+    rules: {
+      'local/no-hardcoded-colors': ['error', { onlyBrand: true }],
     },
   },
   {

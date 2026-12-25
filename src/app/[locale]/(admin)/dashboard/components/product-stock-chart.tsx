@@ -29,19 +29,19 @@ export async function ProductStockChart() {
         <div className="space-y-4">
           <div className="grid grid-cols-3 gap-4 text-center">
             <div className="space-y-2">
-              <p className="text-sm font-medium text-green-600">
+              <p className="text-success-foreground text-sm font-medium">
                 {t('inStock')}
               </p>
               <p className="text-2xl font-bold">{countByStatus('IN_STOCK')}</p>
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-yellow-600">
+              <p className="text-warning-foreground text-sm font-medium">
                 {t('lowStock')}
               </p>
               <p className="text-2xl font-bold">{countByStatus('LOW_STOCK')}</p>
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-red-600">
+              <p className="text-destructive text-sm font-medium">
                 {t('outOfStock')}
               </p>
               <p className="text-2xl font-bold">

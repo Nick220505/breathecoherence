@@ -75,7 +75,7 @@ export function CustomerAppointments({
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+            <span className="bg-warning text-warning-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
               <CalendarDays className="h-5 w-5" />
             </span>
             <div className="space-y-1">

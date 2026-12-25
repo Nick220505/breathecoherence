@@ -13,9 +13,7 @@ export default function RegisterLoading() {
     <AuthCard>
       <div className="flex flex-col items-center justify-center space-y-6 py-2">
         <Spinner className="text-brand-600 dark:text-brand-400 size-12" />
-        <p className="text-center text-gray-600 dark:text-gray-400">
-          {t('loading')}
-        </p>
+        <p className="text-muted-foreground text-center">{t('loading')}</p>
       </div>
     </AuthCard>
   );

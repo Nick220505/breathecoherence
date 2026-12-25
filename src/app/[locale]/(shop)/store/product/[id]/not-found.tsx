@@ -45,7 +45,7 @@ export default function ProductNotFound() {
             </motion.h1>
 
             <motion.p
-              className="mx-auto max-w-md text-lg text-gray-600 dark:text-gray-300"
+              className="text-muted-foreground mx-auto max-w-md text-lg"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}

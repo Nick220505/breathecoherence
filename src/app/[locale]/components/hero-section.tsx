@@ -59,7 +59,7 @@ export function HeroSection() {
             variants={fadeInUp}
           />
           <motion.p
-            className="mx-auto max-w-2xl px-4 text-xl leading-relaxed text-gray-600 dark:text-gray-300"
+            className="text-muted-foreground mx-auto max-w-2xl px-4 text-xl leading-relaxed"
             variants={fadeInUp}
           >
             {t('subtitle')}
