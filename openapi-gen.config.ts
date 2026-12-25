@@ -11,6 +11,7 @@ export default defineConfig({
   routerType: 'app',
   schemaDir: 'src/features',
   schemaType: 'zod',
+  schemaFiles: ['./docs/openapi-schemas.json'],
   outputFile: 'openapi.json',
   outputDir: './public',
   docsUrl: 'api-docs',

@@ -195,17 +195,36 @@
       "Category": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string"
+          },
           "name": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 255
+            "type": "string"
           },
           "description": {
+            "type": "string"
+          },
+          "slug": {
             "type": "string",
-            "minLength": 10
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         },
-        "required": ["name", "description"]
+        "required": [
+          "id",
+          "name",
+          "description",
+          "slug",
+          "createdAt",
+          "updatedAt"
+        ]
       },
       "CategoryInput": {
         "type": "object",
@@ -1906,7 +1925,58 @@
         "maximum": 99999999
       },
       "Product": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "minStock": {
+            "type": "integer"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "categoryId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "priceCents",
+          "stock",
+          "minStock",
+          "isActive",
+          "imageUrl",
+          "createdAt",
+          "updatedAt",
+          "categoryId"
+        ]
       },
       "productFormSchema": {
         "type": "object",
@@ -1996,6 +2066,14 @@
           },
           "category": {
             "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 255
+              }
+            },
+            "required": ["name"],
             "nullable": true
           }
         },
@@ -2542,6 +2620,20 @@
           }
         },
         "required": ["refundId", "attempt"]
+      },
+      "suspendUserSchema": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "banReason": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        "required": ["userId"]
       },
       "TherapistAppointmentDetails": {
         "type": "object",
