@@ -72,6 +72,7 @@ export default defineConfig({
           name: 'static',
           environment: 'node',
           include: [
+            'src/i18n/**/*.test.ts',
             'src/messages/**/*.test.ts',
             'eslint-rules/**/*.test.ts',
             'docs/**/*.test.ts',

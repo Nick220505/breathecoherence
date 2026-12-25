@@ -3,14 +3,14 @@ import path from 'node:path';
 
 import { describe, expect, test } from 'vitest';
 
+import en from '@/messages/en.json';
+
 import {
   DASHBOARD_NAMESPACES,
   getDashboardMessages,
   getSharedMessages,
   SERVER_ONLY_NAMESPACES,
-} from '@/i18n/client-messages';
-
-import en from './en.json';
+} from './client-messages';
 
 const sourceDirectory = path.resolve(import.meta.dirname, '..');
 const dashboardDirectory = `${path.sep}(admin)${path.sep}`;
