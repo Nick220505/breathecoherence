@@ -36,6 +36,10 @@ export default async function DashboardLayout({
     return redirect({ href: '/login', locale });
   }
 
+  if (session.isTwoStepSetupPending) {
+    return redirect({ href: '/account', locale });
+  }
+
   if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
     return redirect({ href: '/', locale });
   }

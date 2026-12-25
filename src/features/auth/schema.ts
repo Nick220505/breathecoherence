@@ -27,6 +27,7 @@ export const users = pgTable('users', {
   banReason: text('ban_reason'),
   banExpires: timestamp('ban_expires'),
   locale: text('locale', { enum: ['en', 'es'] }),
+  twoFactorEnabled: boolean('two_factor_enabled').default(false),
 });
 
 export type User = typeof users.$inferSelect;
@@ -106,9 +107,31 @@ export const rateLimits = pgTable('rate_limits', {
 
 export type RateLimit = typeof rateLimits.$inferSelect;
 
+export const twoFactors = pgTable(
+  'two_factors',
+  {
+    id: text('id').primaryKey(),
+    secret: text('secret').notNull(),
+    backupCodes: text('backup_codes').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    verified: boolean('verified').default(true),
+    failedVerificationCount: integer('failed_verification_count').default(0),
+    lockedUntil: timestamp('locked_until'),
+  },
+  (table) => [
+    index('twoFactors_secret_idx').on(table.secret),
+    index('twoFactors_userId_idx').on(table.userId),
+  ],
+);
+
+export type TwoFactor = typeof twoFactors.$inferSelect;
+
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
   accounts: many(accounts),
+  twoFactors: many(twoFactors),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -121,6 +144,13 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
 export const accountsRelations = relations(accounts, ({ one }) => ({
   user: one(users, {
     fields: [accounts.userId],
+    references: [users.id],
+  }),
+}));
+
+export const twoFactorsRelations = relations(twoFactors, ({ one }) => ({
+  user: one(users, {
+    fields: [twoFactors.userId],
     references: [users.id],
   }),
 }));

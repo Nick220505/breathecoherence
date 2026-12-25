@@ -19,6 +19,7 @@ type Database = {
   account: Account[];
   verification: { id: string; identifier: string }[];
   rateLimit: { id: string }[];
+  twoFactor: { id: string }[];
 };
 
 interface RequestOptions {
@@ -38,6 +39,7 @@ const { database, mockAfter, mockUserRepository } = vi.hoisted(() => {
     account: [],
     verification: [],
     rateLimit: [],
+    twoFactor: [],
   };
   return {
     database: emptyDatabase,
@@ -71,6 +73,9 @@ vi.mock('better-auth/adapters/drizzle', () => ({
   drizzleAdapter: () => memoryAdapter(database),
 }));
 vi.mock('@/lib/drizzle', () => ({ db: {} }));
+vi.mock('@/features/auth/leaked-passwords', () => ({
+  isLeakedPassword: () => Promise.resolve(false),
+}));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/features/users/repository', () => ({
   userRepository: mockUserRepository,
@@ -143,6 +148,7 @@ const signInAs = async (role: UserRole) => {
   const email = `${role.toLowerCase()}@example.com`;
   const user = await createConfirmedUser(email, role);
   const { cookie } = await signIn(email);
+  user.twoFactorEnabled = role === 'ADMIN';
   return { user, cookie };
 };
 

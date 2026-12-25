@@ -1,0 +1,48 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { auth } from '@/auth';
+
+vi.mock('server-only', () => ({}));
+vi.mock('next/headers', () => ({ headers: vi.fn() }));
+vi.mock('@/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
+
+const getSessionOf = async (user: object | null) => {
+  vi.mocked(auth.api.getSession).mockResolvedValue(
+    (user && { user, session: {} }) as never,
+  );
+  const { authService } = await import('./service');
+  const session = await authService.getSession();
+  return session;
+};
+
+describe('authService.getSession', () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  test('answers null to a visitor', async () => {
+    expect(await getSessionOf(null)).toBeNull();
+  });
+
+  test.each([false, null])(
+    'an administrator without two-step sign-in (%s) has the access of a customer',
+    async (twoFactorEnabled) => {
+      const session = await getSessionOf({ role: 'ADMIN', twoFactorEnabled });
+
+      expect(session?.user.role).toBe('USER');
+      expect(session?.isTwoStepSetupPending).toBe(true);
+    },
+  );
+
+  test.each([
+    { role: 'ADMIN', twoFactorEnabled: true },
+    { role: 'EMPLOYEE', twoFactorEnabled: false },
+    { role: 'THERAPIST', twoFactorEnabled: false },
+    { role: 'USER', twoFactorEnabled: false },
+  ])('$role keeps the role', async (user) => {
+    const session = await getSessionOf(user);
+
+    expect(session?.user.role).toBe(user.role);
+    expect(session?.isTwoStepSetupPending).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, AtSign, Lock } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -22,10 +22,13 @@ import { loginSchema, type Login } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
+import { TwoStepCodeForm } from './two-step-code-form';
+
 export function LoginForm() {
   const t = useTranslations('LoginForm');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [isCodeRequired, setIsCodeRequired] = useState(false);
 
   const form = useForm<Login>({
     resolver: zodResolver(loginSchema, {
@@ -47,7 +50,7 @@ export function LoginForm() {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.signIn.email(values);
+        const { data, error } = await authClient.signIn.email(values);
 
         if (error?.code === 'EMAIL_NOT_VERIFIED') {
           router.push({ pathname: '/verify', query: { email: values.email } });
@@ -64,6 +67,11 @@ export function LoginForm() {
           return;
         }
 
+        if (data && 'twoFactorRedirect' in data) {
+          setIsCodeRequired(true);
+          return;
+        }
+
         router.push('/');
         router.refresh();
       } catch {
@@ -71,6 +79,9 @@ export function LoginForm() {
       }
     });
   };
+
+  if (isCodeRequired)
+    return <TwoStepCodeForm onCancel={() => setIsCodeRequired(false)} />;
 
   return (
     <Form {...form}>

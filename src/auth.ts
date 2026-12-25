@@ -18,7 +18,7 @@ import {
 import { verifyPassword } from 'better-auth/crypto';
 import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
-import { admin, emailOTP, openAPI } from 'better-auth/plugins';
+import { admin, emailOTP, openAPI, twoFactor } from 'better-auth/plugins';
 import { z } from 'zod';
 
 import {
@@ -41,11 +41,21 @@ import {
   VERIFICATION_CODE_EXPIRY_SECONDS,
   VERIFICATION_CODE_LENGTH,
 } from '@/features/auth/constants';
-import { EmailNotSentError } from '@/features/auth/errors';
-import { accessControl, roles, userRoles } from '@/features/auth/permissions';
+import {
+  EmailNotSentError,
+  TwoStepSetupRequiredError,
+} from '@/features/auth/errors';
+import { isLeakedPassword } from '@/features/auth/leaked-passwords';
+import {
+  accessControl,
+  isTwoStepSetupPending,
+  roles,
+  userRoles,
+} from '@/features/auth/permissions';
 import {
   changeEmailSchema,
   loginSchema,
+  newPasswordSchema,
   signUpAnswerSchema,
   signUpSchema,
 } from '@/features/auth/validators';
@@ -71,6 +81,18 @@ import { sendEmail } from '@/lib/email';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
 
 const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
+
+/** An emailed code alone would skip the password and the second step. */
+const DISABLED_PATHS = ['/sign-in/email-otp'];
+const NEW_PASSWORD_PATHS = [
+  '/sign-up/email',
+  '/change-password',
+  '/reset-password',
+  '/email-otp/reset-password',
+  '/admin/create-user',
+  '/admin/set-user-password',
+];
+const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
 const requiredEmailFailed = defineRequestState(() => false);
 
@@ -156,6 +178,10 @@ export const auth = betterAuth({
     allowedHosts: AUTH_ALLOWED_HOSTS,
     fallback: PRODUCTION_URL,
   },
+  disabledPaths:
+    process.env.VERCEL_ENV === 'production'
+      ? [...DISABLED_PATHS, ...API_REFERENCE_PATHS]
+      : DISABLED_PATHS,
   database: drizzleAdapter(db, {
     provider: 'pg',
     usePlural: true,
@@ -243,7 +269,11 @@ export const auth = betterAuth({
   databaseHooks: {
     user: {
       update: {
-        before: async ({ role }, ctx) => {
+        before: async ({ role, twoFactorEnabled }, ctx) => {
+          if (twoFactorEnabled && ctx?.context.session) {
+            const { internalAdapter, session } = ctx.context;
+            await internalAdapter.deleteUserSessions(session.user.id);
+          }
           if (!role) return;
 
           const adminId = ctx?.context.session?.user.id;
@@ -271,6 +301,17 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path && NEW_PASSWORD_PATHS.includes(ctx.path)) {
+        const { success, data } = newPasswordSchema.safeParse(
+          ctx.body?.newPassword ?? ctx.body?.password,
+        );
+        if (success && (await isLeakedPassword(data)))
+          throw APIError.from('BAD_REQUEST', {
+            code: 'PASSWORD_COMPROMISED',
+            message: 'The password appears in a public leak',
+          });
+      }
+
       if (ctx.path === '/sign-up/email') {
         const { name } = parseBody(updateProfileSchema, ctx.body);
         const { success, data } = signUpSchema.safeParse(ctx.body);
@@ -295,6 +336,11 @@ export const auth = betterAuth({
 
       const session = await getSessionFromCtx(ctx);
       if (session?.user.role !== 'ADMIN') return;
+      const { role, twoFactorEnabled } = session.user;
+      if (isTwoStepSetupPending({ role, twoFactorEnabled })) {
+        const { name, message } = new TwoStepSetupRequiredError();
+        throw APIError.from('FORBIDDEN', { code: name, message });
+      }
 
       if (ctx.path === '/admin/create-user') {
         const { name } = parseBody(
@@ -372,6 +418,7 @@ export const auth = betterAuth({
       defaultRole: 'USER',
       adminRoles: ['ADMIN'],
     }),
+    twoFactor({ issuer: COMPANY_NAME }),
     openAPI(),
     nextCookies(),
   ],

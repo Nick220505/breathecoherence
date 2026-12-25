@@ -5,11 +5,22 @@ import { cache } from 'react';
 
 import { auth } from '@/auth';
 
+import { isTwoStepSetupPending } from './permissions';
 import type { AuthSession } from './types';
 
 const getRequestSession = cache(async (): Promise<AuthSession | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
-  return session;
+  if (!session) return null;
+
+  const isSetupPending = isTwoStepSetupPending(session.user);
+  return {
+    ...session,
+    user: {
+      ...session.user,
+      role: isSetupPending ? 'USER' : session.user.role,
+    },
+    isTwoStepSetupPending: isSetupPending,
+  };
 });
 
 export const authService = {

@@ -4,6 +4,7 @@ import {
   ChevronRight,
   KeyRound,
   Mail,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
@@ -23,6 +24,7 @@ import { AccountForm } from './components/account-form';
 import { ChangeEmailSection } from './components/change-email-section';
 import { ChangePasswordForm } from './components/change-password-form';
 import { CustomerAppointments } from './components/customer-appointments';
+import { TwoStepSignIn } from './components/two-step-sign-in';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('AccountPage');
@@ -39,10 +41,11 @@ export default async function AccountPage() {
   }
 
   const t = await getTranslations('AccountPage');
-  const appointments =
-    session.user.role === 'USER'
-      ? await appointmentService.getUpcomingForCustomer(session.user.id)
-      : [];
+  const isCustomer =
+    session.user.role === 'USER' && !session.isTwoStepSetupPending;
+  const appointments = isCustomer
+    ? await appointmentService.getUpcomingForCustomer(session.user.id)
+    : [];
 
   return (
     <div className="mx-auto max-w-5xl space-y-8 py-8">
@@ -66,7 +69,7 @@ export default async function AccountPage() {
           aria-label={t('quickLinks')}
           className="relative mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {session.user.role === 'USER' && (
+          {isCustomer && (
             <a
               href="#appointments"
               className="bg-background/80 hover:bg-background group flex items-center gap-3 rounded-xl border p-3 transition-colors"
@@ -133,7 +136,31 @@ export default async function AccountPage() {
         </nav>
       </header>
 
-      {session.user.role === 'USER' && (
+      {!isCustomer && (
+        <section id="two-step" className="scroll-mt-24">
+          <Card>
+            <CardHeader>
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-violet-600">
+                  <ShieldCheck className="h-5 w-5" />
+                </span>
+                <div>
+                  <CardTitle>{t('twoStepTitle')}</CardTitle>
+                  <CardDescription>{t('twoStepDescription')}</CardDescription>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              <TwoStepSignIn
+                isEnabled={session.user.twoFactorEnabled ?? false}
+                isRequired={session.isTwoStepSetupPending}
+              />
+            </CardContent>
+          </Card>
+        </section>
+      )}
+
+      {isCustomer && (
         <section id="appointments" className="scroll-mt-24">
           <CustomerAppointments appointments={appointments} />
         </section>

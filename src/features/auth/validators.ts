@@ -7,6 +7,7 @@ import {
 } from './constants';
 
 const passwordSchema = z.string().min(MIN_PASSWORD_LENGTH);
+export const newPasswordSchema = passwordSchema.max(MAX_PASSWORD_LENGTH);
 const verificationCodeSchema = z.string().length(VERIFICATION_CODE_LENGTH);
 
 export const loginSchema = z.object({
@@ -15,6 +16,18 @@ export const loginSchema = z.object({
 });
 
 export type Login = z.infer<typeof loginSchema>;
+
+export const twoStepCodeSchema = z.object({
+  code: z.string().trim().min(1),
+});
+
+export type TwoStepCode = z.infer<typeof twoStepCodeSchema>;
+
+export const currentPasswordSchema = z.object({
+  password: z.string().min(1),
+});
+
+export type CurrentPassword = z.infer<typeof currentPasswordSchema>;
 
 export const registerSchema = z
   .object({
@@ -32,7 +45,7 @@ export type Register = z.infer<typeof registerSchema>;
 export const signUpSchema = z.object({
   name: z.string().trim().min(1),
   email: z.email(),
-  password: passwordSchema.max(MAX_PASSWORD_LENGTH),
+  password: newPasswordSchema,
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;
