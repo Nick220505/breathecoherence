@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, stagger } from 'motion/react';
+import { stagger } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useTranslations } from 'next-intl';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -46,7 +47,7 @@ export function FeaturesSection() {
   return (
     <section className="bg-white/5 py-24 backdrop-blur-xs dark:bg-black/20">
       <div className="container mx-auto px-4">
-        <motion.div
+        <m.div
           className="mb-16 space-y-4 text-center"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -57,9 +58,9 @@ export function FeaturesSection() {
             {t('title')}
           </h2>
           <div className="bg-brand-gradient mx-auto h-1 w-24 rounded-full" />
-        </motion.div>
+        </m.div>
 
-        <motion.div
+        <m.div
           className="grid grid-cols-1 gap-8 px-4 md:grid-cols-3"
           variants={staggerContainer}
           initial="initial"
@@ -67,10 +68,10 @@ export function FeaturesSection() {
           viewport={{ once: true }}
         >
           {features.map((feature) => (
-            <motion.div key={feature.id} variants={fadeInUp}>
+            <m.div key={feature.id} variants={fadeInUp}>
               <Card className="border-brand-500/10 transform bg-white/5 shadow-lg backdrop-blur-xs transition-transform duration-300 hover:scale-105 dark:bg-white/5">
                 <CardContent className="p-8 text-center">
-                  <motion.div
+                  <m.div
                     className="mb-6 flex justify-center text-5xl"
                     initial={{ scale: 0 }}
                     whileInView={{ scale: 1 }}
@@ -83,7 +84,7 @@ export function FeaturesSection() {
                     }}
                   >
                     {feature.icon}
-                  </motion.div>
+                  </m.div>
                   <h3 className="text-brand-gradient mb-4 text-xl font-semibold">
                     {feature.title}
                   </h3>
@@ -92,9 +93,9 @@ export function FeaturesSection() {
                   </p>
                 </CardContent>
               </Card>
-            </motion.div>
+            </m.div>
           ))}
-        </motion.div>
+        </m.div>
       </div>
     </section>
   );

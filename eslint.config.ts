@@ -51,6 +51,12 @@ const eslintConfig = defineConfig([
         {
           paths: [
             {
+              name: 'motion/react',
+              importNames: ['motion'],
+              message:
+                "Use `import * as m from 'motion/react-m'` instead - the animation code loads after the page (src/components/providers/motion-provider.tsx).",
+            },
+            {
               name: 'next/link',
               message:
                 "Use `Link` from '@/i18n/navigation' instead - this app uses localized pathnames.",
@@ -166,6 +172,12 @@ const eslintConfig = defineConfig([
         'error',
         {
           paths: [
+            {
+              name: 'motion/react',
+              importNames: ['motion'],
+              message:
+                "Use `import * as m from 'motion/react-m'` instead - the animation code loads after the page (src/components/providers/motion-provider.tsx).",
+            },
             {
               name: 'next/link',
               message:

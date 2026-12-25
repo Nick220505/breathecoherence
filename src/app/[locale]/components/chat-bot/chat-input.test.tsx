@@ -16,12 +16,6 @@ vi.mock('next-intl', () => ({
     values ? `${key}:${Object.values(values).join(',')}` : key,
 }));
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
 interface ChatInputHarnessProps {
   initialMessage?: string;
   disabled?: boolean;

@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion, stagger } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -110,16 +109,8 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <motion.div
-        initial="initial"
-        animate="animate"
-        variants={{ animate: { transition: { delayChildren: stagger(0.1) } } }}
-        className="w-full max-w-[450px]"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+      <div className="w-full max-w-[450px]">
+        <div className="enter-rise">
           <Link
             href="/"
             className="text-muted-foreground hover:text-foreground mb-8 flex items-center justify-center gap-2 transition-colors"
@@ -135,13 +126,9 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
               />
             </div>
           </Link>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg"
-        >
+        <div className="enter-rise border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg">
           <CardHeader className="space-y-2 pb-6">
             <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
               {t('title')}
@@ -213,8 +200,8 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
               </form>
             </Form>
           </CardContent>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     </div>
   );
 }

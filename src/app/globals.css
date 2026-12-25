@@ -117,7 +117,7 @@
 }
 
 /*
-  Entrances of the public pages. They are plain CSS so that the content is
+  Entrances of the content. They are plain CSS so that the content is
   visible before the scripts load, and they do nothing for people who prefer
   reduced motion.
 */
@@ -127,6 +127,14 @@
 
 @utility enter-from-left {
   @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-5 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
+@utility enter-from-right {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-right-5 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
+@utility enter-from-top {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-3 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
 }
 
 @utility enter-zoom {

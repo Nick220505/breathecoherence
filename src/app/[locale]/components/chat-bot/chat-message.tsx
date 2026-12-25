@@ -1,11 +1,9 @@
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import ReactMarkdown from 'react-markdown';
 
 import type { Message } from '@/features/chat/types';
 import { cn } from '@/lib/utils';
 
-import { messageVariants } from './animations';
 import { ProductRecommendation } from './product-recommendation';
 
 interface ChatMessageProps {
@@ -17,13 +15,9 @@ export function ChatMessage({ message }: ChatMessageProps) {
   const isAssistant = message.role === 'assistant';
 
   return (
-    <motion.div
-      key={message.id}
-      variants={messageVariants}
-      initial="hidden"
-      animate="visible"
+    <div
       className={cn(
-        'mb-4 flex flex-col',
+        'enter-from-right mb-4 flex flex-col',
         isAssistant ? 'items-start' : 'items-end',
       )}
     >
@@ -48,6 +42,6 @@ export function ChatMessage({ message }: ChatMessageProps) {
           </div>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

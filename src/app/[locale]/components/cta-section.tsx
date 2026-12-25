@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, stagger } from 'motion/react';
+import { stagger } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -26,7 +27,7 @@ export function CTASection() {
   return (
     <section className="from-background/80 to-background bg-linear-to-b py-24">
       <div className="container mx-auto px-4 text-center">
-        <motion.div
+        <m.div
           className="mx-auto max-w-3xl space-y-8"
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
@@ -40,14 +41,14 @@ export function CTASection() {
             {t('description')}
           </p>
           <div className="via-brand-500/20 mx-auto h-px w-full max-w-xs bg-linear-to-r from-transparent to-transparent" />
-          <motion.div
+          <m.div
             className="flex justify-center gap-4 pt-4"
             variants={staggerContainer}
             initial="initial"
             whileInView="animate"
             viewport={{ once: true }}
           >
-            <motion.div variants={fadeInUp}>
+            <m.div variants={fadeInUp}>
               <Button
                 variant="brand"
                 size="lg"
@@ -56,8 +57,8 @@ export function CTASection() {
               >
                 <Link href="/store">{t('shop')}</Link>
               </Button>
-            </motion.div>
-            <motion.div variants={fadeInUp}>
+            </m.div>
+            <m.div variants={fadeInUp}>
               <Button
                 variant="outline"
                 size="lg"
@@ -66,9 +67,9 @@ export function CTASection() {
               >
                 <Link href="/login">{t('signin')}</Link>
               </Button>
-            </motion.div>
-          </motion.div>
-        </motion.div>
+            </m.div>
+          </m.div>
+        </m.div>
       </div>
     </section>
   );

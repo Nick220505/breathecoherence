@@ -3,7 +3,6 @@
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AtSign } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -92,10 +91,7 @@ export function LoginForm() {
         onChange={() => form.clearErrors('root')}
         className="space-y-6"
       >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <div className="enter-rise">
           <FormField
             control={form.control}
             name="email"
@@ -118,12 +114,9 @@ export function LoginForm() {
               </FormItem>
             )}
           />
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <div className="enter-rise">
           <PasswordField
             control={form.control}
             name="password"
@@ -140,14 +133,11 @@ export function LoginForm() {
               {t('forgotPassword')}
             </Link>
           </div>
-        </motion.div>
+        </div>
 
         <FormError message={form.formState.errors.root?.message} />
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+        <div className="enter-rise">
           <Button
             variant="brand"
             type="submit"
@@ -163,13 +153,9 @@ export function LoginForm() {
               t('submit')
             )}
           </Button>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-muted-foreground mt-6 text-center text-sm"
-        >
+        <div className="enter-rise text-muted-foreground mt-6 text-center text-sm">
           <span>{t('noAccount')}</span>{' '}
           <Link
             href="/register"
@@ -177,7 +163,7 @@ export function LoginForm() {
           >
             {t('register')}
           </Link>
-        </motion.div>
+        </div>
       </form>
     </Form>
   );

@@ -1,7 +1,6 @@
 'use client';
 
 import { ShoppingBag } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
@@ -13,11 +12,7 @@ export function CheckoutEmptyCart() {
 
   return (
     <div className="container mx-auto px-4 py-24 text-center">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto max-w-md space-y-8"
-      >
+      <div className="enter-rise mx-auto max-w-md space-y-8">
         <CartChangesNotice />
         <ShoppingBag className="text-muted-foreground/50 mx-auto h-12 w-12" />
         <h1 className="text-3xl font-bold">{t('emptyCart')}</h1>
@@ -25,7 +20,7 @@ export function CheckoutEmptyCart() {
         <Button variant="brand" className="px-8" asChild>
           <Link href="/store">{t('continueShopping')}</Link>
         </Button>
-      </motion.div>
+      </div>
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import { Send } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useFormContext, useWatch } from 'react-hook-form';
 
@@ -22,12 +21,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
   const isNearLimit = remaining <= 100;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.3 }}
-      className="bg-background/95 border-t p-4 backdrop-blur-lg"
-    >
+    <div className="enter-rise animation-delay-300 bg-background/95 border-t p-4 backdrop-blur-lg">
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-2"
@@ -70,6 +64,6 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
           </span>
         )}
       </form>
-    </motion.div>
+    </div>
   );
 }
