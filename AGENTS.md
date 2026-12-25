@@ -550,6 +550,7 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
   - Read-only catalog endpoints (e.g. `GET /api/products`, `GET /api/categories`)
   - Better Auth's handler (`/api/auth/[...all]`), which authenticates and authorizes each of its own endpoints
   - The AI chat endpoint (`/api/chat`)
+  - Script policy reports (`/api/script-policy-reports`), sent by browsers. It only writes a log line.
   - Third-party webhooks (`/api/stripe/webhooks`, `/api/paypal/webhooks`). These MUST verify the provider's signature instead of a session.
   - Scheduled jobs (`/api/cron/*`, listed in `vercel.json`). These MUST verify the `CRON_SECRET` bearer token with `rejectUnauthorizedCron` from `@/lib/cron-auth` instead of a session.
 - **Public is not unvalidated:** Public endpoints still validate all input with Zod (webhooks: signature verification first, then payload validation)
@@ -564,7 +565,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **SQL injection:** Use Drizzle's parameterized queries (never string concatenation)
 - **XSS prevention:** React escapes by default, but sanitize user HTML if needed
 - **Payment data:** Never store full credit card numbers - use Stripe tokens
-- **Response headers:** `next.config.ts` sends the security headers of every page. Other sites cannot show ours inside a frame. The content security policy only has `frame-ancestors`: limiting scripts needs a nonce per request, which prerendered pages cannot have. `/_next/image` keeps the stricter policy from `images.contentSecurityPolicy`.
+- **Response headers:** `next.config.ts` sends the security headers of every page. Other sites cannot show ours inside a frame. The enforced content security policy only has `frame-ancestors`. `/_next/image` keeps the stricter policy from `images.contentSecurityPolicy`.
+- **Script policy:** `src/lib/script-policy.ts` lists the sites that pages may load scripts, images and frames from. It is sent as `Content-Security-Policy-Report-Only`: nothing is blocked, and each browser reports what would be to `/api/script-policy-reports`, which writes a `Script policy:` line in the log. When you add an external service, add its host there. `src/instrumentation-client.ts` turns off the `eval` that Zod tries in the browser, which the policy does not allow. Inline scripts are allowed because prerendered pages cannot have a nonce per request.
 
 ---
 

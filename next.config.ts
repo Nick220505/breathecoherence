@@ -2,6 +2,8 @@ import type { NextConfig } from 'next';
 import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+import { buildScriptPolicy } from './src/lib/script-policy';
+
 const withNextIntl = createNextIntlPlugin();
 
 const stagingPhotosUrl =
@@ -26,6 +28,14 @@ const nextConfig: NextConfig = {
       source: '/((?!_next/image).*)',
       headers: [
         { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+        {
+          key: 'Content-Security-Policy-Report-Only',
+          value: buildScriptPolicy(
+            [stagingPhotosUrl, productionPhotosUrl].map(
+              (photosUrl) => new URL(photosUrl).origin,
+            ),
+          ),
+        },
       ],
     },
   ],
