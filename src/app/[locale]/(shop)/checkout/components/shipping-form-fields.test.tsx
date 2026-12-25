@@ -93,6 +93,22 @@ describe('ShippingFormFields', () => {
     expect(mockSubmit).not.toHaveBeenCalled();
   });
 
+  test('announces the error and removes it when the field is corrected', async () => {
+    const user = userEvent.setup();
+    renderForm({ postalCode: '1' });
+
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    const postalCode = screen.getByRole('textbox', { name: /zip/i });
+    await user.clear(postalCode);
+    await user.type(postalCode, '78701');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(postalCode).toBeValid();
+    expect(postalCode).not.toHaveAccessibleDescription();
+  });
+
   test('moves to the state list when only the state is missing', async () => {
     const user = userEvent.setup();
     renderForm({ state: '' });
