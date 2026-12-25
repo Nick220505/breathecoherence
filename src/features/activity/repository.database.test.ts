@@ -48,3 +48,22 @@ test('keeps the name of the person after the account is deleted', async () => {
     ]),
   );
 });
+
+test('shows the name of a customer only while the account exists', async () => {
+  const admin = await createTestUser('ADMIN');
+  const customer = await createTestUser('USER');
+  await activityRepository.create([
+    { action: 'USER_SUSPENDED', staffId: admin.id, entityId: customer.id },
+  ]);
+  const page = { limit: 50, offset: 0 };
+
+  expect(await activityRepository.findMany(page)).toEqual([
+    expect.objectContaining({ entityName: customer.name }),
+  ]);
+
+  await db.delete(users).where(eq(users.id, customer.id));
+
+  expect(await activityRepository.findMany(page)).toEqual([
+    expect.objectContaining({ entityName: null }),
+  ]);
+});
