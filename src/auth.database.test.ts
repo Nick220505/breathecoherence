@@ -1,0 +1,330 @@
+import { hash as hashWithBcrypt } from 'bcryptjs';
+import { hashPassword } from 'better-auth/crypto';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
+
+import { auth } from '@/auth';
+import { accounts, users, type User } from '@/features/auth/schema';
+import { orders } from '@/features/orders/schema';
+import { db } from '@/lib/drizzle';
+import { createTestUser, resetDatabase } from '@/test/database/test-data';
+
+const { mockSendEmail } = vi.hoisted(() => ({ mockSendEmail: vi.fn() }));
+
+vi.mock('server-only', () => ({}));
+
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => unknown) => task(),
+}));
+
+vi.mock('@/lib/email', () => ({ sendEmail: mockSendEmail }));
+
+vi.mock('@/components/email-templates/verification-email', () => ({
+  getVerificationEmailSubject: (purpose: string) => purpose,
+  VerificationEmail: ({ verificationCode }: { verificationCode: string }) =>
+    verificationCode,
+}));
+
+vi.mock('@/components/email-templates/account-exists-email', () => ({
+  getAccountExistsEmailSubject: () => 'account-exists',
+  AccountExistsEmail: () => null,
+}));
+
+const ORIGIN = 'http://localhost:3000';
+const EMAIL = 'camila@example.com';
+const PASSWORD = 'safe-password';
+const registration = { name: 'Camila', email: EMAIL, password: PASSWORD };
+
+const openBrowser = () => {
+  const cookies = new Map<string, string>();
+
+  return async (path: string, body?: object) => {
+    const response = await auth.handler(
+      new Request(`${ORIGIN}/api/auth${path}`, {
+        method: body ? 'POST' : 'GET',
+        headers: {
+          'content-type': 'application/json',
+          origin: ORIGIN,
+          cookie: [...cookies].map((cookie) => cookie.join('=')).join('; '),
+        },
+        body: body && JSON.stringify(body),
+      }),
+    );
+    for (const cookie of response.headers.getSetCookie()) {
+      const [pair] = cookie.split(';');
+      const separator = pair.indexOf('=');
+      cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
+    }
+    const answer = await response.json();
+    return { status: response.status, answer };
+  };
+};
+
+const getLastEmail = () => mockSendEmail.mock.lastCall?.[0];
+
+const signIn = { email: EMAIL, password: PASSWORD };
+
+const signInAs = async (role: User['role']) => {
+  const user = await createTestUser(role);
+  await db
+    .update(users)
+    .set({ emailVerified: true })
+    .where(eq(users.id, user.id));
+  await db.insert(accounts).values({
+    id: crypto.randomUUID(),
+    accountId: user.id,
+    providerId: 'credential',
+    userId: user.id,
+    password: await hashPassword(PASSWORD),
+  });
+  const send = openBrowser();
+  await send('/sign-in/email', { email: user.email, password: PASSWORD });
+  return { user, send };
+};
+
+const findUser = async (id: string) => {
+  const [user] = await db.select().from(users).where(eq(users.id, id));
+  return user;
+};
+
+beforeEach(async () => {
+  await resetDatabase();
+  mockSendEmail.mockReset();
+});
+
+describe('registration', () => {
+  test('the browser that registered confirms the email and keeps its password', async () => {
+    const send = openBrowser();
+    await send('/sign-up/email', registration);
+    const { react: otp } = getLastEmail();
+
+    const confirmation = await send('/email-otp/verify-email', {
+      email: EMAIL,
+      otp,
+    });
+    const nextSignIn = await openBrowser()('/sign-in/email', signIn);
+
+    expect(confirmation.status).toBe(200);
+    expect(nextSignIn.status).toBe(200);
+  });
+
+  test('a code confirmed in another browser removes the password somebody else chose', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    const { react: otp } = getLastEmail();
+    const owner = openBrowser();
+
+    const confirmation = await owner('/email-otp/verify-email', {
+      email: EMAIL,
+      otp,
+    });
+    const { answer: session } = await owner('/get-session');
+    const nextSignIn = await openBrowser()('/sign-in/email', signIn);
+
+    expect(confirmation.status).toBe(200);
+    expect(session.user.email).toBe(EMAIL);
+    expect(nextSignIn.status).toBe(401);
+    expect(await db.$count(accounts)).toBe(0);
+  });
+
+  test('another browser that knows the password keeps it', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    const send = openBrowser();
+
+    const unconfirmed = await send('/sign-in/email', signIn);
+    const { react: otp } = getLastEmail();
+    await send('/email-otp/verify-email', { email: EMAIL, otp });
+    const nextSignIn = await openBrowser()('/sign-in/email', signIn);
+
+    expect(unconfirmed.answer.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(nextSignIn.status).toBe(200);
+  });
+
+  test('the last registration replaces an unconfirmed one', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    await openBrowser()('/sign-up/email', {
+      ...registration,
+      name: 'Second person',
+    });
+
+    const people = await db.select().from(users);
+    expect(people.map(({ name }) => name)).toEqual(['Second person']);
+  });
+
+  test('nobody can register as an administrator', async () => {
+    await openBrowser()('/sign-up/email', { ...registration, role: 'ADMIN' });
+
+    expect(await db.$count(users, eq(users.role, 'ADMIN'))).toBe(0);
+  });
+
+  test('says when the code could not be sent', async () => {
+    mockSendEmail.mockRejectedValue(new Error('provider is down'));
+
+    const { status, answer } = await openBrowser()(
+      '/sign-up/email',
+      registration,
+    );
+
+    expect(status).toBe(503);
+    expect(answer.code).toBe('EmailNotSentError');
+  });
+
+  test('does not reveal that an email already has an account', async () => {
+    const { user } = await signInAs('USER');
+
+    const existing = await openBrowser()('/sign-up/email', {
+      ...registration,
+      email: user.email,
+    });
+    expect(getLastEmail()).toMatchObject({
+      to: user.email,
+      subject: 'account-exists',
+    });
+    const created = await openBrowser()('/sign-up/email', registration);
+
+    expect(existing.status).toBe(created.status);
+    expect(Object.keys(existing.answer.user).toSorted()).toEqual(
+      Object.keys(created.answer.user).toSorted(),
+    );
+  });
+});
+
+describe('passwords', () => {
+  test('accepts the passwords saved before the current system', async () => {
+    const user = await createTestUser('USER');
+    await db
+      .update(users)
+      .set({ emailVerified: true })
+      .where(eq(users.id, user.id));
+    await db.insert(accounts).values({
+      id: crypto.randomUUID(),
+      accountId: user.id,
+      providerId: 'credential',
+      userId: user.id,
+      password: await hashWithBcrypt(PASSWORD, 4),
+    });
+
+    const correct = await openBrowser()('/sign-in/email', {
+      email: user.email,
+      password: PASSWORD,
+    });
+    const wrong = await openBrowser()('/sign-in/email', {
+      email: user.email,
+      password: 'wrong-password',
+    });
+
+    expect(correct.status).toBe(200);
+    expect(wrong.status).toBe(401);
+  });
+
+  test('a new password closes the open sessions', async () => {
+    const { user, send } = await signInAs('USER');
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+
+    const reset = await visitor('/email-otp/reset-password', {
+      email: user.email,
+      otp,
+      password: 'another-password',
+    });
+
+    expect(reset.status).toBe(200);
+    expect((await send('/get-session')).answer).toBeNull();
+  });
+});
+
+describe('administration', () => {
+  test.each(['USER', 'EMPLOYEE', 'THERAPIST'] as const)(
+    '%s cannot change a role, edit or delete anybody',
+    async (role) => {
+      const { user, send } = await signInAs(role);
+
+      const answers = await Promise.all([
+        send('/admin/set-role', { userId: user.id, role: 'ADMIN' }),
+        send('/admin/update-user', {
+          userId: user.id,
+          data: { role: 'ADMIN' },
+        }),
+        send('/admin/remove-user', { userId: user.id }),
+      ]);
+
+      expect(answers.map(({ status }) => status)).toEqual([403, 403, 403]);
+      expect(await findUser(user.id)).toMatchObject({ role });
+    },
+  );
+
+  test('an administrator changes the role of another person', async () => {
+    const { send } = await signInAs('ADMIN');
+    const person = await createTestUser('USER');
+
+    const { status } = await send('/admin/update-user', {
+      userId: person.id,
+      data: { name: 'New name', email: person.email, role: 'EMPLOYEE' },
+    });
+
+    expect(status).toBe(200);
+    expect(await findUser(person.id)).toMatchObject({
+      name: 'New name',
+      role: 'EMPLOYEE',
+    });
+  });
+
+  test('administrators cannot remove their own role', async () => {
+    const { user, send } = await signInAs('ADMIN');
+
+    const { status, answer } = await send('/admin/set-role', {
+      userId: user.id,
+      role: 'USER',
+    });
+
+    expect(status).toBe(409);
+    expect(answer.code).toBe('OwnAdminRoleError');
+    expect(await findUser(user.id)).toMatchObject({ role: 'ADMIN' });
+  });
+
+  test('a customer with orders cannot be deleted', async () => {
+    const { send } = await signInAs('ADMIN');
+    const customer = await createTestUser('USER');
+    await db
+      .insert(orders)
+      .values({ userId: customer.id, totalCents: 2_650, status: 'PENDING' });
+
+    const { status, answer } = await send('/admin/remove-user', {
+      userId: customer.id,
+    });
+
+    expect(status).toBe(409);
+    expect(answer.code).toBe('UserHasOrdersError');
+    expect(await findUser(customer.id)).toBeDefined();
+  });
+});
+
+describe('email change', () => {
+  test('replaces a registration that nobody confirmed', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    const { user, send } = await signInAs('USER');
+
+    await send('/email-otp/request-email-change', { newEmail: EMAIL });
+    const { react: otp } = getLastEmail();
+    const { status } = await send('/email-otp/change-email', {
+      newEmail: EMAIL,
+      otp,
+    });
+
+    expect(status).toBe(200);
+    expect(await findUser(user.id)).toMatchObject({ email: EMAIL });
+    expect(await db.$count(users)).toBe(1);
+  });
+
+  test('a visitor cannot delete a registration of somebody else', async () => {
+    await openBrowser()('/sign-up/email', registration);
+
+    const { status } = await openBrowser()('/email-otp/request-email-change', {
+      newEmail: EMAIL,
+    });
+
+    expect(status).toBe(401);
+    expect(await db.$count(users)).toBe(1);
+  });
+});

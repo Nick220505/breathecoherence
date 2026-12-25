@@ -9,7 +9,26 @@ const stagingPhotosUrl =
 const productionPhotosUrl =
   'https://vv1nhql3imzy2uy8.public.blob.vercel-storage.com/products/**';
 
+const securityHeaders = [
+  { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
+];
+
 const nextConfig: NextConfig = {
+  headers: () => [
+    { source: '/:path*', headers: securityHeaders },
+    {
+      source: '/((?!_next/image).*)',
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      ],
+    },
+  ],
   cacheComponents: true,
   partialPrefetching: false,
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`),

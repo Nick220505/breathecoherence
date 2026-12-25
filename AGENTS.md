@@ -545,6 +545,7 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **SQL injection:** Use Drizzle's parameterized queries (never string concatenation)
 - **XSS prevention:** React escapes by default, but sanitize user HTML if needed
 - **Payment data:** Never store full credit card numbers - use Stripe tokens
+- **Response headers:** `next.config.ts` sends the security headers of every page. Other sites cannot show ours inside a frame. The content security policy only has `frame-ancestors`: limiting scripts needs a nonce per request, which prerendered pages cannot have. `/_next/image` keeps the stricter policy from `images.contentSecurityPolicy`.
 
 ---
 
@@ -847,6 +848,7 @@ export async function DELETE(
 - **Role changes:** `databaseHooks.user.update.before` passes every role change to `userService.changeRole`, and the library never writes the role itself. `userRepository.changeRole` locks the administrator and the person, applies `getRoleChangeResult` (`src/features/users/role-changes.ts`) and saves the role in one transaction. Customers and therapists with upcoming appointments keep their role. Bookings lock the same rows, so never change a role or book an appointment outside those transactions.
 - **Pending registrations:** Anyone can register an email that is not confirmed yet, and the last registration replaces the earlier one. The signed `pending_registration` cookie marks the browser that typed the password of a pending account, on sign-up and on a sign-in that still needs the code. When a correct code arrives from any other browser, `beforeEmailVerification` deletes the password before confirming the account: the person gets a session and creates a new password with "Forgot password". Sign-up sets the cookie for confirmed emails too, so the answer never reveals them. Asking to change to an email that only has a pending registration deletes that registration.
 - **Required emails:** Registration messages and verification codes for unconfirmed accounts are sent before the response with `sendRequiredEmail`. When one fails, `hooks.after` answers with `EmailNotSentError`. Password reset codes, email change codes and verification codes for confirmed accounts are sent after the response and never report a failure, because that would reveal which emails have an account.
+- **Tests:** `src/auth.database.test.ts` sends real requests to `auth.handler` on a local database. Every change to the hooks in `src/auth.ts` needs a test there.
 - **API docs:** Better Auth endpoints are documented by its OpenAPI plugin at `/api/auth/reference`.
 
 ---
