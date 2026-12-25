@@ -26,6 +26,7 @@ export default defineConfig({
           name: 'unit',
           environment: 'node',
           include: ['src/features/**/*.test.ts', 'src/lib/**/*.test.ts'],
+          exclude: ['**/*.database.test.ts'],
         },
       },
       {

@@ -149,13 +149,32 @@ The suite runs under Vitest and is split into three projects: `unit`
 (`src/features/**/*.test.ts`), `integration` (`src/app/api/**/*.test.ts`), and
 `component` (`*.component.test.tsx`).
 
-All tests mock their repository, service, or external-client dependency and need
-no database, so the suite runs anywhere without extra setup.
+These tests mock their repository, service, or external-client dependency and
+need no database, so the suite runs anywhere without extra setup.
 
 ```bash
 npm test                    # run the suite
 npm test -- run --coverage  # run once with coverage
 ```
+
+The transactions and row locks of the repositories are tested against a real
+PostgreSQL database (`src/features/**/*.database.test.ts`):
+
+```bash
+docker run -d --name breathecoherence-test -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=breathecoherence_test postgres:17
+npm run test:database
+```
+
+These tests erase the database before every run. They only accept a local
+database whose name ends in `_test`. Set `TEST_DATABASE_URL` to use another port
+or password.
+
+### Continuous Integration
+
+`.github/workflows/ci.yml` runs on every pull request and on every push to
+`development` and `main`: lint, format, types, the test suite, the database tests
+and the production build. It also fails when a schema change has no migration. It
+uses placeholder keys, so it never reaches a real service.
 
 ## Project Structure
 
@@ -189,6 +208,7 @@ breathecoherence/
 - `npm run lint:fix` - Run ESLint with auto-fixes
 - `npm run format` - Format the repository with Prettier
 - `npm run test` - Run Vitest tests (`npm test -- run --coverage` for coverage)
+- `npm run test:database` - Run the repository tests against a local PostgreSQL database
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio

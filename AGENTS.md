@@ -261,7 +261,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Exports:** Use named exports, NOT default exports. The only exceptions are files where Next.js or a tool requires a default export:
   - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `global-not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
-  - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `openapi-gen.config.ts`)
+  - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `vitest.database.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
 - **Imports:** Group imports in this order, with a blank line between groups, and within each group, imports are sorted alphabetically by module path (both enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
   1. Side-effect imports (`import 'server-only';`) and Node.js built-ins (`node:fs`, `node:path`)
@@ -358,6 +358,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Migrations:** Run `npm run db:generate` after schema changes to create migration files. **NEVER run `npm run db:migrate` without user confirmation.**
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
+- **Database tests:** A repository method that opens a transaction, takes a row lock or depends on a unique constraint MUST have a test in `repository.database.test.ts` that runs it concurrently. Run them with `npm run test:database` on a local database (never Neon: they erase every table). Shared helpers live in `src/test/database/`.
 - **Repository pattern:** Pass complete data objects to repository methods, rather than separate parameters
 - **Insert conflicts:** For inserts that can violate a unique constraint, use `.onConflictDoNothing({ target: ... }).returning()` and let the repository resolve to `undefined`; the service layer maps that to its domain error (e.g. `ProductNameAlreadyExistsError`). Uniqueness checks before an update use a `findByName`-style lookup and compare ids.
 - **Optional query params pattern:** When a repository method accepts a query/filter object whose fields are all optional, put the default `= {}` on the destructured parameter in the **repository** signature — not in the service.
@@ -786,6 +787,8 @@ export async function DELETE(
 - **Development:** `npm run dev`
 - **Build:** `npm run build`
 - **Type check:** `npm run type-check`
+- **Tests:** `npm test`
+- **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
 - **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings

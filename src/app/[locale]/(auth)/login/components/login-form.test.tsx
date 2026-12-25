@@ -40,6 +40,9 @@ describe('LoginForm', () => {
       await screen.findByText('errors.INVALID_EMAIL_OR_PASSWORD'),
     ).toBeInTheDocument();
 
+    await waitFor(() =>
+      expect(screen.getByLabelText('password')).toBeEnabled(),
+    );
     await user.type(screen.getByLabelText('password'), 'x');
 
     await waitFor(() =>
