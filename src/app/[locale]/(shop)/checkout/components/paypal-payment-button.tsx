@@ -113,7 +113,12 @@ export function PayPalPaymentButton({
         }
         if (response.status === 500) throw new Error(error);
 
-        setCaptureError(t('error.paymentFailed'));
+        setCaptureError(
+          response.status === 402
+            ? t('error.declined')
+            : t('error.paymentFailed'),
+        );
+        setFailedAttempts((attempts) => attempts + 1);
         return;
       }
 

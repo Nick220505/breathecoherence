@@ -423,7 +423,57 @@ describe('paypal refunds', () => {
 
     const order = await paypal.getOrder('paypal-order-1');
 
-    expect(order.capture).toEqual({ id: 'capture-1', amountCents: 2119 });
+    expect(order.capture).toEqual({
+      id: 'capture-1',
+      isDeclined: false,
+      amountCents: 2119,
+    });
+  });
+
+  test.each([
+    { status: 422, issue: 'INSTRUMENT_DECLINED', isDecline: true },
+    { status: 422, issue: 'ORDER_ALREADY_CAPTURED', isDecline: false },
+    { status: 500, issue: 'INSTRUMENT_DECLINED', isDecline: false },
+  ])(
+    'tells whether $issue with status $status is a declined payment',
+    async ({ status, issue, isDecline }) => {
+      mockPayPalApi(() => Response.json({ details: [{ issue }] }, { status }));
+      const { paypal } = await import('./index');
+
+      await expect(
+        paypal.captureOrder('paypal-order-1', 'paypal-capture-order-1'),
+      ).rejects.toMatchObject({ name: 'PayPalApiError', isDecline });
+    },
+  );
+
+  test('reads a declined capture inside a successful answer', async () => {
+    mockPayPalApi(() =>
+      Response.json({
+        id: 'paypal-order-1',
+        status: 'COMPLETED',
+        purchase_units: [
+          {
+            payments: {
+              captures: [
+                {
+                  id: 'capture-1',
+                  status: 'DECLINED',
+                  amount: { currency_code: 'USD', value: '21.19' },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const { paypal } = await import('./index');
+
+    const order = await paypal.captureOrder(
+      'paypal-order-1',
+      'paypal-capture-order-1',
+    );
+
+    expect(order.capture?.isDeclined).toBe(true);
   });
 
   test('refunds part of a capture once per request id', async () => {

@@ -9,6 +9,7 @@ import {
   PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import { capturePayPalOrderRequestSchema } from '@/features/payments/validators';
@@ -77,6 +78,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },
+      );
+    }
+    if (error instanceof PayPalPaymentDeclinedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 402 },
       );
     }
     if (error instanceof PayPalCaptureFailedError) {

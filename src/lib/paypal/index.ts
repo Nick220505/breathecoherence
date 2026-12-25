@@ -4,6 +4,7 @@ import { centsToDecimalString, toCents } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
+  DECLINED_CAPTURE_STATUSES,
   PAYPAL_COUNTRY_CODE,
   PAYPAL_CURRENCY,
   REQUEST_TIMEOUT_MS,
@@ -157,6 +158,7 @@ const paypalRequest = async ({
       buildApiErrorMessage(response.status, parsedBody),
       {
         status: response.status,
+        issue: errorResponse?.details?.[0]?.issue,
         reason: errorResponse?.details?.[0]?.description,
       },
     );
@@ -246,6 +248,9 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
     currency: purchaseUnit.amount?.currency_code,
     capture: capture && {
       id: capture.id,
+      isDeclined:
+        capture.status !== undefined &&
+        DECLINED_CAPTURE_STATUSES.includes(capture.status),
       amountCents: toCents(capture.amount.value),
     },
     payerEmail: payer?.email_address,

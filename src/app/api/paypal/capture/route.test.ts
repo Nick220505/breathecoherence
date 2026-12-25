@@ -8,6 +8,7 @@ import {
   PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import { InsufficientStockError } from '@/features/products/errors';
@@ -100,6 +101,7 @@ describe('PayPal Capture API Route', () => {
   test.each([
     [new PaymentOrderNotFoundError(), 404],
     [new PaymentAmountMismatchError(), 409],
+    [new PayPalPaymentDeclinedError(), 402],
   ])('maps %s to its status', async (error, status) => {
     vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(error);
 
