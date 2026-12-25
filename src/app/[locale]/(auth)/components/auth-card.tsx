@@ -25,7 +25,7 @@ export function AuthCard({
       <div className="w-full max-w-[450px]">
         <Link
           href="/"
-          className="mb-12 flex items-center justify-center gap-2 text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+          className="text-muted-foreground hover:text-foreground mb-12 flex items-center justify-center gap-2 transition-colors"
         >
           <div className="relative h-24 w-72">
             <Image
@@ -39,13 +39,13 @@ export function AuthCard({
           </div>
         </Link>
 
-        <div className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50">
+        <div className="border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg">
           {title && (
             <CardHeader className="space-y-2 pb-6">
               <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
                 {title}
               </CardTitle>
-              <CardDescription className="text-center text-gray-600 dark:text-gray-400">
+              <CardDescription className="text-muted-foreground text-center">
                 {description}
               </CardDescription>
             </CardHeader>

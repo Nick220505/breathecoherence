@@ -39,7 +39,7 @@ export function OrderReceiptDetails({
   if (isLoading) {
     return (
       <div className="flex justify-center gap-2 py-8">
-        <Spinner className="text-primary size-6" />
+        <Spinner className="text-brand size-6" />
         <span>{t('loadingDetails')}</span>
       </div>
     );
@@ -47,7 +47,7 @@ export function OrderReceiptDetails({
 
   if (failure) {
     return (
-      <div className="text-red-500">
+      <div className="text-destructive">
         <p>{getFailureMessage(failure)}</p>
         <p className="mt-2 text-sm">{t('tryViewOrders')}</p>
       </div>

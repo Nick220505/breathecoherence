@@ -11,6 +11,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { getDashboardMessages } from '@/i18n/client-messages';
 import { redirect } from '@/i18n/navigation';
@@ -40,7 +41,7 @@ export default async function DashboardLayout({
     return redirect({ href: '/account', locale });
   }
 
-  if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
+  if (!hasPermission(session.user.role, { dashboard: ['view'] })) {
     return redirect({ href: '/', locale });
   }
 

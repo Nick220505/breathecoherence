@@ -7,6 +7,14 @@ import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import {
   Table,
   TableBody,
   TableCell,
@@ -54,14 +62,22 @@ export default async function OrderHistoryPage({
   if (orders.length === 0) {
     return (
       <div className="container mx-auto px-4 py-8 md:py-12">
-        <div className="mx-auto max-w-md space-y-8">
-          <Package2 className="text-muted-foreground/50 mx-auto h-12 w-12" />
-          <h1 className="text-3xl font-bold">{t('noOrdersTitle')}</h1>
-          <p className="text-muted-foreground mb-6">{t('noOrdersMessage')}</p>
-          <Button asChild>
-            <Link href="/store">{t('browseProducts')}</Link>
-          </Button>
-        </div>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <Package2 />
+            </EmptyMedia>
+            <EmptyTitle>
+              <h1>{t('noOrdersTitle')}</h1>
+            </EmptyTitle>
+            <EmptyDescription>{t('noOrdersMessage')}</EmptyDescription>
+          </EmptyHeader>
+          <EmptyContent>
+            <Button asChild>
+              <Link href="/store">{t('browseProducts')}</Link>
+            </Button>
+          </EmptyContent>
+        </Empty>
       </div>
     );
   }

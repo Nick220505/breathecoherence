@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { productService } from '@/features/products/service';
 import { redirect } from '@/i18n/navigation';
@@ -20,7 +21,7 @@ export default async function ProductsPage() {
   const locale = await getLocale();
   const session = await authService.getSession();
 
-  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+  if (!hasPermission(session?.user.role, { dashboard: ['view'] })) {
     return redirect({ href: '/', locale });
   }
 
@@ -41,7 +42,12 @@ export default async function ProductsPage() {
       <CardContent>
         <ProductTable
           products={products}
-          isAdmin={session.user.role === 'ADMIN'}
+          canChangeStatus={hasPermission(session?.user.role, {
+            product: ['change-status'],
+          })}
+          canDelete={hasPermission(session?.user.role, {
+            product: ['delete'],
+          })}
         />
       </CardContent>
     </Card>

@@ -8,7 +8,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export function ProductSkeleton() {
   return (
-    <Card className="card-hover-effect overflow-hidden">
+    <Card className="overflow-hidden transition-all duration-300 hover:scale-[1.02] hover:shadow-lg">
       <CardHeader className="p-3 sm:p-4 md:p-6">
         <Skeleton className="h-6 w-3/4" />
         <Skeleton className="mt-2 h-4 w-1/4" />

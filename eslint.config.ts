@@ -3,7 +3,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import importX from 'eslint-plugin-import-x';
 
-import { noHardcodedBrandColors } from './eslint-rules/no-hardcoded-brand-colors';
+import { noHardcodedColors } from './eslint-rules/no-hardcoded-colors';
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
 const eslintConfig = defineConfig([
@@ -16,7 +16,7 @@ const eslintConfig = defineConfig([
     plugins: {
       local: {
         rules: {
-          'no-hardcoded-brand-colors': noHardcodedBrandColors,
+          'no-hardcoded-colors': noHardcodedColors,
           'translation-namespace-matches-component':
             translationNamespaceMatchesComponent,
         },
@@ -50,6 +50,12 @@ const eslintConfig = defineConfig([
         'error',
         {
           paths: [
+            {
+              name: 'motion/react',
+              importNames: ['motion'],
+              message:
+                "Use `import * as m from 'motion/react-m'` instead - the animation code loads after the page (src/components/providers/motion-provider.tsx).",
+            },
             {
               name: 'next/link',
               message:
@@ -121,7 +127,13 @@ const eslintConfig = defineConfig([
   {
     files: ['src/**/*.{ts,tsx}'],
     rules: {
-      'local/no-hardcoded-brand-colors': 'error',
+      'local/no-hardcoded-colors': 'error',
+    },
+  },
+  {
+    files: ['src/components/email-templates/**/*.tsx'],
+    rules: {
+      'local/no-hardcoded-colors': ['error', { onlyBrand: true }],
     },
   },
   {
@@ -160,6 +172,12 @@ const eslintConfig = defineConfig([
         'error',
         {
           paths: [
+            {
+              name: 'motion/react',
+              importNames: ['motion'],
+              message:
+                "Use `import * as m from 'motion/react-m'` instead - the animation code loads after the page (src/components/providers/motion-provider.tsx).",
+            },
             {
               name: 'next/link',
               message:

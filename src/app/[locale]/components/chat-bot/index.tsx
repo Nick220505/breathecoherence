@@ -42,7 +42,6 @@ export function ChatBot() {
     draft: '',
   });
   const [knownUserId, setKnownUserId] = useState<string | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
   const messageIdCounter = useRef(0);
 
   const form = useForm<ChatMessageForm>({
@@ -89,24 +88,12 @@ export function ChatBot() {
         ).slice(0, MAX_HISTORY_MESSAGE_LENGTH),
       }));
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  const hasMessages = conversation.messages.length > 0;
-
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        form.setFocus('message');
-        if (hasMessages) scrollToBottom();
-      }, 600);
-    }
-  }, [isOpen, form, hasMessages]);
+    if (isOpen) setTimeout(() => form.setFocus('message'), 600);
+  }, [isOpen, form]);
 
   useEffect(() => {
     form.reset({ message: conversation.draft });
-    if (conversation.messages.length > 0) scrollToBottom();
   }, [conversation, form]);
 
   const handleNewConversation = () => {
@@ -186,7 +173,6 @@ export function ChatBot() {
           conversationId={conversation.id}
           messages={messages}
           isTyping={conversation.isTyping}
-          messagesEndRef={messagesEndRef}
           onClose={() => setIsOpen(false)}
           onNewConversation={handleNewConversation}
           onSubmit={handleSubmit}

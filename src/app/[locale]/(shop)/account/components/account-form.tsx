@@ -2,10 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Check, User } from 'lucide-react';
+import { Check, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -86,24 +87,16 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
           )}
         />
 
-        {feedback && (
+        {feedback === 'success' && (
           <p
-            role={feedback === 'success' ? 'status' : 'alert'}
-            className={`flex items-center gap-2 rounded-md p-3 text-sm ${feedback === 'success' ? 'bg-green-500/10 text-green-700' : 'bg-red-500/10 text-red-600'}`}
+            role="status"
+            className="bg-success text-success-foreground flex items-center gap-2 rounded-md p-3 text-sm"
           >
-            {feedback === 'success' ? (
-              <>
-                <Check className="h-4 w-4" />
-                {t('success')}
-              </>
-            ) : (
-              <>
-                <AlertCircle className="h-4 w-4" />
-                {t('error')}
-              </>
-            )}
+            <Check className="h-4 w-4" />
+            {t('success')}
           </p>
         )}
+        {feedback === 'error' && <FormError message={t('error')} />}
 
         <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
           {isPending ? (

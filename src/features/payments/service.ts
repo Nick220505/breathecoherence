@@ -3,6 +3,7 @@ import 'server-only';
 import type { Locale } from 'next-intl';
 import type Stripe from 'stripe';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { getOrderReceipt } from '@/features/checkout/pricing';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
@@ -98,7 +99,10 @@ export const paymentService = {
     if (!paypalOrder.orderId) throw new PaymentOrderNotFoundError();
 
     const order = await orderService.getById(paypalOrder.orderId);
-    if (role !== 'ADMIN' && order.userId !== requesterId)
+    if (
+      !hasPermission(role, { payment: ['manage-all'] }) &&
+      order.userId !== requesterId
+    )
       throw new PaymentAccessDeniedError();
 
     if (!isExactPayPalAmount(paypalOrder, order)) {
@@ -385,7 +389,8 @@ const getCardPayment = async (
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
 
   const isPaymentOwner = paymentIntent.metadata?.userId === requesterId;
-  if (role !== 'ADMIN' && !isPaymentOwner) throw new PaymentAccessDeniedError();
+  if (!hasPermission(role, { payment: ['manage-all'] }) && !isPaymentOwner)
+    throw new PaymentAccessDeniedError();
 
   const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
     paymentIntent.metadata,

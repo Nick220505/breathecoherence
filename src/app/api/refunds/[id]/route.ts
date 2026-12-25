@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import {
   RefundActionNotAllowedError,
@@ -35,7 +36,7 @@ export async function PATCH(
       );
     }
 
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
+    if (!hasPermission(session.user.role, { refund: ['manage'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },
