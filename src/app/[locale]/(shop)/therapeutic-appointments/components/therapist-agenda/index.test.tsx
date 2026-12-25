@@ -154,7 +154,7 @@ describe('TherapistAgenda', () => {
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(
         `/api/therapeutic-appointments/therapist-details?weekStart=${addCalendarDays(monday, 7)}`,
-        { cache: 'no-store' },
+        { cache: 'no-store', signal: expect.any(AbortSignal) },
       ),
     );
   });

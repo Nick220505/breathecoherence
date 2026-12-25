@@ -14,9 +14,9 @@ import { formatCalendarDate } from '@/lib/format-date';
 
 import { CalendarGrid } from '../calendar-grid';
 import { CalendarNavigation } from '../calendar-navigation';
+import { usePolledWeek } from '../use-polled-week';
 import { BookingDialog } from './booking-dialog';
 import { ScheduleSlot } from './schedule-slot';
-import { useWeekSlots } from './use-week-slots';
 
 interface TherapistScheduleProps {
   therapistId: string;
@@ -28,6 +28,20 @@ interface TherapistScheduleProps {
   lastBookableDate: string;
   initialSlots: ScheduledAppointmentSlot[];
 }
+
+const loadWeekSlots = async (
+  weekStart: string,
+  signal: AbortSignal,
+): Promise<ScheduledAppointmentSlot[]> => {
+  const response = await fetch(
+    `/api/therapeutic-appointments/availability?weekStart=${weekStart}`,
+    { cache: 'no-store', signal },
+  );
+  if (!response.ok) throw new Error('Failed to refresh availability');
+
+  const slots: ScheduledAppointmentSlot[] = await response.json();
+  return slots;
+};
 
 export function TherapistSchedule({
   therapistId,
@@ -45,10 +59,18 @@ export function TherapistSchedule({
   const [selectedSlot, setSelectedSlot] = useState<AppointmentSlot | null>(
     null,
   );
-  const { slots, isLoading, isUnavailable, setSlots, refresh } = useWeekSlots({
+  const {
+    week: slots,
+    setWeek: setSlots,
+    isLoading,
+    hasError: isUnavailable,
+    refresh,
+  } = usePolledWeek({
     weekStart,
     initialWeekStart,
-    initialSlots,
+    initialWeek: initialSlots,
+    intervalMilliseconds: 30_000,
+    loadWeek: loadWeekSlots,
   });
 
   const weekDates = WORKING_DAYS.map((day) =>
