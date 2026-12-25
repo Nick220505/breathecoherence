@@ -41,15 +41,15 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
       href={{ pathname: '/store/product/[id]', params: { id: product.id } }}
     >
       <Card
-        className="group transform cursor-pointer overflow-hidden border-purple-500/10 bg-white/5 shadow-lg backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-white/5"
+        className="group border-brand-500/10 transform cursor-pointer overflow-hidden bg-white/5 shadow-lg backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl dark:bg-white/5"
         style={{ animationDelay: `${index * 100}ms` }}
       >
-        <CardHeader className="border-b border-purple-500/10">
-          <CardTitle className="flex items-center gap-3 bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-lg text-transparent md:text-xl dark:from-purple-400 dark:to-blue-400">
+        <CardHeader className="border-brand-500/10 border-b">
+          <CardTitle className="text-brand-gradient flex items-center gap-3 text-lg md:text-xl">
             {product.category?.slug === SACRED_GEOMETRY_SLUG && (
               <span
                 aria-hidden="true"
-                className="rotate-slow inline-block text-2xl text-purple-600 md:text-3xl dark:text-purple-400"
+                className="rotate-slow text-brand-600 dark:text-brand-400 inline-block text-2xl md:text-3xl"
               >
                 ⬡
               </span>
@@ -65,7 +65,7 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
             {!product.category?.slug && (
               <Package
                 aria-hidden="true"
-                className="h-6 w-6 shrink-0 text-purple-600 md:h-7 md:w-7 dark:text-purple-400"
+                className="text-brand-600 dark:text-brand-400 h-6 w-6 shrink-0 md:h-7 md:w-7"
               />
             )}
             {product.name}
@@ -100,17 +100,20 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
             </p>
           </div>
         </CardContent>
-        <CardFooter className="xs:flex-row flex flex-col items-center justify-between gap-3 border-t border-purple-500/10 pt-4">
-          <span className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
+        <CardFooter className="xs:flex-row border-brand-500/10 flex flex-col items-center justify-between gap-3 border-t pt-4">
+          <span className="text-brand-gradient text-2xl font-bold">
             {formatMoney(product.priceCents, locale)}
           </span>
           <span
             className={cn(
-              buttonVariants({ size: 'lg' }),
+              buttonVariants({
+                variant: isOutOfStock ? 'default' : 'brand',
+                size: 'lg',
+              }),
               'shadow-lg transition-all duration-300',
               isOutOfStock
                 ? 'bg-gray-300 text-gray-500 opacity-50 hover:bg-gray-300 dark:bg-gray-700 dark:text-gray-400'
-                : 'bg-linear-to-r from-purple-600 to-blue-600 text-white group-hover:shadow-xl hover:from-purple-700 hover:to-blue-700',
+                : 'group-hover:shadow-xl',
             )}
           >
             {t('viewDetails')}

@@ -52,6 +52,30 @@
 }
 
 @theme inline {
+  --color-brand-50: var(--color-purple-50);
+  --color-brand-100: var(--color-purple-100);
+  --color-brand-200: var(--color-purple-200);
+  --color-brand-300: var(--color-purple-300);
+  --color-brand-400: var(--color-purple-400);
+  --color-brand-500: var(--color-purple-500);
+  --color-brand-600: var(--color-purple-600);
+  --color-brand-700: var(--color-purple-700);
+  --color-brand-800: var(--color-purple-800);
+  --color-brand-900: var(--color-purple-900);
+  --color-brand-950: var(--color-purple-950);
+
+  --color-brand-accent-50: var(--color-blue-50);
+  --color-brand-accent-100: var(--color-blue-100);
+  --color-brand-accent-200: var(--color-blue-200);
+  --color-brand-accent-300: var(--color-blue-300);
+  --color-brand-accent-400: var(--color-blue-400);
+  --color-brand-accent-500: var(--color-blue-500);
+  --color-brand-accent-600: var(--color-blue-600);
+  --color-brand-accent-700: var(--color-blue-700);
+  --color-brand-accent-800: var(--color-blue-800);
+  --color-brand-accent-900: var(--color-blue-900);
+  --color-brand-accent-950: var(--color-blue-950);
+
   --color-status-pending: var(--status-pending);
   --color-status-pending-foreground: var(--status-pending-foreground);
   --color-status-pending-accent: var(--status-pending-accent);
@@ -89,6 +113,14 @@
   ::file-selector-button {
     border-color: var(--color-gray-200, currentColor);
   }
+}
+
+@utility bg-brand-gradient {
+  @apply from-brand-600 to-brand-accent-600 bg-linear-to-r;
+}
+
+@utility text-brand-gradient {
+  @apply from-brand-600 to-brand-accent-600 dark:from-brand-400 dark:to-brand-accent-400 bg-linear-to-r bg-clip-text text-transparent;
 }
 
 @utility animation-delay-2000 {
@@ -273,9 +305,9 @@
   .animate-gradient {
     background: linear-gradient(
       to right,
-      var(--color-purple-400),
-      var(--color-blue-400),
-      var(--color-purple-400)
+      var(--color-brand-400),
+      var(--color-brand-accent-400),
+      var(--color-brand-400)
     );
     background-size: 200% auto;
     color: transparent;
@@ -317,12 +349,12 @@
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #6b46c1;
+    background: var(--color-brand-600);
     border-radius: 3px;
   }
 
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #805ad5;
+    background: var(--color-brand-500);
   }
 }
 

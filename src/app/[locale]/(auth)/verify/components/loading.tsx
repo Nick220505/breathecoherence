@@ -19,7 +19,7 @@ export function VerificationLoading() {
       <motion.div
         variants={spinnerVariants}
         animate="animate"
-        className="h-20 w-20 rounded-full border-4 border-purple-500/20 border-t-purple-500"
+        className="border-brand-500/20 border-t-brand-500 h-20 w-20 rounded-full border-4"
       />
     </div>
   );

@@ -42,9 +42,9 @@ export default async function ForgotPasswordPage() {
           </Link>
         </div>
 
-        <div className="overflow-hidden rounded-2xl border border-purple-500/10 bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50">
+        <div className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50">
           <CardHeader className="space-y-2 pb-6">
-            <CardTitle className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-center text-3xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
+            <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
               {t('title')}
             </CardTitle>
             <CardDescription className="text-center text-gray-600 dark:text-gray-400">

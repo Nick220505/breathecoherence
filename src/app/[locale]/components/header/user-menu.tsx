@@ -47,7 +47,7 @@ export function UserMenu() {
         >
           {session ? (
             <Avatar className="h-8 w-8">
-              <AvatarFallback className="bg-linear-to-br from-purple-600 to-blue-600 text-white">
+              <AvatarFallback className="from-brand-600 to-brand-accent-600 bg-linear-to-br text-white">
                 {session.user.name[0]}
               </AvatarFallback>
             </Avatar>

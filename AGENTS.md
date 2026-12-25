@@ -466,6 +466,7 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **shadcn/ui:** Use components from `@/components/ui` (already configured)
 - **Icons:** Use `lucide-react` (already installed)
 - **Styling:** Tailwind CSS v4 utility classes
+- **Brand colors:** `src/app/globals.css` defines them once: `brand-*` (purple today) and `brand-accent-*` (blue today). Use those names, never `purple-*` or `blue-*`. Gradients are `bg-brand-gradient`, `text-brand-gradient` (titles, with their dark mode colors) and `<Button variant="brand">`. To change the brand, edit that block together with `--primary` and `--ring` in the same file, and the `brand` color in `src/components/email-templates/email-layout.tsx`, because emails cannot read the stylesheet.
 - **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
 - **Toasts:** Use `sonner` for notifications
 - **Dialogs:** Use Radix UI Dialog from shadcn/ui
@@ -800,7 +801,7 @@ export async function DELETE(
 - **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, and translation namespaces that don't match the component name (custom rule in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, translation namespaces that don't match the component name, and hardcoded brand colors (custom rules in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`

@@ -49,7 +49,7 @@ export default function ProductError({
 
           <div className="space-y-4">
             <motion.h1
-              className="bg-linear-to-r from-red-600 to-purple-600 bg-clip-text pb-1 text-4xl leading-tight font-bold text-transparent md:text-5xl dark:from-red-400 dark:to-purple-400"
+              className="to-brand-600 dark:to-brand-400 bg-linear-to-r from-red-600 bg-clip-text pb-1 text-4xl leading-tight font-bold text-transparent md:text-5xl dark:from-red-400"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
@@ -86,7 +86,8 @@ export default function ProductError({
           >
             <Button
               onClick={() => reset()}
-              className="transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
+              variant="brand"
+              className="transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"
             >
               <RefreshCw className="mr-2 h-4 w-4" />
               {t('tryAgain')}
@@ -95,7 +96,7 @@ export default function ProductError({
             <Button
               asChild
               variant="outline"
-              className="border-purple-200 bg-white/50 backdrop-blur-sm transition-all duration-300 hover:bg-white/80 hover:text-purple-700 dark:border-purple-900/50 dark:bg-black/50 dark:hover:bg-black/80 dark:hover:text-purple-400"
+              className="border-brand-200 hover:text-brand-700 dark:border-brand-900/50 dark:hover:text-brand-400 bg-white/50 backdrop-blur-sm transition-all duration-300 hover:bg-white/80 dark:bg-black/50 dark:hover:bg-black/80"
             >
               <Link href="/store">
                 <ArrowLeft className="mr-2 h-4 w-4" />

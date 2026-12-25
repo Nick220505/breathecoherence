@@ -73,7 +73,7 @@ export default async function OrderDetailPage({
             <p className="text-muted-foreground mb-6">{t('notFoundMessage')}</p>
             <Link
               href="/account/orders"
-              className="inline-flex items-center rounded-md bg-linear-to-r from-purple-600 to-blue-600 px-8 py-2 font-medium text-white transition-colors hover:from-purple-700 hover:to-blue-700"
+              className="bg-brand-gradient hover:from-brand-700 hover:to-brand-accent-700 inline-flex items-center rounded-md px-8 py-2 font-medium text-white transition-colors"
             >
               {t('backToOrders')}
             </Link>
@@ -107,7 +107,7 @@ export default async function OrderDetailPage({
 
         <div className="mb-8">
           <div>
-            <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-3xl font-bold text-transparent">
+            <h1 className="text-brand-gradient text-3xl font-bold">
               {t('title')}
             </h1>
             <p className="text-muted-foreground mt-1">

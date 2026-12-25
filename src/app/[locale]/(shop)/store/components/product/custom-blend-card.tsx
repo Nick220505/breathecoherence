@@ -23,9 +23,9 @@ export function CustomBlendCard() {
 
   return (
     <Link href="/store/custom-blend">
-      <Card className="group transform cursor-pointer overflow-hidden border-purple-500/20 bg-linear-to-br from-purple-500/10 via-blue-500/10 to-purple-500/10 shadow-lg backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-        <CardHeader className="border-b border-purple-500/10">
-          <CardTitle className="flex items-center gap-3 bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-lg text-transparent md:text-xl dark:from-purple-400 dark:to-blue-400">
+      <Card className="group border-brand-500/20 from-brand-500/10 via-brand-accent-500/10 to-brand-500/10 transform cursor-pointer overflow-hidden bg-linear-to-br shadow-lg backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
+        <CardHeader className="border-brand-500/10 border-b">
+          <CardTitle className="text-brand-gradient flex items-center gap-3 text-lg md:text-xl">
             <span
               aria-hidden="true"
               className="inline-block text-2xl text-pink-500 transition-transform duration-300 group-hover:scale-110 md:text-3xl dark:text-pink-400"
@@ -55,14 +55,14 @@ export function CustomBlendCard() {
             {t('description')}
           </p>
         </CardContent>
-        <CardFooter className="xs:flex-row flex flex-col items-center justify-between border-t border-purple-500/10">
-          <span className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
+        <CardFooter className="xs:flex-row border-brand-500/10 flex flex-col items-center justify-between border-t">
+          <span className="text-brand-gradient text-2xl font-bold">
             {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
           </span>
           <span
             className={cn(
-              buttonVariants({ size: 'lg' }),
-              'bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 group-hover:shadow-xl hover:from-purple-700 hover:to-blue-700',
+              buttonVariants({ variant: 'brand', size: 'lg' }),
+              'shadow-lg transition-all duration-300 group-hover:shadow-xl',
             )}
           >
             {t('cta')}

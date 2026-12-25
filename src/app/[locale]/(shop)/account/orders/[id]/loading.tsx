@@ -22,7 +22,7 @@ export default async function OrderDetailLoading() {
 
         <div className="mb-8">
           <div>
-            <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-3xl font-bold text-transparent">
+            <h1 className="text-brand-gradient text-3xl font-bold">
               {t('title')}
             </h1>
             <Skeleton className="mt-1 h-4 w-24" />

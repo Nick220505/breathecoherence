@@ -42,7 +42,7 @@ export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
         className="bg-background/95 fixed h-full w-full max-w-[300px] overflow-y-auto pb-20 backdrop-blur-lg sm:max-w-[400px]"
       >
         <SheetHeader>
-          <SheetTitle className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-2xl font-bold text-transparent">
+          <SheetTitle className="text-brand-gradient text-2xl font-bold">
             {t('title')}
           </SheetTitle>
           <SheetDescription className="sr-only">

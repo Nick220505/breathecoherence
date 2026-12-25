@@ -13,8 +13,8 @@ export async function AppointmentsCard() {
 
   return (
     <div className="bg-card col-span-2 flex items-center justify-center gap-6 rounded-lg border p-6 shadow-sm transition-all hover:shadow-md max-[475px]:flex-col max-[475px]:gap-3">
-      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-purple-100 dark:bg-purple-900/20">
-        <CalendarDays className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+      <div className="bg-brand-100 dark:bg-brand-900/20 flex h-12 w-12 shrink-0 items-center justify-center rounded-full">
+        <CalendarDays className="text-brand-600 dark:text-brand-400 h-6 w-6" />
       </div>
       <dl className="grid grid-cols-2 gap-6">
         {indicators.map(({ label, count }) => (

@@ -132,7 +132,7 @@ export function LoginForm() {
                 <div className="text-right text-sm">
                   <Link
                     href="/forgot-password"
-                    className="font-medium text-purple-600 transition-colors hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
+                    className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
                   >
                     {t('forgotPassword')}
                   </Link>
@@ -159,9 +159,10 @@ export function LoginForm() {
           animate={{ opacity: 1, y: 0 }}
         >
           <Button
+            variant="brand"
             type="submit"
             disabled={isPending}
-            className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
+            className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
           >
             {isPending ? (
               <>
@@ -182,7 +183,7 @@ export function LoginForm() {
           <span>{t('noAccount')}</span>{' '}
           <Link
             href="/register"
-            className="font-medium text-purple-600 transition-colors hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
+            className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
           >
             {t('register')}
           </Link>

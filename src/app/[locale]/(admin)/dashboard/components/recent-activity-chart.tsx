@@ -54,7 +54,7 @@ export async function RecentActivityChart() {
                       {
                         order:
                           'bg-orange-100 text-orange-600 dark:bg-orange-900/20',
-                        user: 'bg-purple-100 text-purple-600 dark:bg-purple-900/20',
+                        user: 'bg-brand-100 text-brand-600 dark:bg-brand-900/20',
                       }[activity.type] ??
                         'bg-gray-100 text-gray-600 dark:bg-gray-900/20',
                     )}

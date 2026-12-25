@@ -43,7 +43,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
                     placeholder={t('placeholder')}
                     disabled={disabled}
                     maxLength={MAX_MESSAGE_LENGTH}
-                    className="bg-background/50 rounded-xl border-purple-500/20 text-sm focus:border-purple-500"
+                    className="bg-background/50 border-brand-500/20 focus:border-brand-500 rounded-xl text-sm"
                     {...field}
                   />
                 </FormControl>
@@ -51,10 +51,11 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
             )}
           />
           <Button
+            variant="brand"
             type="submit"
             aria-label={t('send')}
             disabled={disabled}
-            className="rounded-xl bg-linear-to-r from-purple-600 to-blue-600 px-4 shadow-lg transition-all duration-300 hover:from-purple-700 hover:to-blue-700 hover:shadow-purple-500/20"
+            className="hover:shadow-brand-500/20 rounded-xl px-4 shadow-lg transition-all duration-300"
           >
             <Send className="h-4 w-4" />
           </Button>

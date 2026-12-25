@@ -143,10 +143,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-2xl border border-purple-500/10 bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50"
+          className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50"
         >
           <CardHeader className="space-y-2 pb-6">
-            <CardTitle className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-center text-3xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
+            <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
               {t('title')}
             </CardTitle>
             <CardDescription className="text-center text-gray-600 dark:text-gray-400">
@@ -202,9 +202,10 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   )}
                 />
                 <Button
+                  variant="brand"
                   type="submit"
                   disabled={isPending}
-                  className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
+                  className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
                 >
                   {isPending ? (
                     <>
@@ -222,7 +223,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     variant="link"
                     disabled={isPending}
                     onClick={handleResend}
-                    className="h-auto p-0 font-medium text-purple-600 hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
+                    className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 h-auto p-0 font-medium"
                   >
                     {t('resend')}
                   </Button>

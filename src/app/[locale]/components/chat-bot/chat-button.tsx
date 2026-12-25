@@ -23,9 +23,10 @@ export function ChatButton({ onClick }: ChatButtonProps) {
     >
       <motion.div animate={pulseAnimation}>
         <Button
+          variant="brand"
           aria-label={t('open')}
           onClick={onClick}
-          className="h-14 w-14 rounded-full bg-linear-to-r from-purple-600 to-blue-600 shadow-lg transition-shadow duration-300 hover:from-purple-700 hover:to-blue-700 hover:shadow-purple-500/20"
+          className="hover:shadow-brand-500/20 h-14 w-14 rounded-full shadow-lg transition-shadow duration-300"
         >
           <MessageCircle className="h-6 w-6" />
         </Button>

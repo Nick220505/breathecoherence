@@ -33,13 +33,13 @@ export function CTASection() {
           viewport={{ once: true }}
           transition={{ duration: 0.5 }}
         >
-          <h2 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-3xl font-bold text-transparent md:text-4xl dark:from-purple-400 dark:to-blue-400">
+          <h2 className="text-brand-gradient text-3xl font-bold md:text-4xl">
             {t('title')}
           </h2>
           <p className="text-xl leading-relaxed text-gray-600 dark:text-gray-300">
             {t('description')}
           </p>
-          <div className="mx-auto h-px w-full max-w-xs bg-linear-to-r from-transparent via-purple-500/20 to-transparent" />
+          <div className="via-brand-500/20 mx-auto h-px w-full max-w-xs bg-linear-to-r from-transparent to-transparent" />
           <motion.div
             className="flex justify-center gap-4 pt-4"
             variants={staggerContainer}
@@ -49,9 +49,9 @@ export function CTASection() {
           >
             <motion.div variants={fadeInUp}>
               <Button
-                variant="default"
+                variant="brand"
                 size="lg"
-                className="h-auto transform bg-linear-to-r from-purple-600 to-blue-600 px-8 py-6 text-lg text-white shadow-lg transition-transform duration-300 hover:scale-105 hover:from-purple-700 hover:to-blue-700 dark:from-purple-500 dark:to-blue-500 dark:hover:from-purple-600 dark:hover:to-blue-600"
+                className="dark:from-brand-500 dark:to-brand-accent-500 dark:hover:from-brand-600 dark:hover:to-brand-accent-600 h-auto transform px-8 py-6 text-lg shadow-lg transition-transform duration-300 hover:scale-105"
                 asChild
               >
                 <Link href="/store">{t('shop')}</Link>
@@ -61,7 +61,7 @@ export function CTASection() {
               <Button
                 variant="outline"
                 size="lg"
-                className="h-auto transform border-purple-500/20 px-8 py-6 text-lg transition-transform duration-300 hover:scale-105 hover:bg-purple-500/10"
+                className="border-brand-500/20 hover:bg-brand-500/10 h-auto transform px-8 py-6 text-lg transition-transform duration-300 hover:scale-105"
                 asChild
               >
                 <Link href="/login">{t('signin')}</Link>

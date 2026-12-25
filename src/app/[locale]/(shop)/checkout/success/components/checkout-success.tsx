@@ -246,7 +246,7 @@ export function CheckoutSuccess() {
           >
             {renderHeadingIcon()}
           </div>
-          <h1 className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-4xl font-bold text-transparent">
+          <h1 className="text-brand-gradient text-4xl font-bold">
             {heading.title}
           </h1>
           <p className="text-muted-foreground mt-4 max-w-lg">
@@ -269,7 +269,7 @@ export function CheckoutSuccess() {
               <div className="flex flex-col items-center justify-center space-y-4 pt-4 sm:flex-row sm:space-y-0 sm:space-x-4">
                 {receipt && (
                   <Button
-                    className="w-full bg-linear-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 sm:w-auto"
+                    className="from-brand-accent-600 to-brand-600 hover:from-brand-accent-700 hover:to-brand-700 w-full bg-linear-to-r sm:w-auto"
                     asChild
                   >
                     <Link

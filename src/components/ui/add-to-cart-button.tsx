@@ -26,6 +26,7 @@ export function AddToCartButton({
 
   return (
     <Button
+      variant="brand"
       onClick={onClick}
       disabled={isButtonDisabled}
       className={className}

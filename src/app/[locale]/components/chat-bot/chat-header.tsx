@@ -14,7 +14,7 @@ export function ChatHeader({ onClose, onNewConversation }: ChatHeaderProps) {
 
   return (
     <motion.div
-      className="flex items-center justify-between border-b bg-linear-to-r from-purple-600 to-blue-600 p-4 text-white"
+      className="bg-brand-gradient flex items-center justify-between border-b p-4 text-white"
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: 0.2 }}
