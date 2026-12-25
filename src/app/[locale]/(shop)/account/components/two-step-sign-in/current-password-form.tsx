@@ -1,16 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Field,
-  FieldDescription,
-  FieldError,
-  FieldGroup,
-  FieldLabel,
-} from '@/components/ui/field';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import {
   currentPasswordSchema,
@@ -53,40 +46,15 @@ export function CurrentPasswordForm({
 
   return (
     <form className="max-w-md space-y-4" onSubmit={confirmPassword}>
-      <FieldGroup>
-        <Controller
-          control={form.control}
-          name="password"
-          render={({ field, fieldState }) => (
-            <Field data-invalid={fieldState.invalid}>
-              <FieldLabel htmlFor="two-step-password">
-                {t('password')}
-              </FieldLabel>
-              <Input
-                {...field}
-                id="two-step-password"
-                type="password"
-                autoComplete="current-password"
-                disabled={isSubmitting}
-                aria-invalid={fieldState.invalid}
-                aria-describedby={
-                  fieldState.invalid
-                    ? 'two-step-password-hint two-step-password-error'
-                    : 'two-step-password-hint'
-                }
-              />
-              <FieldDescription id="two-step-password-hint">
-                {hint}
-              </FieldDescription>
-              {fieldState.error && (
-                <FieldError id="two-step-password-error">
-                  {fieldState.error.message}
-                </FieldError>
-              )}
-            </Field>
-          )}
-        />
-      </FieldGroup>
+      <TextField
+        control={form.control}
+        name="password"
+        label={t('password')}
+        description={hint}
+        type="password"
+        autoComplete="current-password"
+        disabled={isSubmitting}
+      />
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting && <Spinner />}

@@ -2,12 +2,11 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AtSign } from 'lucide-react';
+import { AtSign, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { FormError } from '@/components/form-error';
-import { PasswordField } from '@/components/password-field';
 import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -96,10 +95,12 @@ export function LoginForm() {
       </div>
 
       <div className="enter-rise">
-        <PasswordField
+        <TextField
           control={form.control}
           name="password"
           label={t('password')}
+          icon={Lock}
+          type="password"
           autoComplete="current-password"
           placeholder={t('placeholder.password')}
           disabled={isPending}

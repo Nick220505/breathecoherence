@@ -2,13 +2,13 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Shield } from 'lucide-react';
+import { Lock, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form-error';
-import { PasswordField } from '@/components/password-field';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import {
@@ -77,26 +77,31 @@ export function ChangePasswordForm() {
 
   return (
     <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-      <PasswordField
+      <TextField
         control={form.control}
         name="currentPassword"
         label={t('currentPassword')}
+        icon={Lock}
+        type="password"
         autoComplete="current-password"
         disabled={isPending}
       />
 
-      <PasswordField
+      <TextField
         control={form.control}
         name="newPassword"
         label={t('newPassword')}
+        icon={Lock}
+        type="password"
         autoComplete="new-password"
         disabled={isPending}
       />
 
-      <PasswordField
+      <TextField
         control={form.control}
         name="confirmPassword"
         label={t('confirmPassword')}
+        type="password"
         autoComplete="new-password"
         icon={Shield}
         disabled={isPending}
