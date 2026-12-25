@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import { MIN_PASSWORD_LENGTH } from '@/features/auth/constants';
 import { userRoles } from '@/features/auth/permissions';
+import { routing } from '@/i18n/routing';
 
 const roleSchema = z.enum(userRoles);
 
@@ -46,3 +47,9 @@ export const updateProfileSchema = z.object({
 });
 
 export type UpdateProfile = z.infer<typeof updateProfileSchema>;
+
+export const updateLocaleSchema = z.object({
+  locale: z.enum(routing.locales),
+});
+
+export type UpdateLocale = z.infer<typeof updateLocaleSchema>;

@@ -51,11 +51,6 @@ export type CustomerAppointment = Pick<
   therapistName: string;
 };
 
-export type AppointmentReminderCandidate = Pick<
-  TherapeuticAppointment,
-  'id' | 'customerId' | 'appointmentDate' | 'hour'
->;
-
 export type AppointmentEmailRecord = Pick<
   TherapeuticAppointment,
   'id' | 'appointmentDate' | 'hour' | 'priceCents'

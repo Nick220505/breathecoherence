@@ -37,7 +37,6 @@ vi.mock('./repository', () => ({
     findBlockedSlots: vi.fn(),
     findTherapistAppointmentsForWeek: vi.fn(),
     findUpcomingForCustomer: vi.fn(),
-    findAppointmentsForReminder: vi.fn(),
     findEmailRecord: vi.fn(),
     findPendingReminderEmails: vi.fn(),
     createReminderNotification: vi.fn(),
@@ -280,41 +279,6 @@ describe('AppointmentService', () => {
     expect(appointmentRepository.findUpcomingForCustomer).toHaveBeenCalledWith({
       customerId: 'customer-1',
       fromDate: getCurrentDateInFlorida(),
-    });
-  });
-
-  test('creates tomorrow reminders only for the customer checking notifications', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-12T13:00:00.000Z'));
-    vi.mocked(
-      appointmentRepository.findAppointmentsForReminder,
-    ).mockResolvedValue([
-      {
-        id: 'appointment-1',
-        customerId: 'customer-1',
-        appointmentDate: '2026-12-13',
-        hour: 9,
-      },
-    ]);
-    vi.mocked(
-      appointmentRepository.createReminderNotification,
-    ).mockResolvedValue(true);
-
-    await appointmentService.createReminderNotificationsForCustomer(
-      'customer-1',
-    );
-
-    expect(
-      appointmentRepository.findAppointmentsForReminder,
-    ).toHaveBeenCalledWith({
-      appointmentDate: '2026-12-13',
-      customerId: 'customer-1',
-    });
-    expect(
-      appointmentRepository.createReminderNotification,
-    ).toHaveBeenCalledWith({
-      appointmentId: 'appointment-1',
-      appointmentDate: '2026-12-13',
     });
   });
 
@@ -812,6 +776,37 @@ describe('AppointmentService', () => {
         }),
       );
     });
+
+    test.each([
+      { now: '2026-12-13T23:30:00.000Z', reminders: 1 },
+      { now: '2026-12-12T23:30:00.000Z', reminders: 0 },
+    ])(
+      'booking at $now creates $reminders reminders for an appointment on December 14',
+      async ({ now, reminders }) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(now));
+        const booking = { appointmentDate: '2026-12-14', hour: 9 };
+        vi.mocked(appointmentRepository.createBooking).mockResolvedValue({
+          ...bookedAppointment,
+          ...booking,
+        });
+        vi.mocked(appointmentRepository.findEmailRecord).mockResolvedValue({
+          ...emailRecord,
+          ...booking,
+        });
+
+        await appointmentService.createBooking(
+          { therapistId: 'therapist-1', ...booking },
+          'customer-1',
+          'es',
+        );
+
+        expect(
+          appointmentRepository.createReminderNotification,
+        ).toHaveBeenCalledTimes(reminders);
+        expect(sendEmail).toHaveBeenCalledTimes(2);
+      },
+    );
 
     test('includes the previous time when an appointment is moved', async () => {
       const newAppointmentDate = addCalendarDays(appointmentDate, 1);

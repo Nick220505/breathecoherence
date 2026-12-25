@@ -27,6 +27,10 @@ export function addCalendarDays(date: string, days: number): string {
   return calendarDate.toISOString().slice(0, 10);
 }
 
+export function formatHour(hour: number): string {
+  return `${hour.toString().padStart(2, '0')}:00`;
+}
+
 export function getMonthStart(date: string, monthOffset = 0): string {
   const [year, month] = date.split('-').map(Number);
   const monthStart = new Date(Date.UTC(year, month - 1 + monthOffset, 1));

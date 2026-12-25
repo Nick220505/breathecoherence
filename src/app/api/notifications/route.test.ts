@@ -1,12 +1,12 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { orderService } from '@/features/orders/service';
+import { notificationService } from '@/features/notifications/service';
 
 import { GET } from './route';
 
-vi.mock('@/features/orders/service', () => ({
-  orderService: { getNotifications: vi.fn() },
+vi.mock('@/features/notifications/service', () => ({
+  notificationService: { getForUser: vi.fn() },
 }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
@@ -21,7 +21,7 @@ describe('Notifications API Route', () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'employee-1', role: 'EMPLOYEE' },
     });
-    vi.mocked(orderService.getNotifications).mockResolvedValue([
+    vi.mocked(notificationService.getForUser).mockResolvedValue([
       {
         id: 'return-1',
         type: 'RETURN_REQUEST',
@@ -47,7 +47,7 @@ describe('Notifications API Route', () => {
 
         expect(response.status).toBe(200);
         expect(await response.json()).toHaveLength(1);
-        expect(orderService.getNotifications).toHaveBeenCalledWith(
+        expect(notificationService.getForUser).toHaveBeenCalledWith(
           'employee-1',
           'EMPLOYEE',
           'es',
@@ -73,7 +73,7 @@ describe('Notifications API Route', () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'therapist-1', role: 'THERAPIST' },
     });
-    vi.mocked(orderService.getNotifications).mockResolvedValue([
+    vi.mocked(notificationService.getForUser).mockResolvedValue([
       appointmentNotification,
     ]);
 
@@ -84,7 +84,7 @@ describe('Notifications API Route', () => {
 
         expect(response.status).toBe(200);
         expect(await response.json()).toEqual([appointmentNotification]);
-        expect(orderService.getNotifications).toHaveBeenCalledWith(
+        expect(notificationService.getForUser).toHaveBeenCalledWith(
           'therapist-1',
           'THERAPIST',
           'en',
@@ -101,7 +101,7 @@ describe('Notifications API Route', () => {
       test: async ({ fetch }) => {
         const response = await fetch();
         expect(response.status).toBe(401);
-        expect(orderService.getNotifications).not.toHaveBeenCalled();
+        expect(notificationService.getForUser).not.toHaveBeenCalled();
       },
     });
   });

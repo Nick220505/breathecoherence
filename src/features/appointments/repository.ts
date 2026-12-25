@@ -33,7 +33,6 @@ import {
 } from './schema';
 import type {
   AppointmentEmailRecord,
-  AppointmentReminderCandidate,
   AppointmentSlot,
   CustomerAppointment,
   DailyAppointmentDemand,
@@ -337,36 +336,6 @@ export const appointmentRepository = {
           eq(therapeuticAppointments.customerId, customerId),
           eq(therapeuticAppointments.status, 'BOOKED'),
           gte(therapeuticAppointments.appointmentDate, fromDate),
-        ),
-      )
-      .orderBy(
-        asc(therapeuticAppointments.appointmentDate),
-        asc(therapeuticAppointments.hour),
-      );
-    return appointments;
-  },
-
-  async findAppointmentsForReminder({
-    appointmentDate,
-    customerId,
-  }: {
-    appointmentDate: string;
-    customerId: string;
-  }): Promise<AppointmentReminderCandidate[]> {
-    const appointments = await db
-      .select({
-        id: therapeuticAppointments.id,
-        customerId: therapeuticAppointments.customerId,
-        appointmentDate: therapeuticAppointments.appointmentDate,
-        hour: therapeuticAppointments.hour,
-      })
-      .from(therapeuticAppointments)
-      .where(
-        and(
-          eq(therapeuticAppointments.status, 'BOOKED'),
-          eq(therapeuticAppointments.appointmentDate, appointmentDate),
-          eq(therapeuticAppointments.customerId, customerId),
-          isNull(therapeuticAppointments.reminderSentAt),
         ),
       )
       .orderBy(
