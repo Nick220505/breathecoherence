@@ -103,7 +103,9 @@ describe('CategoryFormDialog for a new category', () => {
 
     await act(async () => resolve(['Candles']));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('Candles')).toBeInTheDocument();
   });
 
