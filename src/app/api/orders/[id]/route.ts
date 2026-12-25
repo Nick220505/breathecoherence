@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import {
   OrderNotFoundError,
@@ -40,10 +41,10 @@ export async function GET(
     }
 
     const { id } = await params;
-    const userId =
-      session.user.role === 'ADMIN' || session.user.role === 'EMPLOYEE'
-        ? undefined
-        : session.user.id;
+    const canViewAll = hasPermission(session.user.role, {
+      order: ['view-all'],
+    });
+    const userId = canViewAll ? undefined : session.user.id;
     const order = await orderService.getDetailsById(
       id,
       getRequestLocale(request),
@@ -89,7 +90,7 @@ export async function PATCH(
       );
     }
 
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
+    if (!hasPermission(session.user.role, { order: ['update-status'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },

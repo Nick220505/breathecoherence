@@ -1,4 +1,5 @@
 import { isFutureAppointment } from '@/features/appointments/dates';
+import { hasPermission } from '@/features/auth/permissions';
 import type { UserRole } from '@/features/auth/types';
 
 import type { Notification } from './types';
@@ -22,8 +23,8 @@ export function isPendingNotification(
           : role === 'THERAPIST')
       );
     case 'RETURN_REQUEST': {
-      const isStaff = role === 'ADMIN' || role === 'EMPLOYEE';
-      return (notification.status === 'REQUESTED') === isStaff;
+      const canReview = hasPermission(role, { returnRequest: ['review'] });
+      return (notification.status === 'REQUESTED') === canReview;
     }
   }
 }
