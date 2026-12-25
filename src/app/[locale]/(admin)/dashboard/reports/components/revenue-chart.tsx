@@ -81,12 +81,12 @@ export function RevenueChart({
       />
       <Tooltip
         contentStyle={{
-          backgroundColor: 'hsl(var(--background))',
-          borderColor: 'hsl(var(--border))',
+          backgroundColor: 'var(--background)',
+          borderColor: 'var(--border)',
           borderRadius: 'var(--radius)',
         }}
-        itemStyle={{ color: 'hsl(var(--foreground))' }}
-        cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
+        itemStyle={{ color: 'var(--foreground)' }}
+        cursor={{ fill: 'var(--muted)', fillOpacity: 0.5 }}
         formatter={(value) =>
           formatMoney(typeof value === 'number' ? value : 0, locale)
         }
@@ -101,7 +101,7 @@ export function RevenueChart({
           name={name}
           stackId="revenue"
           fill={color}
-          stroke="hsl(var(--card))"
+          stroke="var(--card)"
           maxBarSize={40}
         />
       ))}

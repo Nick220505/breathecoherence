@@ -108,11 +108,7 @@ export function SalesOverviewBarChart({
             tickFormatter={(value) => formatMoney(value, locale)}
           />
           <Tooltip content={<SalesOverviewTooltip />} />
-          <Bar
-            dataKey="revenue"
-            fill="hsl(var(--primary))"
-            radius={[4, 4, 0, 0]}
-          />
+          <Bar dataKey="revenue" fill="var(--primary)" radius={[4, 4, 0, 0]} />
         </BarChart>
         {!hasRevenue && (
           <div className="bg-card text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">

@@ -66,7 +66,7 @@ export function ProductStockBarChart({
         <Tooltip content={<ProductStockTooltip />} />
         <Bar
           dataKey="stock"
-          fill="hsl(var(--primary))"
+          fill="var(--primary)"
           radius={[0, 4, 4, 0]}
           maxBarSize={40}
         />
