@@ -99,8 +99,10 @@ export const paymentService = {
     if (!paypalOrder.orderId) throw new PaymentOrderNotFoundError();
 
     const order = await orderService.getById(paypalOrder.orderId);
-    const canManageAll = hasPermission(role, { payment: ['manage-all'] });
-    if (!canManageAll && order.userId !== requesterId)
+    if (
+      !hasPermission(role, { payment: ['manage-all'] }) &&
+      order.userId !== requesterId
+    )
       throw new PaymentAccessDeniedError();
 
     if (!isExactPayPalAmount(paypalOrder, order)) {
@@ -387,8 +389,8 @@ const getCardPayment = async (
   const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
 
   const isPaymentOwner = paymentIntent.metadata?.userId === requesterId;
-  const canManageAll = hasPermission(role, { payment: ['manage-all'] });
-  if (!canManageAll && !isPaymentOwner) throw new PaymentAccessDeniedError();
+  if (!hasPermission(role, { payment: ['manage-all'] }) && !isPaymentOwner)
+    throw new PaymentAccessDeniedError();
 
   const { success, data: metadata } = paymentIntentMetadataSchema.safeParse(
     paymentIntent.metadata,

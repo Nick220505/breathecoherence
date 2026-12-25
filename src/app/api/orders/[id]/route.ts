@@ -41,10 +41,9 @@ export async function GET(
     }
 
     const { id } = await params;
-    const canViewAll = hasPermission(session.user.role, {
-      order: ['view-all'],
-    });
-    const userId = canViewAll ? undefined : session.user.id;
+    const userId = hasPermission(session.user.role, { order: ['view-all'] })
+      ? undefined
+      : session.user.id;
     const order = await orderService.getDetailsById(
       id,
       getRequestLocale(request),
