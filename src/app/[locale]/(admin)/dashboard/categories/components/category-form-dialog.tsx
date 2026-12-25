@@ -82,9 +82,11 @@ export function CategoryFormDialog({
             name: savedCategory.name,
           }),
         });
-        onOpenChange?.(false);
-        if (!category) form.reset();
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+          if (!category) form.reset();
+        });
       } catch (error) {
         console.error('Error saving category:', error);
         form.setError('root', { message: t(`${mode}.error`) });

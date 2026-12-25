@@ -50,8 +50,10 @@ export function ReactivateUserDialog({
       toast.success(t('reactivatedTitle'), {
         description: t('reactivatedDescription', { name: user.name }),
       });
-      onOpenChange?.(false);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+        onOpenChange?.(false);
+      });
     } catch {
       toast.error(t('error'));
     }

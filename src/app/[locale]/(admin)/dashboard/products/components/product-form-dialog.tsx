@@ -118,8 +118,10 @@ export function ProductFormDialog({
             name: savedProduct.name,
           }),
         });
-        onOpenChange?.(false);
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+        });
         window.dispatchEvent(new Event('notifications:refresh'));
       } catch (error) {
         console.error('Error saving product:', error);

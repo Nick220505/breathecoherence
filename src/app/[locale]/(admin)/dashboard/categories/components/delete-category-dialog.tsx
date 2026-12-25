@@ -1,5 +1,6 @@
 'use client';
 
+import { startTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -42,8 +43,10 @@ export function DeleteCategoryDialog({
       toast.success(t('deletedTitle'), {
         description: t('deletedDescription', { name: category.name }),
       });
-      onOpenChange?.(false);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+        onOpenChange?.(false);
+      });
     } catch (error) {
       console.error('Error deleting category:', error);
       toast.error(t('error'));

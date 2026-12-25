@@ -85,9 +85,11 @@ export function UpdateOrderStatusDialog({
         toast.success(t('updatedTitle'), {
           description: t('updatedDescription', { id: updatedOrder.id }),
         });
-        onOpenChange?.(false);
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+        });
         window.dispatchEvent(new Event('notifications:refresh'));
-        router.refresh();
       } catch (error) {
         console.error('Error updating order status:', error);
         form.setError('root', { message: t('error') });

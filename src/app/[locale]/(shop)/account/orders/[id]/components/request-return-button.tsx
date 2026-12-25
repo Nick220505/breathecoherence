@@ -101,10 +101,12 @@ export function RequestReturnButton({
           return;
         }
 
-        setIsOpen(false);
-        form.reset();
         toast.success(t('requestedTitle'));
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          setIsOpen(false);
+          form.reset();
+        });
       } catch (error) {
         console.error('Error requesting return:', error);
         form.setError('root', { message: t('error') });
