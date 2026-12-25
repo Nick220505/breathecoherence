@@ -25,8 +25,16 @@ vi.mock('@/features/products/service', () => ({
   productService: { getAll: vi.fn() },
 }));
 vi.mock('./components/product-table', () => ({
-  ProductTable: ({ isAdmin }: { isAdmin: boolean }) => (
-    <div data-testid="product-table">{String(isAdmin)}</div>
+  ProductTable: ({
+    canChangeStatus,
+    canDelete,
+  }: {
+    canChangeStatus: boolean;
+    canDelete: boolean;
+  }) => (
+    <div data-testid="product-table">
+      {JSON.stringify({ canChangeStatus, canDelete })}
+    </div>
   ),
 }));
 vi.mock('./components/create-product-button', () => ({
@@ -48,7 +56,9 @@ describe('ProductsPage', () => {
 
     render(await ProductsPage());
 
-    expect(screen.getByTestId('product-table')).toHaveTextContent('true');
+    expect(screen.getByTestId('product-table')).toHaveTextContent(
+      JSON.stringify({ canChangeStatus: true, canDelete: true }),
+    );
     expect(screen.getByRole('button', { name: 'create' })).toBeVisible();
   });
 
@@ -57,7 +67,9 @@ describe('ProductsPage', () => {
 
     render(await ProductsPage());
 
-    expect(screen.getByTestId('product-table')).toHaveTextContent('false');
+    expect(screen.getByTestId('product-table')).toHaveTextContent(
+      JSON.stringify({ canChangeStatus: false, canDelete: false }),
+    );
     expect(
       screen.queryByRole('button', { name: 'create' }),
     ).toBeInTheDocument();

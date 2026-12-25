@@ -72,6 +72,7 @@ import {
   createUserSchema,
   removeUserSchema,
   setUserRoleSchema,
+  suspendUserSchema,
   updateProfileSchema,
 } from '@/features/users/validators';
 import { getPathname } from '@/i18n/navigation';
@@ -90,7 +91,6 @@ const NEW_PASSWORD_PATHS = [
   '/reset-password',
   '/email-otp/reset-password',
   '/admin/create-user',
-  '/admin/set-user-password',
 ];
 const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
@@ -283,22 +283,54 @@ export const auth = betterAuth({
         },
       },
       update: {
-        before: async ({ role, twoFactorEnabled }, ctx) => {
+        before: async ({ role, banned, twoFactorEnabled }, ctx) => {
           if (twoFactorEnabled && ctx?.context.session) {
             const { internalAdapter, session } = ctx.context;
             await internalAdapter.deleteUserSessions(session.user.id);
           }
-          if (!role) return;
+          const isSuspensionChange = typeof banned === 'boolean';
+          if (!role && !isSuspensionChange) return;
 
           const adminId = ctx?.context.session?.user.id;
           if (!adminId) throw APIError.fromStatus('UNAUTHORIZED');
 
-          const roleChange = parseBody(setUserRoleSchema, {
-            userId: ctx.body?.userId,
-            role,
+          if (role) {
+            const roleChange = parseBody(setUserRoleSchema, {
+              userId: ctx.body?.userId,
+              role,
+            });
+            await protectUser(() =>
+              userService.changeRole(roleChange, adminId),
+            );
+          }
+          if (!isSuspensionChange) return { data: { role: undefined } };
+
+          const { userId, banReason } = parseBody(suspendUserSchema, ctx.body);
+          await protectUser(() =>
+            userService.changeSuspension(userId, banned, adminId),
+          );
+          return {
+            data: {
+              role: undefined,
+              banned: undefined,
+              banReason: (banned && banReason) || null,
+              banExpires: null,
+            },
+          };
+        },
+      },
+      delete: {
+        after: async ({ id, name, role }, ctx) => {
+          const adminId = ctx?.context.session?.user.id;
+          if (!adminId || ctx.path !== '/admin/remove-user') return;
+
+          await activityService.record({
+            action: 'USER_DELETED',
+            staffId: adminId,
+            entityId: id,
+            entityName: role === 'USER' ? undefined : name,
+            previousValue: setUserRoleSchema.shape.role.parse(role),
           });
-          await protectUser(() => userService.changeRole(roleChange, adminId));
-          return { data: { role: undefined } };
         },
       },
     },
