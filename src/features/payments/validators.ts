@@ -14,7 +14,10 @@ export const paymentIntentMetadataSchema = z.object({
 export type PaymentIntentMetadata = z.infer<typeof paymentIntentMetadataSchema>;
 
 export const capturePayPalOrderRequestSchema = z.object({
-  paypalOrderId: z.string().min(1),
+  paypalOrderId: z
+    .string()
+    .max(64)
+    .regex(/^[A-Za-z0-9-]+$/),
 });
 export type CapturePayPalOrderRequest = z.infer<
   typeof capturePayPalOrderRequestSchema

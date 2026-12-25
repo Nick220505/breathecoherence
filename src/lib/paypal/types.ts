@@ -41,7 +41,10 @@ export interface PayPalWebhookInput {
 export interface PayPalOrder {
   id: string;
   status: string;
-  customId: string | undefined;
+  /** Our order id, only when our server created this PayPal order. */
+  orderId: string | undefined;
+  amountCents: number | undefined;
+  currency: string | undefined;
   capture: PayPalCapture | undefined;
   payerEmail: string | undefined;
   payerName: string | undefined;

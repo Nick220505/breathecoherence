@@ -6,6 +6,8 @@ import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
+  PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
@@ -53,7 +55,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<CheckoutConfirmation>(confirmation);
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
+    if (
+      error instanceof OrderNotFoundError ||
+      error instanceof PaymentOrderNotFoundError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 404 },
@@ -65,7 +70,10 @@ export async function POST(request: NextRequest) {
         { status: 403 },
       );
     }
-    if (error instanceof InsufficientStockError) {
+    if (
+      error instanceof InsufficientStockError ||
+      error instanceof PaymentAmountMismatchError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },

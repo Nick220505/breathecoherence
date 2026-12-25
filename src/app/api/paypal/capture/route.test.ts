@@ -5,6 +5,8 @@ import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
+  PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
@@ -73,6 +75,45 @@ describe('PayPal Capture API Route', () => {
 
         expect(response.status).toBe(401);
         expect(paymentService.capturePayPalOrder).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test.each(['../../v1/other', 'ORDER1/capture', 'ORDER1?x=1', 'A'.repeat(65)])(
+    'rejects %s as a PayPal order id',
+    async (paypalOrderId) => {
+      await testApiHandler({
+        appHandler: { POST },
+        test: async ({ fetch }) => {
+          const response = await fetch({
+            method: 'POST',
+            body: JSON.stringify({ paypalOrderId }),
+          });
+
+          expect(response.status).toBe(400);
+          expect(paymentService.capturePayPalOrder).not.toHaveBeenCalled();
+        },
+      });
+    },
+  );
+
+  test.each([
+    [new PaymentOrderNotFoundError(), 404],
+    [new PaymentAmountMismatchError(), 409],
+  ])('maps %s to its status', async (error, status) => {
+    vi.mocked(paymentService.capturePayPalOrder).mockRejectedValue(error);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ paypalOrderId: 'paypal-order-1' }),
+        });
+
+        expect(response.status).toBe(status);
+        const jsonResponse = await response.json();
+        expect(jsonResponse.errorCode).toBe(error.name);
       },
     });
   });
