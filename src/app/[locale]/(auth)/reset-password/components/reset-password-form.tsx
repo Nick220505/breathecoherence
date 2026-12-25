@@ -2,14 +2,14 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { KeyRound, Shield } from 'lucide-react';
+import { KeyRound, Lock, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { CodeInput } from '@/components/code-input';
 import { FormError } from '@/components/form-error';
-import { PasswordField } from '@/components/password-field';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -118,19 +118,22 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         )}
       />
 
-      <PasswordField
+      <TextField
         control={form.control}
         name="password"
         label={t('password')}
+        icon={Lock}
+        type="password"
         autoComplete="new-password"
         placeholder={t('placeholder.password')}
         disabled={isPending}
       />
 
-      <PasswordField
+      <TextField
         control={form.control}
         name="confirmPassword"
         label={t('confirmPassword')}
+        type="password"
         autoComplete="new-password"
         icon={Shield}
         placeholder={t('placeholder.confirmPassword')}
