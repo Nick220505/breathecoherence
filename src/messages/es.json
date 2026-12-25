@@ -265,11 +265,6 @@
       "doneDescription": "El producto \"{name}\" se ofrece de nuevo en la tienda."
     }
   },
-  "CategoriesError": {
-    "title": "Algo salió mal",
-    "message": "Ocurrió un error al cargar las categorías",
-    "retry": "Intentar de nuevo"
-  },
   "DeleteCategoryDialog": {
     "deleteConfirmTitle": "Eliminar Categoría",
     "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar esta categoría? Esta acción no se puede deshacer.",
@@ -986,11 +981,6 @@
     "subtitle": "Descubre la perfecta armonía entre las formas geométricas sagradas y el poder sanador de las esencias florales.",
     "cta": "Explora Nuestra Colección"
   },
-  "LoginError": {
-    "signInError": "Error de Inicio de Sesión",
-    "tryAgainLater": "Por favor intenta más tarde",
-    "tryAgain": "Intentar de nuevo"
-  },
   "VerificationLoading": {
     "loading": "Cargando"
   },
@@ -1196,11 +1186,6 @@
     "quantity": "Cantidad",
     "total": "Total"
   },
-  "OrdersError": {
-    "title": "Algo salió mal",
-    "message": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
-    "retry": "Intentar de Nuevo"
-  },
   "OrderHistoryPage": {
     "title": "Historial de Pedidos",
     "subtitle": "Ver y rastrear tus pedidos",
@@ -1256,16 +1241,6 @@
       "water": "Agua"
     },
     "outOfStock": "Sin stock"
-  },
-  "ProductsError": {
-    "title": "Algo salió mal",
-    "message": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
-    "retry": "Intentar de Nuevo"
-  },
-  "RegisterError": {
-    "errorOccurred": "Error de Registro",
-    "tryAgainLater": "Por favor intenta más tarde",
-    "tryAgain": "Intentar de nuevo"
   },
   "RegisterLoading": {
     "loading": "Cargando"
@@ -1569,11 +1544,6 @@
     "copyError": "No pudimos copiar los códigos. Selecciónalos y cópialos tú.",
     "done": "Ya los guardé"
   },
-  "UsersError": {
-    "title": "Algo salió mal",
-    "message": "Ocurrió un error inesperado. Por favor, inténtalo de nuevo.",
-    "retry": "Intentar de Nuevo"
-  },
   "StripePaymentForm": {
     "payNow": "Pagar Ahora",
     "processing": "Procesando...",
@@ -1694,6 +1664,12 @@
     "notes": "Notas del Pedido",
     "noNotes": "Sin notas",
     "notRecorded": "Este pedido se creó antes de que se guardaran los detalles de entrega."
+  },
+  "LocaleError": {
+    "title": "Algo salió mal",
+    "description": "No pudimos cargar esta página. Inténtalo de nuevo en un momento.",
+    "tryAgain": "Intentar de nuevo",
+    "backToHome": "Volver al inicio"
   },
   "LocaleLayout": {
     "title": "Breathe Coherence - Tienda de Geometría Sagrada y Esencias Florales",

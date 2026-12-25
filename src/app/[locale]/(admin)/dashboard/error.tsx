@@ -12,12 +12,12 @@ import {
 } from '@/components/ui/card';
 
 interface DashboardErrorProps {
-  error: Error & { digest?: string };
-  reset: () => void;
+  error: unknown;
+  retry: () => void;
 }
 
 export default function DashboardError({
-  reset,
+  retry,
 }: Readonly<DashboardErrorProps>) {
   const t = useTranslations('DashboardError');
 
@@ -29,7 +29,7 @@ export default function DashboardError({
           <CardDescription>{t('description')}</CardDescription>
         </CardHeader>
         <CardContent>
-          <Button onClick={reset} variant="outline">
+          <Button onClick={retry} variant="outline">
             {t('tryAgain')}
           </Button>
         </CardContent>
