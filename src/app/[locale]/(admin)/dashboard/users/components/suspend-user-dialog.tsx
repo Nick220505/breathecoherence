@@ -1,5 +1,6 @@
 'use client';
 
+import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
@@ -45,13 +46,14 @@ export function SuspendUserDialog({
 }: Readonly<SuspendUserDialogProps>) {
   const t = useTranslations('SuspendUserDialog');
   const router = useRouter();
+  const [isRefreshing, startTransition] = useTransition();
   const form = useForm<SuspensionReason>({
     resolver: zodResolver(suspensionReasonSchema, {
       error: () => t('reasonTooLong'),
     }),
     defaultValues: { banReason: '' },
   });
-  const { isSubmitting } = form.formState;
+  const isSubmitting = form.formState.isSubmitting || isRefreshing;
 
   const suspendUser = form.handleSubmit(async ({ banReason }) => {
     try {
@@ -73,8 +75,10 @@ export function SuspendUserDialog({
       toast.success(t('suspendedTitle'), {
         description: t('suspendedDescription', { name: user.name }),
       });
-      onOpenChange?.(false);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+        onOpenChange?.(false);
+      });
     } catch {
       form.setError('root', { message: t('error') });
     }

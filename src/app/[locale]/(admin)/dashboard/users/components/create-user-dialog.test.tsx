@@ -118,10 +118,9 @@ describe('CreateUserDialog', () => {
     await user.click(screen.getByRole('button', { name: 'add' }));
 
     await waitFor(() => {
-      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      expect(screen.getByLabelText(/name/i)).toHaveValue('');
     });
-
-    expect(screen.getByLabelText(/name/i)).toHaveValue('');
+    expect(mockOnOpenChange).toHaveBeenCalledWith(false);
     expect(screen.getByLabelText(/email/i)).toHaveValue('');
     expect(screen.getByLabelText(/password/i)).toHaveValue('');
   });

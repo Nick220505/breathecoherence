@@ -1,5 +1,6 @@
 'use client';
 
+import { startTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -40,8 +41,10 @@ export function DeleteProductDialog({
       toast.success(t('deletedTitle'), {
         description: t('deletedDescription', { name: product.name }),
       });
-      onOpenChange?.(false);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+        onOpenChange?.(false);
+      });
       window.dispatchEvent(new Event('notifications:refresh'));
     } catch (error) {
       console.error('Error deleting product:', error);

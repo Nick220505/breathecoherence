@@ -1,4 +1,5 @@
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { startTransition, Suspense, use, useState } from 'react';
+import { act, render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
@@ -22,8 +23,37 @@ global.fetch = vi.fn();
 
 afterEach(() => {
   cleanup();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 });
+
+interface CategoryNamesProps {
+  names: Promise<string[]>;
+}
+
+const CategoryNames = ({ names }: Readonly<CategoryNamesProps>) => (
+  <p>{use(names).join(', ') || 'No categories'}</p>
+);
+
+interface CategoryPageProps {
+  refreshedNames: Promise<string[]>;
+}
+
+const savedNames = Promise.resolve<string[]>([]);
+
+const CategoryPage = ({ refreshedNames }: Readonly<CategoryPageProps>) => {
+  const [names, setNames] = useState(savedNames);
+  const [isOpen, setIsOpen] = useState(true);
+  mockRefresh.mockImplementation(() =>
+    startTransition(() => setNames(refreshedNames)),
+  );
+
+  return (
+    <Suspense>
+      <CategoryNames names={names} />
+      <CategoryFormDialog open={isOpen} onOpenChange={setIsOpen} />
+    </Suspense>
+  );
+};
 
 describe('CategoryFormDialog for a new category', () => {
   const submitCategory = async () => {
@@ -51,7 +81,32 @@ describe('CategoryFormDialog for a new category', () => {
       '/api/categories?locale=en',
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(screen.getByLabelText('name')).toHaveValue('');
+    await waitFor(() => expect(screen.getByLabelText('name')).toHaveValue(''));
+  });
+
+  test('stays open and busy until the table has the new category', async () => {
+    const { promise, resolve } = Promise.withResolvers<string[]>();
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ id: '1', name: 'Candles' }, { status: 201 }),
+    );
+    await act(async () => render(<CategoryPage refreshedNames={promise} />));
+
+    await submitCategory();
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('name')).toHaveValue('Candles');
+    expect(
+      screen.getByRole('button', { name: 'create.saving' }),
+    ).toBeDisabled();
+    expect(screen.getByText('No categories')).toBeInTheDocument();
+
+    await act(async () => resolve(['Candles']));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('Candles')).toBeInTheDocument();
   });
 
   test('shows the error and keeps the dialog open when the request fails', async () => {
