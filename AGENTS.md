@@ -510,6 +510,7 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
   />
   ```
 
+- **Shared form pieces:** `FormError` shows the error of the whole form (`form.formState.errors.root?.message`), `PasswordField` is a password with its label and message, for forms that use `FormField`, and `CodeInput` asks for the 6-digit code. They are in `src/components`. The sign-in pages use `AuthCard` from `src/app/[locale]/(auth)/components` for the logo and the frame.
 - **Toasts:** Use `sonner` for notifications
 - **Dialogs:** Use Radix UI Dialog from shadcn/ui
 - **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder. A page whose `components` folder holds a single main component does not need another folder inside it.

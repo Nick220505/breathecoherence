@@ -7,8 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { FormError } from '@/components/form-error';
 import { OrderItemName } from '@/components/order-item-name';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -233,13 +233,7 @@ export function RequestReturnButton({
                 )}
               />
 
-              {form.formState.errors.root && (
-                <Alert variant="destructive">
-                  <AlertDescription>
-                    {form.formState.errors.root.message}
-                  </AlertDescription>
-                </Alert>
-              )}
+              <FormError message={form.formState.errors.root?.message} />
 
               <DialogFooter>
                 <DialogClose asChild>

@@ -2,21 +2,15 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Lock, Shield } from 'lucide-react';
+import { Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { FormError } from '@/components/form-error';
+import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Form } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
 import {
   changePasswordSchema,
@@ -85,81 +79,32 @@ export function ChangePasswordForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <FormField
+        <PasswordField
           control={form.control}
           name="currentPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
-                {t('currentPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="current-password"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('currentPassword')}
+          autoComplete="current-password"
+          disabled={isPending}
         />
 
-        <FormField
+        <PasswordField
           control={form.control}
           name="newPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
-                {t('newPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('newPassword')}
+          autoComplete="new-password"
+          disabled={isPending}
         />
 
-        <FormField
+        <PasswordField
           control={form.control}
           name="confirmPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                {t('confirmPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('confirmPassword')}
+          autoComplete="new-password"
+          icon={Shield}
+          disabled={isPending}
         />
 
-        {form.formState.errors.root && (
-          <p
-            role="alert"
-            className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </p>
-        )}
+        <FormError message={form.formState.errors.root?.message} />
 
         <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
           {isPending ? (

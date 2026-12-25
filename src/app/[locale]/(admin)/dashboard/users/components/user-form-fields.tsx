@@ -1,7 +1,8 @@
-import { Lock, Mail, Shield, User as UserIcon } from 'lucide-react';
+import { Mail, Shield, User as UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
 
+import { PasswordField } from '@/components/password-field';
 import {
   FormControl,
   FormField,
@@ -70,25 +71,12 @@ export function UserFormFields({
       />
 
       {hasPassword && (
-        <FormField
+        <PasswordField
           control={form.control}
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
-                {t('password')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  placeholder={t('placeholder.password')}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
+          label={t('password')}
+          autoComplete="new-password"
+          placeholder={t('placeholder.password')}
         />
       )}
 

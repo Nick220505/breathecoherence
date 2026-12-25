@@ -2,11 +2,13 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AtSign, Lock, Shield, User } from 'lucide-react';
+import { AtSign, Shield, User } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
+import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
 import {
   Form,
@@ -146,27 +148,13 @@ export function RegisterForm() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <FormField
+          <PasswordField
             control={form.control}
             name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Lock className="h-4 w-4" />
-                  {t('password')}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="new-password"
-                    type="password"
-                    placeholder={t('placeholder.password')}
-                    disabled={isPending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
+            label={t('password')}
+            autoComplete="new-password"
+            placeholder={t('placeholder.password')}
+            disabled={isPending}
           />
         </motion.div>
 
@@ -174,41 +162,18 @@ export function RegisterForm() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <FormField
+          <PasswordField
             control={form.control}
             name="confirmPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Shield className="h-4 w-4" />
-                  {t('confirmPassword')}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    autoComplete="new-password"
-                    type="password"
-                    placeholder={t('placeholder.confirmPassword')}
-                    disabled={isPending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
+            label={t('confirmPassword')}
+            autoComplete="new-password"
+            icon={Shield}
+            placeholder={t('placeholder.confirmPassword')}
+            disabled={isPending}
           />
         </motion.div>
 
-        {form.formState.errors.root && (
-          <motion.p
-            role="alert"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </motion.p>
-        )}
+        <FormError message={form.formState.errors.root?.message} />
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}

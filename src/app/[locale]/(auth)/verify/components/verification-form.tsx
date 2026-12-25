@@ -3,12 +3,13 @@
 import Image from 'next/image';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle } from 'lucide-react';
 import { motion, stagger } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { CodeInput } from '@/components/code-input';
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
   CardContent,
@@ -23,11 +24,6 @@ import {
   FormItem,
   FormMessage,
 } from '@/components/ui/form';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
 import { Spinner } from '@/components/ui/spinner';
 import { verifySchema, type Verify } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/navigation';
@@ -170,35 +166,19 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                   render={({ field }) => (
                     <FormItem className="flex flex-col items-center justify-center">
                       <FormControl>
-                        <InputOTP
-                          maxLength={6}
+                        <CodeInput
                           {...field}
                           onChange={(code) => {
                             form.clearErrors('root');
                             field.onChange(code);
                           }}
                           disabled={isPending}
-                        >
-                          <InputOTPGroup>
-                            <InputOTPSlot index={0} />
-                            <InputOTPSlot index={1} />
-                            <InputOTPSlot index={2} />
-                            <InputOTPSlot index={3} />
-                            <InputOTPSlot index={4} />
-                            <InputOTPSlot index={5} />
-                          </InputOTPGroup>
-                        </InputOTP>
+                        />
                       </FormControl>
                       <FormMessage />
-                      {form.formState.errors.root && (
-                        <p
-                          role="alert"
-                          className="flex items-center gap-1 pt-2 text-sm text-red-500"
-                        >
-                          <AlertCircle className="h-4 w-4" />
-                          {form.formState.errors.root.message}
-                        </p>
-                      )}
+                      <FormError
+                        message={form.formState.errors.root?.message}
+                      />
                     </FormItem>
                   )}
                 />
