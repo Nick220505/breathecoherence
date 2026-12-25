@@ -15,6 +15,18 @@
       }
     },
     "schemas": {
+      "AbandonedOrdersRunResult": {
+        "type": "object",
+        "properties": {
+          "cancelledOrders": {
+            "type": "number"
+          },
+          "failedOrders": {
+            "type": "number"
+          }
+        },
+        "required": ["cancelledOrders", "failedOrders"]
+      },
       "adminUserUpdateSchema": {
         "type": "object",
         "properties": {
@@ -1742,6 +1754,72 @@
       "PaymentProvider": {
         "type": "object"
       },
+      "paypalCaptureResourceSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "supplementary_data": {
+            "type": "object",
+            "properties": {
+              "related_ids": {
+                "type": "object",
+                "properties": {
+                  "order_id": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "required": ["id"]
+      },
+      "paypalDisputeResourceSchema": {
+        "type": "object",
+        "properties": {
+          "dispute_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          },
+          "disputed_transactions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seller_transaction_id": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "default": []
+          },
+          "dispute_amount": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "number",
+                "exclusiveMinimum": true,
+                "minimum": 0
+              }
+            },
+            "required": ["value"]
+          },
+          "seller_response_due_date": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["dispute_id", "disputed_transactions"]
+      },
       "PayPalOrderResponse": {
         "type": "object",
         "properties": {
@@ -1751,6 +1829,34 @@
         },
         "required": ["paypalOrderId"]
       },
+      "paypalRefundResourceSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rel": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "href": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": ["rel", "href"]
+            },
+            "default": []
+          }
+        },
+        "required": ["id", "links"]
+      },
       "paypalWebhookEventSchema": {
         "type": "object",
         "properties": {
@@ -1758,30 +1864,7 @@
             "type": "string",
             "minLength": 1
           },
-          "resource": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "minLength": 1
-              },
-              "supplementary_data": {
-                "type": "object",
-                "properties": {
-                  "related_ids": {
-                    "type": "object",
-                    "properties": {
-                      "order_id": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            "required": ["id"]
-          }
+          "resource": {}
         },
         "required": ["event_type", "resource"]
       },
@@ -3000,6 +3083,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cron/abandoned-orders": {
+      "get": {
+        "operationId": "get-cron-abandoned-orders",
+        "summary": "Cancel the online orders that were never paid",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Cancels the card and PayPal orders that were not paid in 24 hours, together with their card payment.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AbandonedOrdersRunResult"
                 }
               }
             }

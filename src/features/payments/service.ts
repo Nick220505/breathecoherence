@@ -13,6 +13,8 @@ import {
 import { toShippingAddress } from '@/features/orders/mappers';
 import { orderService } from '@/features/orders/service';
 import type {
+  AbandonedOrder,
+  AbandonedOrdersRunResult,
   OrderWithItemsAndProducts,
   ShippingAddress,
 } from '@/features/orders/types';
@@ -57,6 +59,8 @@ import {
   paypalWebhookEventSchema,
   type PayPalWebhookSignature,
 } from './validators';
+
+const PAYMENT_INTENT_SEARCH_SECONDS = 10 * 60;
 
 export const paymentService = {
   async getPaymentDetails(
@@ -352,6 +356,26 @@ export const paymentService = {
     }
   },
 
+  async cancelAbandonedOrders(): Promise<AbandonedOrdersRunResult> {
+    const abandonedOrders = await orderService.getAbandoned();
+    let cancelledOrders = 0;
+    let failedOrders = 0;
+
+    for (const order of abandonedOrders) {
+      try {
+        const canCancel =
+          order.paymentMethod !== 'CARD' || (await cancelCardPayment(order));
+        if (canCancel && (await orderService.cancelAbandoned(order.id)))
+          cancelledOrders += 1;
+      } catch (error) {
+        failedOrders += 1;
+        reportError('An abandoned order could not be cancelled:', error);
+      }
+    }
+
+    return { cancelledOrders, failedOrders };
+  },
+
   async handleStripeRefund(refund: Stripe.Refund): Promise<void> {
     const payment = await findPayment(getPaymentIntentId(refund));
     await refundService.recordStripeRefund(refund, payment);
@@ -550,9 +574,43 @@ const confirmPayment = async (
   payment: PaymentInsert,
 ): Promise<OrderWithItemsAndProducts> => {
   await orderService.getById(payment.orderId);
-  await paymentRepository.create(payment);
+  const newPayment = await paymentRepository.create(payment);
   const paidOrder = await orderService.confirmOnlinePayment(payment.orderId);
+  if (newPayment && paidOrder.status === 'CANCELLED')
+    reportError(
+      `${payment.provider} payment ${payment.providerPaymentId} arrived for the cancelled order ${paidOrder.id}. Refund it in the dashboard of the provider.`,
+    );
   return paidOrder;
+};
+
+const cancelCardPayment = async ({
+  id: orderId,
+  createdAt,
+}: AbandonedOrder): Promise<boolean> => {
+  const orderSeconds = Math.floor(createdAt.getTime() / 1000);
+  const nearbyPaymentIntents = stripe.paymentIntents.list({
+    created: {
+      gte: orderSeconds - PAYMENT_INTENT_SEARCH_SECONDS,
+      lte: orderSeconds + PAYMENT_INTENT_SEARCH_SECONDS,
+    },
+    limit: 100,
+  });
+
+  for await (const { id, status, metadata } of nearbyPaymentIntents) {
+    if (metadata.orderId !== orderId) continue;
+    if (status === 'succeeded') {
+      reportError(
+        `Card payment ${id} succeeded but its order ${orderId} is still pending. Send its payment_intent.succeeded event again from the Stripe dashboard.`,
+      );
+      return false;
+    }
+    if (status === 'processing') return false;
+    if (status !== 'canceled')
+      await stripe.paymentIntents.cancel(id, {
+        cancellation_reason: 'abandoned',
+      });
+  }
+  return true;
 };
 
 const getEmailRecipient = (

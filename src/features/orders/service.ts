@@ -20,6 +20,7 @@ import { reportError } from '@/lib/error-alerts';
 import { getPageRange, type Page } from '@/lib/pagination';
 
 import {
+  ABANDONED_ORDER_HOURS,
   CONFIRMATION_RETRY_DAYS,
   CONFIRMATION_RETRY_DELAY_MINUTES,
   MAX_RESERVED_UNITS,
@@ -27,6 +28,7 @@ import {
 } from './constants';
 import {
   OrderAlreadyProcessedError,
+  OrderCancelledError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
   OrderStatusTransitionError,
@@ -45,6 +47,7 @@ import { orderRepository } from './repository';
 import type { Order, OrderItem } from './schema';
 import { getNextOrderStatuses } from './status-transitions';
 import type {
+  AbandonedOrder,
   ConfirmationRetryRunResult,
   CreateOrderInput,
   CreateReturnRequestInput,
@@ -74,7 +77,8 @@ import type {
 } from './validators';
 
 const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
+const HOUR_MS = 60 * MINUTE_MS;
+const DAY_MS = 24 * HOUR_MS;
 
 export const orderService = {
   async getSalesReport(dateRange: OrderDateRange): Promise<SalesReportRow[]> {
@@ -119,6 +123,13 @@ export const orderService = {
   async getUnfulfilledPayments(): Promise<UnfulfilledPayment[]> {
     const unfulfilledPayments = await orderRepository.findUnfulfilledPayments();
     return unfulfilledPayments;
+  },
+
+  async getAbandoned(): Promise<AbandonedOrder[]> {
+    const abandonedOrders = await orderRepository.findAbandoned(
+      new Date(Date.now() - ABANDONED_ORDER_HOURS * HOUR_MS),
+    );
+    return abandonedOrders;
   },
 
   async getStatusCounts(): Promise<OrderStatusCount[]> {
@@ -304,7 +315,8 @@ export const orderService = {
     });
     if (updatedDelivery) return;
 
-    await this.getById(id, userId);
+    const { status } = await this.getById(id, userId);
+    if (status === 'CANCELLED') throw new OrderCancelledError();
     throw new OrderAlreadyProcessedError();
   },
 
@@ -393,6 +405,11 @@ export const orderService = {
     }
 
     await orderRepository.recordConfirmationEmail(orderId);
+  },
+
+  async cancelAbandoned(id: string): Promise<boolean> {
+    const cancelledOrder = await orderRepository.cancelAbandoned(id);
+    return cancelledOrder !== undefined;
   },
 
   async cancelExpiredReservations(): Promise<ReservationExpiryRunResult> {

@@ -12,6 +12,7 @@ import { isRepeatedEmail, sendEmail } from '@/lib/email';
 import { MAX_RESERVED_UNITS } from './constants';
 import {
   OrderAlreadyProcessedError,
+  OrderCancelledError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
   OrderStatusTransitionError,
@@ -65,6 +66,8 @@ vi.mock('./repository', () => ({
     updateStatus: vi.fn(),
     updateCardDelivery: vi.fn(),
     cancelReservation: vi.fn(),
+    findAbandoned: vi.fn(),
+    cancelAbandoned: vi.fn(),
     cancelUnfulfilledPayment: vi.fn(),
     resolveReturnRequest: vi.fn(),
     executePaymentTransaction: vi.fn(),
@@ -660,6 +663,19 @@ describe('OrderService', () => {
       await expect(
         orderService.updateCardDelivery('order-1', 'user-1', checkout),
       ).rejects.toThrow(OrderAlreadyProcessedError);
+    });
+
+    test('tells apart an order that was cancelled', async () => {
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue(
+        undefined,
+      );
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'CANCELLED' }),
+      );
+
+      await expect(
+        orderService.updateCardDelivery('order-1', 'user-1', checkout),
+      ).rejects.toThrow(OrderCancelledError);
     });
   });
 
@@ -1351,6 +1367,38 @@ describe('OrderService', () => {
       });
       expect(orderRepository.findExpiredReservationIds).toHaveBeenCalledWith(
         '2026-12-30',
+      );
+    });
+
+    test('looks for the online orders that were not paid in a day', async () => {
+      vi.mocked(orderRepository.findAbandoned).mockResolvedValue([
+        {
+          id: 'order-1',
+          paymentMethod: 'CARD',
+          createdAt: new Date('2026-12-29T12:00:00Z'),
+        },
+      ]);
+
+      await expect(orderService.getAbandoned()).resolves.toEqual([
+        {
+          id: 'order-1',
+          paymentMethod: 'CARD',
+          createdAt: new Date('2026-12-29T12:00:00Z'),
+        },
+      ]);
+      expect(orderRepository.findAbandoned).toHaveBeenCalledWith(
+        new Date('2026-12-30T04:30:00Z'),
+      );
+    });
+
+    test('tells whether an abandoned order was cancelled', async () => {
+      vi.mocked(orderRepository.cancelAbandoned)
+        .mockResolvedValueOnce(buildOrder({ status: 'CANCELLED' }))
+        .mockResolvedValueOnce(undefined);
+
+      await expect(orderService.cancelAbandoned('order-1')).resolves.toBe(true);
+      await expect(orderService.cancelAbandoned('order-2')).resolves.toBe(
+        false,
       );
     });
 

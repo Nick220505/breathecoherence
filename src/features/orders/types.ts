@@ -91,6 +91,13 @@ export interface ReservationExpiryRunResult {
   cancelledOrders: number;
 }
 
+export type AbandonedOrder = Pick<Order, 'id' | 'paymentMethod' | 'createdAt'>;
+
+export interface AbandonedOrdersRunResult {
+  cancelledOrders: number;
+  failedOrders: number;
+}
+
 export interface ConfirmationRetryRunResult {
   confirmationsSent: number;
   confirmationsFailed: number;
