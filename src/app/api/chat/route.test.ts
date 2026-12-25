@@ -2,7 +2,12 @@ import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { authService } from '@/features/auth/service';
-import { ChatProcessingError, ProductFetchError } from '@/features/chat/errors';
+import {
+  ChatDailyLimitError,
+  ChatProcessingError,
+  ChatVisitorLimitError,
+  ProductFetchError,
+} from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
 
 import { POST } from './route';
@@ -60,7 +65,7 @@ describe('Chat API Route', () => {
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Show me some products' }),
           'es',
-          undefined,
+          expect.objectContaining({ userId: undefined }),
         );
       },
     });
@@ -82,7 +87,7 @@ describe('Chat API Route', () => {
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Show me some products' }),
           'en',
-          undefined,
+          expect.objectContaining({ userId: undefined }),
         );
       },
     });
@@ -109,7 +114,11 @@ describe('Chat API Route', () => {
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'My order status?' }),
           'en',
-          'customer-1',
+          {
+            userId: 'customer-1',
+            customerId: 'customer-1',
+            ipAddress: 'unknown',
+          },
         );
       },
     });
@@ -133,7 +142,7 @@ describe('Chat API Route', () => {
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Hello' }),
           'en',
-          undefined,
+          { userId: 'admin-1', customerId: undefined, ipAddress: 'unknown' },
         );
       },
     });
@@ -205,6 +214,33 @@ describe('Chat API Route', () => {
         expect(json).toHaveProperty('error');
         expect(json).toHaveProperty('details');
         expect(chatService.processChat).not.toHaveBeenCalled();
+      },
+    });
+  });
+
+  test.each([
+    { error: new ChatVisitorLimitError(), status: 429 },
+    { error: new ChatDailyLimitError(), status: 503 },
+  ])('answers $status with $error.name', async ({ error, status }) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(chatService.processChat).mockRejectedValue(error);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          headers: { 'x-real-ip': '203.0.113.7' },
+          body: JSON.stringify({ message: 'Hello', chatHistory: [] }),
+        });
+
+        expect(response.status).toBe(status);
+        expect(await response.json()).toHaveProperty('errorCode', error.name);
+        expect(chatService.processChat).toHaveBeenCalledWith(
+          expect.anything(),
+          'en',
+          expect.objectContaining({ ipAddress: '203.0.113.7' }),
+        );
       },
     });
   });

@@ -162,6 +162,13 @@
       "when": 1798130924967,
       "tag": "0022_product_image_url",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798137079964,
+      "tag": "0023_chat_usage",
+      "breakpoints": true
     }
   ]
 }
