@@ -942,7 +942,7 @@
                   "type": "number"
                 }
               },
-              "required": ["quantity"]
+              "required": ["essenceNames", "quantity"]
             }
           }
         },
@@ -999,7 +999,7 @@
         ]
       },
       "ManageAppointmentResult": {
-        "oneOf": [
+        "anyOf": [
           {
             "type": "object",
             "properties": {
@@ -1074,7 +1074,7 @@
         "maxLength": 1400000
       },
       "Notification": {
-        "oneOf": [
+        "anyOf": [
           {
             "type": "object",
             "properties": {
@@ -1107,7 +1107,7 @@
                       "type": "number"
                     }
                   },
-                  "required": ["quantity"]
+                  "required": ["essenceNames", "quantity"]
                 }
               },
               "status": {
@@ -1225,7 +1225,7 @@
                 "type": "string"
               }
             },
-            "required": ["type", "createdAt"]
+            "required": ["provider", "type", "createdAt"]
           },
           {
             "type": "object",
@@ -1344,7 +1344,7 @@
                         "type": "number"
                       }
                     },
-                    "required": ["quantity"]
+                    "required": ["essenceNames", "quantity"]
                   }
                 }
               },
@@ -1384,7 +1384,8 @@
             },
             "nullable": true
           }
-        }
+        },
+        "required": ["essenceNames"]
       },
       "OrderItemWithProduct": {
         "type": "object",
@@ -1942,7 +1943,7 @@
             "type": "string"
           }
         },
-        "required": ["type", "createdAt"]
+        "required": ["provider", "type", "createdAt"]
       },
       "registerSchema": {
         "type": "object",
@@ -2032,7 +2033,7 @@
             "type": "number"
           }
         },
-        "required": ["quantity"]
+        "required": ["essenceNames", "quantity"]
       },
       "rescheduleAppointmentSchema": {
         "type": "object",
@@ -2167,7 +2168,7 @@
                   "type": "number"
                 }
               },
-              "required": ["quantity"]
+              "required": ["essenceNames", "quantity"]
             }
           },
           "status": {
@@ -2236,7 +2237,7 @@
             "enum": ["AVAILABLE", "BOOKED", "BLOCKED"]
           }
         },
-        "required": ["status"]
+        "required": ["therapistId", "appointmentDate", "hour", "status"]
       },
       "ScheduleSlot": {
         "type": "object",
@@ -2796,6 +2797,54 @@
         "responses": {
           "204": {
             "description": "Language saved"
+          }
+        }
+      }
+    },
+    "/auth/{all}": {
+      "get": {
+        "operationId": "get-auth-{all}",
+        "summary": "",
+        "description": "",
+        "tags": ["Auth"],
+        "parameters": [
+          {
+            "name": "all",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: all",
+            "example": "example"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Default response"
+          }
+        }
+      },
+      "post": {
+        "operationId": "post-auth-{all}",
+        "summary": "",
+        "description": "",
+        "tags": ["Auth"],
+        "parameters": [
+          {
+            "name": "all",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Path parameter: all",
+            "example": "example"
+          }
+        ],
+        "responses": {
+          "default": {
+            "description": "Default response"
           }
         }
       }
@@ -3948,6 +3997,9 @@
   "tags": [
     {
       "name": "Account"
+    },
+    {
+      "name": "Auth"
     },
     {
       "name": "Categories"
