@@ -5,22 +5,40 @@ import { useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { Link } from '@/i18n/navigation';
 
 export function CheckoutEmptyCart() {
   const t = useTranslations('CheckoutEmptyCart');
 
   return (
-    <div className="container mx-auto px-4 py-24 text-center">
-      <div className="enter-rise mx-auto max-w-md space-y-8">
+    <div className="enter-rise container mx-auto px-4 py-24">
+      <div className="mx-auto max-w-md">
         <CartChangesNotice />
-        <ShoppingBag className="text-muted-foreground/50 mx-auto h-12 w-12" />
-        <h1 className="text-3xl font-bold">{t('emptyCart')}</h1>
-        <p className="text-muted-foreground mb-6">{t('emptyCartMessage')}</p>
-        <Button variant="brand" className="px-8" asChild>
-          <Link href="/store">{t('continueShopping')}</Link>
-        </Button>
       </div>
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <ShoppingBag />
+          </EmptyMedia>
+          <EmptyTitle>
+            <h1>{t('emptyCart')}</h1>
+          </EmptyTitle>
+          <EmptyDescription>{t('emptyCartMessage')}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Button variant="brand" className="px-8" asChild>
+            <Link href="/store">{t('continueShopping')}</Link>
+          </Button>
+        </EmptyContent>
+      </Empty>
     </div>
   );
 }

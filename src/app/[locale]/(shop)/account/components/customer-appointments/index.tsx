@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, CalendarX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
 import type { CustomerAppointment } from '@/features/appointments/types';
 import { Link } from '@/i18n/navigation';
 
@@ -90,12 +97,19 @@ export function CustomerAppointments({
       </CardHeader>
       <CardContent className="space-y-4">
         {appointments.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-muted-foreground text-sm">{t('empty')}</p>
-            <Button variant="outline" asChild>
-              <Link href="/therapeutic-appointments">{t('book')}</Link>
-            </Button>
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia>
+                <CalendarX />
+              </EmptyMedia>
+              <EmptyDescription>{t('empty')}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button variant="outline" asChild>
+                <Link href="/therapeutic-appointments">{t('book')}</Link>
+              </Button>
+            </EmptyContent>
+          </Empty>
         ) : (
           appointments.map((appointment) => (
             <AppointmentCard

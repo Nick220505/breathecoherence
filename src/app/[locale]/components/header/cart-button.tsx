@@ -9,6 +9,13 @@ import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
+import {
   Sheet,
   SheetContent,
   SheetDescription,
@@ -64,20 +71,25 @@ export function CartButton() {
           <div className="flex-1 space-y-4 overflow-y-auto">
             <CartChangesNotice />
             {cart.length === 0 ? (
-              <div className="enter-zoom flex h-full flex-col items-center justify-center space-y-4 text-center">
-                <ShoppingCart className="text-muted-foreground/50 h-12 w-12" />
-                <p className="text-muted-foreground text-lg">{t('empty')}</p>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setIsCartOpen(false);
-                    router.push('/store');
-                  }}
-                  className="mt-4"
-                >
-                  {t('browse')}
-                </Button>
-              </div>
+              <Empty className="enter-zoom h-full">
+                <EmptyHeader>
+                  <EmptyMedia>
+                    <ShoppingCart />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('empty')}</EmptyTitle>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsCartOpen(false);
+                      router.push('/store');
+                    }}
+                  >
+                    {t('browse')}
+                  </Button>
+                </EmptyContent>
+              </Empty>
             ) : (
               <div>
                 <AnimatePresence initial={false}>
