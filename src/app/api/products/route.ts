@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { ProductNameAlreadyExistsError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
@@ -12,7 +13,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Create a new product
- * @description Create a new product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
+ * @description Create a new product (admin and employee only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @body CreateProduct
  * @response 201:Product
  * @responseDescription Created product record
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
+    if (!hasPermission(session.user.role, { product: ['create'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },
