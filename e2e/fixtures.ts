@@ -43,6 +43,19 @@ const waitForReact = async (page: Page) => {
   );
 };
 
+/**
+ * A part of the page that arrives late can stay for a moment as a hidden copy
+ * after React shows it, so a text would be found twice. Next.js leaves an empty
+ * one on the pages that were not found.
+ */
+const waitForHiddenCopies = async (page: Page) => {
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('body > [hidden][id^="S:"]')].every(
+      (copy) => !copy.textContent,
+    ),
+  );
+};
+
 const preparePage = async (page: Page) => {
   await startCoverage(page);
   const goto = page.goto.bind(page);
@@ -51,12 +64,14 @@ const preparePage = async (page: Page) => {
     await keepCoverage(page);
     const response = await goto(...parameters);
     await waitForReact(page);
+    await waitForHiddenCopies(page);
     return response;
   };
   page.reload = async (...parameters) => {
     await keepCoverage(page);
     const response = await reload(...parameters);
     await waitForReact(page);
+    await waitForHiddenCopies(page);
     return response;
   };
 };
