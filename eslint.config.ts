@@ -190,6 +190,7 @@ const eslintConfig = defineConfig([
       'src/proxy.ts',
       'src/i18n/request.ts',
       '*.config.{ts,mjs,js}',
+      'e2e/coverage/report.ts',
     ],
     rules: {
       'no-restricted-syntax': 'off',

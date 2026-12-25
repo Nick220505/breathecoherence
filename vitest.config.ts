@@ -2,6 +2,16 @@ import path from 'node:path';
 
 import { defineConfig } from 'vitest/config';
 
+const MINIMUM_COVERAGE = {
+  statements: 80,
+  branches: 80,
+  functions: 80,
+  lines: 80,
+};
+
+/** A shard runs half of the tests, so only the merged report has a minimum. */
+const isShard = process.argv.some((argument) => argument.startsWith('--shard'));
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -17,8 +27,15 @@ export default defineConfig({
     },
     coverage: {
       provider: 'v8',
-      include: ['src/features/**/*', 'src/app/**/*'],
-      exclude: ['**/*.test.ts', '**/*.test.tsx', '**/types.ts', '**/schema.ts'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/test/**',
+        'src/drizzle/**',
+        '**/*.test.{ts,tsx}',
+        '**/{types,schema}.ts',
+        '**/*.d.ts',
+      ],
+      thresholds: isShard ? undefined : MINIMUM_COVERAGE,
     },
     projects: [
       {

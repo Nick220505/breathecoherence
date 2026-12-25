@@ -11,6 +11,9 @@ const stagingPhotosUrl =
 const productionPhotosUrl =
   'https://vv1nhql3imzy2uy8.public.blob.vercel-storage.com/products/**';
 
+/** Only the browser tests set it, to know which lines they run. */
+const isCoverageBuild = Boolean(process.env.E2E_COVERAGE);
+
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
@@ -42,8 +45,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: false,
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`),
+  productionBrowserSourceMaps: isCoverageBuild,
   experimental: {
     globalNotFound: true,
+    serverSourceMaps: isCoverageBuild,
   },
   images: {
     dangerouslyAllowSVG: true,
