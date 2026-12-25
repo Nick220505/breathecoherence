@@ -4,6 +4,8 @@ import { MIN_PASSWORD_LENGTH } from '@/features/auth/constants';
 import { userRoles } from '@/features/auth/permissions';
 import { routing } from '@/i18n/routing';
 
+const MAX_SUSPENSION_REASON_LENGTH = 200;
+
 const roleSchema = z.enum(userRoles);
 
 export const createUserSchema = z.object({
@@ -36,6 +38,19 @@ export const setUserRoleSchema = z.object({
 });
 
 export type SetUserRole = z.infer<typeof setUserRoleSchema>;
+
+export const suspendUserSchema = z.object({
+  userId: z.string().min(1),
+  banReason: z.string().trim().max(MAX_SUSPENSION_REASON_LENGTH).optional(),
+});
+
+export type SuspendUser = z.infer<typeof suspendUserSchema>;
+
+export const suspensionReasonSchema = suspendUserSchema
+  .pick({ banReason: true })
+  .required();
+
+export type SuspensionReason = z.infer<typeof suspensionReasonSchema>;
 
 export const removeUserSchema = z.object({
   userId: z.string().min(1),

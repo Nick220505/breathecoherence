@@ -39,14 +39,16 @@ import { ProductStatusDialog } from './product-status-dialog';
 
 interface ProductTableProps {
   products: LocalizedProduct[];
-  isAdmin: boolean;
+  canChangeStatus: boolean;
+  canDelete: boolean;
 }
 
 type StockSortDirection = 'ascending' | 'descending';
 
 export function ProductTable({
   products,
-  isAdmin,
+  canChangeStatus,
+  canDelete,
 }: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
@@ -182,7 +184,7 @@ export function ProductTable({
                         <p>{t('editTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
-                    {isAdmin && (
+                    {canChangeStatus && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button
@@ -211,7 +213,7 @@ export function ProductTable({
                         </TooltipContent>
                       </Tooltip>
                     )}
-                    {isAdmin && (
+                    {canDelete && (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <Button

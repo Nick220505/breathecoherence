@@ -18,7 +18,7 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { users } from '@/features/auth/schema';
+import { users, type User } from '@/features/auth/schema';
 import { db } from '@/lib/drizzle';
 
 import { MAX_UPCOMING_APPOINTMENTS, WORKING_DAYS } from './constants';
@@ -108,6 +108,9 @@ const selectEmailRecords = () =>
       eq(therapeuticAppointments.therapistId, appointmentTherapist.id),
     );
 
+const isActiveUserWithRole = (role: User['role']) =>
+  and(eq(users.role, role), or(isNull(users.banned), eq(users.banned, false)));
+
 const isSlotOpen = async (
   transaction: Transaction,
   {
@@ -124,7 +127,7 @@ const isSlotOpen = async (
       users,
       and(
         eq(therapistSchedules.therapistId, users.id),
-        eq(users.role, 'THERAPIST'),
+        isActiveUserWithRole('THERAPIST'),
       ),
     )
     .where(
@@ -156,7 +159,7 @@ const isCustomer = async (
   const [customer] = await transaction
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.id, userId), eq(users.role, 'USER')))
+    .where(and(eq(users.id, userId), isActiveUserWithRole('USER')))
     .for('no key update');
   return customer !== undefined;
 };
@@ -728,7 +731,7 @@ export const appointmentRepository = {
       )
       .where(
         and(
-          eq(users.role, 'THERAPIST'),
+          isActiveUserWithRole('THERAPIST'),
           inArray(therapistSchedules.dayOfWeek, WORKING_DAYS),
         ),
       )
