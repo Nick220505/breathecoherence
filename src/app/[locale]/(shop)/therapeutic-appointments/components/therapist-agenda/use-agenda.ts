@@ -4,6 +4,7 @@ import type {
   ScheduledAppointmentSlot,
   TherapistAppointmentDetails,
 } from '@/features/appointments/types';
+import { refreshWhileVisible } from '@/lib/refresh-while-visible';
 
 interface UseAgendaOptions {
   weekStart: string;
@@ -63,20 +64,16 @@ export function useAgenda({
       }
     };
 
-    const refreshVisibleAgenda = () => {
-      if (document.visibilityState === 'visible') void loadAgenda();
-    };
+    const refreshAgenda = () => void loadAgenda();
 
-    void loadAgenda();
-    const intervalId = window.setInterval(refreshVisibleAgenda, 10_000);
-    window.addEventListener('appointments:refresh', refreshVisibleAgenda);
-    document.addEventListener('visibilitychange', refreshVisibleAgenda);
+    refreshAgenda();
+    const stopRefreshing = refreshWhileVisible(refreshAgenda, 10_000);
+    window.addEventListener('appointments:refresh', refreshAgenda);
 
     return () => {
       isActive = false;
-      window.clearInterval(intervalId);
-      window.removeEventListener('appointments:refresh', refreshVisibleAgenda);
-      document.removeEventListener('visibilitychange', refreshVisibleAgenda);
+      stopRefreshing();
+      window.removeEventListener('appointments:refresh', refreshAgenda);
     };
   }, [refreshCount, weekStart]);
 

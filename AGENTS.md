@@ -515,6 +515,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **Hooks of a component:** When loading data or sending requests makes a component hard to follow, move that part to a `use-*.ts` file next to it. A hook cannot call `useTranslations`: it returns the data and the error code, and the component chooses the text. `useCheckoutPayment` and `useOrderReceipt` show the pattern.
 - **Create and edit dialogs:** When both have the same fields, write one dialog that edits when it receives the entity and creates otherwise (`ProductFormDialog`, `CategoryFormDialog`). When their fields differ, keep two dialogs and share the common fields (`UserFormFields`).
 - **Component collocation:** Place components close to where they are used, in the `components` folder next to the page where they are used.
+- **Repeated requests:** a component that asks the server on an interval uses `refreshWhileVisible` from `src/lib/refresh-while-visible.ts`, so hidden tabs stop asking.
+- **Long tables:** the orders and users pages load one page of rows with `getPage` and show `TablePagination`. A new list that grows with the store does the same.
 - **One component per file:** Each component MUST be in its own file
 - **Helper functions:** A function that needs the props, state or texts of its component is an arrow function inside it. A pure function that more than one file needs is exported once and imported, never copied: from `src/features/[module]` when it belongs to a module, or from `src/lib` when it is general. Before writing one, look for it there: `formatHour` and the calendar functions are in `src/features/appointments/dates.ts`, `formatCalendarDate`, `formatWeekday` and `formatDate` in `src/lib/format-date.ts`, and the money functions in `src/lib/money.ts`.
 - **No inline type imports:** Never use `import('module').Type` as an inline type reference. Always import the type statically at the top of the file using `import type { ... } from 'module'`
@@ -870,7 +872,7 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ## Notifications
 
-- **Service:** `notificationService.getForUser` in `src/features/notifications/service.ts` joins the notices of a customer, a therapist or the staff from the services that own the data. It only reads: the bell asks for them every 30 seconds, so nothing may be saved there.
+- **Service:** `notificationService.getForUser` in `src/features/notifications/service.ts` joins the notices of a customer, a therapist or the staff from the services that own the data. It only reads: the bell asks for them every 30 seconds while the tab is visible, so nothing may be saved there.
 - **Booking limits:** a customer has at most `MAX_UPCOMING_APPOINTMENTS` upcoming appointments, and `isBookableHour` in `src/features/appointments/dates.ts` is the only definition of the hours that can be offered and booked, up to `MAX_BOOKING_DAYS_AHEAD` days ahead.
 - **Reminders:** booking or moving an appointment to the next day creates its reminder at once. `appointmentService.sendDailyReminders` creates the others.
 - **Counter:** `isPendingNotification` in `src/features/notifications/pending.ts` is the only definition of what the bell counts.

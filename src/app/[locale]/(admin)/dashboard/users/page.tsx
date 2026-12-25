@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { authService } from '@/features/auth/service';
 import { userService } from '@/features/users/service';
 import { redirect } from '@/i18n/navigation';
+import { pageNumberSchema } from '@/lib/pagination';
 
+import { TablePagination } from '../components/table-pagination';
 import { CreateUserButton } from './components/create-user-button';
 import { UserTable } from './components/user-table';
 
@@ -15,7 +17,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-export default async function UsersPage() {
+interface UsersPageProps {
+  searchParams: Promise<{ page?: string | string[] }>;
+}
+
+export default async function UsersPage({
+  searchParams,
+}: Readonly<UsersPageProps>) {
   const t = await getTranslations('UsersPage');
   const session = await authService.getSession();
   const locale = await getLocale();
@@ -24,7 +32,12 @@ export default async function UsersPage() {
     return redirect({ href: '/dashboard', locale });
   }
 
-  const users = await userService.getAll();
+  const { page: requestedPage } = await searchParams;
+  const {
+    items: users,
+    page,
+    pageCount,
+  } = await userService.getPage(pageNumberSchema.parse(requestedPage));
 
   return (
     <Card>
@@ -38,6 +51,11 @@ export default async function UsersPage() {
       </CardHeader>
       <CardContent>
         <UserTable users={users} />
+        <TablePagination
+          pathname="/dashboard/users"
+          page={page}
+          pageCount={pageCount}
+        />
       </CardContent>
     </Card>
   );

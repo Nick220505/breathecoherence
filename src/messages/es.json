@@ -607,6 +607,12 @@
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
     "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
   },
+  "TablePagination": {
+    "label": "Páginas",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "position": "Página {page} de {pageCount}"
+  },
   "UsersPage": {
     "title": "Gestión de Usuarios"
   },

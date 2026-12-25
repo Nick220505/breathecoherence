@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -559,6 +559,33 @@ describe('NotificationBell', () => {
       );
       expect(screen.getByText('empty')).toBeInTheDocument();
     });
+  });
+
+  test('stops asking for notices while the tab is hidden', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    const waitFor = (milliseconds: number) =>
+      act(() => vi.advanceTimersByTimeAsync(milliseconds));
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json([])),
+    );
+    render(<NotificationBell />);
+
+    visibility.mockReturnValue('hidden');
+    await waitFor(90_000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+
+    visibility.mockReturnValue('visible');
+    document.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(0);
+    expect(fetch).toHaveBeenCalledTimes(2);
+
+    await waitFor(30_000);
+    expect(fetch).toHaveBeenCalledTimes(3);
+    visibility.mockRestore();
+    vi.useRealTimers();
   });
 
   test('replaces the staff notices at once when the role changes', async () => {

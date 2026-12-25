@@ -99,6 +99,7 @@ export interface ConfirmationRetryRunResult {
 export interface OrderFilters {
   userId?: string;
   limit?: number;
+  offset?: number;
   excludeUnpaid?: boolean;
 }
 

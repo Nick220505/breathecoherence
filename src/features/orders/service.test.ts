@@ -198,6 +198,21 @@ describe('OrderService', () => {
     });
   });
 
+  test('getPage loads only the orders of that page', async () => {
+    vi.mocked(orderRepository.count).mockResolvedValue(51);
+    vi.mocked(orderRepository.findMany).mockResolvedValue([]);
+
+    await expect(orderService.getPage(2)).resolves.toEqual({
+      items: [],
+      page: 2,
+      pageCount: 2,
+    });
+    expect(orderRepository.findMany).toHaveBeenCalledWith({
+      limit: 50,
+      offset: 50,
+    });
+  });
+
   describe('getStatusCounts', () => {
     test('returns the per-status counts from the repository', async () => {
       const statusCounts: OrderStatusCount[] = [

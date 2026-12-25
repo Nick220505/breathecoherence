@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
+import { refreshWhileVisible } from '@/lib/refresh-while-visible';
 
 interface UseWeekSlotsOptions {
   weekStart: string;
@@ -47,11 +48,11 @@ export function useWeekSlots({
     };
 
     void loadSlots();
-    const intervalId = window.setInterval(() => void loadSlots(), 30_000);
+    const stopRefreshing = refreshWhileVisible(() => void loadSlots(), 30_000);
 
     return () => {
       isActive = false;
-      window.clearInterval(intervalId);
+      stopRefreshing();
     };
   }, [refreshCount, weekStart]);
 

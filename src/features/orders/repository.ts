@@ -294,9 +294,12 @@ export const orderRepository = {
       .orderBy(desc(orders.createdAt));
   },
 
-  findMany({ userId, limit, excludeUnpaid }: OrderFilters = {}): Promise<
-    OrderWithUser[]
-  > {
+  findMany({
+    userId,
+    limit,
+    offset = 0,
+    excludeUnpaid,
+  }: OrderFilters = {}): Promise<OrderWithUser[]> {
     const query = db
       .select(orderWithUserColumns)
       .from(orders)
@@ -314,7 +317,8 @@ export const orderRepository = {
             : undefined,
         ),
       )
-      .orderBy(desc(orders.createdAt))
+      .orderBy(desc(orders.createdAt), desc(orders.id))
+      .offset(offset)
       .$dynamic();
 
     return limit ? query.limit(limit) : query;
@@ -526,7 +530,11 @@ export const orderRepository = {
         productId: orderItems.productId,
         productName: orderItems.productName,
         productDescription: orderItems.productDescription,
-        productImageBase64: orderItems.productImageBase64,
+        // Old orders keep a large copy of the photo. It is only read when the
+        // product has no photo to show anymore.
+        productImageBase64: sql<
+          string | null
+        >`case when ${products.imageUrl} is null then ${orderItems.productImageBase64} end`,
         customBlendEssenceIds: orderItems.customBlendEssenceIds,
         base: orderItems.base,
         quantity: orderItems.quantity,

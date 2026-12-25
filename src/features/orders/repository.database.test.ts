@@ -598,3 +598,54 @@ describe('refunds', () => {
     expect(await getRefunds(order.id)).toEqual([]);
   });
 });
+
+describe('reading orders', () => {
+  test('each order appears on exactly one page, even when they share a date', async () => {
+    const created = [];
+    for (let count = 0; count < 5; count += 1)
+      created.push(await createOrder({ items: [buildTestOrderItem()] }));
+    await db.update(orders).set({ createdAt: new Date('2026-12-01') });
+
+    const pages = [
+      await orderRepository.findMany({ limit: 2, offset: 0 }),
+      await orderRepository.findMany({ limit: 2, offset: 2 }),
+      await orderRepository.findMany({ limit: 2, offset: 4 }),
+    ];
+
+    expect(pages.map((page) => page.length)).toEqual([2, 2, 1]);
+    expect(
+      pages
+        .flat()
+        .map(({ id }) => id)
+        .toSorted(),
+    ).toEqual(created.map(({ id }) => id).toSorted());
+  });
+
+  test('the photo saved in an order is read only when the product has none', async () => {
+    const withPhoto = await createTestProduct({
+      imageUrl: 'https://example.com/photo.webp',
+    });
+    const withoutPhoto = await createTestProduct();
+    const photo = { productImageBase64: 'data:image/png;base64,AAAA' };
+    const order = await createOrder({
+      items: [
+        buildTestOrderItem({ ...photo, productId: withPhoto.id }),
+        buildTestOrderItem({ ...photo, productId: withoutPhoto.id }),
+        buildTestOrderItem({ productImageBase64: '/images/custom-blend.jpg' }),
+      ],
+    });
+
+    const saved = await orderRepository.findWithItems({ id: order.id });
+
+    const photos = new Map(
+      saved?.items.map((item) => [item.productId, item.productImageBase64]),
+    );
+    expect(photos).toEqual(
+      new Map([
+        [withPhoto.id, null],
+        [withoutPhoto.id, photo.productImageBase64],
+        [null, '/images/custom-blend.jpg'],
+      ]),
+    );
+  });
+});

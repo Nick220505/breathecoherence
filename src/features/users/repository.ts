@@ -47,11 +47,12 @@ const isUpcomingAppointmentOf = ({
   );
 
 export const userRepository = {
-  findMany({ limit }: UserFilters = {}): Promise<UserSummary[]> {
+  findMany({ limit, offset = 0 }: UserFilters = {}): Promise<UserSummary[]> {
     const query = db
       .select(userSummaryColumns)
       .from(users)
       .orderBy(desc(users.createdAt), asc(users.id))
+      .offset(offset)
       .$dynamic();
 
     return limit ? query.limit(limit) : query;
