@@ -33,10 +33,7 @@ export function CartButton() {
   const router = useRouter();
   const t = useTranslations('CartButton');
   const locale = useLocale();
-  const { cart, isCartOpen, setIsCartOpen, getTotalPrice, getTotalItems } =
-    useCart();
-
-  const totalItems = getTotalItems();
+  const { cart, isCartOpen, setIsCartOpen, total, totalItems } = useCart();
 
   const handleCheckout = () => {
     setIsCartOpen(false);
@@ -117,7 +114,7 @@ export function CartButton() {
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{t('subtotal')}</span>
                   <span className="text-lg font-bold">
-                    {formatMoney(getTotalPrice(), locale)}
+                    {formatMoney(total, locale)}
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm">
