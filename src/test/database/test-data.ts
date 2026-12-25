@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 
+import { activityLogs } from '@/features/activity/schema';
 import { users, type User } from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
 import type { Order } from '@/features/orders/schema';
@@ -16,7 +17,7 @@ import { db } from '@/lib/drizzle';
 
 export async function resetDatabase(): Promise<void> {
   await db.execute(
-    sql`truncate table ${users}, ${categories}, ${products} restart identity cascade`,
+    sql`truncate table ${activityLogs}, ${users}, ${categories}, ${products} restart identity cascade`,
   );
 }
 

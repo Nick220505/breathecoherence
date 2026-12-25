@@ -636,6 +636,48 @@
     "next": "Next",
     "position": "Page {page} of {pageCount}"
   },
+  "ActivityPage": {
+    "title": "Activity",
+    "description": "Changes your team made to orders, refunds, products and roles."
+  },
+  "ActivityLoading": {
+    "title": "Activity"
+  },
+  "ActivityTable": {
+    "empty": "There are no changes yet.",
+    "date": "Date",
+    "person": "Person",
+    "change": "Change",
+    "item": "Item",
+    "before": "Before",
+    "after": "After",
+    "order": "Order #{orderId}",
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "actions": {
+      "ORDER_STATUS_CHANGED": "Order status",
+      "RETURN_REVIEWED": "Return or exchange reviewed",
+      "REFUND_RETRIED": "Refund sent again",
+      "REFUND_MARKED_AS_REFUNDED": "Refund made by hand",
+      "PRODUCT_CREATED": "Product created",
+      "PRODUCT_PRICE_CHANGED": "Price",
+      "PRODUCT_STOCK_CHANGED": "Stock",
+      "PRODUCT_DELETED": "Product deleted",
+      "USER_ROLE_CHANGED": "Role"
+    },
+    "values": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "SHIPPED": "Shipped",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "USER": "Customer",
+      "EMPLOYEE": "Employee",
+      "THERAPIST": "Therapist",
+      "ADMIN": "Admin"
+    }
+  },
   "UsersPage": {
     "title": "User Management"
   },
@@ -1253,7 +1295,8 @@
     "categories": "Categories",
     "orders": "Orders",
     "reports": "Reports",
-    "users": "Users"
+    "users": "Users",
+    "activity": "Activity"
   },
   "SidebarHeader": {
     "panel": "Dashboard"

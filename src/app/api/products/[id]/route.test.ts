@@ -188,6 +188,7 @@ describe('Products [id] API Route', () => {
                 stockChange: { from: 10, to: 15 },
               }),
               'es',
+              'staff-1',
             );
           },
         });
@@ -465,7 +466,11 @@ describe('Products [id] API Route', () => {
 
           expect(response.status).toBe(204);
           expect(await response.text()).toBe('');
-          expect(productService.delete).toHaveBeenCalledWith('prod-1', 'es');
+          expect(productService.delete).toHaveBeenCalledWith(
+            'prod-1',
+            'es',
+            'admin-1',
+          );
         },
       });
     });

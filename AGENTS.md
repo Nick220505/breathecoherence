@@ -870,6 +870,15 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ---
 
+## Activity Log
+
+`activity_logs` keeps who on the team changed an order status, a return, a refund, a price, the stock or a role. Administrators read it in `/dashboard/activity`.
+
+- When staff can change something about money, stock or access, the service receives the `staffId` and calls `activityService.record()` right after the change is saved. Add the action to `activityActionEnum`, its texts to `ActivityTable` in both languages, and a migration.
+- `record()` never fails the change. If the entry cannot be saved, it sends an error alert.
+- Record only what a person did. Changes made by webhooks and scheduled jobs are not activity of the staff.
+- Never save personal data of customers, passwords or payment details in an entry.
+
 ## Notifications
 
 - **Service:** `notificationService.getForUser` in `src/features/notifications/service.ts` joins the notices of a customer, a therapist or the staff from the services that own the data. It only reads: the bell asks for them every 30 seconds while the tab is visible, so nothing may be saved there.

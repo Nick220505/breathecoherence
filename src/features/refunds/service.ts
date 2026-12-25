@@ -2,6 +2,7 @@ import 'server-only';
 
 import type Stripe from 'stripe';
 
+import { activityService } from '@/features/activity/service';
 import { reportError } from '@/lib/error-alerts';
 
 import {
@@ -51,12 +52,22 @@ export const refundService = {
   async applyAction(
     id: string,
     { action }: RefundAction,
+    staffId: string,
   ): Promise<OrderRefund> {
     const refund = await this.getById(id);
+    const activity = {
+      staffId,
+      entityId: refund.orderId,
+      newValue: refund.amountCents,
+    };
 
     if (action === 'MARK_AS_REFUNDED') {
       const completedRefund = await refundRepository.completeByHand(id);
       if (!completedRefund) throw new RefundActionNotAllowedError();
+      await activityService.record({
+        action: 'REFUND_MARKED_AS_REFUNDED',
+        ...activity,
+      });
       const refundByHand = await this.getById(id);
       return refundByHand;
     }
@@ -66,6 +77,7 @@ export const refundService = {
     if (refund.status === 'FAILED') await refundRepository.restart(id);
 
     const retriedRefund = await this.send(id);
+    await activityService.record({ action: 'REFUND_RETRIED', ...activity });
     return retriedRefund;
   },
 

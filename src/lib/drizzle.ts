@@ -3,6 +3,7 @@ import 'server-only';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
+import { activityLogs } from '@/features/activity/schema';
 import {
   accounts,
   accountsRelations,
@@ -57,6 +58,7 @@ export const db = drizzle(client, {
     rateLimits,
     twoFactors,
     twoFactorsRelations,
+    activityLogs,
     categories,
     products,
     orders,

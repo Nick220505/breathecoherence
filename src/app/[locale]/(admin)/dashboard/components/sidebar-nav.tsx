@@ -3,6 +3,7 @@
 import {
   BarChart3,
   Folder,
+  History,
   Home,
   Package,
   ShoppingCart,
@@ -36,7 +37,10 @@ export function SidebarNav() {
   ];
 
   if (isManager) {
-    navItems.push({ href: '/dashboard/users', label: t('users'), icon: Users });
+    navItems.push(
+      { href: '/dashboard/users', label: t('users'), icon: Users },
+      { href: '/dashboard/activity', label: t('activity'), icon: History },
+    );
   }
 
   return (

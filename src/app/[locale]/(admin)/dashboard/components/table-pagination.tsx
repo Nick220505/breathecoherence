@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 interface TablePaginationProps {
-  pathname: '/dashboard/orders' | '/dashboard/users';
+  pathname: '/dashboard/activity' | '/dashboard/orders' | '/dashboard/users';
   page: number;
   pageCount: number;
 }

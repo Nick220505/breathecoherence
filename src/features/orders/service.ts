@@ -6,6 +6,7 @@ import {
   getOrderConfirmationEmailSubject,
   OrderConfirmationEmail,
 } from '@/components/email-templates/order-confirmation-email';
+import { activityService } from '@/features/activity/service';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
@@ -66,6 +67,7 @@ import type {
   UnfulfilledPayment,
 } from './types';
 import type {
+  OrderEditableStatus,
   Checkout,
   DecideReturnRequest,
   OrderStatusUpdate,
@@ -235,9 +237,27 @@ export const orderService = {
   async updateStatus(
     id: string,
     { status }: OrderStatusUpdate,
+    staffId: string,
   ): Promise<OrderWithItemsAndProducts> {
     const order = await this.getById(id);
     if (order.status === status) return order;
+
+    const updatedOrder = await this.changeStatus(order, status);
+    await activityService.record({
+      action: 'ORDER_STATUS_CHANGED',
+      staffId,
+      entityId: id,
+      previousValue: order.status,
+      newValue: status,
+    });
+    return updatedOrder;
+  },
+
+  async changeStatus(
+    order: OrderWithItemsAndProducts,
+    status: OrderEditableStatus,
+  ): Promise<OrderWithItemsAndProducts> {
+    const { id } = order;
     if (!getNextOrderStatuses(order).includes(status))
       throw new OrderStatusTransitionError();
 
@@ -326,6 +346,12 @@ export const orderService = {
     });
     if (reviewedRequest) {
       const { refundId, ...returnRequest } = reviewedRequest;
+      await activityService.record({
+        action: 'RETURN_REVIEWED',
+        staffId: reviewerId,
+        entityId: returnRequest.orderId,
+        newValue: status,
+      });
       const refund = refundId ? await refundService.send(refundId) : null;
       return { ...returnRequest, refund };
     }

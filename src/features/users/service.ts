@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { Locale } from 'next-intl';
 
+import { activityService } from '@/features/activity/service';
 import {
   getCurrentDateInFlorida,
   getCurrentHourInFlorida,
@@ -75,6 +76,7 @@ export const userService = {
     { userId, role }: SetUserRole,
     adminId: string,
   ): Promise<void> {
+    const user = await userRepository.findById(userId);
     const result = await userRepository.changeRole({
       userId,
       role,
@@ -87,6 +89,17 @@ export const userService = {
     if (result === 'own-admin-role') throw new OwnAdminRoleError();
     if (result === 'upcoming-appointments') {
       throw new UserHasUpcomingAppointmentsError();
+    }
+
+    if (user && user.role !== role) {
+      await activityService.record({
+        action: 'USER_ROLE_CHANGED',
+        staffId: adminId,
+        entityId: userId,
+        entityName: user.name,
+        previousValue: user.role,
+        newValue: role,
+      });
     }
   },
 

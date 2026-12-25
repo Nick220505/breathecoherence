@@ -1,6 +1,7 @@
 import { cacheTag, revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { activityService } from '@/features/activity/service';
 import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 
@@ -24,6 +25,9 @@ import type {
 } from './types';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('next/cache', () => ({
   cacheLife: vi.fn(),
   cacheTag: vi.fn(),
@@ -632,6 +636,7 @@ describe('ProductService', () => {
       await productService.create(
         { ...productData, image: null, stock: 5 },
         'en',
+        'staff-1',
       );
 
       expect(productRepository.create).toHaveBeenCalledWith({
@@ -650,7 +655,11 @@ describe('ProductService', () => {
       vi.mocked(productRepository.create).mockResolvedValue(undefined);
 
       await expect(
-        productService.create({ ...productData, image: null, stock: 5 }, 'en'),
+        productService.create(
+          { ...productData, image: null, stock: 5 },
+          'en',
+          'staff-1',
+        ),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
       expect(translationService.saveTranslations).not.toHaveBeenCalled();
     });
@@ -662,6 +671,7 @@ describe('ProductService', () => {
       await productService.create(
         { ...productData, image: newImage, stock: 5 },
         'en',
+        'staff-1',
       );
 
       expect(uploadProductImage).toHaveBeenCalledWith(newImage);
@@ -681,6 +691,7 @@ describe('ProductService', () => {
         productService.create(
           { ...productData, image: newImage, stock: 5 },
           'en',
+          'staff-1',
         ),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
       expect(deleteProductImage).toHaveBeenCalledWith(newImageUrl);
@@ -695,6 +706,7 @@ describe('ProductService', () => {
         productService.create(
           { ...productData, image: newImage, stock: 5 },
           'en',
+          'staff-1',
         ),
       ).rejects.toThrow('Storage is not available');
       expect(productRepository.create).not.toHaveBeenCalled();
@@ -706,7 +718,11 @@ describe('ProductService', () => {
       );
 
       await expect(
-        productService.create({ ...productData, image: null, stock: 5 }, 'en'),
+        productService.create(
+          { ...productData, image: null, stock: 5 },
+          'en',
+          'staff-1',
+        ),
       ).rejects.toThrow('Translation is not available');
       expect(productRepository.create).not.toHaveBeenCalled();
     });
@@ -725,7 +741,7 @@ describe('ProductService', () => {
     });
 
     test('does not write the stock or the texts when they did not change', async () => {
-      await productService.update('product-1', productData, 'en');
+      await productService.update('product-1', productData, 'en', 'staff-1');
 
       const { name, description, ...unchangedTextData } = productData;
       expect(translationService.getChangedFields).toHaveBeenCalledWith(
@@ -745,8 +761,44 @@ describe('ProductService', () => {
       );
     });
 
+    test('records only the price and the stock that changed', async () => {
+      const { priceCents } = buildProduct();
+      const entry = {
+        staffId: 'staff-1',
+        entityId: 'product-1',
+        entityName: buildProduct().name,
+      };
+      await productService.update('product-1', productData, 'en', 'staff-1');
+      expect(activityService.record).toHaveBeenLastCalledWith();
+
+      vi.mocked(productRepository.update).mockResolvedValue(
+        buildProduct({ priceCents: 9_900 }),
+      );
+      await productService.update(
+        'product-1',
+        { ...productData, stockChange: { from: 3, to: 0 } },
+        'en',
+        'staff-1',
+      );
+
+      expect(activityService.record).toHaveBeenLastCalledWith(
+        {
+          ...entry,
+          action: 'PRODUCT_PRICE_CHANGED',
+          previousValue: priceCents,
+          newValue: 9_900,
+        },
+        {
+          ...entry,
+          action: 'PRODUCT_STOCK_CHANGED',
+          previousValue: 3,
+          newValue: 0,
+        },
+      );
+    });
+
     test('keeps the saved photo when no photo is sent', async () => {
-      await productService.update('product-1', productData, 'en');
+      await productService.update('product-1', productData, 'en', 'staff-1');
 
       const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
       expect(writtenData.imageUrl).toBeUndefined();
@@ -760,6 +812,7 @@ describe('ProductService', () => {
         'product-1',
         { ...productData, image: newImage },
         'en',
+        'staff-1',
       );
 
       const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
@@ -774,6 +827,7 @@ describe('ProductService', () => {
         'product-1',
         { ...productData, image: null },
         'en',
+        'staff-1',
       );
 
       const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
@@ -791,6 +845,7 @@ describe('ProductService', () => {
           'product-1',
           { ...productData, image: newImage },
           'en',
+          'staff-1',
         ),
       ).rejects.toThrow(ProductStockChangedError);
       expect(vi.mocked(deleteProductImage).mock.calls).toEqual([[newImageUrl]]);
@@ -810,6 +865,7 @@ describe('ProductService', () => {
         'product-1',
         { ...productData, name: 'Black Tourmaline' },
         'en',
+        'staff-1',
       );
 
       expect(translationService.translateFields).toHaveBeenCalledWith(
@@ -831,6 +887,7 @@ describe('ProductService', () => {
         'product-1',
         { ...productData, stockChange: { from: 5, to: 9 } },
         'en',
+        'staff-1',
       );
 
       expect(productRepository.update).toHaveBeenCalledWith(
@@ -848,6 +905,7 @@ describe('ProductService', () => {
           'product-1',
           { ...productData, stockChange: { from: 5, to: 9 } },
           'en',
+          'staff-1',
         ),
       ).rejects.toThrow(ProductStockChangedError);
       expect(translationService.saveTranslations).not.toHaveBeenCalled();
@@ -863,7 +921,7 @@ describe('ProductService', () => {
       );
 
       await expect(
-        productService.update('product-1', productData, 'en'),
+        productService.update('product-1', productData, 'en', 'staff-1'),
       ).rejects.toThrow(ProductNameAlreadyExistsError);
       expect(productRepository.update).not.toHaveBeenCalled();
     });
@@ -874,7 +932,7 @@ describe('ProductService', () => {
       );
 
       await expect(
-        productService.update('product-1', productData, 'en'),
+        productService.update('product-1', productData, 'en', 'staff-1'),
       ).rejects.toThrow('Translation is not available');
       expect(productRepository.update).not.toHaveBeenCalled();
     });
@@ -883,7 +941,7 @@ describe('ProductService', () => {
       vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
       await expect(
-        productService.update('missing', productData, 'en'),
+        productService.update('missing', productData, 'en', 'staff-1'),
       ).rejects.toThrow(ProductNotFoundError);
       expect(translationService.translateFields).not.toHaveBeenCalled();
     });
@@ -935,15 +993,19 @@ describe('ProductService', () => {
           productService.create(
             { ...productData, stock: 5, image: null },
             'en',
+            'staff-1',
           ),
       ],
-      ['update', () => productService.update('product-1', productData, 'en')],
+      [
+        'update',
+        () => productService.update('product-1', productData, 'en', 'staff-1'),
+      ],
       [
         'updateStatus',
         () =>
           productService.updateStatus('product-1', { isActive: true }, 'en'),
       ],
-      ['delete', () => productService.delete('product-1', 'en')],
+      ['delete', () => productService.delete('product-1', 'en', 'staff-1')],
     ])('%s replaces it at once', async (_method, changeProduct) => {
       await changeProduct();
 
@@ -955,9 +1017,9 @@ describe('ProductService', () => {
     test('stays the same when nothing was saved', async () => {
       vi.mocked(productRepository.hasOrders).mockResolvedValue(true);
 
-      await expect(productService.delete('product-1', 'en')).rejects.toThrow(
-        ProductHasOrdersError,
-      );
+      await expect(
+        productService.delete('product-1', 'en', 'staff-1'),
+      ).rejects.toThrow(ProductHasOrdersError);
 
       expect(revalidateTag).not.toHaveBeenCalled();
     });
@@ -969,7 +1031,7 @@ describe('ProductService', () => {
       vi.mocked(productRepository.hasOrders).mockResolvedValue(false);
       vi.mocked(productRepository.delete).mockResolvedValue(buildProduct());
 
-      const result = await productService.delete('product-1', 'en');
+      const result = await productService.delete('product-1', 'en', 'staff-1');
 
       expect(result.id).toBe('product-1');
       expect(translationService.deleteTranslations).toHaveBeenCalledTimes(1);
@@ -981,9 +1043,9 @@ describe('ProductService', () => {
       vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
       vi.mocked(productRepository.hasOrders).mockResolvedValue(true);
 
-      await expect(productService.delete('product-1', 'en')).rejects.toThrow(
-        ProductHasOrdersError,
-      );
+      await expect(
+        productService.delete('product-1', 'en', 'staff-1'),
+      ).rejects.toThrow(ProductHasOrdersError);
 
       expect(productRepository.delete).not.toHaveBeenCalled();
       expect(deleteProductImage).not.toHaveBeenCalled();
@@ -993,9 +1055,9 @@ describe('ProductService', () => {
     test('throws ProductNotFoundError when the product is missing', async () => {
       vi.mocked(productRepository.findById).mockResolvedValue(undefined);
 
-      await expect(productService.delete('missing', 'en')).rejects.toThrow(
-        ProductNotFoundError,
-      );
+      await expect(
+        productService.delete('missing', 'en', 'staff-1'),
+      ).rejects.toThrow(ProductNotFoundError);
     });
   });
 });

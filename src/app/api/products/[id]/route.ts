@@ -94,7 +94,12 @@ export async function PUT(
     }
 
     const locale = getRequestLocale(request);
-    const product = await productService.update(id, data, locale);
+    const product = await productService.update(
+      id,
+      data,
+      locale,
+      session.user.id,
+    );
 
     return NextResponse.json<Product>(product);
   } catch (error) {
@@ -213,7 +218,7 @@ export async function DELETE(
     const locale = getRequestLocale(request);
     const { id } = await params;
 
-    await productService.delete(id, locale);
+    await productService.delete(id, locale, session.user.id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {

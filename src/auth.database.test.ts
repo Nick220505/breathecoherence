@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { auth } from '@/auth';
+import { activityLogs } from '@/features/activity/schema';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
@@ -328,6 +329,27 @@ describe('administration', () => {
       name: 'New name',
       role: 'EMPLOYEE',
     });
+  });
+
+  test('records a new account created with a role', async () => {
+    const { user, send } = await signInAsAdmin();
+
+    await send('/admin/create-user', { ...registration, role: 'EMPLOYEE' });
+    await openBrowser()('/sign-up/email', {
+      ...registration,
+      email: 'visitor@example.com',
+    });
+
+    expect(await db.select().from(activityLogs)).toEqual([
+      expect.objectContaining({
+        action: 'USER_ROLE_CHANGED',
+        staffId: user.id,
+        staffName: user.name,
+        entityName: registration.name,
+        previousValue: null,
+        newValue: 'EMPLOYEE',
+      }),
+    ]);
   });
 
   test('administrators cannot remove their own role', async () => {

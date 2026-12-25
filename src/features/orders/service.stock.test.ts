@@ -47,6 +47,9 @@ const {
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({ appointmentService: {} }));
 vi.mock('@/features/products/service', () => ({ productService: {} }));
@@ -308,7 +311,11 @@ describe('orderService.updateStatus conditions', () => {
     vi.spyOn(orderService, 'getById').mockResolvedValue(buildOrder('PHYSICAL'));
     updateReturning.mockResolvedValue([{ id: 'order-1' }]);
 
-    await orderService.updateStatus('order-1', { status: 'CANCELLED' });
+    await orderService.updateStatus(
+      'order-1',
+      { status: 'CANCELLED' },
+      'staff-1',
+    );
 
     expect(getOrderUpdate()).toMatchObject({
       values: { status: 'CANCELLED' },
@@ -328,7 +335,7 @@ describe('orderService.updateStatus conditions', () => {
     updateReturning.mockResolvedValue([]);
 
     await expect(
-      orderService.updateStatus('order-1', { status: 'CANCELLED' }),
+      orderService.updateStatus('order-1', { status: 'CANCELLED' }, 'staff-1'),
     ).rejects.toThrow(OrderStatusTransitionError);
     expect(getStockChanges()).toEqual([]);
   });
@@ -338,7 +345,11 @@ describe('orderService.updateStatus conditions', () => {
       buildOrder('CARD', 'PAID'),
     );
 
-    await orderService.updateStatus('order-1', { status: 'SHIPPED' });
+    await orderService.updateStatus(
+      'order-1',
+      { status: 'SHIPPED' },
+      'staff-1',
+    );
 
     expect(getOrderUpdate()).toMatchObject({
       values: { status: 'SHIPPED' },

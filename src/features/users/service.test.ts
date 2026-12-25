@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { activityService } from '@/features/activity/service';
 import type { User } from '@/features/auth/schema';
 
 import {
@@ -15,6 +16,9 @@ import { userService } from './service';
 import type { UserSummary } from './types';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('./repository');
 
 const user: User = {
@@ -151,6 +155,23 @@ describe('UserService', () => {
       vi.useRealTimers();
     });
 
+    test('records who changed the role, only when it is another one', async () => {
+      vi.mocked(userRepository.changeRole).mockResolvedValue('accepted');
+      vi.mocked(userRepository.findById).mockResolvedValue(user);
+
+      await userService.changeRole({ userId: '1', role: 'USER' }, 'a');
+      await userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a');
+
+      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+        action: 'USER_ROLE_CHANGED',
+        staffId: 'a',
+        entityId: '1',
+        entityName: 'John Doe',
+        previousValue: 'USER',
+        newValue: 'EMPLOYEE',
+      });
+    });
+
     test.each([
       ['admin-role-required', AdminRoleRequiredError],
       ['own-admin-role', OwnAdminRoleError],
@@ -161,6 +182,7 @@ describe('UserService', () => {
       await expect(
         userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a'),
       ).rejects.toThrow(error);
+      expect(activityService.record).not.toHaveBeenCalled();
     });
   });
 

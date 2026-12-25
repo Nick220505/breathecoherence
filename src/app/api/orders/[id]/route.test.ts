@@ -261,9 +261,11 @@ describe('Orders [id] API Route', () => {
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.status).toBe('SHIPPED');
-          expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
-            status: 'SHIPPED',
-          });
+          expect(orderService.updateStatus).toHaveBeenCalledWith(
+            'order-1',
+            { status: 'SHIPPED' },
+            'admin-1',
+          );
         },
       });
     });

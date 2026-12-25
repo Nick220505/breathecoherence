@@ -50,6 +50,7 @@ const { database, mockAfter, mockUserRepository } = vi.hoisted(() => {
       hasAppointments: vi.fn<(userId: string) => Promise<boolean>>(),
       hasReviewedReturns: vi.fn<(userId: string) => Promise<boolean>>(),
       findByEmail: vi.fn<(email: string) => Promise<User | undefined>>(),
+      findById: vi.fn<(id: string) => Promise<User | undefined>>(),
       changeRole: vi.fn<(change: RoleChange) => Promise<RoleChangeResult>>(),
       updateLocale: vi.fn<() => Promise<void>>(),
       deleteUnconfirmed: vi.fn<(id: string) => Promise<void>>(),
@@ -73,6 +74,9 @@ vi.mock('better-auth/adapters/drizzle', () => ({
   drizzleAdapter: () => memoryAdapter(database),
 }));
 vi.mock('@/lib/drizzle', () => ({ db: {} }));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('@/features/auth/leaked-passwords', () => ({
   isLeakedPassword: () => Promise.resolve(false),
 }));

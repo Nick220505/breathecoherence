@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     const locale = getRequestLocale(request);
-    const product = await productService.create(data, locale);
+    const product = await productService.create(data, locale, session.user.id);
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
