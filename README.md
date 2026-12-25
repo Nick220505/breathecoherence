@@ -17,7 +17,7 @@
     <img src="https://img.shields.io/badge/Drizzle-0.45.4-c5f74f" alt="Drizzle ORM">
   </a>
   <a href="https://next-intl.dev/">
-    <img src="https://img.shields.io/badge/next--intl-4.17.4-blue" alt="next-intl">
+    <img src="https://img.shields.io/badge/next--intl-4.17.5-blue" alt="next-intl">
   </a>
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-Proprietary-blue.svg" alt="License">
