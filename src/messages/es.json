@@ -432,9 +432,6 @@
     "appointments": "Citas",
     "noAppointments": "No hay citas reservadas en los últimos 12 meses"
   },
-  "ServiceDemandTooltip": {
-    "appointments": "{count, plural, one {# cita} other {# citas}}"
-  },
   "MonthlyTotalsTable": {
     "tableLabel": "Ingresos e impuesto por mes",
     "month": "Mes",
@@ -1557,9 +1554,7 @@
     "week": "Semana",
     "month": "Mes",
     "year": "Año",
-    "noSales": "No hay ventas en este período"
-  },
-  "SalesOverviewTooltip": {
+    "noSales": "No hay ventas en este período",
     "revenue": "Ingresos",
     "orders": "Pedidos"
   },
@@ -1598,9 +1593,6 @@
     },
     "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
   },
-  "OrderStatusTooltip": {
-    "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Stock de Productos",
     "inStock": "En Stock",
@@ -1609,13 +1601,8 @@
   },
   "ProductStockBarChart": {
     "noProductsFound": "No se encontraron productos",
-    "stockOverview": "Resumen de Stock"
-  },
-  "ProductStockTooltip": {
-    "inStock": "En Stock",
-    "lowStock": "Stock Bajo",
-    "outOfStock": "Sin Stock",
-    "stock": "Stock: {stock, plural, one {# unidad} other {# unidades}}"
+    "stockOverview": "Resumen de Stock",
+    "stock": "Stock"
   },
   "RecentActivityChart": {
     "title": "Actividad Reciente",

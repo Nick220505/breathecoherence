@@ -1,12 +1,15 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Label, Pie, PieChart, Tooltip } from 'recharts';
+import { Label, Pie, PieChart } from 'recharts';
 
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
 import type { OrderStatusData } from '@/features/dashboard/types';
 import { ORDER_STATUS_COLORS } from '@/features/orders/constants';
-
-import { OrderStatusTooltip } from './order-status-tooltip';
 
 interface OrderStatusPieChartProps {
   data: OrderStatusData[];
@@ -27,9 +30,17 @@ export function OrderStatusPieChart({
   const chartData = data.map((item) => ({
     ...item,
     percentage: percentFormatter.format(total > 0 ? item.count / total : 0),
-    fill: ORDER_STATUS_COLORS[item.status],
-    translatedStatus: t(`status.${item.status.toLowerCase()}`),
+    fill: `var(--color-${item.status})`,
   }));
+  const chartConfig = Object.fromEntries(
+    data.map(({ status }) => [
+      status,
+      {
+        label: t(`status.${status.toLowerCase()}`),
+        color: ORDER_STATUS_COLORS[status],
+      },
+    ]),
+  );
 
   const dominantStatus =
     chartData.length > 0
@@ -39,52 +50,66 @@ export function OrderStatusPieChart({
       : null;
 
   return (
-    <PieChart responsive style={{ width: '100%', height: 300 }}>
-      <Pie
-        data={chartData}
-        cx="50%"
-        cy="50%"
-        innerRadius={80}
-        outerRadius={120}
-        paddingAngle={2}
-        dataKey="count"
-      >
-        {dominantStatus && (
-          <Label
-            content={({ viewBox }) => {
-              if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
-                return (
-                  <text
-                    x={viewBox.cx}
-                    y={viewBox.cy}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                  >
-                    <tspan
+    <ChartContainer config={chartConfig}>
+      <PieChart responsive style={{ width: '100%', height: 300 }}>
+        <Pie
+          data={chartData}
+          cx="50%"
+          cy="50%"
+          innerRadius={80}
+          outerRadius={120}
+          paddingAngle={2}
+          dataKey="count"
+        >
+          {dominantStatus && (
+            <Label
+              content={({ viewBox }) => {
+                if (viewBox && 'cx' in viewBox && 'cy' in viewBox) {
+                  return (
+                    <text
                       x={viewBox.cx}
-                      y={(viewBox.cy || 0) - 10}
-                      className="fill-foreground text-lg font-bold"
+                      y={viewBox.cy}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
                     >
-                      {dominantStatus.translatedStatus}
-                    </tspan>
-                    <tspan
-                      x={viewBox.cx}
-                      y={(viewBox.cy || 0) + 15}
-                      className="fill-muted-foreground text-sm"
-                    >
-                      {t('orderCount', {
-                        count: dominantStatus.count,
-                        percentage: dominantStatus.percentage,
-                      })}
-                    </tspan>
-                  </text>
-                );
-              }
-            }}
-          />
-        )}
-      </Pie>
-      <Tooltip content={<OrderStatusTooltip />} />
-    </PieChart>
+                      <tspan
+                        x={viewBox.cx}
+                        y={(viewBox.cy || 0) - 10}
+                        className="fill-foreground text-lg font-bold"
+                      >
+                        {chartConfig[dominantStatus.status].label}
+                      </tspan>
+                      <tspan
+                        x={viewBox.cx}
+                        y={(viewBox.cy || 0) + 15}
+                        className="fill-muted-foreground text-sm"
+                      >
+                        {t('orderCount', {
+                          count: dominantStatus.count,
+                          percentage: dominantStatus.percentage,
+                        })}
+                      </tspan>
+                    </text>
+                  );
+                }
+              }}
+            />
+          )}
+        </Pie>
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              nameKey="status"
+              hideLabel
+              valueFormatter={({ payload }) => {
+                const { count, percentage }: (typeof chartData)[number] =
+                  payload;
+                return t('orderCount', { count, percentage });
+              }}
+            />
+          }
+        />
+      </PieChart>
+    </ChartContainer>
   );
 }
