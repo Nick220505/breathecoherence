@@ -17,6 +17,7 @@ import type {
   CustomerAppointment,
   ScheduledAppointmentSlot,
 } from '@/features/appointments/types';
+import { getFirst } from '@/lib/get-first';
 
 import { CustomerAppointments } from './index';
 
@@ -230,7 +231,7 @@ describe('CustomerAppointments', () => {
       .mockImplementation(async (_url: string, options?: RequestInit) => {
         if (options?.method !== 'PATCH') return Response.json(currentSlots);
 
-        currentSlots = [{ ...slots[0], hour: 14 }];
+        currentSlots = [{ ...getFirst(slots), hour: 14 }];
         return Response.json(
           {
             error: 'Appointment slot is unavailable',

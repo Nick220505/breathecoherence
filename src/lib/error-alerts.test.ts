@@ -11,7 +11,7 @@ vi.mock('./email', async (importActual) => ({
 }));
 
 const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-const getSentText = () => vi.mocked(sendEmail).mock.calls[0][0].text ?? '';
+const getSentText = () => vi.mocked(sendEmail).mock.calls[0]?.[0].text ?? '';
 
 beforeEach(() => {
   vi.stubEnv('ALERT_EMAIL', 'owner@example.com');

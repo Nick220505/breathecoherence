@@ -149,7 +149,7 @@ describe('PayPalPaymentButton', () => {
       '/api/paypal/create-order',
       expect.objectContaining({ method: 'POST' }),
     );
-    const init = fetchMock.mock.calls[0][1];
+    const init = fetchMock.mock.calls[0]?.[1];
     expect(JSON.parse(init.body)).toEqual({
       totalCents: 2_120,
       items,

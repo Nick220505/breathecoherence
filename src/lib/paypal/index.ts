@@ -1,5 +1,5 @@
 import 'server-only';
-
+import { getFirst } from '@/lib/get-first';
 import { centsToDecimalString, toCents } from '@/lib/money';
 
 import {
@@ -208,7 +208,7 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
         }
       : undefined;
 
-  const [purchaseUnit] = order.purchase_units;
+  const purchaseUnit = getFirst(order.purchase_units);
   const capture = purchaseUnit.payments?.captures?.[0];
   const parsedOrder: PayPalOrder = {
     id: order.id,

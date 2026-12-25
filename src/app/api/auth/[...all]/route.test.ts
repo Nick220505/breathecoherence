@@ -370,9 +370,8 @@ describe('Auth API Route', () => {
       );
       expect(existingCookie).toContain('HttpOnly');
       expect(existingCookie).toBe(freshCookie);
-      const [existingValue, freshValue] = [existing, fresh].map((response) =>
-        decodeURIComponent(getCookie(response)),
-      );
+      const existingValue = decodeURIComponent(getCookie(existing));
+      const freshValue = decodeURIComponent(getCookie(fresh));
       expect(existingValue).toHaveLength(freshValue.length);
       expect(await existing.json()).toMatchObject({
         token: null,
@@ -473,7 +472,7 @@ describe('Auth API Route', () => {
       expect(response.status).toBe(200);
       expect(sendEmail).not.toHaveBeenCalled();
       expect(mockAfter).toHaveBeenCalledTimes(1);
-      await mockAfter.mock.calls[0][0]();
+      await mockAfter.mock.calls[0]?.[0]();
       expect(sendEmail).toHaveBeenCalledTimes(1);
     });
   });

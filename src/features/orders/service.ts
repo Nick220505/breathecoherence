@@ -17,6 +17,7 @@ import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
+import { getFirst } from '@/lib/get-first';
 import { getPageRange, type Page } from '@/lib/pagination';
 
 import {
@@ -549,7 +550,7 @@ const addRefundAmounts = async (
     return {
       ...request,
       refundCents: items
-        ? getRefundCents(items[0].orderTotalCents, items)
+        ? getRefundCents(getFirst(items).orderTotalCents, items)
         : null,
     };
   });

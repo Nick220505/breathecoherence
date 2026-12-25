@@ -147,7 +147,7 @@ describe('CustomBlendForm', () => {
   });
 
   test('explains that there are not enough essences', () => {
-    renderForm([essences[0], essences[2]]);
+    renderForm(essences.filter(({ id }) => id !== 'aspen'));
 
     expect(screen.getByRole('alert')).toHaveTextContent(
       'Ahora no hay suficientes esencias con stock',

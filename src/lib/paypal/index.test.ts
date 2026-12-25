@@ -98,7 +98,7 @@ describe('paypal.createOrder', () => {
       }),
     );
 
-    const orderInit = fetchMock.mock.calls[1][1];
+    const orderInit = fetchMock.mock.calls[1]?.[1];
     expect(JSON.parse(orderInit.body)).toEqual({
       intent: 'CAPTURE',
       purchase_units: [

@@ -16,8 +16,8 @@ interface TooltipProps {
 export function ProductStockTooltip({ active, payload }: TooltipProps) {
   const t = useTranslations('ProductStockTooltip');
 
-  if (active && payload?.length) {
-    const data = payload[0].payload;
+  const data = payload?.[0]?.payload;
+  if (active && data) {
     const stockStatus = getStockStatus(data);
 
     return (

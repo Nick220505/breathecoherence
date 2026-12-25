@@ -1,6 +1,6 @@
 import 'server-only';
-
 import { routing } from '@/i18n/routing';
+import { getFirst } from '@/lib/get-first';
 import { translate } from '@/lib/translation';
 
 import { translationRepository } from './repository';
@@ -34,7 +34,12 @@ const translateValues = async (
 ): Promise<TranslatableFields> => {
   const translatedValues = await translate(Object.values(fields), targetLocale);
   return Object.fromEntries(
-    Object.keys(fields).map((field, index) => [field, translatedValues[index]]),
+    Object.keys(fields).map((field, index) => {
+      const translatedValue = translatedValues[index];
+      if (translatedValue === undefined)
+        throw new Error('A text was not translated');
+      return [field, translatedValue];
+    }),
   );
 };
 
@@ -80,12 +85,12 @@ export const translationService = {
     locale: string,
     config: TranslationConfig,
   ): Promise<T> {
-    const [translatedEntity] = await this.getTranslatedEntities(
+    const translatedEntities = await this.getTranslatedEntities(
       [entity],
       locale,
       config,
     );
-    return translatedEntity;
+    return getFirst(translatedEntities);
   },
 
   getChangedFields(

@@ -10,6 +10,7 @@ import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
 import { CATALOG_CACHE_TAG, expireCatalogCache } from '@/lib/catalog-cache';
+import { getFirst } from '@/lib/get-first';
 
 import { getProductUnits } from './cart-lines';
 import {
@@ -137,11 +138,11 @@ export const productService = {
     product: ProductWithCategory,
     locale: string,
   ): Promise<LocalizedProduct> {
-    const [translatedProduct] = await this.translateAllWithCategory(
+    const translatedProducts = await this.translateAllWithCategory(
       [product],
       locale,
     );
-    return translatedProduct;
+    return getFirst(translatedProducts);
   },
 
   async getAll(locale: string): Promise<LocalizedProduct[]> {

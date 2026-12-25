@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
+import { getFirst } from '@/lib/get-first';
+
 import { authClient } from './auth-client';
 import { LOCALE_HEADER } from './locale';
 
@@ -20,7 +22,7 @@ describe('authClient', () => {
       fetchOptions: { customFetchImpl: mockFetch },
     });
 
-    const [, options] = mockFetch.mock.calls[0];
+    const [, options] = getFirst(mockFetch.mock.calls);
     expect(new Headers(options?.headers).get(LOCALE_HEADER)).toBe('es');
   });
 });

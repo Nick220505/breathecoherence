@@ -100,8 +100,8 @@ describe('TranslationService', () => {
         entityIds: ['1', '2'],
         locale: 'es',
       });
-      expect(result[0].name).toBe('Producto');
-      expect(result[1].name).toBe('Otro');
+      expect(result[0]?.name).toBe('Producto');
+      expect(result[1]?.name).toBe('Otro');
     });
 
     test('returns entities without translations unchanged', async () => {
@@ -132,7 +132,7 @@ describe('TranslationService', () => {
         mockConfig,
       );
 
-      expect(result[0].name).toBe('Producto');
+      expect(result[0]?.name).toBe('Producto');
       expect(result[1]).toEqual(entities[1]);
     });
   });

@@ -64,7 +64,7 @@ describe('Product Validators', () => {
     ])('rejects %j because only a new photo can be sent', (image) => {
       const result = createProductSchema.safeParse({ ...validData, image });
 
-      expect(result.error?.issues[0].path).toEqual(['image']);
+      expect(result.error?.issues[0]?.path).toEqual(['image']);
     });
 
     test('rejects name shorter than 3 characters', () => {
@@ -74,7 +74,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('name');
+        expect(result.error.issues[0]?.path).toContain('name');
       }
     });
 
@@ -85,7 +85,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('description');
+        expect(result.error.issues[0]?.path).toContain('description');
       }
     });
 
@@ -96,7 +96,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('priceCents');
+        expect(result.error.issues[0]?.path).toContain('priceCents');
       }
     });
 
@@ -107,7 +107,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('stock');
+        expect(result.error.issues[0]?.path).toContain('stock');
       }
     });
 
@@ -118,7 +118,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('stock');
+        expect(result.error.issues[0]?.path).toContain('stock');
       }
     });
 
@@ -129,7 +129,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('image');
+        expect(result.error.issues[0]?.path).toContain('image');
       }
     });
 
@@ -141,7 +141,7 @@ describe('Product Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('image');
+        expect(result.error.issues[0]?.path).toContain('image');
       }
     });
 
@@ -164,7 +164,7 @@ describe('Product Validators', () => {
       });
 
       expect(trimmed.data?.name).toBe('Product 1');
-      expect(blank.error?.issues[0].path).toEqual(['name']);
+      expect(blank.error?.issues[0]?.path).toEqual(['name']);
     });
 
     test.each([
@@ -182,7 +182,7 @@ describe('Product Validators', () => {
         [field]: value,
       });
 
-      expect(result.error?.issues[0].path).toEqual([field]);
+      expect(result.error?.issues[0]?.path).toEqual([field]);
     });
   });
 
@@ -226,7 +226,7 @@ describe('Product Validators', () => {
           [field]: '',
         });
 
-        expect(result.error?.issues[0].path).toEqual([field]);
+        expect(result.error?.issues[0]?.path).toEqual([field]);
       },
     );
   });
@@ -273,7 +273,7 @@ describe('Product Validators', () => {
         ...validData,
         stockChange: { from: 10, to: -1 },
       });
-      expect(result.error?.issues[0].path).toEqual(['stockChange', 'to']);
+      expect(result.error?.issues[0]?.path).toEqual(['stockChange', 'to']);
     });
   });
 });

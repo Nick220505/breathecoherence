@@ -2,6 +2,7 @@ import { cacheTag, revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { translationService } from '@/features/translations/service';
+import { getFirst } from '@/lib/get-first';
 
 import {
   CategoryHasProductsError,
@@ -65,7 +66,7 @@ describe('CategoryService', () => {
       const result = await categoryService.getAll('en');
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('cat-1');
+      expect(result[0]?.id).toBe('cat-1');
       expect(categoryRepository.findMany).toHaveBeenCalledTimes(1);
       expect(translationService.getTranslatedEntities).toHaveBeenCalledTimes(1);
     });
@@ -80,7 +81,7 @@ describe('CategoryService', () => {
         { ...buildCategory(), name: 'Geometría sagrada' },
       ]);
 
-      const [category] = await categoryService.getAll('es');
+      const category = getFirst(await categoryService.getAll('es'));
 
       expect(category.name).toBe('Geometría sagrada');
       expect(category.defaultName).toBe(buildCategory().name);

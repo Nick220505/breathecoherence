@@ -5,6 +5,7 @@ import postgres from 'postgres';
 import { accounts, users } from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
 import { products } from '@/features/products/schema';
+import { getFirst } from '@/lib/get-first';
 import {
   getTestDatabaseUrl,
   recreateTestDatabase,
@@ -17,10 +18,12 @@ await recreateTestDatabase();
 const client = postgres(getTestDatabaseUrl(), { max: 1 });
 const db = drizzle(client);
 
-const [category] = await db
-  .insert(categories)
-  .values({ name: 'Sacred Geometry', description: 'Resin figures' })
-  .returning();
+const category = getFirst(
+  await db
+    .insert(categories)
+    .values({ name: 'Sacred Geometry', description: 'Resin figures' })
+    .returning(),
+);
 await db.insert(products).values({
   ...product,
   description: 'A resin figure for meditation',

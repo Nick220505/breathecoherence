@@ -1,7 +1,7 @@
 import {
   MAX_BOOKING_DAYS_AHEAD,
   WORKING_DAYS,
-  WORKING_HOURS,
+  LAST_WORKING_HOUR,
 } from './constants';
 
 export const APPOINTMENT_TIME_ZONE = 'America/New_York';
@@ -36,7 +36,8 @@ export function formatHour(hour: number): string {
 }
 
 export function getMonthStart(date: string, monthOffset = 0): string {
-  const [year, month] = date.split('-').map(Number);
+  const year = Number(date.slice(0, 4));
+  const month = Number(date.slice(5, 7));
   const monthStart = new Date(Date.UTC(year, month - 1 + monthOffset, 1));
 
   return monthStart.toISOString().slice(0, 10);
@@ -109,9 +110,8 @@ export function isBookableHour(
 export function getInitialWeekStart(now = new Date()): string {
   const weekStart = getCurrentWeekStart(now);
   const lastWorkingDate = addCalendarDays(weekStart, WORKING_DAYS.length - 1);
-  const lastWorkingHour = WORKING_HOURS[WORKING_HOURS.length - 1];
 
-  return isFutureAppointment(lastWorkingDate, lastWorkingHour, now)
+  return isFutureAppointment(lastWorkingDate, LAST_WORKING_HOUR, now)
     ? weekStart
     : addCalendarDays(weekStart, 7);
 }

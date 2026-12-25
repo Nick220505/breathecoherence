@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { OrderWithUser } from '@/features/orders/types';
+import { getFirst } from '@/lib/get-first';
 
 import { OrderTable } from './order-table';
 
@@ -109,7 +110,7 @@ describe('OrderTable', () => {
       <OrderTable
         orders={[
           ...mockOrders,
-          { ...mockOrders[0], id: '3', paymentMethod: null },
+          { ...getFirst(mockOrders), id: '3', paymentMethod: null },
         ]}
       />,
     );
@@ -124,7 +125,9 @@ describe('OrderTable', () => {
     render(<OrderTable orders={mockOrders} />);
 
     await user.click(
-      screen.getAllByRole('button', { name: 'detailsTooltip' })[1],
+      getFirst(
+        screen.getAllByRole('button', { name: 'detailsTooltip' }).slice(1),
+      ),
     );
 
     expect(screen.getByTestId('order-details-dialog')).toHaveTextContent('2');
@@ -133,7 +136,7 @@ describe('OrderTable', () => {
   test.each(['PENDING', 'PAID'] as const)(
     'lets staff update a %s order',
     (status) => {
-      render(<OrderTable orders={[{ ...mockOrders[0], status }]} />);
+      render(<OrderTable orders={[{ ...getFirst(mockOrders), status }]} />);
 
       expect(screen.getByRole('button', { name: 'editTooltip' })).toBeEnabled();
     },
@@ -142,7 +145,7 @@ describe('OrderTable', () => {
   test.each(['SHIPPED', 'RETURNED', 'CANCELLED'] as const)(
     'disables the update of a %s order',
     (status) => {
-      render(<OrderTable orders={[{ ...mockOrders[0], status }]} />);
+      render(<OrderTable orders={[{ ...getFirst(mockOrders), status }]} />);
 
       expect(
         screen.getByRole('button', { name: 'editTooltip' }),
@@ -160,9 +163,9 @@ describe('OrderTable', () => {
     render(
       <OrderTable
         orders={[
-          { ...mockOrders[0], status: 'PENDING' },
+          { ...getFirst(mockOrders), status: 'PENDING' },
           {
-            ...mockOrders[0],
+            ...getFirst(mockOrders),
             id: '2',
             status: 'PENDING',
             paidWithoutStockAt: new Date('2024-01-01'),

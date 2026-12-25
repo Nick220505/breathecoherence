@@ -15,7 +15,7 @@ const loggedText = z
     text.replaceAll(/[^\x20-\x7e]/g, '').slice(0, MAX_LOGGED_LENGTH),
   );
 
-const withoutQuery = (address: string) => address.split(/[?#]/)[0];
+const withoutQuery = (address: string) => address.replace(/[?#].*$/, '');
 
 export const scriptPolicyReportSchema = z.object({
   'csp-report': z.object({

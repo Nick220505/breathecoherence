@@ -110,7 +110,7 @@ export function WeeklyScheduleForm({
                     const slotIndex = slots.findIndex(
                       (slot) => slot.dayOfWeek === day && slot.hour === hour,
                     );
-                    const { isAvailable } = slots[slotIndex];
+                    const isAvailable = slots[slotIndex]?.isAvailable ?? false;
 
                     return (
                       <button

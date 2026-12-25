@@ -3,6 +3,7 @@ import 'server-only';
 import { lt, sql } from 'drizzle-orm';
 
 import { db } from '@/lib/drizzle';
+import { getFirst } from '@/lib/get-first';
 
 import { chatUsage } from './schema';
 import type { ChatUsageEntry } from './types';
@@ -14,7 +15,7 @@ export const chatRepository = {
     periodStart,
   }: ChatUsageEntry): Promise<number> {
     const isPeriodOver = lt(chatUsage.periodStartedAt, periodStart);
-    const [usage] = await db
+    const usage = await db
       .insert(chatUsage)
       .values({ sender, messageCount: 1, periodStartedAt: now })
       .onConflictDoUpdate({
@@ -26,7 +27,7 @@ export const chatRepository = {
         },
       })
       .returning({ messageCount: chatUsage.messageCount });
-    return usage.messageCount;
+    return getFirst(usage).messageCount;
   },
 
   async deleteUsageBefore(date: Date): Promise<void> {

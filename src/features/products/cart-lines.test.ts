@@ -72,14 +72,12 @@ describe('getCartLineId', () => {
 
 describe('getRemainingUnits', () => {
   test('counts the units of both bases and of the blends', () => {
-    const items = [
-      buildItem({ quantity: 1 }),
-      buildItem({ base: 'brandy', quantity: 1 }),
-      buildBlend({ quantity: 2 }),
-    ];
+    const essence = buildItem({ quantity: 1 });
+    const blend = buildBlend({ quantity: 2 });
+    const items = [essence, buildItem({ base: 'brandy', quantity: 1 }), blend];
 
-    expect(getRemainingUnits(items[0], items)).toBe(1);
-    expect(getRemainingUnits(items[2], items)).toBe(1);
+    expect(getRemainingUnits(essence, items)).toBe(1);
+    expect(getRemainingUnits(blend, items)).toBe(1);
   });
 });
 
@@ -90,8 +88,8 @@ describe('reconcileCart', () => {
       refreshed(buildProduct(), buildProduct({ id: 'aspen', name: 'Álamo' })),
     );
 
-    expect(items[0].name).toBe('Olivo');
-    expect(items[1].customBlend?.essences.map(({ name }) => name)).toEqual([
+    expect(items[0]?.name).toBe('Olivo');
+    expect(items[1]?.customBlend?.essences.map(({ name }) => name)).toEqual([
       'Olivo',
       'Álamo',
     ]);
@@ -121,7 +119,7 @@ describe('reconcileCart', () => {
       refreshed(buildProduct({ priceCents: 1500 })),
     );
 
-    expect(items[0].priceCents).toBe(1500);
+    expect(items[0]?.priceCents).toBe(1500);
     expect(changes).toMatchObject([
       { kind: 'PRICE_CHANGED', priceCents: 1500 },
     ]);

@@ -22,7 +22,7 @@ vi.mock('@/i18n/navigation', () => ({
 const fetchMock = vi.fn();
 
 const getSavedSlots = () => {
-  const body: unknown = JSON.parse(fetchMock.mock.calls[0][1].body);
+  const body: unknown = JSON.parse(fetchMock.mock.calls[0]?.[1].body);
   return updateScheduleSchema.parse(body).slots;
 };
 

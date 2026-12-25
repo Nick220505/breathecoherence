@@ -42,7 +42,7 @@ export const categoryService = {
 
     const localizedCategories = translatedCategories.map((category, index) => ({
       ...category,
-      defaultName: categories[index].name,
+      defaultName: categories[index]?.name ?? category.name,
     }));
     return localizedCategories;
   },
@@ -80,7 +80,7 @@ export const categoryService = {
         locale,
         this.translationConfig,
       );
-    const slug = await findFreeSlug(defaultLocaleData.name);
+    const slug = await findFreeSlug(defaultLocaleData.name ?? data.name);
 
     const newCategory = await categoryRepository.create({
       ...data,

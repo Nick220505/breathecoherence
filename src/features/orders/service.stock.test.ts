@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { InsufficientStockError } from '@/features/products/errors';
 import { products } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
+import { getFirst } from '@/lib/get-first';
 
 import {
   OrderStatusTransitionError,
@@ -123,7 +124,7 @@ const getStockChanges = () =>
 const getOrderUpdate = () => {
   const orderUpdates = updates.filter(({ table }) => table === orders);
   expect(orderUpdates).toHaveLength(1);
-  const [{ values, condition }] = orderUpdates;
+  const { values, condition } = getFirst(orderUpdates);
   return { values, condition: dialect.sqlToQuery(condition) };
 };
 
@@ -214,7 +215,7 @@ describe('orderService.create stock handling', () => {
 
   test('reserves the items of an order paid at a physical location', async () => {
     const orderInput = buildOrderInput('PHYSICAL');
-    const [item] = orderInput.items;
+    const item = getFirst(orderInput.items);
 
     await orderService.create({
       ...orderInput,
@@ -244,7 +245,7 @@ describe('orderService.create stock handling', () => {
   test('only takes stock that is still available', async () => {
     await orderService.create(buildOrderInput('PHYSICAL'));
 
-    const [{ condition }] = updates;
+    const { condition } = getFirst(updates);
     expect(dialect.sqlToQuery(condition)).toMatchObject({
       sql: '("products"."id" = $1 and "products"."stock" >= $2)',
       params: ['product-1', 1],

@@ -4,6 +4,7 @@ import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
 
 import { DEFAULT_MIN_STOCK } from '@/features/products/constants';
 import type { ProductWithCategory } from '@/features/products/types';
+import { getFirst } from '@/lib/get-first';
 
 import { ProductFormDialog } from './product-form-dialog';
 
@@ -99,7 +100,7 @@ describe('ProductFormDialog for a new product', () => {
     await user.click(screen.getByRole('button', { name: 'create.save' }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    const [url, request] = vi.mocked(fetch).mock.calls[1];
+    const [url, request] = getFirst(vi.mocked(fetch).mock.calls.slice(1));
     expect([url, request?.method]).toEqual(['/api/products?locale=en', 'POST']);
     expect(JSON.parse(String(request?.body))).toEqual({
       name: 'Lavender candle',
@@ -148,7 +149,7 @@ describe('ProductFormDialog for an existing product', () => {
   };
 
   const getSentData = () => {
-    const [, request] = vi.mocked(fetch).mock.calls[1];
+    const [, request] = getFirst(vi.mocked(fetch).mock.calls.slice(1));
     return JSON.parse(String(request?.body));
   };
 

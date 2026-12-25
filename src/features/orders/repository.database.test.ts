@@ -6,6 +6,7 @@ import { paymentRepository } from '@/features/payments/repository';
 import { products } from '@/features/products/schema';
 import { refunds } from '@/features/refunds/schema';
 import { db } from '@/lib/drizzle';
+import { getFirst } from '@/lib/get-first';
 import {
   buildTestOrder,
   buildTestOrderItem,
@@ -26,18 +27,22 @@ let customer: User;
 let admin: User;
 
 const getStock = async (productId: string) => {
-  const [product] = await db
-    .select({ stock: products.stock })
-    .from(products)
-    .where(eq(products.id, productId));
+  const product = getFirst(
+    await db
+      .select({ stock: products.stock })
+      .from(products)
+      .where(eq(products.id, productId)),
+  );
   return product.stock;
 };
 
 const getStatus = async (orderId: string) => {
-  const [order] = await db
-    .select({ status: orders.status })
-    .from(orders)
-    .where(eq(orders.id, orderId));
+  const order = getFirst(
+    await db
+      .select({ status: orders.status })
+      .from(orders)
+      .where(eq(orders.id, orderId)),
+  );
   return order.status;
 };
 
@@ -55,10 +60,9 @@ const createPaidOrder = async (productId: string, quantity: number) => {
     items: [buildTestOrderItem({ productId, quantity })],
   });
   await orderRepository.executePaymentTransaction(order.id);
-  const [item] = await db
-    .select()
-    .from(orderItems)
-    .where(eq(orderItems.orderId, order.id));
+  const item = getFirst(
+    await db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+  );
   return { order, item };
 };
 
@@ -80,10 +84,9 @@ const createRefundableOrder = async (quantity: number, totalCents: number) => {
     providerPaymentId: `pi_${order.id}`,
     amountCents: totalCents,
   });
-  const [item] = await db
-    .select()
-    .from(orderItems)
-    .where(eq(orderItems.orderId, order.id));
+  const item = getFirst(
+    await db.select().from(orderItems).where(eq(orderItems.orderId, order.id)),
+  );
   return { order, item };
 };
 
@@ -184,8 +187,8 @@ describe('creating an order', () => {
         paymentMethod: 'PHYSICAL',
         items: [buildTestOrderItem()],
       });
-    const [firstReservation] = await Promise.all(
-      Array.from({ length: MAX_OPEN_RESERVATIONS }, reserve),
+    const firstReservation = getFirst(
+      await Promise.all(Array.from({ length: MAX_OPEN_RESERVATIONS }, reserve)),
     );
     await db
       .update(orders)
@@ -496,8 +499,9 @@ describe('refunds', () => {
 
     const approvals = await Promise.all([approve(id), approve(id)]);
 
-    const [refund, ...otherRefunds] = await getRefunds(order.id);
-    expect(otherRefunds).toEqual([]);
+    const refunds = await getRefunds(order.id);
+    const refund = getFirst(refunds);
+    expect(refunds).toHaveLength(1);
     expect(refund).toMatchObject({
       returnRequestId: id,
       amountCents: 2_119,

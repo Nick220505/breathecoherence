@@ -40,7 +40,7 @@ describe('Auth Validators', () => {
       const result = loginSchema.safeParse(invalidData);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('email');
+        expect(result.error.issues[0]?.path).toContain('email');
       }
     });
 
@@ -53,7 +53,7 @@ describe('Auth Validators', () => {
       const result = loginSchema.safeParse(invalidData);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('password');
+        expect(result.error.issues[0]?.path).toContain('password');
       }
     });
   });
@@ -85,7 +85,7 @@ describe('Auth Validators', () => {
       const result = registerSchema.safeParse(invalidData);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('confirmPassword');
+        expect(result.error.issues[0]?.path).toContain('confirmPassword');
       }
     });
 
@@ -100,7 +100,7 @@ describe('Auth Validators', () => {
       const result = registerSchema.safeParse(invalidData);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('password');
+        expect(result.error.issues[0]?.path).toContain('password');
       }
     });
   });
@@ -128,7 +128,7 @@ describe('Auth Validators', () => {
       const result = verifySchema.safeParse(invalidData);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('code');
+        expect(result.error.issues[0]?.path).toContain('code');
       }
     });
 
@@ -141,7 +141,7 @@ describe('Auth Validators', () => {
       const result = verifySchema.safeParse(invalidData);
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('email');
+        expect(result.error.issues[0]?.path).toContain('email');
       }
     });
   });
@@ -180,7 +180,7 @@ describe('Auth Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('confirmPassword');
+        expect(result.error.issues[0]?.path).toContain('confirmPassword');
       }
     });
 
@@ -191,7 +191,7 @@ describe('Auth Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('code');
+        expect(result.error.issues[0]?.path).toContain('code');
       }
     });
   });
@@ -247,7 +247,7 @@ describe('Auth Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('currentPassword');
+        expect(result.error.issues[0]?.path).toContain('currentPassword');
       }
     });
 
@@ -258,7 +258,7 @@ describe('Auth Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('confirmPassword');
+        expect(result.error.issues[0]?.path).toContain('confirmPassword');
       }
     });
   });

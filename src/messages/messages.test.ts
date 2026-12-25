@@ -67,7 +67,9 @@ const getErrorClassNames = () => {
   for (const file of getSourceFiles()) {
     if (!file.endsWith(`${path.sep}errors.ts`)) continue;
     const source = readFileSync(file, 'utf8');
-    for (const [, className] of source.matchAll(/class (\w+) extends Error/g)) {
+    for (const [, className = ''] of source.matchAll(
+      /class (\w+) extends Error/g,
+    )) {
       errorClassNames.add(className);
     }
   }
@@ -294,7 +296,7 @@ describe('Translation messages', () => {
 
   test('every key in en.json is used in code', () => {
     const isUsed = (key: string) => {
-      const [namespace, ...rest] = key.split('.');
+      const [namespace = '', ...rest] = key.split('.');
       const leafKey = rest.join('.');
 
       return (

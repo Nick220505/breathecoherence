@@ -41,7 +41,7 @@ describe('Chat Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('message');
+        expect(result.error.issues[0]?.path).toContain('message');
       }
     });
 
@@ -62,7 +62,7 @@ describe('Chat Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('message');
+        expect(result.error.issues[0]?.path).toContain('message');
       }
     });
 
@@ -77,7 +77,7 @@ describe('Chat Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('chatHistory');
+        expect(result.error.issues[0]?.path).toContain('chatHistory');
       }
     });
 
@@ -88,7 +88,7 @@ describe('Chat Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('chatHistory');
+        expect(result.error.issues[0]?.path).toContain('chatHistory');
       }
     });
 
@@ -100,7 +100,7 @@ describe('Chat Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('chatHistory');
+        expect(result.error.issues[0]?.path).toContain('chatHistory');
       }
     });
   });

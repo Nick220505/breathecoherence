@@ -6,6 +6,7 @@ import {
   RefundNotFoundError,
 } from '@/features/refunds/errors';
 import { refundService } from '@/features/refunds/service';
+import { getFirst } from '@/lib/get-first';
 
 import { PATCH } from './route';
 
@@ -33,7 +34,7 @@ const sendAction = async (action: string) => {
       answers.push({ status: response.status, body: await response.json() });
     },
   });
-  return answers[0];
+  return getFirst(answers);
 };
 
 describe('Refund API Route', () => {

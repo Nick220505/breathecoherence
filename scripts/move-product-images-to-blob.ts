@@ -27,10 +27,12 @@ const isSameFile = async (url: string, content: Buffer) => {
 const moveImage = async ({ id }: PendingProduct): Promise<string> => {
   const [product] = await sql<{ image: string }[]>`
     select image_base64 as image from products where id = ${id}`;
-  const encodedImage = ENCODED_IMAGE_PATTERN.exec(product.image);
-  if (!encodedImage) throw new Error('The photo is not a PNG, JPEG or WebP');
+  if (!product) throw new Error('The product no longer exists');
 
-  const [, contentType, extension, encodedContent] = encodedImage;
+  const [, contentType, extension, encodedContent] =
+    ENCODED_IMAGE_PATTERN.exec(product.image) ?? [];
+  if (!encodedContent) throw new Error('The photo is not a PNG, JPEG or WebP');
+
   const content = Buffer.from(encodedContent, 'base64');
   const { url } = await put(`products/${randomUUID()}.${extension}`, content, {
     access: 'public',

@@ -101,7 +101,7 @@ describe('RequestReturnButton', () => {
       '/api/orders/order-1/return-requests',
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+    expect(JSON.parse(mockFetch.mock.calls[0]?.[1].body)).toEqual({
       type: 'EXCHANGE',
       reason: 'El frasco llegó roto',
       items: [{ orderItemId: 'item-1', quantity: 1 }],

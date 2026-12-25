@@ -2,6 +2,8 @@ import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
+import { getFirst } from '@/lib/get-first';
+
 import { CategoryTable } from './category-table';
 
 class ResizeObserverMock {
@@ -84,7 +86,7 @@ describe('CategoryTable', () => {
     render(<CategoryTable categories={mockCategories} canManageCategories />);
 
     const deleteButtons = screen.getAllByRole('button');
-    await user.click(deleteButtons[1]);
+    await user.click(getFirst(deleteButtons.slice(1)));
 
     expect(screen.getByTestId('delete-category-dialog')).toBeInTheDocument();
   });

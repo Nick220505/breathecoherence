@@ -7,6 +7,7 @@ import { orderService } from '@/features/orders/service';
 import type { OrderWithUser } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import type { CatalogProduct } from '@/features/products/types';
+import { getFirst } from '@/lib/get-first';
 
 import {
   MAX_STORE_MESSAGES_PER_DAY,
@@ -119,7 +120,7 @@ const getSentPrompt = () => {
 };
 
 const getInstructions = () => {
-  const [systemMessage] = getSentPrompt();
+  const systemMessage = getFirst(getSentPrompt());
   return systemMessage.role === 'system' ? systemMessage.content : '';
 };
 

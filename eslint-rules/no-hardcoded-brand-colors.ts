@@ -23,7 +23,9 @@ export const noHardcodedBrandColors: Rule.RuleModule = {
   },
   create: (context) => {
     const reportHardcodedColors = (node: Node, text: string) => {
-      for (const [color, name, shade] of text.matchAll(hardcodedColorPattern)) {
+      for (const [color, name = '', shade] of text.matchAll(
+        hardcodedColorPattern,
+      )) {
         context.report({
           node,
           messageId: 'hardcodedColor',

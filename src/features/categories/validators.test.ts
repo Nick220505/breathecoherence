@@ -32,7 +32,7 @@ describe('Category Validators', () => {
       });
 
       expect(trimmed.data?.name).toBe('Electronics');
-      expect(long.error?.issues[0].path).toEqual(['name']);
+      expect(long.error?.issues[0]?.path).toEqual(['name']);
     });
 
     test('rejects name shorter than 3 characters', () => {
@@ -42,7 +42,7 @@ describe('Category Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('name');
+        expect(result.error.issues[0]?.path).toContain('name');
       }
     });
 
@@ -53,7 +53,7 @@ describe('Category Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('description');
+        expect(result.error.issues[0]?.path).toContain('description');
       }
     });
 
@@ -64,7 +64,7 @@ describe('Category Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('name');
+        expect(result.error.issues[0]?.path).toContain('name');
       }
     });
 
@@ -75,7 +75,7 @@ describe('Category Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('description');
+        expect(result.error.issues[0]?.path).toContain('description');
       }
     });
   });

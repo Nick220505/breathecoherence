@@ -98,8 +98,8 @@ export function TherapistSchedule({
         onNext={() => setWeekStart(addCalendarDays(weekStart, 7))}
       >
         <p className="text-center font-medium">
-          {formatCalendarDate(weekDates[0], locale, 'full')} -{' '}
-          {formatCalendarDate(weekDates[4], locale, 'full')}
+          {formatCalendarDate(weekStart, locale, 'full')} -{' '}
+          {formatCalendarDate(addCalendarDays(weekStart, 4), locale, 'full')}
         </p>
       </CalendarNavigation>
       <CalendarGrid

@@ -9,6 +9,7 @@ import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
+import { getFirst } from '@/lib/get-first';
 import { getAuthenticatorCode } from '@/test/authenticator-app';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
 
@@ -59,7 +60,7 @@ const openBrowser = () => {
       }),
     );
     for (const cookie of response.headers.getSetCookie()) {
-      const [pair] = cookie.split(';');
+      const pair = getFirst(cookie.split(';'));
       const separator = pair.indexOf('=');
       cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
     }

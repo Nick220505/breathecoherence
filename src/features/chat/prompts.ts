@@ -3,7 +3,8 @@ import type { Locale } from 'next-intl';
 import {
   APPOINTMENT_PRICE_CENTS,
   UPCOMING_AVAILABILITY_DAYS,
-  WORKING_HOURS,
+  FIRST_WORKING_HOUR,
+  LAST_WORKING_HOUR,
 } from '@/features/appointments/constants';
 import {
   addCalendarDays,
@@ -21,6 +22,7 @@ import type { OrderStatus } from '@/features/orders/schema';
 import { CUSTOM_BLEND_PRICE_CENTS } from '@/features/products/constants';
 import type { CatalogProduct } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
+import { getFirst } from '@/lib/get-first';
 import { formatMoney } from '@/lib/money';
 import en from '@/messages/en.json';
 import es from '@/messages/es.json';
@@ -101,7 +103,7 @@ const describeAppointments = (
           `- ${formatDateWithWeekday(date)}: ${dateAppointments.map(({ hour }) => formatHour(hour)).join(', ')}`,
       );
       return [
-        `Therapist ${therapistAppointments[0].therapistName}:`,
+        `Therapist ${getFirst(therapistAppointments).therapistName}:`,
         ...openings,
       ].join('\n');
     })
@@ -202,9 +204,9 @@ export function createSystemPrompt(context: ChatContext) {
   const lastListedDate = formatDateWithWeekday(
     addCalendarDays(today, UPCOMING_AVAILABILITY_DAYS - 1),
   );
-  const firstHour = formatHour(WORKING_HOURS[0]);
-  const lastHour = formatHour(WORKING_HOURS[WORKING_HOURS.length - 1]);
-  const closingHour = formatHour(WORKING_HOURS[WORKING_HOURS.length - 1] + 1);
+  const firstHour = formatHour(FIRST_WORKING_HOUR);
+  const lastHour = formatHour(LAST_WORKING_HOUR);
+  const closingHour = formatHour(LAST_WORKING_HOUR + 1);
 
   return `You are the customer support assistant of Breathe Coherence, a store that sells Sacred Geometry items and Flower Essences and offers therapeutic appointments.
 

@@ -97,7 +97,7 @@ const ask = async (user: UserEvent, question: string) => {
 };
 
 const getSentRequest = (fetchMock: Mock, callIndex: number): ChatRequest =>
-  JSON.parse(fetchMock.mock.calls[callIndex][1].body);
+  JSON.parse(fetchMock.mock.calls[callIndex]?.[1].body);
 
 beforeEach(() => {
   signInAs(null);

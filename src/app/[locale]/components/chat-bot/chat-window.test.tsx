@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { ChatMessageForm } from '@/features/chat/validators';
+import { getFirst } from '@/lib/get-first';
 
 import { ChatWindow } from './chat-window';
 
@@ -92,7 +93,7 @@ describe('ChatWindow', () => {
       />,
     );
 
-    const closeButton = screen.getAllByText('Close')[0];
+    const closeButton = getFirst(screen.getAllByText('Close'));
     await user.click(closeButton);
 
     expect(screen.getAllByText('Close')).toHaveLength(1);

@@ -21,9 +21,8 @@ export function OrderStatusTooltip({
 }: Readonly<OrderStatusTooltipProps>) {
   const t = useTranslations('OrderStatusTooltip');
 
-  if (!active || !payload?.length) return null;
-
-  const statusSlice = payload[0].payload;
+  const statusSlice = payload?.[0]?.payload;
+  if (!active || !statusSlice) return null;
 
   return (
     <div className="bg-background rounded-lg border p-3 shadow-sm">

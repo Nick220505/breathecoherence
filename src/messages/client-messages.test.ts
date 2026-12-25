@@ -23,7 +23,9 @@ for (const file of readdirSync(sourceDirectory, {
   if (!/(?<!\.test)\.tsx?$/.test(file)) continue;
   const source = readFileSync(path.join(sourceDirectory, file), 'utf8');
 
-  for (const [, namespace] of source.matchAll(/useTranslations\('(\w+)'\)/g)) {
+  for (const [, namespace = ''] of source.matchAll(
+    /useTranslations\('(\w+)'\)/g,
+  )) {
     clientUsage.set(namespace, [...(clientUsage.get(namespace) ?? []), file]);
   }
 }

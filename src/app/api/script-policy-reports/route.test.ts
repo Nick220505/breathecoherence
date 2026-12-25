@@ -1,6 +1,8 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 
+import { getFirst } from '@/lib/get-first';
+
 import { POST } from './route';
 
 const sendReport = async (body: string) => {
@@ -54,7 +56,7 @@ test('does not let a report add lines to the log', async () => {
     buildReport(`https://ads.test/\nfake line${'x'.repeat(999)}`),
   );
 
-  const [[line]] = vi.mocked(console.warn).mock.calls;
+  const [line] = getFirst(vi.mocked(console.warn).mock.calls);
   expect(line).not.toContain('\n');
   expect(String(line).length).toBeLessThan(500);
 });

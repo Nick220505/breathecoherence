@@ -39,7 +39,7 @@ describe('User Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('role');
+        expect(result.error.issues[0]?.path).toContain('role');
       }
     });
 
@@ -47,7 +47,7 @@ describe('User Validators', () => {
       const result = createUserSchema.safeParse({ ...validData, name: '  ' });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('name');
+        expect(result.error.issues[0]?.path).toContain('name');
       }
     });
 
@@ -58,7 +58,7 @@ describe('User Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('email');
+        expect(result.error.issues[0]?.path).toContain('email');
       }
     });
 
@@ -69,7 +69,7 @@ describe('User Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('password');
+        expect(result.error.issues[0]?.path).toContain('password');
       }
     });
   });

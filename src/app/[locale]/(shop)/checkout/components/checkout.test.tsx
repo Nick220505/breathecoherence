@@ -234,7 +234,7 @@ describe('Checkout card payment', () => {
       '/api/stripe/create-payment-intent?locale=es',
       expect.objectContaining({ method: 'POST' }),
     );
-    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
+    expect(JSON.parse(mockFetch.mock.calls[0]?.[1].body)).toEqual({
       totalCents: 2119,
       items: [{ id: 'cube', quantity: 1 }],
       shippingDetails: {
@@ -292,7 +292,7 @@ describe('Checkout card payment', () => {
     await payWithCard();
 
     expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_2');
-    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
+    expect(JSON.parse(mockFetch.mock.calls[1]?.[1].body)).toMatchObject({
       totalCents: 4238,
       items: [{ id: 'cube', quantity: 2 }],
     });
@@ -391,7 +391,7 @@ describe('Checkout physical payment', () => {
       }),
     );
     expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
-    expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({
+    expect(JSON.parse(mockFetch.mock.calls[0]?.[1].body)).toMatchObject({
       totalCents: 2119,
       items: [{ id: 'cube', quantity: 1 }],
     });

@@ -197,7 +197,7 @@ describe('TherapistAgenda', () => {
     await user.click(screen.getByRole('button', { name: 'blockDay' }));
 
     await waitFor(() => expect(getBlockRequests()).toHaveLength(1));
-    expect(getBlockRequests()[0].body).toEqual({
+    expect(getBlockRequests()[0]?.body).toEqual({
       blockDate: monday,
       hours: [10, 11],
       isBlocked: true,
@@ -217,7 +217,7 @@ describe('TherapistAgenda', () => {
     await waitFor(() =>
       expect(toast.success).toHaveBeenCalledWith('blockRemoved'),
     );
-    expect(getBlockRequests()[0].body).toEqual({
+    expect(getBlockRequests()[0]?.body).toEqual({
       blockDate: monday,
       hours: [10],
       isBlocked: false,

@@ -15,6 +15,7 @@ import type { SalesReportRow } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import { translationService } from '@/features/translations/service';
 import { userService } from '@/features/users/service';
+import { getFirst } from '@/lib/get-first';
 
 import { getReportDateRange } from './report-period';
 import type {
@@ -68,7 +69,8 @@ const getLineTaxes = (salesRows: SalesReportRow[]): Map<string, number> => {
       (sum, row) => sum + row.subtotalCents,
       0,
     );
-    const taxCents = Math.max(0, orderRows[0].orderTotalCents - subtotalCents);
+    const { orderTotalCents } = getFirst(orderRows);
+    const taxCents = Math.max(0, orderTotalCents - subtotalCents);
     let allocatedTaxCents = 0;
 
     orderRows.forEach((row, index) => {

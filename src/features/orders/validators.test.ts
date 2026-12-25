@@ -48,7 +48,7 @@ describe('Order Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('status');
+        expect(result.error.issues[0]?.path).toContain('status');
       }
     });
   });
@@ -86,7 +86,7 @@ describe('Order Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('reason');
+        expect(result.error.issues[0]?.path).toContain('reason');
       }
     });
 
@@ -98,7 +98,7 @@ describe('Order Validators', () => {
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('reason');
+        expect(result.error.issues[0]?.path).toContain('reason');
       }
     });
 
@@ -139,7 +139,7 @@ describe('Order Validators', () => {
       });
 
     test('reads the units typed by the customer', () => {
-      expect(parseQuantity('2').data?.items[0].quantity).toBe(2);
+      expect(parseQuantity('2').data?.items[0]?.quantity).toBe(2);
     });
 
     test.each([
@@ -147,7 +147,7 @@ describe('Order Validators', () => {
       ['3', ['items', 0, 'quantity']],
       ['-1', ['items', 0, 'quantity']],
     ])('rejects %s units', (quantity, path) => {
-      expect(parseQuantity(quantity).error?.issues[0].path).toEqual(path);
+      expect(parseQuantity(quantity).error?.issues[0]?.path).toEqual(path);
     });
   });
 

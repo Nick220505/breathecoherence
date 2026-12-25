@@ -7,7 +7,8 @@ export function getReportDateRange(
   filter: ReportFilter,
   today: string,
 ): ReportDateRange {
-  const [year, month] = today.split('-').map(Number);
+  const year = Number(today.slice(0, 4));
+  const month = Number(today.slice(5, 7));
   const quarterOffset = -((month - 1) % 3);
 
   switch (filter.period) {

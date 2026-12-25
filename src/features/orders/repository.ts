@@ -23,6 +23,7 @@ import { payments } from '@/features/payments/schema';
 import { products } from '@/features/products/schema';
 import { refunds, type Refund } from '@/features/refunds/schema';
 import { db } from '@/lib/drizzle';
+import { getFirst } from '@/lib/get-first';
 
 import { MAX_OPEN_RESERVATIONS } from './constants';
 import { getRefundCents } from './refund-amount';
@@ -192,11 +193,11 @@ const createRefund = async (
     .where(eq(payments.orderId, refund.orderId))
     .orderBy(desc(payments.createdAt))
     .limit(1);
-  const [createdRefund] = await tx
+  const createdRefunds = await tx
     .insert(refunds)
     .values({ ...refund, paymentId: payment?.id ?? null })
     .returning({ id: refunds.id });
-  return createdRefund.id;
+  return getFirst(createdRefunds).id;
 };
 
 const orderDateInFlorida = sql<string>`to_char(${orders.createdAt} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
@@ -580,10 +581,12 @@ export const orderRepository = {
         )
           return 'too-many-reservations';
 
-        const [insertedOrder] = await tx
-          .insert(orders)
-          .values({ ...order, status: 'PENDING' })
-          .returning();
+        const insertedOrder = getFirst(
+          await tx
+            .insert(orders)
+            .values({ ...order, status: 'PENDING' })
+            .returning(),
+        );
 
         await tx
           .insert(orderItems)
@@ -651,10 +654,11 @@ export const orderRepository = {
         .set({ latestForOrderId: null, supersededForOrderId: orderId })
         .where(eq(returnRequests.latestForOrderId, orderId));
 
-      const [returnRequest] = await tx
+      const createdRequests = await tx
         .insert(returnRequests)
         .values({ ...request, latestForOrderId: orderId })
         .returning(returnRequestColumns);
+      const returnRequest = getFirst(createdRequests);
       await tx.insert(returnRequestItems).values(
         requestedItems.map((item) => ({
           ...item,
@@ -830,10 +834,12 @@ export const orderRepository = {
               requestedItems.length === 0
                 ? item.quantity
                 : (requestedItem?.quantity ?? 0);
-            const remainingQuantity =
-              item.quantity - (returnedUnits.get(item.id) ?? 0);
+            const itemReturnedUnits = returnedUnits.get(item.id) ?? 0;
+            const remainingQuantity = item.quantity - itemReturnedUnits;
             return {
               ...item,
+              orderedQuantity: item.quantity,
+              returnedUnits: itemReturnedUnits,
               remainingQuantity,
               quantity: Math.min(requestedQuantity, remainingQuantity),
             };
@@ -843,11 +849,11 @@ export const orderRepository = {
             returnRequestId: id,
             amountCents: getRefundCents(
               order.totalCents,
-              items.map((item, index) => ({
+              itemsToRestock.map((item) => ({
                 priceCents: item.priceCents,
-                quantity: item.quantity,
-                returnedUnits: returnedUnits.get(item.id) ?? 0,
-                requestedUnits: itemsToRestock[index].quantity,
+                quantity: item.orderedQuantity,
+                returnedUnits: item.returnedUnits,
+                requestedUnits: item.quantity,
               })),
             ),
           });
@@ -868,7 +874,7 @@ export const orderRepository = {
         }
       }
 
-      const [updatedRequest] = await tx
+      const updatedRequests = await tx
         .update(returnRequests)
         .set({
           status,
@@ -878,7 +884,7 @@ export const orderRepository = {
         .where(eq(returnRequests.id, id))
         .returning(returnRequestColumns);
 
-      return { ...updatedRequest, refundId };
+      return { ...getFirst(updatedRequests), refundId };
     });
   },
 

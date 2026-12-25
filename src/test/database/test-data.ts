@@ -14,6 +14,7 @@ import {
   type ProductInsert,
 } from '@/features/products/schema';
 import { db } from '@/lib/drizzle';
+import { getFirst } from '@/lib/get-first';
 
 export async function resetDatabase(): Promise<void> {
   await db.execute(
@@ -23,21 +24,23 @@ export async function resetDatabase(): Promise<void> {
 
 export async function createTestUser(role: User['role']): Promise<User> {
   const id = crypto.randomUUID();
-  const [user] = await db
+  const createdUsers = await db
     .insert(users)
     .values({ id, name: 'Test Person', email: `${id}@example.com`, role })
     .returning();
-  return user;
+  return getFirst(createdUsers);
 }
 
 export async function createTestProduct(
   overrides: Partial<ProductInsert> = {},
 ): Promise<Product> {
-  const [category] = await db
-    .insert(categories)
-    .values({ name: crypto.randomUUID(), description: 'Test category' })
-    .returning();
-  const [product] = await db
+  const category = getFirst(
+    await db
+      .insert(categories)
+      .values({ name: crypto.randomUUID(), description: 'Test category' })
+      .returning(),
+  );
+  const createdProducts = await db
     .insert(products)
     .values({
       name: crypto.randomUUID(),
@@ -48,7 +51,7 @@ export async function createTestProduct(
       ...overrides,
     })
     .returning();
-  return product;
+  return getFirst(createdProducts);
 }
 
 export function buildTestOrderItem(

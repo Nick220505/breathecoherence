@@ -24,6 +24,7 @@ import type {
 } from '@/features/appointments/types';
 import type { UpdateScheduleBlocks } from '@/features/appointments/validators';
 import { formatCalendarDate, formatWeekday } from '@/lib/format-date';
+import { getFirst } from '@/lib/get-first';
 import type { ErrorResponse } from '@/lib/types';
 
 import { CalendarGrid } from '../calendar-grid';
@@ -80,6 +81,8 @@ export function TherapistAgenda({
       appointments.some((appointment) => appointment.appointmentDate === date),
   );
   const dates = isDayView ? [selectedDate] : weekDates;
+  const firstDate = getFirst(dates);
+  const lastDate = dates.at(-1) ?? firstDate;
   const appointmentCount = appointments.filter((appointment) =>
     dates.includes(appointment.appointmentDate),
   ).length;
@@ -175,7 +178,7 @@ export function TherapistAgenda({
             <p className="font-medium">
               {isDayView
                 ? `${formatWeekday(selectedDate, locale)}, ${formatCalendarDate(selectedDate, locale, 'long')}`
-                : `${formatCalendarDate(dates[0], locale, 'long')} - ${formatCalendarDate(dates[dates.length - 1], locale, 'long')}`}
+                : `${formatCalendarDate(firstDate, locale, 'long')} - ${formatCalendarDate(lastDate, locale, 'long')}`}
             </p>
             <p className="text-muted-foreground text-sm">
               {t('appointmentCount', { count: appointmentCount })}

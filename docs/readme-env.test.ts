@@ -35,7 +35,7 @@ const getEnvironmentVariableNames = () => {
   for (const file of getSourceFiles()) {
     const source = readFileSync(file, 'utf8');
 
-    for (const [, name] of source.matchAll(environmentVariablePattern)) {
+    for (const [, name = ''] of source.matchAll(environmentVariablePattern)) {
       if (!ignoredVariableNames.has(name)) names.add(name);
     }
   }
@@ -79,7 +79,7 @@ describe('README badges', () => {
     for (const [badgeLabel, dependency] of Object.entries(
       readmeBadgeDependencies,
     )) {
-      const declaredVersion = declaredVersions[dependency].replace(
+      const declaredVersion = (declaredVersions[dependency] ?? '').replace(
         /^(npm:typescript@)?[\^~]/,
         '',
       );

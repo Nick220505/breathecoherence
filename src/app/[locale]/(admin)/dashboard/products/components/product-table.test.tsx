@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import type { LocalizedProduct } from '@/features/products/types';
+import { getFirst } from '@/lib/get-first';
 
 import { ProductTable } from './product-table';
 
@@ -68,7 +69,7 @@ afterEach(() => {
 });
 
 describe('ProductTable', () => {
-  const mockProducts: LocalizedProduct[] = [
+  const mockProducts: [LocalizedProduct, LocalizedProduct] = [
     {
       id: '1',
       name: 'Product A',
@@ -164,7 +165,9 @@ describe('ProductTable', () => {
     const user = userEvent.setup();
     render(<ProductTable products={mockProducts} isAdmin />);
 
-    await user.click(screen.getAllByRole('button', { name: 'editTooltip' })[0]);
+    await user.click(
+      getFirst(screen.getAllByRole('button', { name: 'editTooltip' })),
+    );
 
     expect(screen.getByTestId('product-form-dialog')).toBeInTheDocument();
   });
@@ -174,7 +177,7 @@ describe('ProductTable', () => {
     render(<ProductTable products={mockProducts} isAdmin />);
 
     await user.click(
-      screen.getAllByRole('button', { name: 'deleteTooltip' })[0],
+      getFirst(screen.getAllByRole('button', { name: 'deleteTooltip' })),
     );
 
     expect(screen.getByTestId('delete-product-dialog')).toBeInTheDocument();

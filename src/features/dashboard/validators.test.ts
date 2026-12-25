@@ -55,6 +55,6 @@ describe('reportFilterSchema', () => {
     const { success, error } = reportFilterSchema.safeParse(filter);
 
     expect(success).toBe(false);
-    expect(error?.issues[0].path).toEqual([field]);
+    expect(error?.issues[0]?.path).toEqual([field]);
   });
 });

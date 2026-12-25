@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { activityService } from '@/features/activity/service';
 import { categoryService } from '@/features/categories/service';
 import { translationService } from '@/features/translations/service';
+import { getFirst } from '@/lib/get-first';
 
 import {
   InsufficientStockError,
@@ -159,8 +160,8 @@ describe('ProductService', () => {
       const result = await productService.getAll('en');
 
       expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('product-1');
-      expect(result[0].category).toEqual({
+      expect(result[0]?.id).toBe('product-1');
+      expect(result[0]?.category).toEqual({
         ...category,
         defaultName: 'Sacred Geometry',
       });
@@ -196,7 +197,7 @@ describe('ProductService', () => {
           entities.map((entity) => ({ ...entity, name: 'Geometría sagrada' })),
       );
 
-      const [product] = await productService.getAll('es');
+      const product = getFirst(await productService.getAll('es'));
 
       expect(product.category).toMatchObject({
         name: 'Geometría sagrada',
@@ -211,7 +212,7 @@ describe('ProductService', () => {
 
       const result = await productService.getAll('en');
 
-      expect(result[0].category).toBeNull();
+      expect(result[0]?.category).toBeNull();
     });
   });
 
@@ -288,7 +289,7 @@ describe('ProductService', () => {
         'at-minimum',
         'high-minimum',
       ]);
-      expect(result[0].name).toBe('Colgante');
+      expect(result[0]?.name).toBe('Colgante');
     });
   });
 
@@ -591,9 +592,9 @@ describe('ProductService', () => {
     test('shortens a long blend name to the size of the column', async () => {
       productsById.set('essence-1', buildStockInfo({ name: 'a'.repeat(250) }));
 
-      const [{ name }] = await productService.validateCartItems([
-        buildBlend('blend-1', 1),
-      ]);
+      const { name } = getFirst(
+        await productService.validateCartItems([buildBlend('blend-1', 1)]),
+      );
 
       expect(name).toHaveLength(255);
       expect(name.endsWith('...')).toBe(true);
@@ -800,7 +801,9 @@ describe('ProductService', () => {
     test('keeps the saved photo when no photo is sent', async () => {
       await productService.update('product-1', productData, 'en', 'staff-1');
 
-      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      const [, writtenData] = getFirst(
+        vi.mocked(productRepository.update).mock.calls,
+      );
       expect(writtenData.imageUrl).toBeUndefined();
       expect(deleteProductImage).not.toHaveBeenCalled();
     });
@@ -815,7 +818,9 @@ describe('ProductService', () => {
         'staff-1',
       );
 
-      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      const [, writtenData] = getFirst(
+        vi.mocked(productRepository.update).mock.calls,
+      );
       expect(writtenData.imageUrl).toBe(newImageUrl);
       expect(vi.mocked(deleteProductImage).mock.calls).toEqual([
         [savedImageUrl],
@@ -830,7 +835,9 @@ describe('ProductService', () => {
         'staff-1',
       );
 
-      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      const [, writtenData] = getFirst(
+        vi.mocked(productRepository.update).mock.calls,
+      );
       expect(writtenData.imageUrl).toBeNull();
       expect(uploadProductImage).not.toHaveBeenCalled();
       expect(deleteProductImage).toHaveBeenCalledWith(savedImageUrl);
@@ -873,7 +880,9 @@ describe('ProductService', () => {
         'en',
         productService.translationConfig,
       );
-      const [, writtenData] = vi.mocked(productRepository.update).mock.calls[0];
+      const [, writtenData] = getFirst(
+        vi.mocked(productRepository.update).mock.calls,
+      );
       expect(writtenData.name).toBe('Black Tourmaline');
       expect(writtenData).not.toHaveProperty('description');
       expect(translationService.saveTranslations).toHaveBeenCalledWith(

@@ -8,6 +8,7 @@ import { refundService } from '@/features/refunds/service';
 import type { OrderRefund } from '@/features/refunds/types';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
+import { getFirst } from '@/lib/get-first';
 
 import { MAX_RESERVED_UNITS } from './constants';
 import {
@@ -442,7 +443,7 @@ describe('OrderService', () => {
     const buildItem = (
       overrides: Partial<OrderWithItemsAndProducts['items'][0]>,
     ) => ({
-      ...buildOrderWithItems().items[0],
+      ...getFirst(buildOrderWithItems().items),
       ...overrides,
     });
 
