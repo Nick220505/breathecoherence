@@ -10,6 +10,7 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
+import { PayPalApiError } from '@/lib/paypal/errors';
 
 import {
   InvalidWebhookSignatureError,
@@ -17,6 +18,7 @@ import {
   PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
   PayPalWebhookIdMissingError,
   StripeWebhookSecretMissingError,
 } from './errors';
@@ -844,7 +846,7 @@ describe('paymentService.capturePayPalOrder', () => {
     mockPayPalCaptureOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     );
   });
@@ -963,7 +965,7 @@ describe('paymentService.capturePayPalOrder', () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     );
 
@@ -1086,6 +1088,60 @@ describe('paymentService.capturePayPalOrder', () => {
       ),
     ).rejects.toThrow(PayPalCaptureFailedError);
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    {
+      answer: 'an error',
+      capture: () =>
+        Promise.reject(
+          new PayPalApiError('Declined', {
+            status: 422,
+            issue: 'INSTRUMENT_DECLINED',
+          }),
+        ),
+    },
+    {
+      answer: 'a declined capture',
+      capture: () =>
+        Promise.resolve(
+          buildPayPalOrder({
+            status: 'COMPLETED',
+            capture: { id: 'capture-1', isDeclined: true, amountCents: 2125 },
+          }),
+        ),
+    },
+  ])(
+    'does not mark the order paid when PayPal declines with $answer',
+    async ({ capture }) => {
+      mockPayPalCaptureOrder.mockImplementation(capture);
+
+      await expect(
+        paymentService.capturePayPalOrder(
+          'paypal-order-1',
+          { id: 'user-1', role: 'USER' },
+          'es',
+        ),
+      ).rejects.toThrow(PayPalPaymentDeclinedError);
+      expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+      expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    },
+  );
+
+  test('does not call a payment declined when PayPal had already captured it', async () => {
+    const alreadyCaptured = new PayPalApiError('Already captured', {
+      status: 422,
+      issue: 'ORDER_ALREADY_CAPTURED',
+    });
+    mockPayPalCaptureOrder.mockRejectedValue(alreadyCaptured);
+
+    await expect(
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        { id: 'user-1', role: 'USER' },
+        'es',
+      ),
+    ).rejects.toBe(alreadyCaptured);
   });
 
   test('throws when the PayPal order is not linked to an order', async () => {
@@ -1303,7 +1359,7 @@ describe('paymentService.processPayPalWebhook', () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     );
     vi.mocked(orderService.getById).mockResolvedValue(
@@ -1477,7 +1533,7 @@ describe('paymentService.processPayPalWebhook', () => {
       event: captureCompleted,
       paypalOrder: buildPayPalOrder({
         orderId: undefined,
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     },
   ])('asks for a review when $reason', async ({ event, paypalOrder }) => {
@@ -1500,7 +1556,7 @@ describe('paymentService.processPayPalWebhook', () => {
       mockPayPalGetOrder.mockResolvedValue(
         buildPayPalOrder({
           status: 'COMPLETED',
-          capture: { id: 'capture-1', amountCents: 2125 },
+          capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
           ...overrides,
         }),
       );

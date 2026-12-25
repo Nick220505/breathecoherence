@@ -1255,6 +1255,7 @@
     "InsufficientStockError": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
+      "declined": "Tu pago fue rechazado y no se te cobró. Prueba con otra tarjeta u otro método de pago.",
       "unverified": "No pudimos confirmar tu pedido, pero es posible que se te haya cobrado. Revisa los movimientos de PayPal o de tu tarjeta antes de volver a pagar.",
       "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago.",
       "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido."

@@ -26,6 +26,7 @@ import { resolveLocale } from '@/lib/locale';
 import { formatMoney, toCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
+import { PayPalApiError } from '@/lib/paypal/errors';
 import type { PayPalCapture, PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
 
@@ -35,6 +36,7 @@ import {
   PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
   PayPalWebhookIdMissingError,
   StripeWebhookSecretMissingError,
 } from './errors';
@@ -126,14 +128,12 @@ export const paymentService = {
       if (paypalOrder.status !== 'APPROVED' || order.status !== 'PENDING')
         throw new PayPalCaptureFailedError();
 
-      const capturedOrder = await paypal.captureOrder(
-        paypalOrderId,
-        `paypal-capture-${order.id}`,
-      );
+      const capturedOrder = await capturePayPalPayment(paypalOrderId, order.id);
       if (capturedOrder.status !== 'COMPLETED')
         throw new PayPalCaptureFailedError();
       capture = capturedOrder.capture;
     }
+    if (capture?.isDeclined) throw new PayPalPaymentDeclinedError();
 
     try {
       if (!capture)
@@ -504,6 +504,23 @@ const toCardPayment = (
   providerPaymentId: id,
   amountCents,
 });
+
+const capturePayPalPayment = async (
+  paypalOrderId: string,
+  orderId: string,
+): Promise<PayPalOrder> => {
+  try {
+    const capturedOrder = await paypal.captureOrder(
+      paypalOrderId,
+      `paypal-capture-${orderId}`,
+    );
+    return capturedOrder;
+  } catch (error) {
+    if (error instanceof PayPalApiError && error.isDecline)
+      throw new PayPalPaymentDeclinedError();
+    throw error;
+  }
+};
 
 const toPayPalPayment = (
   { id, amountCents }: PayPalCapture,
