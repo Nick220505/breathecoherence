@@ -40,6 +40,13 @@ export class OrderAlreadyProcessedError extends Error {
   }
 }
 
+export class OrderCancelledError extends Error {
+  constructor() {
+    super('This order was cancelled');
+    this.name = 'OrderCancelledError';
+  }
+}
+
 export class ReturnRequestNotAllowedError extends Error {
   constructor() {
     super('A return can only be requested for a paid or shipped order');

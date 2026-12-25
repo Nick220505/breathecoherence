@@ -105,6 +105,7 @@ Notes:
 - `CRON_SECRET` protects the jobs listed in `vercel.json`. Vercel sends it as a bearer token, and without it none of them runs:
   - `/api/cron/appointment-reminders` emails customers about their appointments. It runs in the morning and in the afternoon, so the second run covers what was booked during the day and what could not be sent before.
   - `/api/cron/order-confirmations` sends the order confirmations that failed, twice a day, for orders of the last 7 days.
+  - `/api/cron/abandoned-orders` cancels, once a day, the card and PayPal orders that were not paid in 24 hours, together with their card payment in Stripe. It handles up to 100 orders each time.
   - `/api/cron/expired-reservations` cancels, once a day, the orders to be paid at the physical location that nobody collected in 7 days, and puts their items back in stock. Orders created before this rule have no deadline and are never cancelled by it.
 - `ALERT_EMAIL` receives an email when something fails on the server, such as a payment that could not be confirmed. The same error is sent at most once a day, and nothing is sent without this variable. `VERCEL_ENV`, which Vercel sets, tells the environments apart.
 - When the server starts, `src/lib/environment.ts` checks that every variable is set. A missing one is logged and sent to `ALERT_EMAIL`, but the app keeps working without that feature.

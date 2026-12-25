@@ -81,6 +81,7 @@ export function useCheckoutPayment({
   const reuseCardPayment = async ({
     orderId,
     clientSecret,
+    cartFingerprint,
   }: PendingCardPayment): Promise<string | null> => {
     const response = await fetch(`/api/orders/${orderId}/shipping`, {
       method: 'PUT',
@@ -88,6 +89,14 @@ export function useCheckoutPayment({
       body: JSON.stringify(getShippingDetails()),
     });
     if (response.ok) return clientSecret;
+
+    if (response.status === 409) {
+      const { errorCode }: ErrorResponse = await response.clone().json();
+      if (errorCode === 'OrderCancelledError') {
+        const newClientSecret = await createCardPayment(cartFingerprint);
+        return newClientSecret;
+      }
+    }
 
     await reportFailure(response, 'deliveryDetails');
     return null;

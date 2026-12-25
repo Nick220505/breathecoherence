@@ -334,6 +334,76 @@ describe('cancelling a reservation', () => {
   });
 });
 
+describe('abandoned online orders', () => {
+  const createdBefore = new Date('2026-12-30T12:00:00Z');
+  const createUnpaidOrder = async (
+    overrides: Partial<OrderInsertInput> = {},
+    createdAt = '2026-12-30T11:00:00Z',
+  ) => {
+    const order = await createOrder({
+      paymentMethod: 'CARD',
+      items: [buildTestOrderItem()],
+      ...overrides,
+    });
+    await db
+      .update(orders)
+      .set({ createdAt: new Date(createdAt) })
+      .where(eq(orders.id, order.id));
+    return order;
+  };
+  const recordPayment = (orderId: string) =>
+    paymentRepository.create({
+      orderId,
+      provider: 'STRIPE',
+      providerPaymentId: `pi_${orderId}`,
+      amountCents: 2_119,
+    });
+
+  test('only old card and PayPal orders without a payment are abandoned', async () => {
+    const card = await createUnpaidOrder();
+    const paypal = await createUnpaidOrder(
+      { paymentMethod: 'PAYPAL' },
+      '2026-12-30T11:30:00Z',
+    );
+    await createUnpaidOrder({}, '2026-12-30T13:00:00Z');
+    await createUnpaidOrder({ paymentMethod: 'PHYSICAL' });
+    const paidWithoutStock = await createUnpaidOrder();
+    await orderRepository.recordPaymentWithoutStock(paidWithoutStock.id);
+    const charged = await createUnpaidOrder();
+    await recordPayment(charged.id);
+    const paid = await createUnpaidOrder();
+    await orderRepository.executePaymentTransaction(paid.id);
+
+    await expect(
+      orderRepository.findAbandoned(createdBefore),
+    ).resolves.toMatchObject([
+      { id: card.id, paymentMethod: 'CARD' },
+      { id: paypal.id, paymentMethod: 'PAYPAL' },
+    ]);
+    for (const { id } of [paidWithoutStock, charged, paid])
+      await expect(
+        orderRepository.cancelAbandoned(id),
+      ).resolves.toBeUndefined();
+  });
+
+  test('an order paid while it is being cancelled ends up either paid or cancelled', async () => {
+    const product = await createTestProduct({ stock: 5 });
+    const order = await createUnpaidOrder({
+      items: [buildTestOrderItem({ productId: product.id, quantity: 2 })],
+    });
+
+    const [paymentResult, cancelledOrder] = await Promise.all([
+      orderRepository.executePaymentTransaction(order.id),
+      orderRepository.cancelAbandoned(order.id),
+    ]);
+
+    const isPaid = paymentResult === 'paid';
+    expect(Boolean(cancelledOrder)).toBe(!isPaid);
+    expect(await getStatus(order.id)).toBe(isPaid ? 'PAID' : 'CANCELLED');
+    expect(await getStock(product.id)).toBe(isPaid ? 3 : 5);
+  });
+});
+
 describe('finding missing confirmations', () => {
   const period = {
     createdAfter: new Date('2026-12-24T12:00:00Z'),

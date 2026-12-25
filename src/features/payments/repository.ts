@@ -17,10 +17,12 @@ export const paymentRepository = {
     return payment;
   },
 
-  async create(data: PaymentInsert): Promise<void> {
-    await db
+  async create(data: PaymentInsert): Promise<Payment | undefined> {
+    const [created] = await db
       .insert(payments)
       .values(data)
-      .onConflictDoNothing({ target: payments.providerPaymentId });
+      .onConflictDoNothing({ target: payments.providerPaymentId })
+      .returning();
+    return created;
   },
 };

@@ -2,6 +2,8 @@ import { orderStatusEnum, type OrderStatus } from './schema';
 
 export const ORDER_STATUSES = orderStatusEnum.enumValues;
 export const RESERVATION_DAYS = 7;
+export const ABANDONED_ORDER_HOURS = 24;
+export const MAX_ABANDONED_ORDERS_PER_RUN = 100;
 export const MAX_OPEN_RESERVATIONS = 3;
 export const MAX_RESERVED_UNITS = 20;
 export const MAX_CHECKOUT_LINES = 50;

@@ -12,6 +12,7 @@ import {
   lt,
   lte,
   ne,
+  notExists,
   or,
   sql,
   sum,
@@ -24,7 +25,10 @@ import { products } from '@/features/products/schema';
 import { refunds, type Refund } from '@/features/refunds/schema';
 import { db } from '@/lib/drizzle';
 
-import { MAX_OPEN_RESERVATIONS } from './constants';
+import {
+  MAX_ABANDONED_ORDERS_PER_RUN,
+  MAX_OPEN_RESERVATIONS,
+} from './constants';
 import { getRefundCents } from './refund-amount';
 import {
   orderItems,
@@ -37,6 +41,7 @@ import {
   type ReturnRequestType,
 } from './schema';
 import type {
+  AbandonedOrder,
   CancelledPayment,
   CreateReturnRequestInput,
   CreateReturnRequestResult,
@@ -234,6 +239,19 @@ const selectReturnedUnits = async (
   );
 };
 
+const isUnpaidOnlineOrder = () =>
+  and(
+    eq(orders.status, 'PENDING'),
+    inArray(orders.paymentMethod, ['CARD', 'PAYPAL']),
+    isNull(orders.paidWithoutStockAt),
+    notExists(
+      db
+        .select({ id: payments.id })
+        .from(payments)
+        .where(eq(payments.orderId, orders.id)),
+    ),
+  );
+
 export const orderRepository = {
   findSalesReportRows({
     startDate,
@@ -362,6 +380,19 @@ export const orderRepository = {
         ),
       );
     return expiredOrders.map(({ id }) => id);
+  },
+
+  findAbandoned(createdBefore: Date): Promise<AbandonedOrder[]> {
+    return db
+      .select({
+        id: orders.id,
+        paymentMethod: orders.paymentMethod,
+        createdAt: orders.createdAt,
+      })
+      .from(orders)
+      .where(and(isUnpaidOnlineOrder(), lt(orders.createdAt, createdBefore)))
+      .orderBy(orders.createdAt)
+      .limit(MAX_ABANDONED_ORDERS_PER_RUN);
   },
 
   async findMissingConfirmationIds({
@@ -880,6 +911,15 @@ export const orderRepository = {
 
       return { ...updatedRequest, refundId };
     });
+  },
+
+  async cancelAbandoned(id: string): Promise<Order | undefined> {
+    const [cancelledOrder] = await db
+      .update(orders)
+      .set({ status: 'CANCELLED' })
+      .where(and(eq(orders.id, id), isUnpaidOnlineOrder()))
+      .returning();
+    return cancelledOrder;
   },
 
   async executePaymentTransaction(

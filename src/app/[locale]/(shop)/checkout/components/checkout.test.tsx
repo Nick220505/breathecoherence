@@ -359,6 +359,19 @@ describe('Checkout card payment', () => {
     },
   );
 
+  test('creates a new order when the previous one was cancelled for being abandoned', async () => {
+    succeedWith('secret_1');
+    renderFilledCheckout();
+    await payWithCard();
+
+    failWith(409, { error: 'x', errorCode: 'OrderCancelledError' });
+    succeedWith('secret_2');
+    await payWithCard();
+
+    expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_2');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   test('shows a general message when the network fails', async () => {
     mockFetch.mockRejectedValueOnce(new Error('offline'));
     renderFilledCheckout();

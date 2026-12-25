@@ -36,6 +36,8 @@ vi.mock('./repository', () => ({
   paymentRepository: { create: vi.fn(), findByProviderPaymentId: vi.fn() },
 }));
 const mockRetrieve = vi.hoisted(() => vi.fn());
+const mockList = vi.hoisted(() => vi.fn());
+const mockCancel = vi.hoisted(() => vi.fn());
 const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockPayPalGetOrder = vi.hoisted(() => vi.fn());
 const mockPayPalCaptureOrder = vi.hoisted(() => vi.fn());
@@ -43,7 +45,11 @@ const mockIsWebhookAuthentic = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/stripe', () => ({
   stripe: {
-    paymentIntents: { retrieve: mockRetrieve },
+    paymentIntents: {
+      retrieve: mockRetrieve,
+      list: mockList,
+      cancel: mockCancel,
+    },
     webhooks: { constructEvent: mockConstructEvent },
   },
 }));
@@ -1166,6 +1172,112 @@ describe('paymentService.capturePayPalOrder', () => {
   });
 });
 
+describe('paymentService.cancelAbandonedOrders', () => {
+  const createdAt = new Date('2026-12-29T12:00:00Z');
+  const findPaymentIntents = (...statuses: string[]) =>
+    mockList.mockReturnValue([
+      { id: 'pi_other', status: 'succeeded', metadata: { orderId: 'order-9' } },
+      ...statuses.map((status, index) => ({
+        id: `pi_${index}`,
+        status,
+        metadata: { orderId: 'order-1' },
+      })),
+    ]);
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'CARD', createdAt },
+    ]);
+    vi.mocked(orderService.cancelAbandoned).mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    vi.mocked(console.error).mockRestore();
+  });
+
+  test('cancels the card payment before its order', async () => {
+    findPaymentIntents('canceled', 'requires_payment_method');
+
+    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+      cancelledOrders: 1,
+      failedOrders: 0,
+    });
+    expect(mockList).toHaveBeenCalledExactlyOnceWith({
+      created: {
+        gte: Date.UTC(2026, 11, 29, 11, 50) / 1000,
+        lte: Date.UTC(2026, 11, 29, 12, 10) / 1000,
+      },
+      limit: 100,
+    });
+    expect(mockCancel).toHaveBeenCalledExactlyOnceWith('pi_1', {
+      cancellation_reason: 'abandoned',
+    });
+    expect(mockCancel.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(orderService.cancelAbandoned).mock.invocationCallOrder[0],
+    );
+  });
+
+  test('cancels an order whose card payment was never created', async () => {
+    findPaymentIntents();
+
+    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+      cancelledOrders: 1,
+      failedOrders: 0,
+    });
+    expect(mockCancel).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { status: 'succeeded', alerts: 1 },
+    { status: 'processing', alerts: 0 },
+  ])(
+    'leaves alone an order whose card payment is $status',
+    async ({ status, alerts }) => {
+      findPaymentIntents(status);
+
+      await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+        cancelledOrders: 0,
+        failedOrders: 0,
+      });
+      expect(mockCancel).not.toHaveBeenCalled();
+      expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledTimes(alerts);
+    },
+  );
+
+  test('cancels a PayPal order without asking Stripe', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'PAYPAL', createdAt },
+    ]);
+
+    await paymentService.cancelAbandonedOrders();
+
+    expect(mockList).not.toHaveBeenCalled();
+    expect(orderService.cancelAbandoned).toHaveBeenCalledWith('order-1');
+  });
+
+  test('goes on with the next order when one fails', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'CARD', createdAt },
+      { id: 'order-2', paymentMethod: 'PAYPAL', createdAt },
+    ]);
+    mockList.mockImplementation(() => {
+      throw new Error('Stripe is down');
+    });
+
+    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+      cancelledOrders: 1,
+      failedOrders: 1,
+    });
+    expect(orderService.cancelAbandoned).toHaveBeenCalledExactlyOnceWith(
+      'order-2',
+    );
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+});
+
 describe('paymentService.processPayPalWebhook', () => {
   const signature = {
     authAlgorithm: 'SHA256withRSA',
@@ -1233,6 +1345,26 @@ describe('paymentService.processPayPalWebhook', () => {
       locale: 'es',
     });
   });
+
+  test.each([
+    { isNew: true, alerts: 1 },
+    { isNew: false, alerts: 0 },
+  ])(
+    'alerts once about a payment for a cancelled order (new payment: $isNew)',
+    async ({ isNew, alerts }) => {
+      vi.mocked(paymentRepository.create).mockResolvedValueOnce(
+        isNew ? storedPayment : undefined,
+      );
+      vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+        buildOrder({ status: 'CANCELLED' }),
+      );
+
+      await paymentService.processPayPalWebhook(captureCompleted, signature);
+
+      expect(console.error).toHaveBeenCalledTimes(alerts);
+      expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    },
+  );
 
   test('changes nothing when PayPal did not sign the event', async () => {
     mockIsWebhookAuthentic.mockResolvedValue(false);
