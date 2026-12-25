@@ -12,6 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { MonthlyServiceDemand } from '@/features/dashboard/types';
+import { formatMonth } from '@/lib/format-date';
 
 import { ServiceDemandTooltip } from './service-demand-tooltip';
 
@@ -29,22 +30,13 @@ export function ServiceDemandChart({
     ...data.map(({ appointments }) => appointments),
   );
 
-  const formatMonth = (
-    month: string,
-    options: Pick<Intl.DateTimeFormatOptions, 'month' | 'year'>,
-  ) =>
-    new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
-      ...options,
-      timeZone: 'UTC',
-    });
-
   const chartData = data.map(({ month, appointments }) => {
     const isHighest = appointments > 0 && appointments === highestDemand;
     return {
       month,
       appointments,
-      label: formatMonth(month, { month: 'short', year: '2-digit' }),
-      monthName: formatMonth(month, { month: 'long', year: 'numeric' }),
+      label: formatMonth(month, locale, 'short'),
+      monthName: formatMonth(month, locale),
       highestValue: isHighest ? appointments : undefined,
       fill: isHighest ? 'hsl(var(--primary))' : 'hsl(var(--primary) / 0.4)',
     };

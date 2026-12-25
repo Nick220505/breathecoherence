@@ -11,6 +11,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { MonthlyReportTotals } from '@/features/dashboard/types';
+import { formatMonth } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 interface MonthlyTotalsTableProps {
@@ -37,12 +38,7 @@ export function MonthlyTotalsTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.month}>
-            <TableCell>
-              {new Date(`${row.month}-01T00:00:00Z`).toLocaleDateString(
-                locale,
-                { month: 'long', year: 'numeric', timeZone: 'UTC' },
-              )}
-            </TableCell>
+            <TableCell>{formatMonth(row.month, locale)}</TableCell>
             <TableCell className="text-right">
               {formatMoney(row.subtotalCents, locale)}
             </TableCell>

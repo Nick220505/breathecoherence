@@ -8,6 +8,7 @@ import type {
   RevenueChartData,
   RevenueChartPoint,
 } from '@/features/dashboard/types';
+import { formatMonth, formatShortDay } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 interface RevenueChartProps {
@@ -28,13 +29,10 @@ export function RevenueChart({
 
   const chartData = points.map((point) => ({
     ...point,
-    label: new Date(
-      `${granularity === 'month' ? `${point.date}-01` : point.date}T00:00:00Z`,
-    ).toLocaleDateString(locale, {
-      month: 'short',
-      ...(granularity === 'month' ? { year: '2-digit' } : { day: 'numeric' }),
-      timeZone: 'UTC',
-    }),
+    label:
+      granularity === 'month'
+        ? formatMonth(point.date, locale, 'short')
+        : formatShortDay(point.date, locale),
   }));
 
   const groups = [

@@ -54,6 +54,7 @@ export const DASHBOARD_NAMESPACES = [
   'ActivityTable',
   'CategoryFormDialog',
   'CategoryTable',
+  'ConfirmDeleteDialog',
   'CreateCategoryButton',
   'CreateProductButton',
   'CreateUserButton',

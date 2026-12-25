@@ -6,6 +6,7 @@ import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
 
 import { Button } from '@/components/ui/button';
 import type { SalesOverviewData } from '@/features/dashboard/types';
+import { formatMonth, formatShortDay } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { SalesOverviewTooltip } from './sales-overview-tooltip';
@@ -44,19 +45,11 @@ export function SalesOverviewBarChart({
           }, new Map<string, { month: string; revenue: number; orders: number }>()),
           ([month, values]) => ({
             ...values,
-            date: new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
-              month: 'short',
-              year: '2-digit',
-              timeZone: 'UTC',
-            }),
+            date: formatMonth(month, locale, 'short'),
           }),
         )
       : filteredData.map((day) => ({
-          date: new Date(`${day.date}T00:00:00Z`).toLocaleDateString(locale, {
-            month: 'short',
-            day: 'numeric',
-            timeZone: 'UTC',
-          }),
+          date: formatShortDay(day.date, locale),
           revenue: day.revenueCents,
           orders: day.orders,
         }));
