@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Edit, Trash2 } from 'lucide-react';
+import { Edit, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -24,6 +24,8 @@ import { formatDate } from '@/lib/format-date';
 
 import { DeleteUserDialog } from './delete-user-dialog';
 import { EditUserDialog } from './edit-user-dialog';
+import { ReactivateUserDialog } from './reactivate-user-dialog';
+import { SuspendUserDialog } from './suspend-user-dialog';
 
 interface UserTableProps {
   users: UserSummary[];
@@ -34,6 +36,12 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
   const locale = useLocale();
   const [editingUser, setEditingUser] = useState<UserSummary | null>(null);
   const [deletingUser, setDeletingUser] = useState<UserSummary | null>(null);
+  const [suspendingUser, setSuspendingUser] = useState<UserSummary | null>(
+    null,
+  );
+  const [reactivatingUser, setReactivatingUser] = useState<UserSummary | null>(
+    null,
+  );
 
   return (
     <>
@@ -54,11 +62,21 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
               <TableCell className="font-medium">{user.name}</TableCell>
               <TableCell>{user.email}</TableCell>
               <TableCell>
-                <Badge
-                  variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
-                >
-                  {t(`roles.${user.role.toLowerCase()}`)}
-                </Badge>
+                <div className="flex flex-wrap gap-2">
+                  <Badge
+                    variant={user.role === 'ADMIN' ? 'default' : 'secondary'}
+                  >
+                    {t(`roles.${user.role.toLowerCase()}`)}
+                  </Badge>
+                  {user.banned && (
+                    <Badge variant="destructive">{t('suspended')}</Badge>
+                  )}
+                </div>
+                {user.banned && user.banReason && (
+                  <p className="text-muted-foreground mt-1 max-w-60 text-xs wrap-break-word whitespace-normal">
+                    {user.banReason}
+                  </p>
+                )}
               </TableCell>
               <TableCell>{formatDate(user.createdAt, locale)}</TableCell>
               <TableCell>{formatDate(user.updatedAt, locale)}</TableCell>
@@ -76,6 +94,37 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('editTooltip')}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        aria-label={
+                          user.banned
+                            ? t('reactivateTooltip')
+                            : t('suspendTooltip')
+                        }
+                        onClick={() =>
+                          user.banned
+                            ? setReactivatingUser(user)
+                            : setSuspendingUser(user)
+                        }
+                      >
+                        {user.banned ? (
+                          <UserCheck className="h-4 w-4" />
+                        ) : (
+                          <UserX className="h-4 w-4" />
+                        )}
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>
+                        {user.banned
+                          ? t('reactivateTooltip')
+                          : t('suspendTooltip')}
+                      </p>
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
@@ -105,6 +154,22 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
           user={editingUser}
           open={!!editingUser}
           onOpenChange={(open) => !open && setEditingUser(null)}
+        />
+      )}
+
+      {suspendingUser && (
+        <SuspendUserDialog
+          user={suspendingUser}
+          open={!!suspendingUser}
+          onOpenChange={(open) => !open && setSuspendingUser(null)}
+        />
+      )}
+
+      {reactivatingUser && (
+        <ReactivateUserDialog
+          user={reactivatingUser}
+          open={!!reactivatingUser}
+          onOpenChange={(open) => !open && setReactivatingUser(null)}
         />
       )}
 

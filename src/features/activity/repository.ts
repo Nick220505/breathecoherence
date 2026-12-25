@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq, getTableColumns, sql } from 'drizzle-orm';
 
 import { users } from '@/features/auth/schema';
 import { db } from '@/lib/drizzle';
@@ -15,8 +15,14 @@ export const activityRepository = {
     offset,
   }: Pick<PageRange, 'limit' | 'offset'>): Promise<ActivityLog[]> {
     return db
-      .select()
+      .select({
+        ...getTableColumns(activityLogs),
+        entityName: sql<
+          string | null
+        >`coalesce(${activityLogs.entityName}, ${users.name})`,
+      })
       .from(activityLogs)
+      .leftJoin(users, eq(users.id, activityLogs.entityId))
       .orderBy(desc(activityLogs.createdAt), desc(activityLogs.id))
       .limit(limit)
       .offset(offset);

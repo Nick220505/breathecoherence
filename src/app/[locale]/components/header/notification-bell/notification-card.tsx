@@ -1,3 +1,4 @@
+import { hasPermission } from '@/features/auth/permissions';
 import type { UserRole } from '@/features/auth/types';
 import type {
   LowStockNotification,
@@ -65,7 +66,7 @@ export function NotificationCard({
       return (
         <ReturnRequestNotice
           notification={notification}
-          isStaff={role === 'ADMIN' || role === 'EMPLOYEE'}
+          isStaff={hasPermission(role, { returnRequest: ['review'] })}
           onNavigate={onNavigate}
           onResolve={onResolve}
         />
