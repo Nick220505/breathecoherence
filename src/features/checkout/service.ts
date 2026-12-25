@@ -155,8 +155,20 @@ export const checkoutService = {
       ...toDeliveryDetails(shippingDetails),
     });
 
+    const { items: orderItems } = await orderService.getById(order.id);
+    const { subtotalCents, taxCents } = calculateCheckoutTotals(
+      calculateSubtotal(orderItems),
+    );
+
     try {
       const paypalOrderId = await paypal.createOrder({
+        items: orderItems.map(({ productName, quantity, priceCents }) => ({
+          name: productName,
+          quantity,
+          priceCents,
+        })),
+        subtotalCents,
+        taxCents,
         amountCents: order.totalCents,
         orderId: order.id,
         customerEmail: shippingDetails.email,

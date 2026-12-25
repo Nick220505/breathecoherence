@@ -1,6 +1,15 @@
 export type PayPalEnvironment = 'production' | 'sandbox';
 
+export interface PayPalOrderItem {
+  name: string;
+  quantity: number;
+  priceCents: number;
+}
+
 export interface PayPalOrderInput {
+  items: PayPalOrderItem[];
+  subtotalCents: number;
+  taxCents: number;
   amountCents: number;
   orderId: string;
   customerEmail: string;

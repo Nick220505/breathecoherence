@@ -19,6 +19,7 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service', () => ({
   orderService: {
     create: vi.fn(),
+    getById: vi.fn(),
     sendOrderConfirmationEmail: vi.fn(),
   },
 }));
@@ -48,6 +49,9 @@ const customBlendItem: {
 describe('checkoutService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(orderService.getById).mockResolvedValue({
+      items: [{ productName: 'Custom Blend', quantity: 1, priceCents: 1999 }],
+    } as never);
     vi.mocked(productService.validateCartItems).mockResolvedValue([
       {
         id: 'custom-blend-uuid',
@@ -288,6 +292,9 @@ describe('checkoutService', () => {
 
       expect(payPalOrder).toEqual({ paypalOrderId: 'paypal-order-1' });
       expect(mockPayPalCreateOrder).toHaveBeenCalledWith({
+        items: [{ name: 'Custom Blend', quantity: 1, priceCents: 1999 }],
+        subtotalCents: 1999,
+        taxCents: 120,
         amountCents: 2119,
         orderId: 'order-1',
         customerEmail: 'customer@example.com',

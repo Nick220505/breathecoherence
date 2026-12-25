@@ -164,27 +164,49 @@ const paypalRequest = async ({
   return parsedBody;
 };
 
+const toPayPalAmount = (cents: number) => ({
+  currency_code: PAYPAL_CURRENCY,
+  value: centsToDecimalString(cents),
+});
+
 const buildOrderPayload = (input: PayPalOrderInput): string => {
   return JSON.stringify({
     intent: 'CAPTURE',
     purchase_units: [
       {
         amount: {
-          currency_code: PAYPAL_CURRENCY,
-          value: centsToDecimalString(input.amountCents),
+          ...toPayPalAmount(input.amountCents),
+          breakdown: {
+            item_total: toPayPalAmount(input.subtotalCents),
+            tax_total: toPayPalAmount(input.taxCents),
+          },
+        },
+        items: input.items.map(({ name, quantity, priceCents }) => ({
+          name,
+          quantity: String(quantity),
+          unit_amount: toPayPalAmount(priceCents),
+        })),
+        shipping: {
+          name: { full_name: input.customerName },
+          address: {
+            address_line_1: input.customerAddress,
+            admin_area_1: input.customerState,
+            admin_area_2: input.customerCity,
+            postal_code: input.customerZipCode,
+            country_code: PAYPAL_COUNTRY_CODE,
+          },
         },
         custom_id: input.orderId,
+        invoice_id: input.orderId,
       },
     ],
-    payer: {
-      email_address: input.customerEmail,
-      name: { given_name: input.customerName },
-      address: {
-        address_line_1: input.customerAddress,
-        admin_area_1: input.customerState,
-        admin_area_2: input.customerCity,
-        postal_code: input.customerZipCode,
-        country_code: PAYPAL_COUNTRY_CODE,
+    payment_source: {
+      paypal: {
+        email_address: input.customerEmail,
+        experience_context: {
+          shipping_preference: 'SET_PROVIDED_ADDRESS',
+          user_action: 'PAY_NOW',
+        },
       },
     },
   });
@@ -283,6 +305,7 @@ export const paypal = {
       path: '/v2/checkout/orders',
       method: 'POST',
       body: buildOrderPayload(input),
+      paypalRequestId: `checkout-paypal-${input.orderId}`,
     });
 
     const { success, data: order } = createdOrderSchema.safeParse(createdOrder);
@@ -345,10 +368,7 @@ export const paypal = {
       path: `/v2/payments/captures/${captureId}/refund`,
       method: 'POST',
       body: JSON.stringify({
-        amount: {
-          currency_code: PAYPAL_CURRENCY,
-          value: centsToDecimalString(amountCents),
-        },
+        amount: toPayPalAmount(amountCents),
         custom_id: refundId,
       }),
       paypalRequestId,
