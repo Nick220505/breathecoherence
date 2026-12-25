@@ -6,6 +6,7 @@ import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
   PAYPAL_COUNTRY_CODE,
   PAYPAL_CURRENCY,
+  REQUEST_TIMEOUT_MS,
 } from './constants';
 import { PAYPAL_API_BASE } from './environment';
 import { PayPalApiError } from './errors';
@@ -49,6 +50,7 @@ const requestAccessToken = async (): Promise<string> => {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: 'grant_type=client_credentials',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
     throw new PayPalApiError(
@@ -113,6 +115,7 @@ const paypalRequest = async ({
   const accessToken = await getAccessToken();
 
   let response: Response;
+  let responseText: string;
   try {
     response = await fetch(`${PAYPAL_API_BASE}${path}`, {
       method,
@@ -127,7 +130,9 @@ const paypalRequest = async ({
           : {}),
       },
       body: method === 'GET' ? undefined : body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+    responseText = await response.text();
   } catch (error) {
     throw new PayPalApiError(
       `Failed to reach the PayPal API: ${String(error)}`,
@@ -135,7 +140,6 @@ const paypalRequest = async ({
   }
 
   let parsedBody: unknown = {};
-  const responseText = await response.text();
   if (responseText) {
     try {
       parsedBody = JSON.parse(responseText);

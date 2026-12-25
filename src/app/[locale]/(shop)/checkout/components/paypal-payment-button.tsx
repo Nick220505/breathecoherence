@@ -9,7 +9,7 @@ import {
   useEligibleMethods,
   usePayPal,
   VenmoOneTimePaymentButton,
-} from '@paypal/react-paypal-js/sdk-v6';
+} from '@paypal/react-paypal-js';
 import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 

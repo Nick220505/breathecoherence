@@ -135,6 +135,35 @@ describe('paypal.createOrder', () => {
     );
   });
 
+  test('limits how long every request can take', async () => {
+    mockPayPalApi(() => Response.json({ id: 'paypal-order-1' }));
+    const { paypal } = await import('./index');
+
+    await paypal.createOrder(orderInput);
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    for (const [, options] of fetchMock.mock.calls)
+      expect(options.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test('reports a request that was cut while the answer was arriving', async () => {
+    mockPayPalApi(
+      () =>
+        new Response(
+          new ReadableStream({
+            start: (controller) =>
+              controller.error(new DOMException('Timed out', 'TimeoutError')),
+          }),
+        ),
+    );
+    const { paypal } = await import('./index');
+
+    await expect(paypal.createOrder(orderInput)).rejects.toMatchObject({
+      name: 'PayPalApiError',
+      isRejection: false,
+    });
+  });
+
   test('caches the access token across requests', async () => {
     mockPayPalApi(() => Response.json({ id: 'paypal-order-1' }));
     const { paypal } = await import('./index');
