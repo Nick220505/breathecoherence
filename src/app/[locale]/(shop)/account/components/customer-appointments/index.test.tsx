@@ -1,4 +1,6 @@
+import { use, useState } from 'react';
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -30,7 +32,10 @@ vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
+const { mockRefresh } = vi.hoisted(() => ({ mockRefresh: vi.fn() }));
+
 vi.mock('@/i18n/navigation', () => ({
+  useRouter: () => ({ refresh: mockRefresh }),
   Link: ({ href, children }: { href: string; children: string }) => (
     <a href={href}>{children}</a>
   ),
@@ -69,10 +74,38 @@ const slots: ScheduledAppointmentSlot[] = [
   },
 ];
 
-const renderCustomerAppointments = () =>
-  render(<CustomerAppointments appointments={initialAppointments} />);
+const rescheduledAppointments: CustomerAppointment[] = [
+  {
+    ...initialAppointments[0],
+    id: 'appointment-2',
+    appointmentDate: newAppointmentDate,
+    hour: 10,
+  },
+];
+
+interface AccountPageProps {
+  refreshedAppointments: Promise<CustomerAppointment[]>;
+}
+
+const AccountPage = ({ refreshedAppointments }: Readonly<AccountPageProps>) => {
+  const [isRefreshed, setIsRefreshed] = useState(false);
+  mockRefresh.mockImplementation(() => setIsRefreshed(true));
+
+  return (
+    <CustomerAppointments
+      appointments={
+        isRefreshed ? use(refreshedAppointments) : initialAppointments
+      }
+    />
+  );
+};
+
+const renderCustomerAppointments = (
+  refreshedAppointments = Promise.resolve(initialAppointments),
+) => render(<AccountPage refreshedAppointments={refreshedAppointments} />);
 
 beforeEach(() => {
+  vi.clearAllMocks();
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json([])));
 });
 
@@ -82,6 +115,67 @@ afterEach(() => {
 });
 
 describe('CustomerAppointments', () => {
+  test('shows the appointments that arrive after the first render', () => {
+    const { rerender } = render(<CustomerAppointments appointments={[]} />);
+    expect(screen.getByText('empty')).toBeInTheDocument();
+
+    rerender(<CustomerAppointments appointments={initialAppointments} />);
+
+    expect(screen.getByRole('article')).toHaveTextContent('Alex Therapist');
+  });
+
+  test('keeps the dialog saving until the new list arrives', async () => {
+    const user = userEvent.setup();
+    const refreshed = Promise.withResolvers<CustomerAppointment[]>();
+    const handleNotificationsRefresh = vi.fn();
+    window.addEventListener(
+      'notifications:refresh',
+      handleNotificationsRefresh,
+      { once: true },
+    );
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ action: 'CANCELLED' })),
+    );
+    renderCustomerAppointments(refreshed.promise);
+
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    await user.click(screen.getByRole('button', { name: 'confirmCancel' }));
+    await waitFor(() => expect(mockRefresh).toHaveBeenCalledOnce());
+
+    expect(toast.success).toHaveBeenCalledWith('cancelled');
+    expect(handleNotificationsRefresh).toHaveBeenCalledOnce();
+    expect(screen.getByRole('button', { name: 'saving' })).toBeDisabled();
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.getByText('Alex Therapist')).toBeInTheDocument();
+
+    await act(async () => refreshed.resolve([]));
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByText('empty')).toBeInTheDocument();
+  });
+
+  test('keeps the dialog open when the appointment cannot be cancelled', async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(Response.json({ error: 'Failed' }, { status: 500 })),
+    );
+    renderCustomerAppointments();
+
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    await user.click(screen.getByRole('button', { name: 'confirmCancel' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'confirmCancel' }),
+    ).toBeEnabled();
+    expect(toast.error).toHaveBeenCalledWith('changeError');
+    expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
   test('cancels the selected appointment from the customer profile', async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn().mockResolvedValue(
@@ -94,7 +188,7 @@ describe('CustomerAppointments', () => {
       }),
     );
     vi.stubGlobal('fetch', fetchMock);
-    renderCustomerAppointments();
+    renderCustomerAppointments(Promise.resolve([]));
 
     await user.click(screen.getByRole('button', { name: 'cancel' }));
     await user.click(screen.getByRole('button', { name: 'confirmCancel' }));
@@ -127,7 +221,7 @@ describe('CustomerAppointments', () => {
           : Response.json(slots),
       );
     vi.stubGlobal('fetch', fetchMock);
-    renderCustomerAppointments();
+    renderCustomerAppointments(Promise.resolve(rescheduledAppointments));
 
     await user.click(screen.getByRole('button', { name: 'reschedule' }));
     await waitFor(() =>
@@ -164,7 +258,7 @@ describe('CustomerAppointments', () => {
         }),
       ),
     );
-    expect(screen.getByRole('article')).toHaveTextContent('10:00');
+    expect(await screen.findByRole('article')).toHaveTextContent('10:00');
   });
 
   test('saves the hour that is shown after changing only the date', async () => {

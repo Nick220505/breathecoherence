@@ -24,6 +24,13 @@ export async function openNextWeek(
   therapistName: string,
 ): Promise<Locator> {
   await page.goto('/en/therapeutic-appointments');
+  return showNextWeek(page, therapistName);
+}
+
+export async function showNextWeek(
+  page: Page,
+  therapistName: string,
+): Promise<Locator> {
   const calendar = page.locator('section').filter({
     has: page.getByRole('heading', { name: therapistName }),
   });

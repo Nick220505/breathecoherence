@@ -19,33 +19,30 @@ interface CancelAppointmentDialogProps {
   appointment: CustomerAppointment;
   isOpen: boolean;
   onClose: () => void;
-  onCancelled: () => void;
 }
 
 export function CancelAppointmentDialog({
   appointment,
   isOpen,
   onClose,
-  onCancelled,
 }: Readonly<CancelAppointmentDialogProps>) {
   const t = useTranslations('CancelAppointmentDialog');
-  const { isSaving, changeAppointment } = useAppointmentChange(appointment.id);
+  const { isSaving, changeAppointment } = useAppointmentChange(
+    appointment.id,
+    onClose,
+  );
 
   const closeDialog = () => {
     if (!isSaving) onClose();
   };
 
-  const confirmCancel = async () => {
-    const { action } = await changeAppointment({ action: 'cancel' });
-
-    if (action === 'CANCELLED') {
-      toast.success(t('cancelled'));
-      onCancelled();
-    } else {
-      toast.error(
-        action === 'SLOT_UNAVAILABLE' ? t('slotUnavailable') : t('changeError'),
-      );
-    }
+  const confirmCancel = () => {
+    changeAppointment({ action: 'cancel' }, (outcome) => {
+      if (outcome === 'CANCELLED') toast.success(t('cancelled'));
+      else if (outcome === 'SLOT_UNAVAILABLE')
+        toast.error(t('slotUnavailable'));
+      else toast.error(t('changeError'));
+    });
   };
 
   return (
@@ -69,11 +66,7 @@ export function CancelAppointmentDialog({
           >
             {t('keepAppointment')}
           </Button>
-          <Button
-            type="button"
-            disabled={isSaving}
-            onClick={() => void confirmCancel()}
-          >
+          <Button type="button" disabled={isSaving} onClick={confirmCancel}>
             {isSaving && <Spinner />}
             {isSaving ? t('saving') : t('confirmCancel')}
           </Button>

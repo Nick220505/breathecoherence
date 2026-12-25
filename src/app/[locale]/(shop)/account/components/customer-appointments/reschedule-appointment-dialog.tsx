@@ -43,14 +43,12 @@ interface RescheduleAppointmentDialogProps {
   appointment: CustomerAppointment;
   isOpen: boolean;
   onClose: () => void;
-  onRescheduled: (appointment: CustomerAppointment) => void;
 }
 
 export function RescheduleAppointmentDialog({
   appointment,
   isOpen,
   onClose,
-  onRescheduled,
 }: Readonly<RescheduleAppointmentDialogProps>) {
   const t = useTranslations('RescheduleAppointmentDialog');
   const form = useForm<RescheduleAppointment>({
@@ -67,33 +65,24 @@ export function RescheduleAppointmentDialog({
   const selectedHour = useWatch({ control: form.control, name: 'hour' });
   const { availableHours, isLoading, isUnavailable, clear, reload } =
     useAvailableHours(appointment.therapistId, selectedDate);
-  const { isSaving, changeAppointment } = useAppointmentChange(appointment.id);
+  const { isSaving, changeAppointment } = useAppointmentChange(
+    appointment.id,
+    onClose,
+  );
   const hasAvailableHour = availableHours.includes(selectedHour);
 
   const closeDialog = () => {
     if (!isSaving) onClose();
   };
 
-  const submitReschedule = form.handleSubmit(async (change) => {
-    const outcome = await changeAppointment({
-      action: 'reschedule',
-      ...change,
+  const submitReschedule = form.handleSubmit((change) => {
+    changeAppointment({ action: 'reschedule', ...change }, (outcome) => {
+      if (outcome === 'RESCHEDULED') toast.success(t('rescheduled'));
+      else if (outcome === 'SLOT_UNAVAILABLE') {
+        toast.error(t('slotUnavailable'));
+        reload();
+      } else toast.error(t('changeError'));
     });
-
-    if (outcome.action === 'RESCHEDULED') {
-      toast.success(t('rescheduled'));
-      onRescheduled({
-        ...appointment,
-        id: outcome.appointmentId,
-        appointmentDate: outcome.appointmentDate,
-        hour: outcome.hour,
-      });
-    } else if (outcome.action === 'SLOT_UNAVAILABLE') {
-      toast.error(t('slotUnavailable'));
-      reload();
-    } else {
-      toast.error(t('changeError'));
-    }
   });
 
   return (
