@@ -36,7 +36,7 @@ vi.mock('next-intl', () => ({
     }),
 }));
 
-vi.mock('@paypal/react-paypal-js/sdk-v6', () => ({
+vi.mock('@paypal/react-paypal-js', () => ({
   INSTANCE_LOADING_STATE: {
     PENDING: 'pending',
     RESOLVED: 'resolved',
