@@ -9,7 +9,7 @@ import {
   useEligibleMethods,
   usePayPal,
   VenmoOneTimePaymentButton,
-} from '@paypal/react-paypal-js/sdk-v6';
+} from '@paypal/react-paypal-js';
 import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -113,7 +113,12 @@ export function PayPalPaymentButton({
         }
         if (response.status === 500) throw new Error(error);
 
-        setCaptureError(t('error.paymentFailed'));
+        setCaptureError(
+          response.status === 402
+            ? t('error.declined')
+            : t('error.paymentFailed'),
+        );
+        setFailedAttempts((attempts) => attempts + 1);
         return;
       }
 
@@ -150,7 +155,7 @@ export function PayPalPaymentButton({
 
   if (loadingStatus === INSTANCE_LOADING_STATE.REJECTED) {
     return (
-      <p role="alert" className="text-sm text-red-500">
+      <p role="alert" className="text-destructive text-sm">
         {t('error.unavailable')}
       </p>
     );
@@ -181,7 +186,7 @@ export function PayPalPaymentButton({
       )}
       <PayPalGuestPaymentButton key={failedAttempts} {...paymentCallbacks} />
       {captureError && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-destructive text-sm">
           {captureError}
         </p>
       )}

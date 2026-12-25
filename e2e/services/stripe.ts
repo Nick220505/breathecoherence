@@ -47,6 +47,22 @@ export const stripeHandlers = [
     return HttpResponse.json(state.paymentIntents.get(id));
   }),
 
+  http.get(`${STRIPE_API}/payment_intents`, () =>
+    HttpResponse.json({
+      object: 'list',
+      has_more: false,
+      data: [...state.paymentIntents.values()],
+    }),
+  ),
+
+  http.post(`${STRIPE_API}/payment_intents/:id/cancel`, ({ params }) => {
+    const paymentIntent = state.paymentIntents.get(String(params.id));
+    if (!paymentIntent) return notFound();
+
+    paymentIntent.status = 'canceled';
+    return HttpResponse.json(paymentIntent);
+  }),
+
   http.get(`${STRIPE_API}/payment_intents/:id`, ({ params }) => {
     const paymentIntent = state.paymentIntents.get(String(params.id));
     return paymentIntent ? HttpResponse.json(paymentIntent) : notFound();

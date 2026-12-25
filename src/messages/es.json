@@ -432,9 +432,6 @@
     "appointments": "Citas",
     "noAppointments": "No hay citas reservadas en los últimos 12 meses"
   },
-  "ServiceDemandTooltip": {
-    "appointments": "{count, plural, one {# cita} other {# citas}}"
-  },
   "MonthlyTotalsTable": {
     "tableLabel": "Ingresos e impuesto por mes",
     "month": "Mes",
@@ -561,6 +558,10 @@
   },
   "ChatMessage": {
     "recommendedProducts": "Productos Recomendados:"
+  },
+  "ChatMessages": {
+    "label": "Conversación",
+    "scrollToEnd": "Ir al último mensaje"
   },
   "ProductRecommendation": {
     "viewDetails": "Ver Detalles",
@@ -1254,6 +1255,7 @@
     "InsufficientStockError": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
+      "declined": "Tu pago fue rechazado y no se te cobró. Prueba con otra tarjeta u otro método de pago.",
       "unverified": "No pudimos confirmar tu pedido, pero es posible que se te haya cobrado. Revisa los movimientos de PayPal o de tu tarjeta antes de volver a pagar.",
       "unavailable": "PayPal no está disponible en este momento. Elige otro método de pago.",
       "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido."
@@ -1597,9 +1599,7 @@
     "week": "Semana",
     "month": "Mes",
     "year": "Año",
-    "noSales": "No hay ventas en este período"
-  },
-  "SalesOverviewTooltip": {
+    "noSales": "No hay ventas en este período",
     "revenue": "Ingresos",
     "orders": "Pedidos"
   },
@@ -1638,9 +1638,6 @@
     },
     "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
   },
-  "OrderStatusTooltip": {
-    "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Stock de Productos",
     "inStock": "En Stock",
@@ -1649,13 +1646,8 @@
   },
   "ProductStockBarChart": {
     "noProductsFound": "No se encontraron productos",
-    "stockOverview": "Resumen de Stock"
-  },
-  "ProductStockTooltip": {
-    "inStock": "En Stock",
-    "lowStock": "Stock Bajo",
-    "outOfStock": "Sin Stock",
-    "stock": "Stock: {stock, plural, one {# unidad} other {# unidades}}"
+    "stockOverview": "Resumen de Stock",
+    "stock": "Stock"
   },
   "RecentActivityChart": {
     "title": "Actividad Reciente",

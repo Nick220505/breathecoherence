@@ -72,9 +72,14 @@ jobs:
         run: npx vitest --merge-reports --coverage --coverage.reporter=text-summary
 
   database:
-    name: Database and browser tests
+    name: Database and browser tests (${{ matrix.command }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # The second one measures coverage on a build without React Compiler.
+        command: [test:browser, test:browser:coverage]
     services:
       postgres:
         image: postgres:17
@@ -116,12 +121,12 @@ jobs:
           test -z "$(git status --porcelain src/drizzle)"
       - run: npm run test:database
       - run: npx playwright install --with-deps --only-shell chromium
-      - name: Build the app, use it in a browser and check that 80% is covered
-        run: npm run test:browser:coverage
+      - name: Build the app and use it in a browser
+        run: npm run ${{ matrix.command }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
         with:
-          name: browser-tests-report
+          name: ${{ matrix.command == 'test:browser' && 'browser-tests-report' || 'browser-tests-coverage' }}
           path: |
             playwright-report/
             coverage/browser-tests/

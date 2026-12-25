@@ -8,10 +8,13 @@ export const LEAKED_PASSWORD = 'password-from-a-public-leak';
 export const UNREACHABLE_EMAIL_PREFIX = 'unreachable';
 export const NO_PAYMENTS_EMAIL_PREFIX = 'no-payments';
 export const REJECTED_PAYPAL_EMAIL_PREFIX = 'rejected-by-paypal';
+export const DECLINED_CAPTURE_EMAIL_PREFIX = 'declined-capture';
 export const CHANGED_AMOUNT_EMAIL_PREFIX = 'changed-amount';
 export const ASSISTANT_OUTAGE = 'the assistant is down';
 export const ORDERS_QUESTION = 'what do you know about my orders';
 export const VALID_PAYPAL_SIGNATURE = 'signed-by-paypal';
+/** A refund that somebody made in the dashboard of PayPal, for $21.20. */
+export const DASHBOARD_REFUND_PREFIX = 'made-in-the-dashboard';
 export const REJECTED_REFUND_MARK = 'rejected-refund';
 export const PENDING_REFUND_MARK = 'pending-refund';
 

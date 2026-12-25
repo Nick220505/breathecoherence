@@ -4,8 +4,10 @@ import { centsToDecimalString, toCents } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
+  DECLINED_CAPTURE_STATUSES,
   PAYPAL_COUNTRY_CODE,
   PAYPAL_CURRENCY,
+  REQUEST_TIMEOUT_MS,
 } from './constants';
 import { PAYPAL_API_BASE } from './environment';
 import { PayPalApiError } from './errors';
@@ -49,6 +51,7 @@ const requestAccessToken = async (): Promise<string> => {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: 'grant_type=client_credentials',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
     throw new PayPalApiError(
@@ -113,6 +116,7 @@ const paypalRequest = async ({
   const accessToken = await getAccessToken();
 
   let response: Response;
+  let responseText: string;
   try {
     response = await fetch(`${PAYPAL_API_BASE}${path}`, {
       method,
@@ -127,7 +131,9 @@ const paypalRequest = async ({
           : {}),
       },
       body: method === 'GET' ? undefined : body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+    responseText = await response.text();
   } catch (error) {
     throw new PayPalApiError(
       `Failed to reach the PayPal API: ${String(error)}`,
@@ -135,7 +141,6 @@ const paypalRequest = async ({
   }
 
   let parsedBody: unknown = {};
-  const responseText = await response.text();
   if (responseText) {
     try {
       parsedBody = JSON.parse(responseText);
@@ -153,6 +158,7 @@ const paypalRequest = async ({
       buildApiErrorMessage(response.status, parsedBody),
       {
         status: response.status,
+        issue: errorResponse?.details?.[0]?.issue,
         reason: errorResponse?.details?.[0]?.description,
       },
     );
@@ -160,27 +166,49 @@ const paypalRequest = async ({
   return parsedBody;
 };
 
+const toPayPalAmount = (cents: number) => ({
+  currency_code: PAYPAL_CURRENCY,
+  value: centsToDecimalString(cents),
+});
+
 const buildOrderPayload = (input: PayPalOrderInput): string => {
   return JSON.stringify({
     intent: 'CAPTURE',
     purchase_units: [
       {
         amount: {
-          currency_code: PAYPAL_CURRENCY,
-          value: centsToDecimalString(input.amountCents),
+          ...toPayPalAmount(input.amountCents),
+          breakdown: {
+            item_total: toPayPalAmount(input.subtotalCents),
+            tax_total: toPayPalAmount(input.taxCents),
+          },
+        },
+        items: input.items.map(({ name, quantity, priceCents }) => ({
+          name,
+          quantity: String(quantity),
+          unit_amount: toPayPalAmount(priceCents),
+        })),
+        shipping: {
+          name: { full_name: input.customerName },
+          address: {
+            address_line_1: input.customerAddress,
+            admin_area_1: input.customerState,
+            admin_area_2: input.customerCity,
+            postal_code: input.customerZipCode,
+            country_code: PAYPAL_COUNTRY_CODE,
+          },
         },
         custom_id: input.orderId,
+        invoice_id: input.orderId,
       },
     ],
-    payer: {
-      email_address: input.customerEmail,
-      name: { given_name: input.customerName },
-      address: {
-        address_line_1: input.customerAddress,
-        admin_area_1: input.customerState,
-        admin_area_2: input.customerCity,
-        postal_code: input.customerZipCode,
-        country_code: PAYPAL_COUNTRY_CODE,
+    payment_source: {
+      paypal: {
+        email_address: input.customerEmail,
+        experience_context: {
+          shipping_preference: 'SET_PROVIDED_ADDRESS',
+          user_action: 'PAY_NOW',
+        },
       },
     },
   });
@@ -220,6 +248,9 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
     currency: purchaseUnit.amount?.currency_code,
     capture: capture && {
       id: capture.id,
+      isDeclined:
+        capture.status !== undefined &&
+        DECLINED_CAPTURE_STATUSES.includes(capture.status),
       amountCents: toCents(capture.amount.value),
     },
     payerEmail: payer?.email_address,
@@ -264,7 +295,13 @@ const parseRefund = (refundData: unknown): PayPalRefund => {
   if (!success) {
     throw new PayPalApiError('Unexpected PayPal refund response shape');
   }
-  return refund;
+
+  return {
+    id: refund.id,
+    status: refund.status,
+    amountCents: refund.amount && toCents(refund.amount.value),
+    customId: refund.custom_id,
+  };
 };
 
 export const paypal = {
@@ -273,6 +310,7 @@ export const paypal = {
       path: '/v2/checkout/orders',
       method: 'POST',
       body: buildOrderPayload(input),
+      paypalRequestId: `checkout-paypal-${input.orderId}`,
     });
 
     const { success, data: order } = createdOrderSchema.safeParse(createdOrder);
@@ -335,10 +373,7 @@ export const paypal = {
       path: `/v2/payments/captures/${captureId}/refund`,
       method: 'POST',
       body: JSON.stringify({
-        amount: {
-          currency_code: PAYPAL_CURRENCY,
-          value: centsToDecimalString(amountCents),
-        },
+        amount: toPayPalAmount(amountCents),
         custom_id: refundId,
       }),
       paypalRequestId,

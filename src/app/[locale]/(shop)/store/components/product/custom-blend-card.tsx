@@ -34,7 +34,7 @@ export function CustomBlendCard() {
             </span>
             {t('title')}
           </CardTitle>
-          <CardDescription className="text-sm text-gray-600 dark:text-gray-400">
+          <CardDescription className="text-muted-foreground text-sm">
             {t('subtitle')}
           </CardDescription>
         </CardHeader>
@@ -51,7 +51,7 @@ export function CustomBlendCard() {
             />
             <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
           </div>
-          <p className="text-sm leading-relaxed text-gray-600 dark:text-gray-300">
+          <p className="text-muted-foreground text-sm leading-relaxed">
             {t('description')}
           </p>
         </CardContent>

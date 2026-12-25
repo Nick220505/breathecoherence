@@ -1,6 +1,13 @@
 import type { Metadata } from 'next';
+import { CalendarX } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
 import {
   getCurrentDateInFlorida,
   getInitialWeekStart,
@@ -71,7 +78,7 @@ export default async function TherapeuticAppointmentsPage() {
             link: (chunks) => (
               <Link
                 href="/login"
-                className="text-primary font-medium underline underline-offset-4"
+                className="text-brand font-medium underline underline-offset-4"
               >
                 {chunks}
               </Link>
@@ -91,7 +98,14 @@ export default async function TherapeuticAppointmentsPage() {
         </>
       )}
       {!therapistId && bookableSchedules.length === 0 && (
-        <p className="text-muted-foreground">{t('empty')}</p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <CalendarX />
+            </EmptyMedia>
+            <EmptyDescription>{t('empty')}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
       {bookableSchedules.map((schedule) => (
         <section key={schedule.therapistId} className="space-y-4">

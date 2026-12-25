@@ -2,6 +2,8 @@ import { http, HttpResponse } from 'msw/http';
 
 import {
   CHANGED_AMOUNT_EMAIL_PREFIX,
+  DASHBOARD_REFUND_PREFIX,
+  DECLINED_CAPTURE_EMAIL_PREFIX,
   NO_PAYMENTS_EMAIL_PREFIX,
   PENDING_REFUND_MARK,
   REJECTED_PAYPAL_EMAIL_PREFIX,
@@ -14,15 +16,15 @@ const PAYPAL_API = 'https://api-m.sandbox.paypal.com';
 
 interface NewPayPalOrder {
   purchase_units: FakePayPalOrder['purchase_units'];
-  payer?: FakePayPalOrder['payer'];
+  payment_source?: { paypal?: FakePayPalOrder['payer'] };
 }
 
-const isFrom = ({ payer }: Pick<NewPayPalOrder, 'payer'>, prefix: string) =>
+const isFrom = ({ payer }: Pick<FakePayPalOrder, 'payer'>, prefix: string) =>
   Boolean(payer?.email_address?.startsWith(prefix));
 
-const reject = (description: string) =>
+const reject = (description: string, issue?: string) =>
   HttpResponse.json(
-    { message: 'The request was rejected', details: [{ description }] },
+    { message: 'The request was rejected', details: [{ issue, description }] },
     { status: 422 },
   );
 
@@ -44,6 +46,23 @@ export function capturePayPalOrder(order: FakePayPalOrder): FakePayPalOrder {
   return order;
 }
 
+/** PayPal can answer with success and say inside that nothing was charged. */
+const declinePayPalOrder = (order: FakePayPalOrder): FakePayPalOrder => {
+  const declinedOrder = structuredClone(order);
+  const [purchaseUnit] = declinedOrder.purchase_units;
+  declinedOrder.status = 'COMPLETED';
+  purchaseUnit.payments = {
+    captures: [
+      {
+        id: `CAPTURE-${order.id}`,
+        status: 'DECLINED',
+        amount: { value: purchaseUnit.amount.value },
+      },
+    ],
+  };
+  return declinedOrder;
+};
+
 export const paypalHandlers = [
   http.post(`${PAYPAL_API}/v1/oauth2/token`, () =>
     HttpResponse.json({ access_token: 'only-for-tests', expires_in: 32_400 }),
@@ -52,7 +71,8 @@ export const paypalHandlers = [
   http.post<never, NewPayPalOrder>(
     `${PAYPAL_API}/v2/checkout/orders`,
     async ({ request }) => {
-      const { purchase_units, payer } = await request.json();
+      const { purchase_units, payment_source } = await request.json();
+      const payer = payment_source?.paypal;
       if (isFrom({ payer }, NO_PAYMENTS_EMAIL_PREFIX))
         return reject('PayPal is not available');
       if (isFrom({ payer }, CHANGED_AMOUNT_EMAIL_PREFIX))
@@ -95,7 +115,9 @@ export const paypalHandlers = [
       const order = state.paypalOrders.get(params.id);
       if (!order) return notFound();
       if (isFrom(order, REJECTED_PAYPAL_EMAIL_PREFIX))
-        return reject('The account has no money');
+        return reject('The account has no money', 'INSTRUMENT_DECLINED');
+      if (isFrom(order, DECLINED_CAPTURE_EMAIL_PREFIX))
+        return HttpResponse.json(declinePayPalOrder(order));
       return HttpResponse.json(capturePayPalOrder(order));
     },
   ),
@@ -103,6 +125,12 @@ export const paypalHandlers = [
   http.get<{ id: string }>(
     `${PAYPAL_API}/v2/payments/refunds/:id`,
     ({ params }) => {
+      if (params.id.startsWith(DASHBOARD_REFUND_PREFIX))
+        return HttpResponse.json({
+          id: params.id,
+          status: 'COMPLETED',
+          amount: { value: '21.20' },
+        });
       const refund = state.paypalRefunds.get(params.id);
       return refund ? HttpResponse.json(refund) : notFound();
     },

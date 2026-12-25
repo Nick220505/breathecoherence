@@ -40,6 +40,13 @@ export class PaymentAmountMismatchError extends Error {
   }
 }
 
+export class PayPalPaymentDeclinedError extends Error {
+  constructor() {
+    super('PayPal declined the payment');
+    this.name = 'PayPalPaymentDeclinedError';
+  }
+}
+
 export class PayPalCaptureFailedError extends Error {
   constructor() {
     super('Failed to capture the PayPal payment');

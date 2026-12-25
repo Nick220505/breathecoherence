@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 
 import {
   addCalendarDays,
@@ -19,12 +19,14 @@ import {
   db,
   getOrder,
 } from '../support/database';
-import { getEmails, waitForEmail } from '../support/services';
+import { checkout } from '../support/payment-notices';
+import { callService, getEmails, waitForEmail } from '../support/services';
 
 const headers = { Authorization: `Bearer ${testCredentials.CRON_SECRET}` };
 
 test('a scheduled task needs its password', async ({ request }) => {
   for (const task of [
+    'abandoned-orders',
     'appointment-reminders',
     'expired-reservations',
     'order-confirmations',
@@ -57,6 +59,49 @@ test('an expired reservation is cancelled and its units come back', async ({
     .from(products)
     .where(eq(products.id, product.id));
   expect(stock).toBe(6);
+});
+
+test('an online order is cancelled a day later only if nobody paid it', async ({
+  page,
+  customer,
+  request,
+}) => {
+  const orderCard = async () => {
+    const response = await page.request.post(
+      '/api/stripe/create-payment-intent',
+      { data: checkout },
+    );
+    await expect(response).toBeOK();
+    const { orderId, clientSecret } = await response.json();
+    return { orderId, paymentId: clientSecret.split('_secret')[0] };
+  };
+  const unpaid = await orderCard();
+  const paid = await orderCard();
+  const paypal = await createOrder({
+    userId: customer.id,
+    status: 'PENDING',
+    paymentMethod: 'PAYPAL',
+  });
+  const recent = await createOrder({
+    userId: customer.id,
+    status: 'PENDING',
+    paymentMethod: 'PAYPAL',
+  });
+  await callService('pay-with-card', paid.paymentId);
+  await db
+    .update(orders)
+    .set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1_000) })
+    .where(inArray(orders.id, [unpaid.orderId, paid.orderId, paypal.id]));
+
+  await expect(
+    await request.get('/api/cron/abandoned-orders', { headers }),
+  ).toBeOK();
+  const statuses = await Promise.all(
+    [unpaid.orderId, paypal.id, paid.orderId, recent.id].map(
+      async (id) => (await getOrder(id)).status,
+    ),
+  );
+  expect(statuses).toEqual(['CANCELLED', 'CANCELLED', 'PENDING', 'PENDING']);
 });
 
 test('an order without its email receives it later', async ({ request }) => {

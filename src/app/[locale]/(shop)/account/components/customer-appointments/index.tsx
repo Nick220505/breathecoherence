@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, CalendarX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,13 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
 import type { CustomerAppointment } from '@/features/appointments/types';
 import { Link } from '@/i18n/navigation';
 
@@ -75,7 +82,7 @@ export function CustomerAppointments({
       <CardHeader>
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+            <span className="bg-warning text-warning-foreground flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
               <CalendarDays className="h-5 w-5" />
             </span>
             <div className="space-y-1">
@@ -90,12 +97,19 @@ export function CustomerAppointments({
       </CardHeader>
       <CardContent className="space-y-4">
         {appointments.length === 0 ? (
-          <div className="space-y-3">
-            <p className="text-muted-foreground text-sm">{t('empty')}</p>
-            <Button variant="outline" asChild>
-              <Link href="/therapeutic-appointments">{t('book')}</Link>
-            </Button>
-          </div>
+          <Empty>
+            <EmptyHeader>
+              <EmptyMedia>
+                <CalendarX />
+              </EmptyMedia>
+              <EmptyDescription>{t('empty')}</EmptyDescription>
+            </EmptyHeader>
+            <EmptyContent>
+              <Button variant="outline" asChild>
+                <Link href="/therapeutic-appointments">{t('book')}</Link>
+              </Button>
+            </EmptyContent>
+          </Empty>
         ) : (
           appointments.map((appointment) => (
             <AppointmentCard

@@ -3,7 +3,9 @@ import 'server-only';
 import type Stripe from 'stripe';
 
 import { activityService } from '@/features/activity/service';
+import type { Payment } from '@/features/payments/schema';
 import { reportError } from '@/lib/error-alerts';
+import { paypal } from '@/lib/paypal';
 
 import {
   RefundActionNotAllowedError,
@@ -12,12 +14,17 @@ import {
 } from './errors';
 import { toOrderRefund } from './mappers';
 import {
-  getPayPalProviderRefund,
   requestProviderRefund,
+  toPayPalProviderRefund,
   toStripeProviderRefund,
 } from './provider';
 import { refundRepository } from './repository';
-import type { OrderRefund, ProviderRefundUpdate, RefundToSend } from './types';
+import type {
+  DashboardRefund,
+  OrderRefund,
+  ProviderRefundUpdate,
+  RefundToSend,
+} from './types';
 import { stripeRefundMetadataSchema, type RefundAction } from './validators';
 
 export const refundService = {
@@ -81,31 +88,76 @@ export const refundService = {
     return retriedRefund;
   },
 
-  async recordStripeRefund(stripeRefund: Stripe.Refund): Promise<void> {
+  async recordStripeRefund(
+    stripeRefund: Stripe.Refund,
+    payment: Payment | undefined,
+  ): Promise<void> {
+    const providerRefund = toStripeProviderRefund(stripeRefund);
     const { success, data } = stripeRefundMetadataSchema.safeParse(
       stripeRefund.metadata,
     );
-    if (!success) return;
+    if (success) {
+      await recordProviderRefund({
+        id: data.refundId,
+        attempt: data.attempt,
+        ...providerRefund,
+      });
+      return;
+    }
 
-    await recordProviderRefund({
-      id: data.refundId,
-      attempt: data.attempt,
-      ...toStripeProviderRefund(stripeRefund),
+    if (!payment) return;
+    await recordDashboardRefund({
+      payment,
+      amountCents: stripeRefund.amount,
+      providerRefund,
     });
   },
 
-  async recordPayPalRefund(paypalRefundId: string): Promise<void> {
+  async recordPayPalRefund(
+    paypalRefundId: string,
+    payment: Payment | undefined,
+  ): Promise<void> {
     const refund =
       await refundRepository.findByProviderRefundId(paypalRefundId);
-    if (!refund) return;
+    if (!refund && !payment) return;
 
-    const providerRefund = await getPayPalProviderRefund(paypalRefundId);
-    await recordProviderRefund({
-      id: refund.id,
-      attempt: refund.attempt,
-      ...providerRefund,
-    });
+    const paypalRefund = await paypal.getRefund(paypalRefundId);
+    const providerRefund = toPayPalProviderRefund(paypalRefund);
+    if (refund) {
+      await recordProviderRefund({
+        id: refund.id,
+        attempt: refund.attempt,
+        ...providerRefund,
+      });
+      return;
+    }
+
+    const { amountCents, customId } = paypalRefund;
+    const sentRefund = customId && (await refundRepository.findById(customId));
+    if (sentRefund || !payment || !amountCents) return;
+    await recordDashboardRefund({ payment, amountCents, providerRefund });
   },
+};
+
+const recordDashboardRefund = async ({
+  payment: { id: paymentId, orderId },
+  amountCents,
+  providerRefund,
+}: DashboardRefund): Promise<void> => {
+  const { providerRefundId } = providerRefund;
+  const refundInput = { orderId, paymentId, amountCents, providerRefundId };
+  const refund =
+    (await refundRepository.findByProviderRefundId(providerRefundId)) ??
+    (await refundRepository.replaceFailedAttempt(refundInput)) ??
+    (await refundRepository.createFromDashboard(refundInput)) ??
+    (await refundRepository.findByProviderRefundId(providerRefundId));
+  if (!refund) return;
+
+  await recordProviderRefund({
+    id: refund.id,
+    attempt: refund.attempt,
+    ...providerRefund,
+  });
 };
 
 const recordProviderRefund = async (

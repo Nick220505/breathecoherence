@@ -7,12 +7,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
 vi.mock('lucide-react', () => ({
   Bot: () => <div data-testid="bot-icon">Bot</div>,
   MessageSquarePlus: () => <div>New</div>,

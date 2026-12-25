@@ -31,7 +31,9 @@ export interface FakePayPalOrder {
   purchase_units: {
     amount: { currency_code: string; value: string };
     custom_id?: string;
-    payments?: { captures: { id: string; amount: { value: string } }[] };
+    payments?: {
+      captures: { id: string; status?: string; amount: { value: string } }[];
+    };
   }[];
   payer?: { email_address?: string };
 }

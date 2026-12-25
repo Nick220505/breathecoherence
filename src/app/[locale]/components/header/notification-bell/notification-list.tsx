@@ -1,5 +1,12 @@
+import { Bell } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
 import type { UserRole } from '@/features/auth/types';
 import type {
   LowStockNotification,
@@ -37,9 +44,14 @@ export function NotificationList({
         </p>
       )}
       {notifications.length === 0 && !hasLoadError ? (
-        <p className="text-muted-foreground py-8 text-center text-sm">
-          {t('empty')}
-        </p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <Bell />
+            </EmptyMedia>
+            <EmptyDescription>{t('empty')}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       ) : (
         notifications.map((notification) => (
           <article

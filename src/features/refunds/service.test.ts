@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { activityService } from '@/features/activity/service';
+import type { Payment } from '@/features/payments/schema';
 import { reportError } from '@/lib/error-alerts';
 import { PayPalApiError } from '@/lib/paypal/errors';
 
@@ -28,6 +29,8 @@ vi.mock('./repository', () => ({
     findUnfinished: vi.fn(),
     findById: vi.fn(),
     findByProviderRefundId: vi.fn(),
+    createFromDashboard: vi.fn(),
+    replaceFailedAttempt: vi.fn(),
     recordProviderRefund: vi.fn(),
     recordRejection: vi.fn(),
     restart: vi.fn(),
@@ -52,6 +55,16 @@ const buildRefund = (
   payment: { provider: 'STRIPE', providerPaymentId: 'pi_1' },
   ...overrides,
 });
+
+const storedPayment: Payment = {
+  id: 'payment-1',
+  orderId: 'order-1',
+  provider: 'STRIPE',
+  providerPaymentId: 'pi_1',
+  amountCents: 2650,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
 
 const paypalPayment = {
   provider: 'PAYPAL',
@@ -348,7 +361,7 @@ describe('refundService.recordPayPalRefund', () => {
       status: 'FAILED',
     });
 
-    await refundService.recordPayPalRefund('paypal-refund-1');
+    await refundService.recordPayPalRefund('paypal-refund-1', undefined);
 
     expect(refundRepository.recordProviderRefund).toHaveBeenCalledWith({
       id: 'refund-1',
@@ -360,12 +373,65 @@ describe('refundService.recordPayPalRefund', () => {
     expect(reportError).toHaveBeenCalledOnce();
   });
 
-  test('ignores a refund made in the PayPal dashboard', async () => {
+  test('records a refund made in the PayPal dashboard', async () => {
+    vi.mocked(refundRepository.findByProviderRefundId).mockResolvedValue(
+      undefined,
+    );
+    vi.mocked(refundRepository.findById).mockResolvedValue(undefined);
+    vi.mocked(refundRepository.replaceFailedAttempt).mockResolvedValue(
+      undefined,
+    );
+    vi.mocked(refundRepository.createFromDashboard).mockResolvedValue(
+      buildRefund({ id: 'refund-9' }),
+    );
+    paypal.getRefund.mockResolvedValue({
+      id: 'paypal-refund-9',
+      status: 'COMPLETED',
+      amountCents: 1000,
+      customId: 'order-1.signature',
+    });
+
+    await refundService.recordPayPalRefund('paypal-refund-9', storedPayment);
+
+    expect(refundRepository.createFromDashboard).toHaveBeenCalledWith({
+      orderId: 'order-1',
+      paymentId: 'payment-1',
+      amountCents: 1000,
+      providerRefundId: 'paypal-refund-9',
+    });
+    expect(refundRepository.recordProviderRefund).toHaveBeenCalledWith({
+      id: 'refund-9',
+      attempt: 1,
+      providerRefundId: 'paypal-refund-9',
+      status: 'SUCCEEDED',
+      failureReason: null,
+    });
+  });
+
+  test('does not repeat a refund of the store whose answer has not arrived yet', async () => {
+    vi.mocked(refundRepository.findByProviderRefundId).mockResolvedValue(
+      undefined,
+    );
+    paypal.getRefund.mockResolvedValue({
+      id: 'paypal-refund-1',
+      status: 'COMPLETED',
+      amountCents: 2650,
+      customId: 'refund-1',
+    });
+
+    await refundService.recordPayPalRefund('paypal-refund-1', storedPayment);
+
+    expect(refundRepository.findById).toHaveBeenCalledWith('refund-1');
+    expect(refundRepository.replaceFailedAttempt).not.toHaveBeenCalled();
+    expect(refundRepository.createFromDashboard).not.toHaveBeenCalled();
+  });
+
+  test('ignores a refund of a payment that is not from the store', async () => {
     vi.mocked(refundRepository.findByProviderRefundId).mockResolvedValue(
       undefined,
     );
 
-    await refundService.recordPayPalRefund('paypal-refund-9');
+    await refundService.recordPayPalRefund('paypal-refund-9', undefined);
 
     expect(paypal.getRefund).not.toHaveBeenCalled();
     expect(refundRepository.recordProviderRefund).not.toHaveBeenCalled();
@@ -387,7 +453,9 @@ describe('refundService.recordStripeRefund', () => {
       buildRefund({ status: 'FAILED' }),
     );
 
-    await refundService.recordStripeRefund(stripeRefund({}));
+    await refundService.recordStripeRefund(stripeRefund({}), storedPayment);
+
+    expect(refundRepository.createFromDashboard).not.toHaveBeenCalled();
 
     expect(refundRepository.recordProviderRefund).toHaveBeenCalledWith({
       id: 'refund-1',
@@ -401,8 +469,34 @@ describe('refundService.recordStripeRefund', () => {
     );
   });
 
-  test('ignores a refund made in the Stripe dashboard', async () => {
-    await refundService.recordStripeRefund(stripeRefund({ metadata: {} }));
+  test('puts a refund made in the Stripe dashboard in the place of the one that failed', async () => {
+    vi.mocked(refundRepository.findByProviderRefundId).mockResolvedValue(
+      undefined,
+    );
+    vi.mocked(refundRepository.replaceFailedAttempt).mockResolvedValue(
+      buildRefund({ attempt: 2 }),
+    );
+
+    await refundService.recordStripeRefund(
+      stripeRefund({ status: 'succeeded', amount: 2650, metadata: {} }),
+      storedPayment,
+    );
+
+    expect(refundRepository.createFromDashboard).not.toHaveBeenCalled();
+    expect(refundRepository.recordProviderRefund).toHaveBeenCalledWith({
+      id: 'refund-1',
+      attempt: 2,
+      providerRefundId: 're_1',
+      status: 'SUCCEEDED',
+      failureReason: null,
+    });
+  });
+
+  test('ignores a refund of a payment that is not from the store', async () => {
+    await refundService.recordStripeRefund(
+      stripeRefund({ metadata: {} }),
+      undefined,
+    );
 
     expect(refundRepository.recordProviderRefund).not.toHaveBeenCalled();
   });

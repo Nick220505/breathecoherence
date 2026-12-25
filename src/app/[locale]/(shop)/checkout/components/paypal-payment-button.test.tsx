@@ -36,7 +36,7 @@ vi.mock('next-intl', () => ({
     }),
 }));
 
-vi.mock('@paypal/react-paypal-js/sdk-v6', () => ({
+vi.mock('@paypal/react-paypal-js', () => ({
   INSTANCE_LOADING_STATE: {
     PENDING: 'pending',
     RESOLVED: 'resolved',
@@ -281,26 +281,40 @@ describe('PayPalPaymentButton', () => {
     });
   });
 
-  test('lets the customer try again when PayPal did not take the money', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi
-        .fn()
-        .mockResolvedValue(
-          Response.json(
-            { error: 'Failed', errorCode: 'PayPalCaptureFailedError' },
-            { status: 502 },
+  test.each([
+    {
+      errorCode: 'PayPalPaymentDeclinedError',
+      status: 402,
+      message: 'error.declined',
+    },
+    {
+      errorCode: 'PayPalCaptureFailedError',
+      status: 502,
+      message: 'error.paymentFailed',
+    },
+  ])(
+    'lets the customer try again after $errorCode',
+    async ({ errorCode, status, message }) => {
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValue(
+            Response.json({ error: 'Failed', errorCode }, { status }),
           ),
-        ),
-    );
-    renderButton(true);
+      );
+      renderButton(true);
+      const usedGuestButton = screen.getByTestId('guest-button');
 
-    await capturedHandlers.onApprove?.({ orderId: 'paypal-order-1' });
+      await capturedHandlers.onApprove?.({ orderId: 'paypal-order-1' });
 
-    expect(await screen.findByText('error.paymentFailed')).toBeInTheDocument();
-    expect(screen.getByTestId('paypal-button')).toBeInTheDocument();
-    expect(mockRouterPush).not.toHaveBeenCalled();
-  });
+      expect(await screen.findByText(message)).toBeInTheDocument();
+      expect(screen.getByTestId('paypal-button')).toBeInTheDocument();
+      expect(usedGuestButton).not.toBeInTheDocument();
+      expect(screen.getByTestId('guest-button')).toBeInTheDocument();
+      expect(mockRouterPush).not.toHaveBeenCalled();
+    },
+  );
 
   test.each([
     {

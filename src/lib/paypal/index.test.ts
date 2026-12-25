@@ -19,6 +19,9 @@ const tokenResponse = () =>
   Response.json({ access_token: 'token-1', expires_in: 28800 });
 
 const orderInput = {
+  items: [{ name: 'Pendant', quantity: 2, priceCents: 1000 }],
+  subtotalCents: 2000,
+  taxCents: 119,
   amountCents: 2119,
   orderId: 'order-1',
   customerEmail: 'john@example.com',
@@ -94,7 +97,10 @@ describe('paypal.createOrder', () => {
       `${SANDBOX_BASE}/v2/checkout/orders`,
       expect.objectContaining({
         method: 'POST',
-        headers: expect.objectContaining({ Authorization: 'Bearer token-1' }),
+        headers: expect.objectContaining({
+          Authorization: 'Bearer token-1',
+          'PayPal-Request-Id': 'checkout-paypal-order-1',
+        }),
       }),
     );
 
@@ -103,19 +109,42 @@ describe('paypal.createOrder', () => {
       intent: 'CAPTURE',
       purchase_units: [
         {
-          amount: { currency_code: 'USD', value: '21.19' },
+          amount: {
+            currency_code: 'USD',
+            value: '21.19',
+            breakdown: {
+              item_total: { currency_code: 'USD', value: '20.00' },
+              tax_total: { currency_code: 'USD', value: '1.19' },
+            },
+          },
+          items: [
+            {
+              name: 'Pendant',
+              quantity: '2',
+              unit_amount: { currency_code: 'USD', value: '10.00' },
+            },
+          ],
+          shipping: {
+            name: { full_name: 'John Doe' },
+            address: {
+              address_line_1: '1 Main Street',
+              admin_area_1: 'IL',
+              admin_area_2: 'Springfield',
+              postal_code: '62701',
+              country_code: 'US',
+            },
+          },
           custom_id: 'order-1',
+          invoice_id: 'order-1',
         },
       ],
-      payer: {
-        email_address: 'john@example.com',
-        name: { given_name: 'John Doe' },
-        address: {
-          address_line_1: '1 Main Street',
-          admin_area_1: 'IL',
-          admin_area_2: 'Springfield',
-          postal_code: '62701',
-          country_code: 'US',
+      payment_source: {
+        paypal: {
+          email_address: 'john@example.com',
+          experience_context: {
+            shipping_preference: 'SET_PROVIDED_ADDRESS',
+            user_action: 'PAY_NOW',
+          },
         },
       },
     });
@@ -133,6 +162,35 @@ describe('paypal.createOrder', () => {
       `${LIVE_BASE}/v2/checkout/orders`,
       expect.anything(),
     );
+  });
+
+  test('limits how long every request can take', async () => {
+    mockPayPalApi(() => Response.json({ id: 'paypal-order-1' }));
+    const { paypal } = await import('./index');
+
+    await paypal.createOrder(orderInput);
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    for (const [, options] of fetchMock.mock.calls)
+      expect(options.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test('reports a request that was cut while the answer was arriving', async () => {
+    mockPayPalApi(
+      () =>
+        new Response(
+          new ReadableStream({
+            start: (controller) =>
+              controller.error(new DOMException('Timed out', 'TimeoutError')),
+          }),
+        ),
+    );
+    const { paypal } = await import('./index');
+
+    await expect(paypal.createOrder(orderInput)).rejects.toMatchObject({
+      name: 'PayPalApiError',
+      isRejection: false,
+    });
   });
 
   test('caches the access token across requests', async () => {
@@ -365,7 +423,57 @@ describe('paypal refunds', () => {
 
     const order = await paypal.getOrder('paypal-order-1');
 
-    expect(order.capture).toEqual({ id: 'capture-1', amountCents: 2119 });
+    expect(order.capture).toEqual({
+      id: 'capture-1',
+      isDeclined: false,
+      amountCents: 2119,
+    });
+  });
+
+  test.each([
+    { status: 422, issue: 'INSTRUMENT_DECLINED', isDecline: true },
+    { status: 422, issue: 'ORDER_ALREADY_CAPTURED', isDecline: false },
+    { status: 500, issue: 'INSTRUMENT_DECLINED', isDecline: false },
+  ])(
+    'tells whether $issue with status $status is a declined payment',
+    async ({ status, issue, isDecline }) => {
+      mockPayPalApi(() => Response.json({ details: [{ issue }] }, { status }));
+      const { paypal } = await import('./index');
+
+      await expect(
+        paypal.captureOrder('paypal-order-1', 'paypal-capture-order-1'),
+      ).rejects.toMatchObject({ name: 'PayPalApiError', isDecline });
+    },
+  );
+
+  test('reads a declined capture inside a successful answer', async () => {
+    mockPayPalApi(() =>
+      Response.json({
+        id: 'paypal-order-1',
+        status: 'COMPLETED',
+        purchase_units: [
+          {
+            payments: {
+              captures: [
+                {
+                  id: 'capture-1',
+                  status: 'DECLINED',
+                  amount: { currency_code: 'USD', value: '21.19' },
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    const { paypal } = await import('./index');
+
+    const order = await paypal.captureOrder(
+      'paypal-order-1',
+      'paypal-capture-order-1',
+    );
+
+    expect(order.capture?.isDeclined).toBe(true);
   });
 
   test('refunds part of a capture once per request id', async () => {

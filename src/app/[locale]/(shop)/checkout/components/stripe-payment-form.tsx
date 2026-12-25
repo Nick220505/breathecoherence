@@ -7,7 +7,7 @@ import {
   useStripe,
 } from '@stripe/react-stripe-js';
 import { useLocale, useTranslations } from 'next-intl';
-import type { UseFormReturn } from 'react-hook-form';
+import { type UseFormReturn, useFormState } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
@@ -33,10 +33,8 @@ export function StripePaymentForm({
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
   const locale = useLocale();
-  const {
-    trigger,
-    formState: { isValid },
-  } = form;
+  const { control, trigger } = form;
+  const { isValid } = useFormState({ control });
 
   const pay = async (): Promise<boolean> => {
     if (!stripe || !elements) return false;
@@ -98,7 +96,7 @@ export function StripePaymentForm({
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
       <PaymentElement />
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       )}

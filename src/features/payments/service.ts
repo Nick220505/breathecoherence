@@ -13,6 +13,8 @@ import {
 import { toShippingAddress } from '@/features/orders/mappers';
 import { orderService } from '@/features/orders/service';
 import type {
+  AbandonedOrder,
+  AbandonedOrdersRunResult,
   OrderWithItemsAndProducts,
   ShippingAddress,
 } from '@/features/orders/types';
@@ -21,8 +23,10 @@ import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
+import { formatMoney, toCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
+import { PayPalApiError } from '@/lib/paypal/errors';
 import type { PayPalCapture, PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
 
@@ -32,24 +36,33 @@ import {
   PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
   PayPalWebhookIdMissingError,
   StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentRepository } from './repository';
-import type { PaymentInsert } from './schema';
+import type { Payment, PaymentInsert } from './schema';
 import type {
   CardPayment,
   OrderEmailRecipient,
   PaymentDetails,
+  PaymentDispute,
   PaymentRequester,
 } from './types';
 import {
   type PaymentIntentMetadata,
   paymentIntentMetadataSchema,
-  type PayPalWebhookEvent,
+  type PayPalCaptureResource,
+  paypalCaptureResourceSchema,
+  type PayPalDisputeResource,
+  paypalDisputeResourceSchema,
+  type PayPalRefundResource,
+  paypalRefundResourceSchema,
   paypalWebhookEventSchema,
   type PayPalWebhookSignature,
 } from './validators';
+
+const PAYMENT_INTENT_SEARCH_SECONDS = 10 * 60;
 
 export const paymentService = {
   async getPaymentDetails(
@@ -115,14 +128,12 @@ export const paymentService = {
       if (paypalOrder.status !== 'APPROVED' || order.status !== 'PENDING')
         throw new PayPalCaptureFailedError();
 
-      const capturedOrder = await paypal.captureOrder(
-        paypalOrderId,
-        `paypal-capture-${order.id}`,
-      );
+      const capturedOrder = await capturePayPalPayment(paypalOrderId, order.id);
       if (capturedOrder.status !== 'COMPLETED')
         throw new PayPalCaptureFailedError();
       capture = capturedOrder.capture;
     }
+    if (capture?.isDeclined) throw new PayPalPaymentDeclinedError();
 
     try {
       if (!capture)
@@ -242,9 +253,13 @@ export const paymentService = {
       case 'payment_intent.payment_failed':
         await this.handlePaymentIntentFailed(event.data.object);
         break;
+      case 'refund.created':
       case 'refund.updated':
       case 'refund.failed':
-        await refundService.recordStripeRefund(event.data.object);
+        await this.handleStripeRefund(event.data.object);
+        break;
+      case 'charge.dispute.created':
+        await this.handleStripeDispute(event.data.object);
         break;
       default:
         break;
@@ -275,11 +290,20 @@ export const paymentService = {
 
     switch (eventType) {
       case 'PAYMENT.CAPTURE.COMPLETED':
-        await this.handlePayPalCaptureCompleted(resource);
+        await this.handlePayPalCaptureCompleted(
+          paypalCaptureResourceSchema.parse(resource),
+        );
         break;
       case 'PAYMENT.CAPTURE.REFUNDED':
       case 'PAYMENT.REFUND.FAILED':
-        await refundService.recordPayPalRefund(resource.id);
+        await this.handlePayPalRefund(
+          paypalRefundResourceSchema.parse(resource),
+        );
+        break;
+      case 'CUSTOMER.DISPUTE.CREATED':
+        await this.handlePayPalDispute(
+          paypalDisputeResourceSchema.parse(resource),
+        );
         break;
       default:
         break;
@@ -332,10 +356,72 @@ export const paymentService = {
     }
   },
 
+  async cancelAbandonedOrders(): Promise<AbandonedOrdersRunResult> {
+    const abandonedOrders = await orderService.getAbandoned();
+    let cancelledOrders = 0;
+    let failedOrders = 0;
+
+    for (const order of abandonedOrders) {
+      try {
+        const canCancel =
+          order.paymentMethod !== 'CARD' || (await cancelCardPayment(order));
+        if (canCancel && (await orderService.cancelAbandoned(order.id)))
+          cancelledOrders += 1;
+      } catch (error) {
+        failedOrders += 1;
+        reportError('An abandoned order could not be cancelled:', error);
+      }
+    }
+
+    return { cancelledOrders, failedOrders };
+  },
+
+  async handleStripeRefund(refund: Stripe.Refund): Promise<void> {
+    const payment = await findPayment(getPaymentIntentId(refund));
+    await refundService.recordStripeRefund(refund, payment);
+  },
+
+  async handleStripeDispute(dispute: Stripe.Dispute): Promise<void> {
+    const { due_by: dueBy } = dispute.evidence_details;
+    await reportDispute({
+      id: dispute.id,
+      providerName: 'Stripe',
+      providerPaymentId: getPaymentIntentId(dispute),
+      amountCents: dispute.amount,
+      reason: dispute.reason,
+      respondBy: dueBy
+        ? toDateString(new Date(dueBy * 1000).toISOString())
+        : undefined,
+    });
+  },
+
+  async handlePayPalRefund({ id, links }: PayPalRefundResource): Promise<void> {
+    const captureUrl = links.find(({ rel }) => rel === 'up')?.href;
+    const payment = await findPayment(captureUrl?.split('/').at(-1));
+    await refundService.recordPayPalRefund(id, payment);
+  },
+
+  async handlePayPalDispute({
+    dispute_id: id,
+    reason,
+    disputed_transactions: [transaction],
+    dispute_amount: amount,
+    seller_response_due_date: dueDate,
+  }: PayPalDisputeResource): Promise<void> {
+    await reportDispute({
+      id,
+      providerName: 'PayPal',
+      providerPaymentId: transaction?.seller_transaction_id,
+      amountCents: amount && toCents(amount.value),
+      reason,
+      respondBy: dueDate && toDateString(dueDate),
+    });
+  },
+
   async handlePayPalCaptureCompleted({
     id: captureId,
     supplementary_data: relatedData,
-  }: PayPalWebhookEvent['resource']): Promise<void> {
+  }: PayPalCaptureResource): Promise<void> {
     const paypalOrderId = relatedData?.related_ids?.order_id;
     const paypalOrder = paypalOrderId
       ? await paypal.getOrder(paypalOrderId)
@@ -419,6 +505,23 @@ const toCardPayment = (
   amountCents,
 });
 
+const capturePayPalPayment = async (
+  paypalOrderId: string,
+  orderId: string,
+): Promise<PayPalOrder> => {
+  try {
+    const capturedOrder = await paypal.captureOrder(
+      paypalOrderId,
+      `paypal-capture-${orderId}`,
+    );
+    return capturedOrder;
+  } catch (error) {
+    if (error instanceof PayPalApiError && error.isDecline)
+      throw new PayPalPaymentDeclinedError();
+    throw error;
+  }
+};
+
 const toPayPalPayment = (
   { id, amountCents }: PayPalCapture,
   orderId: string,
@@ -443,13 +546,88 @@ const reportAmountMismatch = (
   );
 };
 
+const getPaymentIntentId = ({
+  payment_intent: paymentIntent,
+}: Pick<Stripe.Refund, 'payment_intent'>): string | undefined =>
+  typeof paymentIntent === 'string' ? paymentIntent : paymentIntent?.id;
+
+const findPayment = async (
+  providerPaymentId: string | undefined,
+): Promise<Payment | undefined> => {
+  if (!providerPaymentId) return undefined;
+
+  const payment =
+    await paymentRepository.findByProviderPaymentId(providerPaymentId);
+  return payment;
+};
+
+const toDateString = (timestamp: string): string => timestamp.slice(0, 10);
+
+const reportDispute = async ({
+  id,
+  providerName,
+  providerPaymentId,
+  amountCents,
+  reason,
+  respondBy,
+}: PaymentDispute): Promise<void> => {
+  const payment = await findPayment(providerPaymentId);
+  const details = [
+    `${providerName} dispute ${id}`,
+    payment
+      ? `order ${payment.orderId}`
+      : `payment ${providerPaymentId ?? 'unknown'}, which is not linked to an order`,
+    amountCents === undefined ? undefined : formatMoney(amountCents, 'en'),
+    reason && `reason ${reason}`,
+  ].filter(Boolean);
+  const deadline = respondBy ? ` before ${respondBy}` : '';
+
+  reportError(
+    `${details.join(', ')}. Answer it in the ${providerName} dashboard${deadline}.`,
+  );
+};
+
 const confirmPayment = async (
   payment: PaymentInsert,
 ): Promise<OrderWithItemsAndProducts> => {
   await orderService.getById(payment.orderId);
-  await paymentRepository.create(payment);
+  const newPayment = await paymentRepository.create(payment);
   const paidOrder = await orderService.confirmOnlinePayment(payment.orderId);
+  if (newPayment && paidOrder.status === 'CANCELLED')
+    reportError(
+      `${payment.provider} payment ${payment.providerPaymentId} arrived for the cancelled order ${paidOrder.id}. Refund it in the dashboard of the provider.`,
+    );
   return paidOrder;
+};
+
+const cancelCardPayment = async ({
+  id: orderId,
+  createdAt,
+}: AbandonedOrder): Promise<boolean> => {
+  const orderSeconds = Math.floor(createdAt.getTime() / 1000);
+  const nearbyPaymentIntents = stripe.paymentIntents.list({
+    created: {
+      gte: orderSeconds - PAYMENT_INTENT_SEARCH_SECONDS,
+      lte: orderSeconds + PAYMENT_INTENT_SEARCH_SECONDS,
+    },
+    limit: 100,
+  });
+
+  for await (const { id, status, metadata } of nearbyPaymentIntents) {
+    if (metadata.orderId !== orderId) continue;
+    if (status === 'succeeded') {
+      reportError(
+        `Card payment ${id} succeeded but its order ${orderId} is still pending. Send its payment_intent.succeeded event again from the Stripe dashboard.`,
+      );
+      return false;
+    }
+    if (status === 'processing') return false;
+    if (status !== 'canceled')
+      await stripe.paymentIntents.cancel(id, {
+        cancellation_reason: 'abandoned',
+      });
+  }
+  return true;
 };
 
 const getEmailRecipient = (

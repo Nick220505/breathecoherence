@@ -10,6 +10,7 @@ import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
+import { PayPalApiError } from '@/lib/paypal/errors';
 
 import {
   InvalidWebhookSignatureError,
@@ -17,10 +18,12 @@ import {
   PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
   PayPalWebhookIdMissingError,
   StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentRepository } from './repository';
+import type { Payment } from './schema';
 import { paymentService } from './service';
 
 vi.mock('server-only', () => ({}));
@@ -31,8 +34,12 @@ vi.mock('@/features/refunds/service', () => ({
 vi.mock('@/features/users/service', () => ({
   userService: { getLocale: vi.fn() },
 }));
-vi.mock('./repository', () => ({ paymentRepository: { create: vi.fn() } }));
+vi.mock('./repository', () => ({
+  paymentRepository: { create: vi.fn(), findByProviderPaymentId: vi.fn() },
+}));
 const mockRetrieve = vi.hoisted(() => vi.fn());
+const mockList = vi.hoisted(() => vi.fn());
+const mockCancel = vi.hoisted(() => vi.fn());
 const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockPayPalGetOrder = vi.hoisted(() => vi.fn());
 const mockPayPalCaptureOrder = vi.hoisted(() => vi.fn());
@@ -40,7 +47,11 @@ const mockIsWebhookAuthentic = vi.hoisted(() => vi.fn());
 
 vi.mock('@/lib/stripe', () => ({
   stripe: {
-    paymentIntents: { retrieve: mockRetrieve },
+    paymentIntents: {
+      retrieve: mockRetrieve,
+      list: mockList,
+      cancel: mockCancel,
+    },
     webhooks: { constructEvent: mockConstructEvent },
   },
 }));
@@ -98,6 +109,16 @@ const buildOrder = (
   ],
   ...overrides,
 });
+
+const storedPayment: Payment = {
+  id: 'payment-1',
+  orderId: 'order-1',
+  provider: 'PAYPAL',
+  providerPaymentId: 'capture-1',
+  amountCents: 2125,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
 
 const storedDeliveryDetails = {
   customerName: 'Stored Customer',
@@ -720,10 +741,17 @@ describe('paymentService.processWebhook', () => {
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
-  test.each(['refund.updated', 'refund.failed'])(
+  test.each(['refund.created', 'refund.updated', 'refund.failed'])(
     'records what Stripe says about a refund in %s events',
     async (type) => {
-      const stripeRefund = { id: 're_1', status: 'failed' };
+      const stripeRefund = {
+        id: 're_1',
+        status: 'failed',
+        payment_intent: 'pi_1',
+      };
+      vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+        storedPayment,
+      );
       mockConstructEvent.mockReturnValue({
         type,
         data: { object: stripeRefund },
@@ -731,11 +759,46 @@ describe('paymentService.processWebhook', () => {
 
       await paymentService.processWebhook('{}', 'signature');
 
+      expect(paymentRepository.findByProviderPaymentId).toHaveBeenCalledWith(
+        'pi_1',
+      );
       expect(refundService.recordStripeRefund).toHaveBeenCalledWith(
         stripeRefund,
+        storedPayment,
       );
     },
   );
+
+  test('alerts about a card dispute with its order and the last day to answer', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+      storedPayment,
+    );
+    mockConstructEvent.mockReturnValue({
+      type: 'charge.dispute.created',
+      data: {
+        object: {
+          id: 'dp_1',
+          amount: 2125,
+          reason: 'fraudulent',
+          payment_intent: { id: 'pi_1' },
+          evidence_details: { due_by: Date.UTC(2027, 0, 10) / 1000 },
+        },
+      },
+    });
+
+    await paymentService.processWebhook('{}', 'signature');
+
+    expect(paymentRepository.findByProviderPaymentId).toHaveBeenCalledWith(
+      'pi_1',
+    );
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      'Stripe dispute dp_1, order order-1, $21.25, reason fraudulent. Answer it in the Stripe dashboard before 2027-01-10.',
+    );
+    consoleError.mockRestore();
+  });
 
   test('ignores unrelated event types', async () => {
     mockConstructEvent.mockReturnValue({
@@ -783,7 +846,7 @@ describe('paymentService.capturePayPalOrder', () => {
     mockPayPalCaptureOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     );
   });
@@ -902,7 +965,7 @@ describe('paymentService.capturePayPalOrder', () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     );
 
@@ -1027,6 +1090,60 @@ describe('paymentService.capturePayPalOrder', () => {
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
+  test.each([
+    {
+      answer: 'an error',
+      capture: () =>
+        Promise.reject(
+          new PayPalApiError('Declined', {
+            status: 422,
+            issue: 'INSTRUMENT_DECLINED',
+          }),
+        ),
+    },
+    {
+      answer: 'a declined capture',
+      capture: () =>
+        Promise.resolve(
+          buildPayPalOrder({
+            status: 'COMPLETED',
+            capture: { id: 'capture-1', isDeclined: true, amountCents: 2125 },
+          }),
+        ),
+    },
+  ])(
+    'does not mark the order paid when PayPal declines with $answer',
+    async ({ capture }) => {
+      mockPayPalCaptureOrder.mockImplementation(capture);
+
+      await expect(
+        paymentService.capturePayPalOrder(
+          'paypal-order-1',
+          { id: 'user-1', role: 'USER' },
+          'es',
+        ),
+      ).rejects.toThrow(PayPalPaymentDeclinedError);
+      expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+      expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    },
+  );
+
+  test('does not call a payment declined when PayPal had already captured it', async () => {
+    const alreadyCaptured = new PayPalApiError('Already captured', {
+      status: 422,
+      issue: 'ORDER_ALREADY_CAPTURED',
+    });
+    mockPayPalCaptureOrder.mockRejectedValue(alreadyCaptured);
+
+    await expect(
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        { id: 'user-1', role: 'USER' },
+        'es',
+      ),
+    ).rejects.toBe(alreadyCaptured);
+  });
+
   test('throws when the PayPal order is not linked to an order', async () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({ orderId: undefined }),
@@ -1111,6 +1228,112 @@ describe('paymentService.capturePayPalOrder', () => {
   });
 });
 
+describe('paymentService.cancelAbandonedOrders', () => {
+  const createdAt = new Date('2026-12-29T12:00:00Z');
+  const findPaymentIntents = (...statuses: string[]) =>
+    mockList.mockReturnValue([
+      { id: 'pi_other', status: 'succeeded', metadata: { orderId: 'order-9' } },
+      ...statuses.map((status, index) => ({
+        id: `pi_${index}`,
+        status,
+        metadata: { orderId: 'order-1' },
+      })),
+    ]);
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'CARD', createdAt },
+    ]);
+    vi.mocked(orderService.cancelAbandoned).mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    vi.mocked(console.error).mockRestore();
+  });
+
+  test('cancels the card payment before its order', async () => {
+    findPaymentIntents('canceled', 'requires_payment_method');
+
+    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+      cancelledOrders: 1,
+      failedOrders: 0,
+    });
+    expect(mockList).toHaveBeenCalledExactlyOnceWith({
+      created: {
+        gte: Date.UTC(2026, 11, 29, 11, 50) / 1000,
+        lte: Date.UTC(2026, 11, 29, 12, 10) / 1000,
+      },
+      limit: 100,
+    });
+    expect(mockCancel).toHaveBeenCalledExactlyOnceWith('pi_1', {
+      cancellation_reason: 'abandoned',
+    });
+    expect(mockCancel.mock.invocationCallOrder[0]).toBeLessThan(
+      vi.mocked(orderService.cancelAbandoned).mock.invocationCallOrder[0],
+    );
+  });
+
+  test('cancels an order whose card payment was never created', async () => {
+    findPaymentIntents();
+
+    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+      cancelledOrders: 1,
+      failedOrders: 0,
+    });
+    expect(mockCancel).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { status: 'succeeded', alerts: 1 },
+    { status: 'processing', alerts: 0 },
+  ])(
+    'leaves alone an order whose card payment is $status',
+    async ({ status, alerts }) => {
+      findPaymentIntents(status);
+
+      await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+        cancelledOrders: 0,
+        failedOrders: 0,
+      });
+      expect(mockCancel).not.toHaveBeenCalled();
+      expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledTimes(alerts);
+    },
+  );
+
+  test('cancels a PayPal order without asking Stripe', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'PAYPAL', createdAt },
+    ]);
+
+    await paymentService.cancelAbandonedOrders();
+
+    expect(mockList).not.toHaveBeenCalled();
+    expect(orderService.cancelAbandoned).toHaveBeenCalledWith('order-1');
+  });
+
+  test('goes on with the next order when one fails', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { id: 'order-1', paymentMethod: 'CARD', createdAt },
+      { id: 'order-2', paymentMethod: 'PAYPAL', createdAt },
+    ]);
+    mockList.mockImplementation(() => {
+      throw new Error('Stripe is down');
+    });
+
+    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+      cancelledOrders: 1,
+      failedOrders: 1,
+    });
+    expect(orderService.cancelAbandoned).toHaveBeenCalledExactlyOnceWith(
+      'order-2',
+    );
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+});
+
 describe('paymentService.processPayPalWebhook', () => {
   const signature = {
     authAlgorithm: 'SHA256withRSA',
@@ -1136,7 +1359,7 @@ describe('paymentService.processPayPalWebhook', () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     );
     vi.mocked(orderService.getById).mockResolvedValue(
@@ -1179,6 +1402,26 @@ describe('paymentService.processPayPalWebhook', () => {
     });
   });
 
+  test.each([
+    { isNew: true, alerts: 1 },
+    { isNew: false, alerts: 0 },
+  ])(
+    'alerts once about a payment for a cancelled order (new payment: $isNew)',
+    async ({ isNew, alerts }) => {
+      vi.mocked(paymentRepository.create).mockResolvedValueOnce(
+        isNew ? storedPayment : undefined,
+      );
+      vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
+        buildOrder({ status: 'CANCELLED' }),
+      );
+
+      await paymentService.processPayPalWebhook(captureCompleted, signature);
+
+      expect(console.error).toHaveBeenCalledTimes(alerts);
+      expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
+    },
+  );
+
   test('changes nothing when PayPal did not sign the event', async () => {
     mockIsWebhookAuthentic.mockResolvedValue(false);
 
@@ -1201,16 +1444,73 @@ describe('paymentService.processPayPalWebhook', () => {
   test.each(['PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.REFUND.FAILED'])(
     'records the refund of a %s event',
     async (eventType) => {
+      vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+        storedPayment,
+      );
+
       await paymentService.processPayPalWebhook(
-        buildEvent(eventType),
+        buildEvent(eventType, {
+          links: [
+            {
+              rel: 'self',
+              href: 'https://api.paypal.com/v2/payments/refunds/resource-1',
+            },
+            {
+              rel: 'up',
+              href: 'https://api.paypal.com/v2/payments/captures/capture-1',
+            },
+          ],
+        }),
         signature,
       );
 
+      expect(paymentRepository.findByProviderPaymentId).toHaveBeenCalledWith(
+        'capture-1',
+      );
       expect(refundService.recordPayPalRefund).toHaveBeenCalledExactlyOnceWith(
         'resource-1',
+        storedPayment,
       );
     },
   );
+
+  test('alerts about a dispute with its order and the last day to answer', async () => {
+    vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+      storedPayment,
+    );
+
+    await paymentService.processPayPalWebhook(
+      JSON.stringify({
+        event_type: 'CUSTOMER.DISPUTE.CREATED',
+        resource: {
+          dispute_id: 'PP-D-1',
+          reason: 'MERCHANDISE_OR_SERVICE_NOT_RECEIVED',
+          disputed_transactions: [{ seller_transaction_id: 'capture-1' }],
+          dispute_amount: { currency_code: 'USD', value: '21.25' },
+          seller_response_due_date: '2027-01-10T08:00:00.000Z',
+        },
+      }),
+      signature,
+    );
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'PayPal dispute PP-D-1, order order-1, $21.25, reason MERCHANDISE_OR_SERVICE_NOT_RECEIVED. Answer it in the PayPal dashboard before 2027-01-10.',
+    );
+  });
+
+  test('alerts about a dispute that only has its id', async () => {
+    await paymentService.processPayPalWebhook(
+      JSON.stringify({
+        event_type: 'CUSTOMER.DISPUTE.CREATED',
+        resource: { dispute_id: 'PP-D-2' },
+      }),
+      signature,
+    );
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'PayPal dispute PP-D-2, payment unknown, which is not linked to an order. Answer it in the PayPal dashboard.',
+    );
+  });
 
   test('ignores other events', async () => {
     await paymentService.processPayPalWebhook(
@@ -1233,7 +1533,7 @@ describe('paymentService.processPayPalWebhook', () => {
       event: captureCompleted,
       paypalOrder: buildPayPalOrder({
         orderId: undefined,
-        capture: { id: 'capture-1', amountCents: 2125 },
+        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
       }),
     },
   ])('asks for a review when $reason', async ({ event, paypalOrder }) => {
@@ -1256,7 +1556,7 @@ describe('paymentService.processPayPalWebhook', () => {
       mockPayPalGetOrder.mockResolvedValue(
         buildPayPalOrder({
           status: 'COMPLETED',
-          capture: { id: 'capture-1', amountCents: 2125 },
+          capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
           ...overrides,
         }),
       );

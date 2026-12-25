@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { authService } from '@/features/auth/service';
 import {
   OrderAlreadyProcessedError,
+  OrderCancelledError,
   OrderNotFoundError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
@@ -55,7 +56,10 @@ export async function PUT(
         { status: 404 },
       );
     }
-    if (error instanceof OrderAlreadyProcessedError) {
+    if (
+      error instanceof OrderAlreadyProcessedError ||
+      error instanceof OrderCancelledError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },

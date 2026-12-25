@@ -432,9 +432,6 @@
     "appointments": "Appointments",
     "noAppointments": "No appointments booked in the last 12 months"
   },
-  "ServiceDemandTooltip": {
-    "appointments": "{count, plural, one {# appointment} other {# appointments}}"
-  },
   "MonthlyTotalsTable": {
     "tableLabel": "Income and tax by month",
     "month": "Month",
@@ -561,6 +558,10 @@
   },
   "ChatMessage": {
     "recommendedProducts": "Recommended Products:"
+  },
+  "ChatMessages": {
+    "label": "Conversation",
+    "scrollToEnd": "Go to the latest message"
   },
   "ProductRecommendation": {
     "viewDetails": "View Details",
@@ -1254,6 +1255,7 @@
     "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
     "error": {
       "paymentFailed": "Your PayPal payment could not be processed. Please try again.",
+      "declined": "Your payment was declined and you were not charged. Try another card or payment method.",
       "unverified": "We could not confirm your order, but you may have been charged. Check your PayPal or card activity before you pay again.",
       "unavailable": "PayPal is unavailable right now. Please choose another payment method.",
       "signInRequired": "Please sign in to your account to place your order."
@@ -1597,9 +1599,7 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
-    "noSales": "No sales in this period"
-  },
-  "SalesOverviewTooltip": {
+    "noSales": "No sales in this period",
     "revenue": "Revenue",
     "orders": "Orders"
   },
@@ -1638,9 +1638,6 @@
     },
     "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
   },
-  "OrderStatusTooltip": {
-    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Product Stock",
     "inStock": "In Stock",
@@ -1649,13 +1646,8 @@
   },
   "ProductStockBarChart": {
     "noProductsFound": "No products found",
-    "stockOverview": "Stock Overview"
-  },
-  "ProductStockTooltip": {
-    "inStock": "In Stock",
-    "lowStock": "Low Stock",
-    "outOfStock": "Out of Stock",
-    "stock": "Stock: {stock, plural, one {# unit} other {# units}}"
+    "stockOverview": "Stock Overview",
+    "stock": "Stock"
   },
   "RecentActivityChart": {
     "title": "Recent Activity",

@@ -4,7 +4,8 @@ import { useId, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
 import { hasLocale, useLocale, useTranslations } from 'next-intl';
-import { UseFormReturn } from 'react-hook-form';
+import { useTheme } from 'next-themes';
+import { type UseFormReturn, useFormState } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -49,11 +50,10 @@ export function CheckoutPaymentMethod({
   const locale = useLocale();
   const stripeLocale = hasLocale(routing.locales, locale) ? locale : 'auto';
   const [stripePromise] = useState(() => loadLocalizedStripe(stripeLocale));
+  const { resolvedTheme } = useTheme();
   const id = useId();
-  const {
-    getValues,
-    formState: { isValid, isSubmitting },
-  } = form;
+  const { control, getValues } = form;
+  const { isValid, isSubmitting } = useFormState({ control });
 
   return (
     <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
@@ -95,6 +95,9 @@ export function CheckoutPaymentMethod({
               amount: totalCents,
               currency: CARD_PAYMENT_CURRENCY,
               locale: stripeLocale,
+              appearance: {
+                theme: resolvedTheme === 'dark' ? 'night' : 'stripe',
+              },
             }}
           >
             <StripePaymentForm
@@ -124,7 +127,7 @@ export function CheckoutPaymentMethod({
             {t('physicalPaymentDescription', { days: RESERVATION_DAYS })}
           </p>
           {physicalOrderError && (
-            <p role="alert" className="text-sm text-red-500">
+            <p role="alert" className="text-destructive text-sm">
               {physicalOrderError}
             </p>
           )}

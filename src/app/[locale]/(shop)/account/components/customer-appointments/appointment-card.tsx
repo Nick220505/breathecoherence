@@ -23,7 +23,7 @@ export function AppointmentCard({
   return (
     <article className="bg-card hover:bg-muted/30 flex flex-col justify-between gap-4 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center">
       <div className="flex items-center gap-3">
-        <span className="bg-primary/10 text-primary flex h-11 w-11 shrink-0 items-center justify-center rounded-lg">
+        <span className="bg-primary/10 text-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-lg">
           <CalendarDays className="h-5 w-5" />
         </span>
         <div>

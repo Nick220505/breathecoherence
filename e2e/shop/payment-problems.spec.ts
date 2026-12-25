@@ -6,6 +6,7 @@ import { products } from '@/features/products/schema';
 import { expect, test } from '../fixtures';
 import {
   CHANGED_AMOUNT_EMAIL_PREFIX,
+  DECLINED_CAPTURE_EMAIL_PREFIX,
   NO_PAYMENTS_EMAIL_PREFIX,
   REJECTED_PAYPAL_EMAIL_PREFIX,
   UNREACHABLE_EMAIL_PREFIX,
@@ -162,10 +163,8 @@ test('a card payment that was already made shows its result', async ({
 
 for (const [prefix, message] of [
   [CHANGED_AMOUNT_EMAIL_PREFIX, failures.PayPal],
-  [
-    REJECTED_PAYPAL_EMAIL_PREFIX,
-    /^We could not confirm your order, but you may/,
-  ],
+  [REJECTED_PAYPAL_EMAIL_PREFIX, /^Your payment was declined/],
+  [DECLINED_CAPTURE_EMAIL_PREFIX, /^Your payment was declined/],
 ] as const) {
   test(`a PayPal payment ${prefix} is not accepted`, async ({ page }) => {
     await goToCheckoutWith(page, seedOfLife.id);

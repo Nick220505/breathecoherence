@@ -1,6 +1,15 @@
 export type PayPalEnvironment = 'production' | 'sandbox';
 
+export interface PayPalOrderItem {
+  name: string;
+  quantity: number;
+  priceCents: number;
+}
+
 export interface PayPalOrderInput {
+  items: PayPalOrderItem[];
+  subtotalCents: number;
+  taxCents: number;
   amountCents: number;
   orderId: string;
   customerEmail: string;
@@ -13,6 +22,7 @@ export interface PayPalOrderInput {
 
 export interface PayPalCapture {
   id: string;
+  isDeclined: boolean;
   amountCents: number;
 }
 
@@ -26,6 +36,9 @@ export interface PayPalRefundInput {
 export interface PayPalRefund {
   id: string;
   status: string;
+  amountCents: number | undefined;
+  /** Our refund id, only when our server sent the refund. */
+  customId: string | undefined;
 }
 
 export interface PayPalWebhookInput {

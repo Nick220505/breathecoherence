@@ -14,9 +14,9 @@ export default async function OrderDetailLoading() {
       <div className="mx-auto max-w-4xl">
         <Link
           href="/account/orders"
-          className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="size-4" />
           {t('backToOrders')}
         </Link>
 

@@ -28,6 +28,7 @@ export const orderSchema = z.object({
               .array(
                 z.object({
                   id: z.string().min(1),
+                  status: z.string().min(1).optional(),
                   amount: z.object({ value: z.coerce.number().positive() }),
                 }),
               )
@@ -56,6 +57,8 @@ export const orderSchema = z.object({
 export const refundSchema = z.object({
   id: z.string().min(1),
   status: z.string().min(1),
+  custom_id: z.string().min(1).optional(),
+  amount: z.object({ value: z.coerce.number().positive() }).optional(),
 });
 
 export const webhookVerificationSchema = z.object({
@@ -66,6 +69,11 @@ export const apiErrorResponseSchema = z.object({
   message: z.string().min(1).optional(),
   error_description: z.string().min(1).optional(),
   details: z
-    .array(z.object({ description: z.string().min(1).optional() }))
+    .array(
+      z.object({
+        issue: z.string().min(1).optional(),
+        description: z.string().min(1).optional(),
+      }),
+    )
     .optional(),
 });
