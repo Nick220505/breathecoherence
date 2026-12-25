@@ -1390,6 +1390,9 @@
         "type": "string",
         "enum": ["PAID", "SHIPPED", "CANCELLED"]
       },
+      "OrderItem": {
+        "type": "object"
+      },
       "OrderItemSelection": {
         "type": "object",
         "properties": {

@@ -53,7 +53,7 @@ export async function PATCH(
       );
     }
 
-    const refund = await refundService.applyAction(id, data);
+    const refund = await refundService.applyAction(id, data, session.user.id);
 
     return NextResponse.json<OrderRefund>(refund);
   } catch (error) {

@@ -29,6 +29,7 @@ import {
   getVerificationEmailSubject,
   VerificationEmail,
 } from '@/components/email-templates/verification-email';
+import { activityService } from '@/features/activity/service';
 import {
   AUTH_ALLOWED_HOSTS,
   COMPANY_NAME,
@@ -268,6 +269,20 @@ export const auth = betterAuth({
   },
   databaseHooks: {
     user: {
+      create: {
+        after: async ({ id, name, role }, ctx) => {
+          const adminId = ctx?.context.session?.user.id;
+          if (!adminId || ctx.path !== '/admin/create-user') return;
+
+          await activityService.record({
+            action: 'USER_ROLE_CHANGED',
+            staffId: adminId,
+            entityId: id,
+            entityName: name,
+            newValue: setUserRoleSchema.shape.role.parse(role),
+          });
+        },
+      },
       update: {
         before: async ({ role, twoFactorEnabled }, ctx) => {
           if (twoFactorEnabled && ctx?.context.session) {

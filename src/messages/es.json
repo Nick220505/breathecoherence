@@ -636,6 +636,48 @@
     "next": "Siguiente",
     "position": "Página {page} de {pageCount}"
   },
+  "ActivityPage": {
+    "title": "Actividad",
+    "description": "Cambios que hizo tu equipo en pedidos, reembolsos, productos y roles."
+  },
+  "ActivityLoading": {
+    "title": "Actividad"
+  },
+  "ActivityTable": {
+    "empty": "Todavía no hay cambios.",
+    "date": "Fecha",
+    "person": "Persona",
+    "change": "Cambio",
+    "item": "Elemento",
+    "before": "Antes",
+    "after": "Después",
+    "order": "Pedido #{orderId}",
+    "units": "{count, plural, one {# unidad} other {# unidades}}",
+    "actions": {
+      "ORDER_STATUS_CHANGED": "Estado del pedido",
+      "RETURN_REVIEWED": "Devolución o cambio revisado",
+      "REFUND_RETRIED": "Reembolso enviado de nuevo",
+      "REFUND_MARKED_AS_REFUNDED": "Reembolso hecho a mano",
+      "PRODUCT_CREATED": "Producto creado",
+      "PRODUCT_PRICE_CHANGED": "Precio",
+      "PRODUCT_STOCK_CHANGED": "Existencias",
+      "PRODUCT_DELETED": "Producto eliminado",
+      "USER_ROLE_CHANGED": "Rol"
+    },
+    "values": {
+      "PENDING": "Pendiente",
+      "PAID": "Pagado",
+      "SHIPPED": "Enviado",
+      "RETURNED": "Devuelto",
+      "CANCELLED": "Cancelado",
+      "APPROVED": "Aprobado",
+      "REJECTED": "Rechazado",
+      "USER": "Cliente",
+      "EMPLOYEE": "Empleado",
+      "THERAPIST": "Terapeuta",
+      "ADMIN": "Administrador"
+    }
+  },
   "UsersPage": {
     "title": "Gestión de Usuarios"
   },
@@ -1253,7 +1295,8 @@
     "categories": "Categorías",
     "orders": "Pedidos",
     "reports": "Reportes",
-    "users": "Usuarios"
+    "users": "Usuarios",
+    "activity": "Actividad"
   },
   "SidebarHeader": {
     "panel": "Panel de Control"

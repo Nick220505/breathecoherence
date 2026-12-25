@@ -2,6 +2,8 @@ import 'server-only';
 
 import { cacheLife, cacheTag } from 'next/cache';
 
+import { activityService } from '@/features/activity/service';
+import type { ActivityEntry } from '@/features/activity/types';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
@@ -42,6 +44,40 @@ import type {
   UpdateProduct,
   UpdateProductStatus,
 } from './validators';
+
+interface ProductActivityInput {
+  staffId: string;
+  previousPriceCents: number;
+  product: Product;
+  stockChange: UpdateProduct['stockChange'];
+}
+
+const getProductActivity = ({
+  staffId,
+  previousPriceCents,
+  product,
+  stockChange,
+}: ProductActivityInput): ActivityEntry[] => {
+  const entry = { staffId, entityId: product.id, entityName: product.name };
+  const activity: ActivityEntry[] = [];
+  if (product.priceCents !== previousPriceCents) {
+    activity.push({
+      ...entry,
+      action: 'PRODUCT_PRICE_CHANGED',
+      previousValue: previousPriceCents,
+      newValue: product.priceCents,
+    });
+  }
+  if (stockChange && stockChange.from !== stockChange.to) {
+    activity.push({
+      ...entry,
+      action: 'PRODUCT_STOCK_CHANGED',
+      previousValue: stockChange.from,
+      newValue: stockChange.to,
+    });
+  }
+  return activity;
+};
 
 export const productService = {
   translationConfig: {
@@ -262,6 +298,7 @@ export const productService = {
   async create(
     { image, ...productData }: CreateProduct,
     locale: string,
+    staffId: string,
   ): Promise<Product> {
     const { defaultLocaleData, translations } =
       await translationService.translateFields(
@@ -282,6 +319,13 @@ export const productService = {
 
     await translationService.saveTranslations(newProduct.id, translations);
     expireCatalogCache();
+    await activityService.record({
+      action: 'PRODUCT_CREATED',
+      staffId,
+      entityId: newProduct.id,
+      entityName: newProduct.name,
+      newValue: newProduct.priceCents,
+    });
 
     const translatedProduct = await translationService.getTranslatedEntity(
       newProduct,
@@ -303,6 +347,7 @@ export const productService = {
       stockChange,
     }: UpdateProduct,
     locale: string,
+    staffId: string,
   ): Promise<Product> {
     const currentProduct = await this.getById(id, locale);
     const { defaultLocaleData, translations } =
@@ -347,6 +392,14 @@ export const productService = {
     if (image !== undefined) await deleteProductImage(currentProduct.imageUrl);
     await translationService.saveTranslations(id, translations);
     expireCatalogCache();
+    await activityService.record(
+      ...getProductActivity({
+        staffId,
+        previousPriceCents: currentProduct.priceCents,
+        product: updatedProduct,
+        stockChange,
+      }),
+    );
 
     const translatedProduct = await translationService.getTranslatedEntity(
       updatedProduct,
@@ -373,7 +426,7 @@ export const productService = {
     return translatedProduct;
   },
 
-  async delete(id: string, locale: string): Promise<Product> {
+  async delete(id: string, locale: string, staffId: string): Promise<Product> {
     const translatedProduct = await this.getById(id, locale);
 
     const hasOrders = await productRepository.hasOrders(id);
@@ -383,6 +436,12 @@ export const productService = {
     await deleteProductImage(translatedProduct.imageUrl);
     await translationService.deleteTranslations(id, this.translationConfig);
     expireCatalogCache();
+    await activityService.record({
+      action: 'PRODUCT_DELETED',
+      staffId,
+      entityId: id,
+      entityName: translatedProduct.name,
+    });
 
     return translatedProduct;
   },

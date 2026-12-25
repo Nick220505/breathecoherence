@@ -3,6 +3,8 @@ import type { Messages } from 'next-intl';
 export const SERVER_ONLY_NAMESPACES = [
   'AccountExistsEmail',
   'AccountPage',
+  'ActivityLoading',
+  'ActivityPage',
   'AppointmentEmail',
   'AppointmentsCard',
   'CategoriesCard',
@@ -49,6 +51,7 @@ export const SERVER_ONLY_NAMESPACES = [
 ];
 
 export const DASHBOARD_NAMESPACES = [
+  'ActivityTable',
   'CategoriesError',
   'CategoryFormDialog',
   'CategoryTable',

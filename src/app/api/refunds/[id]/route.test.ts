@@ -59,9 +59,11 @@ describe('Refund API Route', () => {
 
     expect(status).toBe(200);
     expect(body).toMatchObject({ id: 'refund-1', status: 'SUCCEEDED' });
-    expect(refundService.applyAction).toHaveBeenCalledWith('refund-1', {
-      action: 'RETRY',
-    });
+    expect(refundService.applyAction).toHaveBeenCalledWith(
+      'refund-1',
+      { action: 'RETRY' },
+      'employee-1',
+    );
   });
 
   test.each([

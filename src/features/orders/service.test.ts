@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
+import { activityService } from '@/features/activity/service';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
@@ -38,6 +39,9 @@ import type {
 import type { Checkout, OrderEditableStatus } from './validators';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('./repository', () => ({
   orderRepository: {
     findMany: vi.fn(),
@@ -805,6 +809,12 @@ describe('OrderService', () => {
         refund,
       });
       expect(refundService.send).toHaveBeenCalledExactlyOnceWith('refund-1');
+      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+        action: 'RETURN_REVIEWED',
+        staffId: 'employee-1',
+        entityId: 'order-1',
+        newValue: 'APPROVED',
+      });
     });
 
     test('sends no money when there is nothing to refund', async () => {
@@ -863,9 +873,13 @@ describe('OrderService', () => {
         'paid',
       );
       vi.mocked(userService.getLocale).mockResolvedValue('es');
-      const updatedOrder = await orderService.updateStatus('order-1', {
-        status: 'PAID',
-      });
+      const updatedOrder = await orderService.updateStatus(
+        'order-1',
+        {
+          status: 'PAID',
+        },
+        'staff-1',
+      );
       return updatedOrder;
     };
 
@@ -900,6 +914,35 @@ describe('OrderService', () => {
   });
 
   describe('updateStatus', () => {
+    test('records who changed the status', async () => {
+      vi.mocked(orderRepository.updateStatus).mockResolvedValue(buildOrder());
+      vi.mocked(orderRepository.findWithItems).mockResolvedValueOnce(
+        buildOrderWithItems({ status: 'PAID' }),
+      );
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems({ status: 'SHIPPED' }),
+      );
+
+      await orderService.updateStatus(
+        'order-1',
+        { status: 'SHIPPED' },
+        'staff-1',
+      );
+      await orderService.updateStatus(
+        'order-1',
+        { status: 'SHIPPED' },
+        'staff-1',
+      );
+
+      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+        action: 'ORDER_STATUS_CHANGED',
+        staffId: 'staff-1',
+        entityId: 'order-1',
+        previousValue: 'PAID',
+        newValue: 'SHIPPED',
+      });
+    });
+
     test('ships a paid order', async () => {
       const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(
@@ -909,9 +952,13 @@ describe('OrderService', () => {
         .mockResolvedValueOnce(buildOrderWithItems({ status: 'PAID' }))
         .mockResolvedValueOnce(shippedOrder);
 
-      const result = await orderService.updateStatus('order-1', {
-        status: 'SHIPPED',
-      });
+      const result = await orderService.updateStatus(
+        'order-1',
+        {
+          status: 'SHIPPED',
+        },
+        'staff-1',
+      );
 
       expect(result).toEqual(shippedOrder);
       expect(orderRepository.updateStatus).toHaveBeenCalledWith({
@@ -934,9 +981,13 @@ describe('OrderService', () => {
           'paid',
         );
 
-        const result = await orderService.updateStatus('order-1', {
-          status: 'PAID',
-        });
+        const result = await orderService.updateStatus(
+          'order-1',
+          {
+            status: 'PAID',
+          },
+          'staff-1',
+        );
 
         expect(result).toEqual(paidOrder);
         expect(orderRepository.executePaymentTransaction).toHaveBeenCalledWith(
@@ -957,9 +1008,13 @@ describe('OrderService', () => {
         buildOrder({ status: 'CANCELLED' }),
       );
 
-      const result = await orderService.updateStatus('order-1', {
-        status: 'CANCELLED',
-      });
+      const result = await orderService.updateStatus(
+        'order-1',
+        {
+          status: 'CANCELLED',
+        },
+        'staff-1',
+      );
 
       expect(result).toEqual(cancelledOrder);
       expect(orderRepository.cancelReservation).toHaveBeenCalledWith('order-1');
@@ -977,7 +1032,11 @@ describe('OrderService', () => {
         refundId: 'refund-1',
       });
 
-      await orderService.updateStatus('order-1', { status: 'CANCELLED' });
+      await orderService.updateStatus(
+        'order-1',
+        { status: 'CANCELLED' },
+        'staff-1',
+      );
 
       expect(refundService.send).toHaveBeenCalledExactlyOnceWith('refund-1');
       expect(orderRepository.updateStatus).not.toHaveBeenCalled();
@@ -996,7 +1055,11 @@ describe('OrderService', () => {
       );
 
       await expect(
-        orderService.updateStatus('order-1', { status: 'CANCELLED' }),
+        orderService.updateStatus(
+          'order-1',
+          { status: 'CANCELLED' },
+          'staff-1',
+        ),
       ).rejects.toThrow(OrderStatusTransitionError);
       expect(refundService.send).not.toHaveBeenCalled();
     });
@@ -1023,13 +1086,14 @@ describe('OrderService', () => {
         );
 
         await expect(
-          orderService.updateStatus('order-1', { status: to }),
+          orderService.updateStatus('order-1', { status: to }, 'staff-1'),
         ).rejects.toThrow(OrderStatusTransitionError);
         expect(
           orderRepository.executePaymentTransaction,
         ).not.toHaveBeenCalled();
         expect(orderRepository.updateStatus).not.toHaveBeenCalled();
         expect(orderRepository.cancelReservation).not.toHaveBeenCalled();
+        expect(activityService.record).not.toHaveBeenCalled();
       },
     );
 
@@ -1037,9 +1101,13 @@ describe('OrderService', () => {
       const shippedOrder = buildOrderWithItems({ status: 'SHIPPED' });
       vi.mocked(orderRepository.findWithItems).mockResolvedValue(shippedOrder);
 
-      const result = await orderService.updateStatus('order-1', {
-        status: 'SHIPPED',
-      });
+      const result = await orderService.updateStatus(
+        'order-1',
+        {
+          status: 'SHIPPED',
+        },
+        'staff-1',
+      );
 
       expect(result).toEqual(shippedOrder);
       expect(orderRepository.updateStatus).not.toHaveBeenCalled();
@@ -1059,7 +1127,7 @@ describe('OrderService', () => {
       );
 
       await expect(
-        orderService.updateStatus('order-1', { status: 'PAID' }),
+        orderService.updateStatus('order-1', { status: 'PAID' }, 'staff-1'),
       ).rejects.toThrow(OrderStatusTransitionError);
     });
 
@@ -1070,7 +1138,11 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.cancelReservation).mockResolvedValue(undefined);
 
       await expect(
-        orderService.updateStatus('order-1', { status: 'CANCELLED' }),
+        orderService.updateStatus(
+          'order-1',
+          { status: 'CANCELLED' },
+          'staff-1',
+        ),
       ).rejects.toThrow(OrderStatusTransitionError);
     });
 
@@ -1081,7 +1153,7 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.updateStatus).mockResolvedValue(undefined);
 
       await expect(
-        orderService.updateStatus('order-1', { status: 'SHIPPED' }),
+        orderService.updateStatus('order-1', { status: 'SHIPPED' }, 'staff-1'),
       ).rejects.toThrow(OrderStatusTransitionError);
     });
 
@@ -1094,7 +1166,7 @@ describe('OrderService', () => {
       );
 
       await expect(
-        orderService.updateStatus('order-1', { status: 'PAID' }),
+        orderService.updateStatus('order-1', { status: 'PAID' }, 'staff-1'),
       ).rejects.toThrow(InsufficientStockError);
     });
 
@@ -1102,7 +1174,7 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
 
       await expect(
-        orderService.updateStatus('missing', { status: 'SHIPPED' }),
+        orderService.updateStatus('missing', { status: 'SHIPPED' }, 'staff-1'),
       ).rejects.toThrow(OrderNotFoundError);
       expect(orderRepository.updateStatus).not.toHaveBeenCalled();
     });

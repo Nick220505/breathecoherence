@@ -149,6 +149,7 @@ describe('Products API Route', () => {
             expect(productService.create).toHaveBeenCalledWith(
               expect.objectContaining({ name: 'Product 2' }),
               'es',
+              'staff-1',
             );
           },
         });

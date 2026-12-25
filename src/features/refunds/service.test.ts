@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { activityService } from '@/features/activity/service';
 import { reportError } from '@/lib/error-alerts';
 import { PayPalApiError } from '@/lib/paypal/errors';
 
@@ -15,6 +16,9 @@ const { stripeRefunds, paypal } = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('@/lib/stripe', () => ({ stripe: { refunds: stripeRefunds } }));
 vi.mock('@/lib/paypal', () => ({ paypal }));
 vi.mock('@/lib/error-alerts', () => ({ reportError: vi.fn() }));
@@ -259,9 +263,13 @@ describe('refundService.send through PayPal', () => {
 
 describe('refundService.applyAction', () => {
   const retry = () =>
-    refundService.applyAction('refund-1', { action: 'RETRY' });
+    refundService.applyAction('refund-1', { action: 'RETRY' }, 'staff-1');
   const markAsRefunded = () =>
-    refundService.applyAction('refund-1', { action: 'MARK_AS_REFUNDED' });
+    refundService.applyAction(
+      'refund-1',
+      { action: 'MARK_AS_REFUNDED' },
+      'staff-1',
+    );
 
   test('starts a new attempt for a refund that failed', async () => {
     vi.mocked(refundRepository.findById)
@@ -305,6 +313,12 @@ describe('refundService.applyAction', () => {
     await markAsRefunded();
 
     expect(refundRepository.completeByHand).toHaveBeenCalledWith('refund-1');
+    expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+      action: 'REFUND_MARKED_AS_REFUNDED',
+      staffId: 'staff-1',
+      entityId: buildRefund().orderId,
+      newValue: buildRefund().amountCents,
+    });
     expect(stripeRefunds.create).not.toHaveBeenCalled();
   });
 

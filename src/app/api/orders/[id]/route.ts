@@ -107,7 +107,7 @@ export async function PATCH(
       );
     }
 
-    const order = await orderService.updateStatus(id, data);
+    const order = await orderService.updateStatus(id, data, session.user.id);
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
