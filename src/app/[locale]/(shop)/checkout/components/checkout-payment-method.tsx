@@ -4,6 +4,7 @@ import { useId, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
 import { hasLocale, useLocale, useTranslations } from 'next-intl';
+import { useTheme } from 'next-themes';
 import { UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
@@ -49,6 +50,7 @@ export function CheckoutPaymentMethod({
   const locale = useLocale();
   const stripeLocale = hasLocale(routing.locales, locale) ? locale : 'auto';
   const [stripePromise] = useState(() => loadLocalizedStripe(stripeLocale));
+  const { resolvedTheme } = useTheme();
   const id = useId();
   const {
     getValues,
@@ -95,6 +97,9 @@ export function CheckoutPaymentMethod({
               amount: totalCents,
               currency: CARD_PAYMENT_CURRENCY,
               locale: stripeLocale,
+              appearance: {
+                theme: resolvedTheme === 'dark' ? 'night' : 'stripe',
+              },
             }}
           >
             <StripePaymentForm
