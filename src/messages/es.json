@@ -633,7 +633,7 @@
   },
   "ActivityPage": {
     "title": "Actividad",
-    "description": "Cambios que hizo tu equipo en pedidos, reembolsos, productos y roles."
+    "description": "Cambios que hizo tu equipo en pedidos, reembolsos, productos y cuentas."
   },
   "ActivityLoading": {
     "title": "Actividad"
@@ -646,7 +646,8 @@
     "item": "Elemento",
     "before": "Antes",
     "after": "Después",
-    "order": "Pedido #{orderId}",
+    "order": "Pedido #{shortId}",
+    "account": "Cuenta #{shortId}",
     "units": "{count, plural, one {# unidad} other {# unidades}}",
     "actions": {
       "ORDER_STATUS_CHANGED": "Estado del pedido",
@@ -657,7 +658,10 @@
       "PRODUCT_PRICE_CHANGED": "Precio",
       "PRODUCT_STOCK_CHANGED": "Existencias",
       "PRODUCT_DELETED": "Producto eliminado",
-      "USER_ROLE_CHANGED": "Rol"
+      "USER_ROLE_CHANGED": "Rol",
+      "USER_DELETED": "Cuenta eliminada",
+      "USER_SUSPENDED": "Cuenta suspendida",
+      "USER_REACTIVATED": "Cuenta reactivada"
     },
     "values": {
       "PENDING": "Pendiente",
@@ -688,6 +692,9 @@
     "actions": "Acciones",
     "editTooltip": "Editar usuario",
     "deleteTooltip": "Eliminar usuario",
+    "suspendTooltip": "Suspender cuenta",
+    "reactivateTooltip": "Reactivar cuenta",
+    "suspended": "Suspendida",
     "roles": {
       "user": "Cliente",
       "employee": "Empleado",
@@ -769,6 +776,39 @@
       "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas. Podrás cambiar su rol cuando se hayan atendido o cancelado."
     }
   },
+  "SuspendUserDialog": {
+    "title": "Suspender a {name}",
+    "description": "Se cerrará su sesión y no podrá volver a entrar hasta que reactives la cuenta. Sus pedidos y citas se conservan.",
+    "reason": "Motivo (opcional)",
+    "reasonHint": "Solo lo ven los administradores.",
+    "reasonTooLong": "El motivo puede tener hasta 200 caracteres.",
+    "cancel": "Cancelar",
+    "suspend": "Suspender",
+    "suspending": "Suspendiendo",
+    "suspendedTitle": "Cuenta Suspendida",
+    "suspendedDescription": "{name} ya no puede iniciar sesión.",
+    "error": "Error al suspender la cuenta. Por favor, inténtalo de nuevo.",
+    "errors": {
+      "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
+      "YOU_CANNOT_BAN_YOURSELF": "No puedes suspender tu propia cuenta.",
+      "AdminRoleRequiredError": "Ya no tienes el rol de Administrador, así que no puedes suspender cuentas.",
+      "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas. Podrás suspender la cuenta cuando se hayan atendido o cancelado."
+    }
+  },
+  "ReactivateUserDialog": {
+    "title": "Reactivar a {name}",
+    "description": "Podrá volver a iniciar sesión con la misma contraseña y el mismo rol.",
+    "cancel": "Cancelar",
+    "reactivate": "Reactivar",
+    "reactivating": "Reactivando",
+    "reactivatedTitle": "Cuenta Reactivada",
+    "reactivatedDescription": "{name} puede iniciar sesión de nuevo.",
+    "error": "Error al reactivar la cuenta. Por favor, inténtalo de nuevo.",
+    "errors": {
+      "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
+      "AdminRoleRequiredError": "Ya no tienes el rol de Administrador, así que no puedes reactivar cuentas."
+    }
+  },
   "DeleteUserDialog": {
     "deleteConfirmTitle": "Eliminar Usuario",
     "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.",
@@ -778,10 +818,10 @@
     "errors": {
       "USER_NOT_FOUND": "Usuario no encontrado. Puede haber sido eliminado.",
       "YOU_CANNOT_REMOVE_YOURSELF": "No puedes eliminar tu propia cuenta.",
-      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar.",
+      "UserHasOrdersError": "Este usuario tiene pedidos y no se puede eliminar. En su lugar, puedes suspender la cuenta.",
       "UserHasUpcomingAppointmentsError": "Esta persona tiene citas próximas y no se puede eliminar.",
-      "UserHasAppointmentHistoryError": "Esta persona tiene citas en su historial y no se puede eliminar.",
-      "UserHasReviewedReturnsError": "Esta persona revisó solicitudes de devolución y no se puede eliminar. Si ya no debe entrar al panel, cambia su rol a Cliente."
+      "UserHasAppointmentHistoryError": "Esta persona tiene citas en su historial y no se puede eliminar. En su lugar, puedes suspender la cuenta.",
+      "UserHasReviewedReturnsError": "Esta persona revisó solicitudes de devolución y no se puede eliminar. En su lugar, puedes suspender la cuenta."
     }
   },
   "OrderTable": {

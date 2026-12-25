@@ -186,7 +186,7 @@ Client Component ('use client')
   → fetch /api/module
     → API Route Handler (app/api/module/route.ts)
       → authService.getSession() (Better Auth session), unless the endpoint is intentionally public
-      → Check the user's role when the operation is restricted
+      → Check the user's permission when the operation is restricted
       → Validate request body with Zod safeParse
       → Call ONE service method with complete data
         → Service Layer (features/module/service.ts)
@@ -387,7 +387,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
 - **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
 - **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
-- **Authorization:** After authenticating, check `session.user.role` for restricted operations. Return 401 when there is no session and 403 when the role is insufficient.
+- **Authorization:** After authenticating, check restricted operations with `hasPermission(session.user.role, { order: ['update-status'] })` from `@/features/auth/permissions`. Return 401 when there is no session and 403 when the permission is missing.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
 - **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
 - **Validation errors:** Use `z.flattenError(error)` to format Zod validation errors (not the deprecated `.flatten()` method)
@@ -562,7 +562,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
   - Third-party webhooks (`/api/stripe/webhooks`, `/api/paypal/webhooks`). These MUST verify the provider's signature instead of a session.
   - Scheduled jobs (`/api/cron/*`, listed in `vercel.json`). These MUST verify the `CRON_SECRET` bearer token with `rejectUnauthorizedCron` from `@/lib/cron-auth` instead of a session.
 - **Public is not unvalidated:** Public endpoints still validate all input with Zod (webhooks: signature verification first, then payload validation)
-- **Role checks:** Mutations that are restricted to staff must check `session.user.role` (`ADMIN` / `EMPLOYEE`) after authentication
+- **Permission checks:** Never decide what a person may do by comparing the name of the role. Ask `hasPermission(role, permissions)`, on the server and in the browser, about the exact action (`product: ['delete']`). What each role may do is written once, in `src/features/auth/permissions.ts`. Call `hasPermission` where the answer is used: save it in a variable only when the same answer is needed more than once. Comparing the role is right only when it says who the person is, such as showing the customer's side of a notice. A permission does not replace the check of the owner: an order also has to belong to the customer who asks for it.
+- **New restricted action:** add it to `accessControl`, give it to the roles that need it, and add it to `permissions.test.ts`. Add the endpoint to `src/app/api/access.test.ts`, or the page to `dashboard/access.test.tsx`: they try every role.
 - **User isolation:** Database queries should filter by user ID where applicable
 - **Authentication:** Better Auth handles authentication, database sessions, email verification, password resets and admin user management
 
@@ -676,6 +677,7 @@ The collection route (`src/app/api/products/route.ts`) shows a public read and a
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
@@ -723,7 +725,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (session.user.role !== 'ADMIN') {
+    if (!hasPermission(session.user.role, { product: ['create'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },
@@ -758,6 +760,7 @@ The dynamic route (`src/app/api/products/[id]/route.ts`) shows `@pathParams`, ma
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
@@ -819,7 +822,7 @@ export async function DELETE(
       );
     }
 
-    if (session.user.role !== 'ADMIN') {
+    if (!hasPermission(session.user.role, { product: ['delete'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },
@@ -882,12 +885,12 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ## Activity Log
 
-`activity_logs` keeps who on the team changed an order status, a return, a refund, a price, the stock or a role. Administrators read it in `/dashboard/activity`.
+`activity_logs` keeps who on the team changed an order status, a return, a refund, a price, the stock or a role, and who deleted, suspended or reactivated an account. Administrators read it in `/dashboard/activity`.
 
 - When staff can change something about money, stock or access, the service receives the `staffId` and calls `activityService.record()` right after the change is saved. Add the action to `activityActionEnum`, its texts to `ActivityTable` in both languages, and a migration.
 - `record()` never fails the change. If the entry cannot be saved, it sends an error alert.
 - Record only what a person did. Changes made by webhooks and scheduled jobs are not activity of the staff.
-- Never save personal data of customers, passwords or payment details in an entry.
+- Never save personal data of customers, passwords or payment details in an entry. A deleted customer is recorded without the name.
 
 ## Notifications
 

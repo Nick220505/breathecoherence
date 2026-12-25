@@ -28,7 +28,7 @@ export class UserHasReviewedReturnsError extends Error {
 
 export class AdminRoleRequiredError extends Error {
   constructor() {
-    super('Only administrators can change roles');
+    super('Only administrators can manage accounts');
     this.name = 'AdminRoleRequiredError';
   }
 }
