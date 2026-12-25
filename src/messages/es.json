@@ -559,6 +559,10 @@
   "ChatMessage": {
     "recommendedProducts": "Productos Recomendados:"
   },
+  "ChatMessages": {
+    "label": "Conversación",
+    "scrollToEnd": "Ir al último mensaje"
+  },
   "ProductRecommendation": {
     "viewDetails": "Ver Detalles",
     "outOfStock": "Sin stock"

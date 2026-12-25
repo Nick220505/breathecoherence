@@ -16,7 +16,6 @@ interface ChatWindowProps {
   conversationId: number;
   messages: Message[];
   isTyping: boolean;
-  messagesEndRef: React.RefObject<HTMLDivElement | null>;
   onClose: () => void;
   onNewConversation: () => void;
   onSubmit: (values: ChatMessageForm) => Promise<void>;
@@ -27,7 +26,6 @@ export function ChatWindow({
   conversationId,
   messages,
   isTyping,
-  messagesEndRef,
   onClose,
   onNewConversation,
   onSubmit,
@@ -47,7 +45,6 @@ export function ChatWindow({
             key={conversationId}
             messages={messages}
             isTyping={isTyping}
-            messagesEndRef={messagesEndRef}
           />
           <ChatInput onSubmit={onSubmit} disabled={isTyping} />
         </Card>

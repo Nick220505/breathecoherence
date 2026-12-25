@@ -46,7 +46,6 @@ describe('ChatWindow', () => {
   }> = [{ id: '1', content: 'Hello', role: 'user' }];
 
   test('renders chat window with all components', () => {
-    const messagesEndRef = { current: null };
     const { result } = renderHook(() => useForm<ChatMessageForm>());
 
     render(
@@ -55,7 +54,6 @@ describe('ChatWindow', () => {
         conversationId={0}
         messages={mockMessages}
         isTyping={false}
-        messagesEndRef={messagesEndRef}
         onClose={vi.fn()}
         onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
@@ -68,7 +66,6 @@ describe('ChatWindow', () => {
   });
 
   test('calls onClose when close button is clicked', async () => {
-    const messagesEndRef = { current: null };
     const onClose = vi.fn();
     const user = userEvent.setup();
     const { result } = renderHook(() => useForm<ChatMessageForm>());
@@ -79,7 +76,6 @@ describe('ChatWindow', () => {
         conversationId={0}
         messages={mockMessages}
         isTyping={false}
-        messagesEndRef={messagesEndRef}
         onClose={onClose}
         onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
