@@ -1,0 +1,140 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useTranslations } from 'next-intl';
+import { Controller, useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+
+import { FormError } from '@/components/form-error';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
+import { Textarea } from '@/components/ui/textarea';
+import type { UserSummary } from '@/features/users/types';
+import {
+  suspensionReasonSchema,
+  type SuspensionReason,
+} from '@/features/users/validators';
+import { useRouter } from '@/i18n/navigation';
+import { authClient } from '@/lib/auth-client';
+
+interface SuspendUserDialogProps extends React.ComponentProps<typeof Dialog> {
+  user: UserSummary;
+}
+
+export function SuspendUserDialog({
+  user,
+  onOpenChange,
+  ...props
+}: Readonly<SuspendUserDialogProps>) {
+  const t = useTranslations('SuspendUserDialog');
+  const router = useRouter();
+  const form = useForm<SuspensionReason>({
+    resolver: zodResolver(suspensionReasonSchema, {
+      error: () => t('reasonTooLong'),
+    }),
+    defaultValues: { banReason: '' },
+  });
+  const { isSubmitting } = form.formState;
+
+  const suspendUser = form.handleSubmit(async ({ banReason }) => {
+    try {
+      const { error } = await authClient.admin.banUser({
+        userId: user.id,
+        banReason,
+      });
+
+      if (error) {
+        form.setError('root', {
+          message:
+            error.code && t.has(`errors.${error.code}`)
+              ? t(`errors.${error.code}`)
+              : t('error'),
+        });
+        return;
+      }
+
+      toast.success(t('suspendedTitle'), {
+        description: t('suspendedDescription', { name: user.name }),
+      });
+      onOpenChange?.(false);
+      router.refresh();
+    } catch {
+      form.setError('root', { message: t('error') });
+    }
+  });
+
+  return (
+    <Dialog onOpenChange={onOpenChange} {...props}>
+      <DialogContent>
+        <form className="grid gap-4" onSubmit={suspendUser}>
+          <DialogHeader>
+            <DialogTitle>{t('title', { name: user.name })}</DialogTitle>
+            <DialogDescription>{t('description')}</DialogDescription>
+          </DialogHeader>
+
+          <FieldGroup>
+            <Controller
+              control={form.control}
+              name="banReason"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="suspension-reason">
+                    {t('reason')}
+                  </FieldLabel>
+                  <Textarea
+                    {...field}
+                    id="suspension-reason"
+                    disabled={isSubmitting}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'suspension-reason-hint suspension-reason-error'
+                        : 'suspension-reason-hint'
+                    }
+                  />
+                  <FieldDescription id="suspension-reason-hint">
+                    {t('reasonHint')}
+                  </FieldDescription>
+                  <FieldError
+                    id="suspension-reason-error"
+                    errors={[fieldState.error]}
+                  />
+                </Field>
+              )}
+            />
+          </FieldGroup>
+
+          <FormError message={form.formState.errors.root?.message} />
+
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" type="button" disabled={isSubmitting}>
+                {t('cancel')}
+              </Button>
+            </DialogClose>
+            <Button variant="destructive" type="submit" disabled={isSubmitting}>
+              {isSubmitting && <Spinner />}
+              {isSubmitting ? t('suspending') : t('suspend')}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

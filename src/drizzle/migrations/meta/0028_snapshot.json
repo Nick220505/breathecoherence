@@ -1,5 +1,5 @@
 {
-  "id": "652cbad5-70f8-4c4a-a88c-94d0dcb9ccb0",
+  "id": "a177dd5a-ec04-451d-9b56-221431288bf1",
   "prevId": "937ae0e7-c5a1-456e-9ba8-f910e5ffd25d",
   "version": "7",
   "dialect": "postgresql",
@@ -1591,27 +1591,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "orders_created_at_id_idx": {
-          "name": "orders_created_at_id_idx",
-          "columns": [
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -2520,7 +2499,8 @@
         "PRODUCT_PRICE_CHANGED",
         "PRODUCT_STOCK_CHANGED",
         "PRODUCT_DELETED",
-        "USER_ROLE_CHANGED"
+        "USER_ROLE_CHANGED",
+        "USER_DELETED"
       ]
     },
     "public.appointment_notification_event": {

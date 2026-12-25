@@ -8,6 +8,7 @@ import {
   getWeekStart,
 } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { Link } from '@/i18n/navigation';
 import { getPageAlternates } from '@/lib/site-metadata';
@@ -34,9 +35,11 @@ export default async function TherapeuticAppointmentsPage() {
   const t = await getTranslations('TherapeuticAppointmentsPage');
   const today = getCurrentDateInFlorida();
   const weekStart = getInitialWeekStart();
+  const user = session?.user;
   const therapistId =
-    session?.user.role === 'THERAPIST' ? session.user.id : null;
-  const customer = session?.user.role === 'USER' ? session.user : null;
+    user && hasPermission(user.role, { schedule: ['manage'] }) ? user.id : null;
+  const customer =
+    user && hasPermission(user.role, { appointment: ['book'] }) ? user : null;
   const [schedules, slots, therapistAppointments] = await Promise.all([
     appointmentService.getPublicSchedules(),
     appointmentService.getSlotsForWeek(weekStart),
