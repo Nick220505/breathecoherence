@@ -3,6 +3,10 @@ import { describe, expect, test, vi, afterEach } from 'vitest';
 
 import { ChatMessages } from './chat-messages';
 
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}));
+
 vi.mock('./chat-message', () => ({
   ChatMessage: ({ message }: { message: { id: string; content: string } }) => (
     <div data-testid="chat-message">{message.content}</div>
@@ -28,15 +32,7 @@ describe('ChatMessages', () => {
   ];
 
   test('renders messages', () => {
-    const messagesEndRef = { current: null };
-
-    render(
-      <ChatMessages
-        messages={mockMessages}
-        isTyping={false}
-        messagesEndRef={messagesEndRef}
-      />,
-    );
+    render(<ChatMessages messages={mockMessages} isTyping={false} />);
 
     expect(screen.getAllByTestId('chat-message')).toHaveLength(2);
     expect(screen.getByText('Hello')).toBeInTheDocument();
@@ -44,30 +40,31 @@ describe('ChatMessages', () => {
   });
 
   test('renders typing indicator when isTyping is true', () => {
-    const messagesEndRef = { current: null };
-
-    render(
-      <ChatMessages
-        messages={mockMessages}
-        isTyping={true}
-        messagesEndRef={messagesEndRef}
-      />,
-    );
+    render(<ChatMessages messages={mockMessages} isTyping={true} />);
 
     expect(screen.getByTestId('typing-indicator')).toBeInTheDocument();
   });
 
   test('does not render typing indicator when isTyping is false', () => {
-    const messagesEndRef = { current: null };
-
-    render(
-      <ChatMessages
-        messages={mockMessages}
-        isTyping={false}
-        messagesEndRef={messagesEndRef}
-      />,
-    );
+    render(<ChatMessages messages={mockMessages} isTyping={false} />);
 
     expect(screen.getAllByTestId('chat-message')).toHaveLength(2);
+  });
+
+  test('names the conversation and announces new messages', () => {
+    render(<ChatMessages messages={mockMessages} isTyping={false} />);
+
+    expect(screen.getByRole('region', { name: 'label' })).toBeInTheDocument();
+    expect(screen.getByRole('log')).toHaveTextContent('Hi there!');
+  });
+
+  test('keeps each question in view above its answer', () => {
+    const { container } = render(
+      <ChatMessages messages={mockMessages} isTyping={false} />,
+    );
+
+    const anchors = container.querySelectorAll('[data-scroll-anchor="true"]');
+    expect(anchors).toHaveLength(1);
+    expect(anchors[0]).toHaveTextContent('Hello');
   });
 });

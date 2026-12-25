@@ -27,11 +27,8 @@ vi.mock('recharts', () => ({
   ),
   Pie: () => <div data-testid="pie" />,
   Tooltip: () => <div data-testid="tooltip" />,
+  Legend: () => null,
   Label: () => <div data-testid="label" />,
-}));
-
-vi.mock('./order-status-tooltip', () => ({
-  OrderStatusTooltip: () => <div data-testid="order-status-tooltip" />,
 }));
 
 describe('OrderStatusPieChart', () => {

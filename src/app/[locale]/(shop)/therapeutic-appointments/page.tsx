@@ -1,6 +1,13 @@
 import type { Metadata } from 'next';
+import { CalendarX } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+} from '@/components/ui/empty';
 import {
   getCurrentDateInFlorida,
   getInitialWeekStart,
@@ -8,6 +15,7 @@ import {
   getWeekStart,
 } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { Link } from '@/i18n/navigation';
 import { getPageAlternates } from '@/lib/site-metadata';
@@ -34,9 +42,11 @@ export default async function TherapeuticAppointmentsPage() {
   const t = await getTranslations('TherapeuticAppointmentsPage');
   const today = getCurrentDateInFlorida();
   const weekStart = getInitialWeekStart();
+  const user = session?.user;
   const therapistId =
-    session?.user.role === 'THERAPIST' ? session.user.id : null;
-  const customer = session?.user.role === 'USER' ? session.user : null;
+    user && hasPermission(user.role, { schedule: ['manage'] }) ? user.id : null;
+  const customer =
+    user && hasPermission(user.role, { appointment: ['book'] }) ? user : null;
   const [schedules, slots, therapistAppointments] = await Promise.all([
     appointmentService.getPublicSchedules(),
     appointmentService.getSlotsForWeek(weekStart),
@@ -68,7 +78,7 @@ export default async function TherapeuticAppointmentsPage() {
             link: (chunks) => (
               <Link
                 href="/login"
-                className="text-primary font-medium underline underline-offset-4"
+                className="text-brand font-medium underline underline-offset-4"
               >
                 {chunks}
               </Link>
@@ -88,7 +98,14 @@ export default async function TherapeuticAppointmentsPage() {
         </>
       )}
       {!therapistId && bookableSchedules.length === 0 && (
-        <p className="text-muted-foreground">{t('empty')}</p>
+        <Empty>
+          <EmptyHeader>
+            <EmptyMedia>
+              <CalendarX />
+            </EmptyMedia>
+            <EmptyDescription>{t('empty')}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
       {bookableSchedules.map((schedule) => (
         <section key={schedule.therapistId} className="space-y-4">

@@ -57,7 +57,7 @@ export function AgendaSlot({
         type="button"
         aria-label={`${slotLabel}, ${t('blocked')}`}
         onClick={() => onHourSelect(true)}
-        className={`${cellClassName} flex items-center justify-center gap-1 bg-amber-500/20 hover:bg-amber-500/30`}
+        className={`${cellClassName} bg-warning text-warning-foreground hover:bg-warning/70 flex items-center justify-center gap-1`}
       >
         <Lock className="h-3.5 w-3.5" />
         {t('blocked')}
@@ -71,7 +71,7 @@ export function AgendaSlot({
         type="button"
         aria-label={`${slotLabel}, ${t('available')}`}
         onClick={() => onHourSelect(false)}
-        className={`${cellClassName} bg-green-500/80 text-white hover:bg-green-600`}
+        className={`${cellClassName} bg-success text-success-foreground hover:bg-success/70`}
       >
         {t('available')}
       </button>

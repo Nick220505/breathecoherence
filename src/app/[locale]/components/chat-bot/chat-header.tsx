@@ -1,5 +1,4 @@
 import { Bot, MessageSquarePlus, X } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -13,12 +12,7 @@ export function ChatHeader({ onClose, onNewConversation }: ChatHeaderProps) {
   const t = useTranslations('ChatHeader');
 
   return (
-    <motion.div
-      className="bg-brand-gradient flex items-center justify-between border-b p-4 text-white"
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.2 }}
-    >
+    <div className="enter-from-top animation-delay-200 bg-brand-gradient flex items-center justify-between border-b p-4 text-white">
       <div className="flex items-center gap-2">
         <Bot className="h-5 w-5 shrink-0" />
         <h2 className="font-semibold">{t('title')}</h2>
@@ -43,6 +37,6 @@ export function ChatHeader({ onClose, onNewConversation }: ChatHeaderProps) {
           <X className="h-4 w-4" />
         </Button>
       </div>
-    </motion.div>
+    </div>
   );
 }

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { Link, usePathname } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 import { cn } from '@/lib/utils';
@@ -26,7 +27,7 @@ export function SidebarNav() {
   const pathname = usePathname();
   const t = useTranslations('SidebarNav');
   const { data: session } = authClient.useSession();
-  const isManager = session?.user.role === 'ADMIN';
+  const role = session?.user.role;
 
   const navItems: NavItem[] = [
     { href: '/dashboard', label: t('dashboard'), icon: Home, exact: true },
@@ -36,11 +37,19 @@ export function SidebarNav() {
     { href: '/dashboard/reports', label: t('reports'), icon: BarChart3 },
   ];
 
-  if (isManager) {
-    navItems.push(
-      { href: '/dashboard/users', label: t('users'), icon: Users },
-      { href: '/dashboard/activity', label: t('activity'), icon: History },
-    );
+  if (hasPermission(role, { user: ['update'] })) {
+    navItems.push({
+      href: '/dashboard/users',
+      label: t('users'),
+      icon: Users,
+    });
+  }
+  if (hasPermission(role, { activity: ['view'] })) {
+    navItems.push({
+      href: '/dashboard/activity',
+      label: t('activity'),
+      icon: History,
+    });
   }
 
   return (
@@ -54,8 +63,8 @@ export function SidebarNav() {
             key={item.label}
             href={item.href}
             className={cn(
-              'text-muted-foreground hover:text-primary flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
-              isActive && 'bg-muted text-primary',
+              'text-muted-foreground hover:text-brand flex items-center gap-3 rounded-lg px-3 py-2 transition-all',
+              isActive && 'bg-muted text-brand',
             )}
           >
             <item.icon className="h-4 w-4" />

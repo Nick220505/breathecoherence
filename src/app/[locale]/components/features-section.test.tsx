@@ -7,13 +7,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('motion/react', () => ({
-  stagger: () => 0,
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
 afterEach(() => {
   cleanup();
 });

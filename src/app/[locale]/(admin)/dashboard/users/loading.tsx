@@ -21,7 +21,7 @@ export default async function UsersLoading() {
         <div className="flex items-center justify-between">
           <CardTitle>{t('title')}</CardTitle>
           <Button disabled>
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus />
             {t('addUser')}
           </Button>
         </div>

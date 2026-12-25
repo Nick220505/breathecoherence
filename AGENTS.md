@@ -186,7 +186,7 @@ Client Component ('use client')
   → fetch /api/module
     → API Route Handler (app/api/module/route.ts)
       → authService.getSession() (Better Auth session), unless the endpoint is intentionally public
-      → Check the user's role when the operation is restricted
+      → Check the user's permission when the operation is restricted
       → Validate request body with Zod safeParse
       → Call ONE service method with complete data
         → Service Layer (features/module/service.ts)
@@ -285,6 +285,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   4. Relative imports (`./...`, `../...`)
 - **Server Components:** Default for all pages unless client interactivity needed
 - **Client Components:** Mark with `'use client'` directive at top
+- **React Compiler:** `reactCompiler` is on, so React already remembers values and functions between renders in the browser. Write plain functions and values, without `useMemo`, `useCallback` or `memo`. The files that shadcn generates in `src/components/ui` keep theirs. The compiler skips a component that has `finally` or `throw` inside a `try`: it still works, only without that help. The component tests run without the compiler, so check forms and lists in the browser with a production build.
 - **Links and menus:** A link that looks like a button is `<Button asChild><Link /></Button>`, never a button inside a link. The trigger of a menu or dialog is the button itself, so it announces whether it is open. Do not put `whileTap` on an element that wraps a control: Motion makes the wrapper an extra stop for the keyboard.
 - **Form errors:** Mark the field with `aria-invalid` and connect its message with `aria-describedby` (`FormControl` and `FormMessage` already do it). An error that does not belong to a field has `role="alert"`.
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
@@ -387,7 +388,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
 - **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
 - **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
-- **Authorization:** After authenticating, check `session.user.role` for restricted operations. Return 401 when there is no session and 403 when the role is insufficient.
+- **Authorization:** After authenticating, check restricted operations with `hasPermission(session.user.role, { order: ['update-status'] })` from `@/features/auth/permissions`. Return 401 when there is no session and 403 when the permission is missing.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
 - **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
 - **Validation errors:** Use `z.flattenError(error)` to format Zod validation errors (not the deprecated `.flatten()` method)
@@ -480,12 +481,16 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 ### UI Components
 
 - **shadcn/ui:** Use components from `@/components/ui`. They are our own code, with our own changes (the `brand` button, translated close labels, `Field` spacing). To add or update one, look at it first with `npx shadcn@latest add <component> --diff` and bring over only what is needed, importing `cn` from `@/lib/utils`. Never run `shadcn apply` or `shadcn add --overwrite`: they replace those changes. Stay on Radix and the `new-york` style.
+- **Icons next to text:** Leave the space to the container, never to the icon: no `mr-2` on it. `Button` already sets the size and the space of its icons, so inside one write just `<Plus />`. Anywhere else, put `gap-2` on the container and `size-4` on the icon.
 - **Loading spinners:** Use `<Spinner />` from `@/components/ui/spinner`, never an icon with `animate-spin`. It is silent for screen readers because the text next to it already says what is happening. When there is no visible text, add `role="status"` and a translated `aria-label`. Change its size with `size-*`, not with `h-*` and `w-*`. Do not give it a margin (`mr-2`): `Button` already leaves a gap between its children, and any other container uses `gap-2`.
 - **Loading texts:** the spinner already shows that something is in progress, so the text next to it does not end in three dots: `Saving`, not `Saving...`. A button or a message that says it is working always shows a `Spinner`. Three dots are only for text that is cut and for the hint of an empty field, like the one of the chat.
+- **Entrance animations:** content that is visible when a public page opens enters with the CSS utilities of `src/app/globals.css` (`enter-rise`, `enter-zoom`, `enter-from-left`, `enter-from-right`, `enter-from-top`, with `animation-delay-*` to go one after another), never with `motion`: `motion` writes `opacity: 0` in the HTML, so the content stays hidden until the scripts load. `motion` is only for what CSS cannot do: something that leaves the page or appears when scrolling, like the chat window, a product removed from the cart and the sections of the home page. Write it as `m.div` with `import * as m from 'motion/react-m'`, because its code loads after the page.
+- **Empty states:** When a page, a section or a panel has nothing to show, use `Empty` from `@/components/ui/empty`, with an icon in `EmptyMedia` and the next step in `EmptyContent` when there is one. Put the heading tag inside `EmptyTitle` when it is the title of the page or the section. An empty table or chart keeps its one-line message.
 - **Native selects:** Use `NativeSelect` from `@/components/ui/native-select`, never a plain `<select>`. For a styled list use `Select`.
 - **Icons:** Use `lucide-react` (already installed)
 - **Styling:** Tailwind CSS v4 utility classes
-- **Brand colors:** `src/app/globals.css` defines them once: `brand-*` (purple today) and `brand-accent-*` (blue today). Use those names, never `purple-*` or `blue-*`. Gradients are `bg-brand-gradient`, `text-brand-gradient` (titles, with their dark mode colors) and `<Button variant="brand">`. To change the brand, edit that block together with `--primary` and `--ring` in the same file, and the `brand` color in `src/components/email-templates/email-layout.tsx`, because emails cannot read the stylesheet.
+- **Brand colors:** `src/app/globals.css` defines them once: `brand-*` (purple today) and `brand-accent-*` (blue today). Use those names, never `purple-*` or `blue-*`. Gradients are `bg-brand-gradient`, `text-brand-gradient` (titles, with their dark mode colors) and `<Button variant="brand">`. A text or an icon of the brand color on the background is `text-brand`, which is lighter in dark mode; `primary` is for filled buttons and badges. To change the brand, edit that block together with `--brand`, `--primary` and `--ring` in the same file, and the `brand` color in `src/components/email-templates/email-layout.tsx`, because emails cannot read the stylesheet.
+- **Other colors:** use the names of `src/app/globals.css`, never `gray-*`, `red-*`, `green-*`, `amber-*`, `yellow-*` or `orange-*`, which are hard to read in one of the two modes. Secondary text is `text-muted-foreground`, an error is `text-destructive`, and a box or a cell is `bg-success text-success-foreground` or `bg-warning text-warning-foreground`. Those two `-foreground` colors also work alone, for a text or an icon without a box. ESLint reports the others, except in the emails.
 - **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
 - **Form fields:** New forms use `Controller` with `Field`, `FieldLabel` and `FieldError` from `@/components/ui/field`, inside a `FieldGroup`. `FormField`, `FormItem` and the rest of `@/components/ui/form` are the older way: they still work, so move a form to `Field` only when you are already changing it, and never mix both in one form. `Field` does not connect the message to the control by itself, so always add the ids:
 
@@ -513,7 +518,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 - **Shared form pieces:** `FormError` shows the error of the whole form (`form.formState.errors.root?.message`), `PasswordField` is a password with its label and message, for forms that use `FormField`, and `CodeInput` asks for the 6-digit code. They are in `src/components`. The sign-in pages use `AuthCard` from `src/app/[locale]/(auth)/components` for the logo and the frame.
 - **Toasts:** Use `sonner` for notifications
-- **Dialogs:** Use Radix UI Dialog from shadcn/ui
+- **Dialogs:** Use Radix UI Dialog from shadcn/ui. A question that cannot be undone uses `AlertDialog`, which a click outside does not close
+- **Charts:** Recharts inside `ChartContainer`, with `ChartTooltipContent` and `ChartLegendContent` from `@/components/ui/chart`. Use `var(--primary)` for one series and the `--chart-*` colors for several
 - **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder. A page whose `components` folder holds a single main component does not need another folder inside it.
 - **Hooks of a component:** When loading data or sending requests makes a component hard to follow, move that part to a `use-*.ts` file next to it. A hook cannot call `useTranslations`: it returns the data and the error code, and the component chooses the text. `useCheckoutPayment` and `useOrderReceipt` show the pattern.
 - **Create and edit dialogs:** When both have the same fields, write one dialog that edits when it receives the entity and creates otherwise (`ProductFormDialog`, `CategoryFormDialog`). When their fields differ, keep two dialogs and share the common fields (`UserFormFields`).
@@ -559,7 +565,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
   - Third-party webhooks (`/api/stripe/webhooks`, `/api/paypal/webhooks`). These MUST verify the provider's signature instead of a session.
   - Scheduled jobs (`/api/cron/*`, listed in `vercel.json`). These MUST verify the `CRON_SECRET` bearer token with `rejectUnauthorizedCron` from `@/lib/cron-auth` instead of a session.
 - **Public is not unvalidated:** Public endpoints still validate all input with Zod (webhooks: signature verification first, then payload validation)
-- **Role checks:** Mutations that are restricted to staff must check `session.user.role` (`ADMIN` / `EMPLOYEE`) after authentication
+- **Permission checks:** Never decide what a person may do by comparing the name of the role. Ask `hasPermission(role, permissions)`, on the server and in the browser, about the exact action (`product: ['delete']`). What each role may do is written once, in `src/features/auth/permissions.ts`. Call `hasPermission` where the answer is used: save it in a variable only when the same answer is needed more than once. Comparing the role is right only when it says who the person is, such as showing the customer's side of a notice. A permission does not replace the check of the owner: an order also has to belong to the customer who asks for it.
+- **New restricted action:** add it to `accessControl`, give it to the roles that need it, and add it to `permissions.test.ts`. Add the endpoint to `src/app/api/access.test.ts`, or the page to `dashboard/access.test.tsx`: they try every role.
 - **User isolation:** Database queries should filter by user ID where applicable
 - **Authentication:** Better Auth handles authentication, database sessions, email verification, password resets and admin user management
 
@@ -673,6 +680,7 @@ The collection route (`src/app/api/products/route.ts`) shows a public read and a
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
@@ -720,7 +728,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (session.user.role !== 'ADMIN') {
+    if (!hasPermission(session.user.role, { product: ['create'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },
@@ -755,6 +763,7 @@ The dynamic route (`src/app/api/products/[id]/route.ts`) shows `@pathParams`, ma
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
@@ -816,7 +825,7 @@ export async function DELETE(
       );
     }
 
-    if (session.user.role !== 'ADMIN') {
+    if (!hasPermission(session.user.role, { product: ['delete'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Insufficient permissions' },
         { status: 403 },
@@ -879,12 +888,12 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ## Activity Log
 
-`activity_logs` keeps who on the team changed an order status, a return, a refund, a price, the stock or a role. Administrators read it in `/dashboard/activity`.
+`activity_logs` keeps who on the team changed an order status, a return, a refund, a price, the stock or a role, and who deleted, suspended or reactivated an account. Administrators read it in `/dashboard/activity`.
 
 - When staff can change something about money, stock or access, the service receives the `staffId` and calls `activityService.record()` right after the change is saved. Add the action to `activityActionEnum`, its texts to `ActivityTable` in both languages, and a migration.
 - `record()` never fails the change. If the entry cannot be saved, it sends an error alert.
 - Record only what a person did. Changes made by webhooks and scheduled jobs are not activity of the staff.
-- Never save personal data of customers, passwords or payment details in an entry.
+- Never save personal data of customers, passwords or payment details in an entry. A deleted customer is recorded without the name.
 
 ## Notifications
 

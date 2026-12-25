@@ -12,6 +12,8 @@ import { getRoleChangeResult } from './role-changes';
 import type {
   RoleChange,
   RoleChangeResult,
+  SuspensionChange,
+  SuspensionChangeResult,
   UpcomingAppointmentsQuery,
   UserFilters,
   UserSummary,
@@ -22,6 +24,8 @@ const userSummaryColumns = {
   name: users.name,
   email: users.email,
   role: users.role,
+  banned: users.banned,
+  banReason: users.banReason,
   createdAt: users.createdAt,
   updatedAt: users.updatedAt,
 };
@@ -45,6 +49,25 @@ const isUpcomingAppointmentOf = ({
       ),
     ),
   );
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+const lockAdminAndUser = async (
+  transaction: Transaction,
+  { adminId, userId }: { adminId: string; userId: string },
+) => {
+  const lockedUsers = await transaction
+    .select({ id: users.id, role: users.role, banned: users.banned })
+    .from(users)
+    .where(inArray(users.id, [adminId, userId]))
+    .orderBy(asc(users.id))
+    .for('update');
+  const admin = lockedUsers.find(({ id }) => id === adminId);
+  return {
+    adminRole: admin?.banned ? undefined : admin?.role,
+    user: lockedUsers.find(({ id }) => id === userId),
+  };
+};
 
 export const userRepository = {
   findMany({ limit, offset = 0 }: UserFilters = {}): Promise<UserSummary[]> {
@@ -114,21 +137,17 @@ export const userRepository = {
     currentHour,
   }: RoleChange): Promise<RoleChangeResult> {
     const result = await db.transaction(async (transaction) => {
-      const lockedUsers = await transaction
-        .select({ id: users.id, role: users.role })
-        .from(users)
-        .where(inArray(users.id, [adminId, userId]))
-        .orderBy(asc(users.id))
-        .for('update');
-      const admin = lockedUsers.find(({ id }) => id === adminId);
-      const user = lockedUsers.find(({ id }) => id === userId);
+      const { adminRole, user } = await lockAdminAndUser(transaction, {
+        adminId,
+        userId,
+      });
 
       const upcomingAppointmentCount = await transaction.$count(
         therapeuticAppointments,
         isUpcomingAppointmentOf({ userId, currentDate, currentHour }),
       );
       const roleChangeResult = getRoleChangeResult({
-        adminRole: admin?.role,
+        adminRole,
         currentRole: user?.role ?? role,
         newRole: role,
         isOwnRole: userId === adminId,
@@ -138,6 +157,38 @@ export const userRepository = {
 
       await transaction.update(users).set({ role }).where(eq(users.id, userId));
       return roleChangeResult;
+    });
+    return result;
+  },
+
+  async changeSuspension({
+    userId,
+    adminId,
+    isSuspended,
+    currentDate,
+    currentHour,
+  }: SuspensionChange): Promise<SuspensionChangeResult> {
+    const result = await db.transaction(async (transaction) => {
+      const { adminRole, user } = await lockAdminAndUser(transaction, {
+        adminId,
+        userId,
+      });
+      if (adminRole !== 'ADMIN') return 'admin-role-required';
+      if (!user || Boolean(user.banned) === isSuspended) return 'unchanged';
+
+      if (isSuspended) {
+        const upcomingAppointmentCount = await transaction.$count(
+          therapeuticAppointments,
+          isUpcomingAppointmentOf({ userId, currentDate, currentHour }),
+        );
+        if (upcomingAppointmentCount > 0) return 'upcoming-appointments';
+      }
+
+      await transaction
+        .update(users)
+        .set({ banned: isSuspended })
+        .where(eq(users.id, userId));
+      return 'accepted';
     });
     return result;
   },
