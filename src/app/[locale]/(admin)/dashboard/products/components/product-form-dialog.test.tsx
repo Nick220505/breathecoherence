@@ -79,8 +79,6 @@ describe('ProductFormDialog for a new product', () => {
   });
 
   test('sends the new product with its stock and no photo', async () => {
-    Element.prototype.hasPointerCapture = vi.fn(() => false);
-    Element.prototype.scrollIntoView = vi.fn();
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     vi.mocked(fetch).mockResolvedValueOnce(

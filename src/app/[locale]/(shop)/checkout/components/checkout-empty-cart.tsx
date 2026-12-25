@@ -4,7 +4,7 @@ import { ShoppingBag } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import {
   Empty,
   EmptyContent,
@@ -14,6 +14,7 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 export function CheckoutEmptyCart() {
   const t = useTranslations('CheckoutEmptyCart');
@@ -34,9 +35,12 @@ export function CheckoutEmptyCart() {
           <EmptyDescription>{t('emptyCartMessage')}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Button variant="brand" className="px-8" asChild>
-            <Link href="/store">{t('continueShopping')}</Link>
-          </Button>
+          <Link
+            href="/store"
+            className={cn(buttonVariants({ variant: 'brand' }), 'px-8')}
+          >
+            {t('continueShopping')}
+          </Link>
         </EmptyContent>
       </Empty>
     </div>

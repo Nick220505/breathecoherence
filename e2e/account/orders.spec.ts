@@ -94,7 +94,7 @@ test('an exchange can be declined', async ({ page, customer, openWindow }) => {
     .getByRole('button', { name: 'Request a return or exchange' })
     .click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Exchange').click();
+  await dialog.getByRole('radio', { name: 'Exchange' }).click();
   await dialog.getByLabel(/^Units of/).fill('1');
   await dialog.getByLabel('Reason').fill('I prefer another colour');
   await dialog.getByRole('button', { name: 'Send request' }).click();
