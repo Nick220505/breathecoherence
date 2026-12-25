@@ -237,9 +237,6 @@
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Eliminar Producto",
     "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.",
-    "cancel": "Cancelar",
-    "deleting": "Eliminando Producto...",
-    "confirmDelete": "Eliminar",
     "deletedTitle": "Producto Eliminado",
     "deletedDescription": "El producto \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el producto. Por favor, inténtalo de nuevo.",
@@ -265,12 +262,14 @@
       "doneDescription": "El producto \"{name}\" se ofrece de nuevo en la tienda."
     }
   },
+  "ConfirmDeleteDialog": {
+    "cancel": "Cancelar",
+    "deleting": "Eliminando...",
+    "confirmDelete": "Eliminar"
+  },
   "DeleteCategoryDialog": {
     "deleteConfirmTitle": "Eliminar Categoría",
     "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar esta categoría? Esta acción no se puede deshacer.",
-    "cancel": "Cancelar",
-    "deleting": "Eliminando Categoría...",
-    "confirmDelete": "Eliminar",
     "deletedTitle": "Categoría Eliminada",
     "deletedDescription": "La categoría \"{name}\" ha sido eliminada exitosamente.",
     "error": "Error al eliminar la categoría. Por favor, inténtalo de nuevo.",
@@ -772,9 +771,6 @@
   "DeleteUserDialog": {
     "deleteConfirmTitle": "Eliminar Usuario",
     "deleteConfirmDescription": "¿Estás seguro de que deseas eliminar este usuario? Esta acción no se puede deshacer.",
-    "cancel": "Cancelar",
-    "deleting": "Eliminando Usuario...",
-    "confirmDelete": "Eliminar",
     "deletedTitle": "Usuario Eliminado",
     "deletedDescription": "El usuario \"{name}\" ha sido eliminado exitosamente.",
     "error": "Error al eliminar el usuario. Por favor, inténtalo de nuevo.",

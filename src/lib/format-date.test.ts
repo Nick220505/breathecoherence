@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatCalendarDate, formatDate, formatWeekday } from './format-date';
+import {
+  formatCalendarDate,
+  formatDate,
+  formatMonth,
+  formatShortDay,
+  formatWeekday,
+} from './format-date';
 
 const normalize = (text: string) => text.replace(/\s/g, ' ');
 
@@ -29,6 +35,31 @@ describe('formatCalendarDate styles', () => {
       );
     },
   );
+});
+
+describe('formatMonth', () => {
+  test.each([
+    ['en', 'long', 'December 2026'],
+    ['es', 'long', 'diciembre de 2026'],
+    ['en', 'short', 'Dec 26'],
+    ['es', 'short', 'dic 26'],
+  ] as const)(
+    'writes the month in %s with the %s style',
+    (locale, style, expectedMonth) => {
+      expect(normalize(formatMonth('2026-12', locale, style))).toBe(
+        expectedMonth,
+      );
+    },
+  );
+});
+
+describe('formatShortDay', () => {
+  test.each([
+    ['en', 'Jan 6'],
+    ['es', '6 ene'],
+  ])('writes the day and the month in %s', (locale, expectedDay) => {
+    expect(normalize(formatShortDay('2027-01-06', locale))).toBe(expectedDay);
+  });
 });
 
 describe('formatWeekday', () => {
