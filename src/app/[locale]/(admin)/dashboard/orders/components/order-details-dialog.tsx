@@ -57,7 +57,8 @@ export function OrderDetailsDialog({
   }, [orderId, locale]);
 
   const renderOrder = () => {
-    if (hasError) return <p className="text-sm text-red-500">{t('error')}</p>;
+    if (hasError)
+      return <p className="text-destructive text-sm">{t('error')}</p>;
     if (!order) {
       return (
         <p className="text-muted-foreground flex items-center gap-2 text-sm">

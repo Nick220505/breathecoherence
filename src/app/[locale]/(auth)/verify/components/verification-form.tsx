@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { motion, stagger } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -110,19 +109,11 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
-      <motion.div
-        initial="initial"
-        animate="animate"
-        variants={{ animate: { transition: { delayChildren: stagger(0.1) } } }}
-        className="w-full max-w-[450px]"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+      <div className="w-full max-w-[450px]">
+        <div className="enter-rise">
           <Link
             href="/"
-            className="mb-8 flex items-center justify-center gap-2 text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+            className="text-muted-foreground hover:text-foreground mb-8 flex items-center justify-center gap-2 transition-colors"
           >
             <div className="relative h-16 w-48">
               <Image
@@ -135,22 +126,16 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
               />
             </div>
           </Link>
-        </motion.div>
+        </div>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="border-brand-500/10 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50"
-        >
+        <div className="enter-rise border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg">
           <CardHeader className="space-y-2 pb-6">
             <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
               {t('title')}
             </CardTitle>
-            <CardDescription className="text-center text-gray-600 dark:text-gray-400">
+            <CardDescription className="text-muted-foreground text-center">
               {t('description')}{' '}
-              <span className="font-bold text-gray-900 dark:text-gray-100">
-                {email}
-              </span>
+              <span className="text-foreground font-bold">{email}</span>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -197,7 +182,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     t('submit')
                   )}
                 </Button>
-                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-muted-foreground text-center text-sm">
                   {t('noCode')}{' '}
                   <Button
                     type="button"
@@ -209,14 +194,14 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                     {t('resend')}
                   </Button>
                 </p>
-                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+                <p className="text-muted-foreground text-center text-sm">
                   {t('existingAccount')}
                 </p>
               </form>
             </Form>
           </CardContent>
-        </motion.div>
-      </motion.div>
+        </div>
+      </div>
     </div>
   );
 }

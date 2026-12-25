@@ -9,12 +9,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
 vi.mock('react-markdown', () => ({
   default: ({ children }: { children: React.ReactNode }) => (
     <div>{children}</div>

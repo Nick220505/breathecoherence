@@ -12,6 +12,9 @@ export const activityActionEnum = pgEnum('activity_action', [
   'PRODUCT_STOCK_CHANGED',
   'PRODUCT_DELETED',
   'USER_ROLE_CHANGED',
+  'USER_DELETED',
+  'USER_SUSPENDED',
+  'USER_REACTIVATED',
 ]);
 
 export const activityLogs = pgTable(

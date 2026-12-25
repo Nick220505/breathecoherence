@@ -16,7 +16,7 @@ export default function LocaleError({ retry }: Readonly<LocaleErrorProps>) {
 
   return (
     <div className="container mx-auto flex min-h-[70vh] flex-col items-center justify-center gap-6 px-4 py-12 text-center">
-      <div className="flex size-20 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-400">
+      <div className="bg-destructive/10 text-destructive flex size-20 items-center justify-center rounded-full">
         <CircleAlert className="size-10" />
       </div>
       <div className="space-y-3">

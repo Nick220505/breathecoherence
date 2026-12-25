@@ -8,6 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { dashboardService } from '@/features/dashboard/service';
 import {
@@ -45,7 +46,7 @@ export default async function ReportsPage({
   const locale = await getLocale();
   const session = await authService.getSession();
 
-  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+  if (!hasPermission(session?.user.role, { dashboard: ['view'] })) {
     return redirect({ href: '/', locale });
   }
 
