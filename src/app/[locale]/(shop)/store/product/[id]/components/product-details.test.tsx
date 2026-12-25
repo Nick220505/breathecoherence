@@ -18,13 +18,13 @@ vi.mock('@/components/providers/cart-provider', () => ({
   }),
 }));
 
-vi.mock('@/components/ui/add-to-cart-button', () => ({
+vi.mock('./add-to-cart-button', () => ({
   AddToCartButton: ({ onClick }: { onClick: () => void }) => (
     <button onClick={onClick}>Add to Cart</button>
   ),
 }));
 
-vi.mock('@/components/ui/stock-status-badge', () => ({
+vi.mock('@/components/stock-status-badge', () => ({
   StockStatusBadge: () => <div data-testid="stock-badge">In Stock</div>,
 }));
 

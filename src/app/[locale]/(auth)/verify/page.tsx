@@ -4,8 +4,8 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { redirect } from '@/i18n/navigation';
 
-import { VerificationLoading } from './components/loading';
 import { VerificationForm } from './components/verification-form';
+import { VerificationLoading } from './components/verification-loading';
 
 interface VerifyPageProps {
   searchParams?: Promise<{

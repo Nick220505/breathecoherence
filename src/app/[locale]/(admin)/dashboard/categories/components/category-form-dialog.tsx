@@ -31,8 +31,8 @@ import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import type { Category } from '@/features/categories/schema';
 import {
-  createCategorySchema,
-  type CreateCategory,
+  categorySchema,
+  type CategoryInput,
 } from '@/features/categories/validators';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
@@ -52,8 +52,8 @@ export function CategoryFormDialog({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
-  const form = useForm<CreateCategory>({
-    resolver: zodResolver(createCategorySchema, {
+  const form = useForm<CategoryInput>({
+    resolver: zodResolver(categorySchema, {
       error: (issue) => t(`validation.${issue.path?.join('.')}`),
     }),
     defaultValues: {
@@ -62,7 +62,7 @@ export function CategoryFormDialog({
     },
   });
 
-  const handleSubmit = async (values: CreateCategory) => {
+  const handleSubmit = async (values: CategoryInput) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {

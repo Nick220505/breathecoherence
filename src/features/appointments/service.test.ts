@@ -33,7 +33,6 @@ vi.mock('@/components/email-templates/appointment-email', () => ({
 vi.mock('./repository', () => ({
   appointmentRepository: {
     countBooked: vi.fn(),
-    findSchedule: vi.fn(),
     findBookedSlots: vi.fn(),
     findBlockedSlots: vi.fn(),
     findTherapistAppointmentsForWeek: vi.fn(),
@@ -84,24 +83,6 @@ describe('AppointmentService', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-31',
     });
-  });
-
-  test('returns only the schedule fields for a therapist', async () => {
-    vi.mocked(appointmentRepository.findSchedule).mockResolvedValue([
-      {
-        id: 'slot-1',
-        therapistId: 'therapist-1',
-        dayOfWeek: 1,
-        hour: 9,
-        isAvailable: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ]);
-
-    await expect(
-      appointmentService.getSchedule('therapist-1'),
-    ).resolves.toEqual([{ dayOfWeek: 1, hour: 9, isAvailable: true }]);
   });
 
   test('groups public schedules by therapist', async () => {

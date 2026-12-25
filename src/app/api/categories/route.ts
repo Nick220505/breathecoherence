@@ -5,7 +5,7 @@ import { authService } from '@/features/auth/service';
 import { CategoryNameAlreadyExistsError } from '@/features/categories/errors';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
-import { createCategorySchema } from '@/features/categories/validators';
+import { categorySchema } from '@/features/categories/validators';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
 /**
  * Create a new category
  * @description Create a new category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
- * @body CreateCategory
+ * @body CategoryInput
  * @response 201:Category
  * @responseDescription Created category record
  * @openapi
@@ -59,7 +59,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { success, data, error } = createCategorySchema.safeParse(body);
+    const { success, data, error } = categorySchema.safeParse(body);
 
     if (!success) {
       return NextResponse.json<ErrorResponse>(

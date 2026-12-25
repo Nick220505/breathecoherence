@@ -32,12 +32,10 @@ import {
 import { activityService } from '@/features/activity/service';
 import {
   AUTH_ALLOWED_HOSTS,
-  COMPANY_NAME,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PENDING_REGISTRATION_COOKIE,
   PENDING_REGISTRATION_EXPIRY_SECONDS,
-  PRODUCTION_URL,
   VERIFICATION_CODE_ALLOWED_ATTEMPTS,
   VERIFICATION_CODE_EXPIRY_SECONDS,
   VERIFICATION_CODE_LENGTH,
@@ -80,6 +78,7 @@ import { getPathname } from '@/i18n/navigation';
 import { db } from '@/lib/drizzle';
 import { sendEmail } from '@/lib/email';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
+import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
 
 const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 

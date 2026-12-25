@@ -7,7 +7,7 @@ import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { useCart } from '@/components/providers/cart-provider';
-import { AddToCartButton } from '@/components/ui/add-to-cart-button';
+import { StockStatusBadge } from '@/components/stock-status-badge';
 import {
   Select,
   SelectContent,
@@ -15,7 +15,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { LocalizedProduct } from '@/features/products/types';
 import {
@@ -24,6 +23,8 @@ import {
 } from '@/features/products/validators';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
+
+import { AddToCartButton } from './add-to-cart-button';
 
 const fadeInUp = {
   initial: { opacity: 0, y: 20 },

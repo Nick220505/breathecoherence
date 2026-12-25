@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { MAX_ENCODED_IMAGE_LENGTH } from './constants';
+import { MAX_ENCODED_IMAGE_LENGTH } from '@/features/products/constants';
+
 import { readProductImage } from './read-product-image';
 
 const file = new File(['image'], 'photo.jpg', { type: 'image/jpeg' });

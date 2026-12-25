@@ -24,7 +24,7 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-vi.mock('@/components/ui/stock-status-badge', () => ({
+vi.mock('@/components/stock-status-badge', () => ({
   StockStatusBadge: ({ stock }: { stock: number }) => (
     <span data-testid="stock-badge">Stock: {stock}</span>
   ),

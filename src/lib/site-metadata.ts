@@ -1,9 +1,10 @@
 import type { Metadata } from 'next';
 import type { Locale } from 'next-intl';
 
-import { COMPANY_NAME, PRODUCTION_URL } from '@/features/auth/constants';
 import { getPathname } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
+
+import { COMPANY_NAME, PRODUCTION_URL } from './site';
 
 type Href = Parameters<typeof getPathname>[0]['href'];
 type GetHref = (locale: Locale) => Href;

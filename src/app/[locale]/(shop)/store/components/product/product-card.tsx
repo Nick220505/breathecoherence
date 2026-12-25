@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { Package } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { StockStatusBadge } from '@/components/stock-status-badge';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Card,
@@ -13,7 +14,6 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
-import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import {
   FLOWER_ESSENCE_SLUG,
   SACRED_GEOMETRY_SLUG,

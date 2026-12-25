@@ -20,11 +20,12 @@ import {
   MAX_IMAGE_FILE_MEGABYTES,
   PRODUCT_IMAGE_TYPES,
 } from '@/features/products/constants';
-import { readProductImage } from '@/features/products/read-product-image';
 import type {
   ProductForm,
   ProductFormInput,
 } from '@/features/products/validators';
+
+import { readProductImage } from './read-product-image';
 
 const BYTES_PER_MEGABYTE = 1024 * 1024;
 

@@ -15,7 +15,7 @@ import {
 } from 'react-email';
 import colors from 'tailwindcss/colors';
 
-import { COMPANY_NAME } from '@/features/auth/constants';
+import { COMPANY_NAME } from '@/lib/site';
 
 interface EmailLayoutProps {
   children: React.ReactNode;

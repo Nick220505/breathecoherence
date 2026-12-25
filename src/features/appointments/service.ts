@@ -202,15 +202,6 @@ export const appointmentService = {
     return demand;
   },
 
-  async getSchedule(therapistId: string): Promise<ScheduleSlot[]> {
-    const schedules = await appointmentRepository.findSchedule(therapistId);
-    return schedules.map(({ dayOfWeek, hour, isAvailable }) => ({
-      dayOfWeek,
-      hour,
-      isAvailable,
-    }));
-  },
-
   async getPublicSchedules(): Promise<PublicTherapistSchedule[]> {
     const schedules = await appointmentRepository.findPublicSchedules();
     const schedulesByTherapist = new Map<string, PublicTherapistSchedule>();
