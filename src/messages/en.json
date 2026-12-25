@@ -538,6 +538,9 @@
     "placingPhysicalOrder": "Placing order"
   },
   "ChatBot": {
+    "loadError": "We could not open the chat. Check your connection and try again."
+  },
+  "Chat": {
     "welcome": "Welcome to the Breathe Coherence assistant! 👋\n\nI can help you with:\n\n**Products**\n- Sacred Geometry products and Bach Flower Remedies\n- Product information, prices, and recommendations\n\n**Therapeutic appointments**\n- How to book and check open time slots in the appointment calendar\n- Appointments cost $50 USD and are paid in cash at the appointment\n\n**Physical location**\n- Customer service hours: 7:00–18:00 Eastern Time (Florida)\n\nHow can I help you today?",
     "error": "We could not answer your message. Check your connection and try again.",
     "ChatProcessingError": "The assistant is temporarily unavailable. Please try again shortly.",
@@ -1824,7 +1827,8 @@
     "close": "Close"
   },
   "ChatButton": {
-    "open": "Open chat"
+    "open": "Open chat",
+    "opening": "Opening chat"
   },
   "StorePage": {
     "title": "Store",
