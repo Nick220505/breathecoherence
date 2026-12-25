@@ -76,8 +76,6 @@ describe('ProductFormDialog for a new product', () => {
   });
 
   test('sends the new product with its stock and no photo', async () => {
-    Element.prototype.hasPointerCapture = vi.fn(() => false);
-    Element.prototype.scrollIntoView = vi.fn();
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
     vi.mocked(fetch)
@@ -151,6 +149,13 @@ describe('ProductFormDialog for an existing product', () => {
     const [, request] = vi.mocked(fetch).mock.calls[1];
     return JSON.parse(String(request?.body));
   };
+
+  test('never shows the id of a category that did not load', async () => {
+    render(<ProductFormDialog product={product} open />);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+
+    expect(screen.getByRole('combobox')).not.toHaveTextContent('cat1');
+  });
 
   test('does not send the stock when it was not changed', async () => {
     render(<ProductFormDialog product={product} open />);

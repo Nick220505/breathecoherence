@@ -27,15 +27,17 @@ export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
 
   return (
     <Sheet open={isMobileMenuOpen} onOpenChange={setIsMobileMenuOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="hover:bg-primary/10 duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90 md:hidden"
-          aria-label={t('open')}
-        >
-          <Menu className="h-6 w-6" />
-        </Button>
+      <SheetTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="hover:bg-primary/10 duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90 md:hidden"
+            aria-label={t('open')}
+          />
+        }
+      >
+        <Menu className="h-6 w-6" />
       </SheetTrigger>
       <SheetContent
         side="left"
@@ -51,7 +53,7 @@ export function MobileMenu({ navigationItems }: Readonly<MobileMenuProps>) {
         </SheetHeader>
         <div className="mt-8 flex flex-col space-y-4">
           {navigationItems}
-          <div className="flex flex-col space-y-4 border-t pt-4 sm:hidden">
+          <div className="flex flex-col gap-4 border-t pt-4 sm:hidden">
             <LanguageToggle />
             <ThemeToggle />
           </div>

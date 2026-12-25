@@ -171,14 +171,16 @@ export function ProductTable({
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          size="icon"
-                          onClick={() => setEditingProduct(product)}
-                          aria-label={t('editTooltip')}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            size="icon"
+                            onClick={() => setEditingProduct(product)}
+                            aria-label={t('editTooltip')}
+                          />
+                        }
+                      >
+                        <Edit className="h-4 w-4" />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('editTooltip')}</p>
@@ -186,23 +188,25 @@ export function ProductTable({
                     </Tooltip>
                     {canChangeStatus && (
                       <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => setStatusProduct(product)}
-                            aria-label={
-                              product.isActive
-                                ? t('deactivateTooltip')
-                                : t('activateTooltip')
-                            }
-                          >
-                            {product.isActive ? (
-                              <PowerOff className="h-4 w-4" />
-                            ) : (
-                              <Power className="h-4 w-4" />
-                            )}
-                          </Button>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => setStatusProduct(product)}
+                              aria-label={
+                                product.isActive
+                                  ? t('deactivateTooltip')
+                                  : t('activateTooltip')
+                              }
+                            />
+                          }
+                        >
+                          {product.isActive ? (
+                            <PowerOff className="h-4 w-4" />
+                          ) : (
+                            <Power className="h-4 w-4" />
+                          )}
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>
@@ -215,15 +219,17 @@ export function ProductTable({
                     )}
                     {canDelete && (
                       <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="destructive"
-                            size="icon"
-                            onClick={() => setDeletingProduct(product)}
-                            aria-label={t('deleteTooltip')}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="destructive"
+                              size="icon"
+                              onClick={() => setDeletingProduct(product)}
+                              aria-label={t('deleteTooltip')}
+                            />
+                          }
+                        >
+                          <Trash2 className="h-4 w-4" />
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>{t('deleteTooltip')}</p>

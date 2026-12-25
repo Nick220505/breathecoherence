@@ -4,7 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderStateBadge } from '@/components/order-state-badge';
 import { PaymentMethodLabel } from '@/components/payment-method-label';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
   Empty,
@@ -73,9 +73,9 @@ export default async function OrderHistoryPage({
             <EmptyDescription>{t('noOrdersMessage')}</EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
-            <Button asChild>
-              <Link href="/store">{t('browseProducts')}</Link>
-            </Button>
+            <Link href="/store" className={buttonVariants()}>
+              {t('browseProducts')}
+            </Link>
           </EmptyContent>
         </Empty>
       </div>
@@ -132,19 +132,21 @@ export default async function OrderHistoryPage({
                     {formatMoney(order.totalCents, locale)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="outline" size="sm" asChild>
-                      <Link
-                        href={{
-                          pathname: '/account/orders/[id]',
-                          params: { id: order.id },
-                          query: isGuestView
-                            ? { guestId: guestOrderId }
-                            : undefined,
-                        }}
-                      >
-                        {t('viewDetails')}
-                      </Link>
-                    </Button>
+                    <Link
+                      href={{
+                        pathname: '/account/orders/[id]',
+                        params: { id: order.id },
+                        query: isGuestView
+                          ? { guestId: guestOrderId }
+                          : undefined,
+                      }}
+                      className={buttonVariants({
+                        variant: 'outline',
+                        size: 'sm',
+                      })}
+                    >
+                      {t('viewDetails')}
+                    </Link>
                   </TableCell>
                 </TableRow>
               ))}

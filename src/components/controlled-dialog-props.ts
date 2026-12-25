@@ -1,0 +1,4 @@
+export interface ControlledDialogProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}

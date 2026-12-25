@@ -46,18 +46,20 @@ export function CartButton() {
 
   return (
     <Sheet open={isCartOpen} onOpenChange={setIsCartOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="outline"
-          size="icon"
-          className="bg-background/50 hover:bg-background/80 relative duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90"
-          aria-label={t('open', { count: totalItems })}
-        >
-          <span className="bg-primary text-primary-foreground motion-safe:animate-in motion-safe:zoom-in-0 absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs">
-            {totalItems}
-          </span>
-          <ShoppingCart className="h-5 w-5" />
-        </Button>
+      <SheetTrigger
+        render={
+          <Button
+            variant="outline"
+            size="icon"
+            className="bg-background/50 hover:bg-background/80 relative duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90"
+            aria-label={t('open', { count: totalItems })}
+          />
+        }
+      >
+        <span className="bg-primary text-primary-foreground motion-safe:animate-in motion-safe:zoom-in-0 absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs">
+          {totalItems}
+        </span>
+        <ShoppingCart className="h-5 w-5" />
       </SheetTrigger>
       <SheetContent className="bg-background/95 fixed top-0 right-0 flex h-full w-full flex-col border-l backdrop-blur-lg sm:max-w-md">
         <SheetHeader>

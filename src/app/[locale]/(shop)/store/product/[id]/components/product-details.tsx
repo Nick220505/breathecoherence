@@ -42,6 +42,10 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
   const isOutOfStock = product.stock === 0;
   const canAddMore = canAddToCart(product);
+  const baseOptions = [
+    { value: 'brandy', label: t('base.brandy') },
+    { value: 'water', label: t('base.water') },
+  ];
 
   const handleAddToCart = () => {
     setIsAdding(true);
@@ -132,7 +136,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
 
             {isFlowerEssence && (
               <div className="enter-rise animation-delay-600 border-brand-500/10 space-y-4 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
-                <div className="space-y-2">
+                <div>
                   <label
                     htmlFor={baseId}
                     className="text-foreground text-sm font-medium"
@@ -141,18 +145,22 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                     <span className="text-destructive ml-1">*</span>
                   </label>
                   <Select
-                    onValueChange={(value: string) => {
+                    items={baseOptions}
+                    onValueChange={(value) => {
                       const { data } = customBlendBaseEnum.safeParse(value);
                       if (data) setSelectedBase(data);
                     }}
-                    value={selectedBase ?? ''}
+                    value={selectedBase ?? null}
                   >
                     <SelectTrigger id={baseId} className="w-full">
                       <SelectValue placeholder={t('selectOption')} />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="brandy">{t('base.brandy')}</SelectItem>
-                      <SelectItem value="water">{t('base.water')}</SelectItem>
+                      {baseOptions.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

@@ -4,8 +4,9 @@ import { useEffect } from 'react';
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 interface ProductErrorProps {
   error: Error & { digest?: string };
@@ -56,16 +57,16 @@ export default function ProductError({
               {t('tryAgain')}
             </Button>
 
-            <Button
-              asChild
-              variant="outline"
-              className="border-brand-200 hover:text-brand-700 dark:border-brand-900/50 dark:hover:text-brand-400 bg-white/50 backdrop-blur-sm transition-all duration-300 hover:bg-white/80 dark:bg-black/50 dark:hover:bg-black/80"
+            <Link
+              href="/store"
+              className={cn(
+                buttonVariants({ variant: 'outline' }),
+                'border-brand-200 hover:text-brand-700 dark:border-brand-900/50 dark:hover:text-brand-400 bg-white/50 backdrop-blur-sm transition-all duration-300 hover:bg-white/80 dark:bg-black/50 dark:hover:bg-black/80',
+              )}
             >
-              <Link href="/store">
-                <ArrowLeft />
-                {t('backToStore')}
-              </Link>
-            </Button>
+              <ArrowLeft />
+              {t('backToStore')}
+            </Link>
           </div>
         </div>
       </div>

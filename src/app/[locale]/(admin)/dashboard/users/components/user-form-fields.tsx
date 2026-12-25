@@ -23,6 +23,13 @@ export function UserFormFields({
   const t = useTranslations('UserFormFields');
   const form = useFormContext<CreateUser>();
 
+  const roles = [
+    { value: 'USER', label: t('roles.user') },
+    { value: 'EMPLOYEE', label: t('roles.employee') },
+    { value: 'THERAPIST', label: t('roles.therapist') },
+    { value: 'ADMIN', label: t('roles.admin') },
+  ];
+
   return (
     <>
       <TextField
@@ -64,6 +71,7 @@ export function UserFormFields({
               {t('role')}
             </FieldLabel>
             <Select
+              items={roles}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}
@@ -80,12 +88,11 @@ export function UserFormFields({
                 <SelectValue placeholder={t('placeholder.role')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="USER">{t('roles.user')}</SelectItem>
-                <SelectItem value="EMPLOYEE">{t('roles.employee')}</SelectItem>
-                <SelectItem value="THERAPIST">
-                  {t('roles.therapist')}
-                </SelectItem>
-                <SelectItem value="ADMIN">{t('roles.admin')}</SelectItem>
+                {roles.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
             <FieldError id="user-role-error" errors={[fieldState.error]} />

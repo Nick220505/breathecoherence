@@ -5,11 +5,12 @@ import { useEffect } from 'react';
 import { ChevronRight, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { useCart } from '@/features/products/use-cart';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 import { OrderReceiptDetails } from './order-receipt-details';
 import { SuccessHeading, type CheckoutResult } from './success-heading';
@@ -85,24 +86,29 @@ export function CheckoutSuccess() {
 
               <div className="flex flex-col items-center justify-center space-y-4 pt-4 sm:flex-row sm:space-y-0 sm:space-x-4">
                 {receipt && (
-                  <Button
-                    className="from-brand-accent-600 to-brand-600 hover:from-brand-accent-700 hover:to-brand-700 w-full bg-linear-to-r sm:w-auto"
-                    asChild
+                  <Link
+                    href={{
+                      pathname: '/account/orders/[id]',
+                      params: { id: receipt.orderId },
+                    }}
+                    className={cn(
+                      buttonVariants(),
+                      'from-brand-accent-600 to-brand-600 hover:from-brand-accent-700 hover:to-brand-700 w-full bg-linear-to-r sm:w-auto',
+                    )}
                   >
-                    <Link
-                      href={{
-                        pathname: '/account/orders/[id]',
-                        params: { id: receipt.orderId },
-                      }}
-                    >
-                      {t('viewOrder')}
-                      <ChevronRight />
-                    </Link>
-                  </Button>
+                    {t('viewOrder')}
+                    <ChevronRight />
+                  </Link>
                 )}
-                <Button className="w-full sm:w-auto" variant="outline" asChild>
-                  <Link href="/account/orders">{t('viewAllOrders')}</Link>
-                </Button>
+                <Link
+                  href="/account/orders"
+                  className={cn(
+                    buttonVariants({ variant: 'outline' }),
+                    'w-full sm:w-auto',
+                  )}
+                >
+                  {t('viewAllOrders')}
+                </Link>
               </div>
             </div>
           </Card>
@@ -110,9 +116,12 @@ export function CheckoutSuccess() {
 
         <div className="text-center">
           <p className="text-muted-foreground mb-4">{t('continueShopping')}</p>
-          <Button variant="outline" asChild>
-            <Link href="/store">{t('backToStore')}</Link>
-          </Button>
+          <Link
+            href="/store"
+            className={buttonVariants({ variant: 'outline' })}
+          >
+            {t('backToStore')}
+          </Link>
         </div>
       </div>
     </div>

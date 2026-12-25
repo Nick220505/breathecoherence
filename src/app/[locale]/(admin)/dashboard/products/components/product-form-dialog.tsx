@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -37,7 +38,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 import { ProductFormFields } from './product-form-fields';
 
-interface ProductFormDialogProps extends React.ComponentProps<typeof Dialog> {
+interface ProductFormDialogProps extends ControlledDialogProps {
   product?: ProductWithCategory;
 }
 
@@ -149,10 +150,8 @@ export function ProductFormDialog({
             </div>
 
             <DialogFooter className="mt-6">
-              <DialogClose asChild>
-                <Button variant="outline" type="button">
-                  {t('cancel')}
-                </Button>
+              <DialogClose render={<Button variant="outline" type="button" />}>
+                {t('cancel')}
               </DialogClose>
               <Button type="submit" disabled={isPending || isReadingImage}>
                 {isPending ? (
