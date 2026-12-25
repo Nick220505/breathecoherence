@@ -152,7 +152,9 @@ describe('CustomerAppointments', () => {
 
     await act(async () => refreshed.resolve([]));
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
     expect(screen.getByText('empty')).toBeInTheDocument();
   });
 
