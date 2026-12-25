@@ -6,7 +6,9 @@ import type { User } from './schema';
 
 export type UserRole = User['role'];
 
-export type AuthSession = typeof auth.$Infer.Session;
+export type AuthSession = typeof auth.$Infer.Session & {
+  isTwoStepSetupPending: boolean;
+};
 
 export type VerificationCodePurpose = Parameters<
   EmailOTPOptions['sendVerificationOTP']

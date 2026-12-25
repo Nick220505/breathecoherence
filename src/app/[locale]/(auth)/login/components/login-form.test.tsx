@@ -26,6 +26,22 @@ describe('LoginForm', () => {
     vi.resetAllMocks();
   });
 
+  test('asks for the code when the account uses two steps', async () => {
+    const user = userEvent.setup();
+    mockSignIn.mockResolvedValue({
+      data: { twoFactorRedirect: true },
+      error: null,
+    });
+    render(<LoginForm />);
+
+    await user.type(screen.getByLabelText('email'), 'camila@example.com');
+    await user.type(screen.getByLabelText('password'), 'safe-password');
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    expect(await screen.findByLabelText('appCode')).toBeInTheDocument();
+    expect(screen.queryByLabelText('password')).not.toBeInTheDocument();
+  });
+
   test('removes the rejection as soon as the person types again', async () => {
     const user = userEvent.setup();
     mockSignIn.mockResolvedValue({

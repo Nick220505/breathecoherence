@@ -42,7 +42,8 @@
       "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres",
       "PASSWORD_TOO_LONG": "La contraseña es demasiado larga",
       "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo.",
-      "EmailNotSentError": "No pudimos enviarte el correo para continuar. Inténtalo de nuevo en unos momentos."
+      "EmailNotSentError": "No pudimos enviarte el correo para continuar. Inténtalo de nuevo en unos momentos.",
+      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra."
     }
   },
   "LoginForm": {
@@ -66,6 +67,27 @@
       "INVALID_EMAIL_OR_PASSWORD": "Correo electrónico o contraseña incorrectos",
       "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte.",
       "EmailNotSentError": "No pudimos enviarte el correo con el código. Inténtalo de nuevo en unos momentos."
+    }
+  },
+  "TwoStepCodeForm": {
+    "title": "Inicio de sesión en dos pasos",
+    "appDescription": "Escribe el código de 6 dígitos de tu app de autenticación.",
+    "backupDescription": "Escribe uno de los códigos de respaldo que guardaste. Cada código sirve una vez.",
+    "appCode": "Código",
+    "backupCode": "Código de respaldo",
+    "useBackup": "Usar un código de respaldo",
+    "useApp": "Usar la app",
+    "submit": "Continuar",
+    "loading": "Verificando...",
+    "cancel": "Volver",
+    "codeRequired": "Escribe el código.",
+    "error": "No pudimos verificar el código. Inténtalo de nuevo.",
+    "errors": {
+      "INVALID_CODE": "Ese código no es correcto.",
+      "INVALID_BACKUP_CODE": "Ese código de respaldo no es correcto o ya se usó.",
+      "INVALID_TWO_FACTOR_COOKIE": "Pasó demasiado tiempo. Vuelve e inicia sesión de nuevo.",
+      "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE": "Demasiados intentos. Vuelve e inicia sesión de nuevo.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Demasiados intentos. Inténtalo más tarde."
     }
   },
   "VerificationForm": {
@@ -136,7 +158,8 @@
       "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
       "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo.",
       "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres",
-      "PASSWORD_TOO_LONG": "La contraseña es demasiado larga"
+      "PASSWORD_TOO_LONG": "La contraseña es demasiado larga",
+      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra."
     }
   },
   "ThemeToggle": {
@@ -663,7 +686,8 @@
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ya existe un usuario con este correo electrónico.",
       "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
-      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "No tienes permiso para crear usuarios."
+      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "No tienes permiso para crear usuarios.",
+      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra."
     }
   },
   "UserFormFields": {
@@ -1387,7 +1411,9 @@
     "emailTitle": "Correo electrónico",
     "emailDescription": "Cambia el correo electrónico que usas para iniciar sesión.",
     "passwordTitle": "Contraseña",
-    "passwordDescription": "Actualiza tu contraseña. Se cerrará la sesión en tus otros dispositivos."
+    "passwordDescription": "Actualiza tu contraseña. Se cerrará la sesión en tus otros dispositivos.",
+    "twoStepTitle": "Inicio de sesión en dos pasos",
+    "twoStepDescription": "Además de tu contraseña, entra con un código de una app en tu teléfono."
   },
   "AccountForm": {
     "name": "Nombre",
@@ -1450,8 +1476,55 @@
       "INVALID_PASSWORD": "Tu contraseña actual es incorrecta.",
       "PASSWORD_TOO_SHORT": "La contraseña debe tener al menos 8 caracteres.",
       "PASSWORD_TOO_LONG": "La contraseña es demasiado larga.",
-      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Tu cuenta aún no tiene una contraseña."
+      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Tu cuenta aún no tiene una contraseña.",
+      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra."
     }
+  },
+  "TwoStepSignIn": {
+    "required": "Actívalo para abrir el panel de control. Los administradores lo necesitan para proteger los pedidos y los datos de los clientes.",
+    "enabled": "El inicio de sesión en dos pasos está activado.",
+    "disabled": "El inicio de sesión en dos pasos está desactivado.",
+    "enable": "Activar",
+    "newCodes": "Nuevos códigos de respaldo",
+    "disable": "Desactivar",
+    "enableHint": "Escribe tu contraseña para empezar.",
+    "newCodesHint": "Los códigos que guardaste antes dejarán de funcionar.",
+    "disableHint": "Para cambiar de teléfono, desactívalo y actívalo de nuevo. Los administradores no pueden abrir el panel mientras esté desactivado.",
+    "enabledSuccess": "El inicio de sesión en dos pasos está activado. Cerramos la sesión en tus otros dispositivos.",
+    "disabledSuccess": "El inicio de sesión en dos pasos está desactivado."
+  },
+  "CurrentPasswordForm": {
+    "password": "Contraseña actual",
+    "submit": "Continuar",
+    "loading": "Verificando...",
+    "cancel": "Cancelar",
+    "passwordRequired": "Escribe tu contraseña.",
+    "error": "No pudimos completar el cambio. Inténtalo de nuevo.",
+    "errors": {
+      "INVALID_PASSWORD": "Tu contraseña actual es incorrecta."
+    }
+  },
+  "AuthenticatorSetup": {
+    "scan": "Escanea esta imagen con una app de autenticación, como Google Authenticator o 1Password.",
+    "imageLabel": "Código QR para la app de autenticación",
+    "manual": "Si no puedes escanearla, escribe esta clave en la app:",
+    "code": "Código que muestra la app",
+    "submit": "Activar",
+    "loading": "Verificando...",
+    "cancel": "Cancelar",
+    "codeRequired": "Escribe el código.",
+    "error": "No pudimos verificar el código. Inténtalo de nuevo.",
+    "errors": {
+      "INVALID_CODE": "Ese código no es correcto. Revisa la hora de tu teléfono y prueba con el siguiente código.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Demasiados intentos. Inténtalo más tarde."
+    }
+  },
+  "BackupCodes": {
+    "description": "Guarda estos códigos en un lugar seguro. Cada uno te permite entrar una vez si pierdes tu teléfono. No los volveremos a mostrar.",
+    "copy": "Copiar códigos",
+    "copied": "Códigos copiados.",
+    "copyError": "No pudimos copiar los códigos. Selecciónalos y cópialos tú.",
+    "done": "Ya los guardé"
   },
   "UsersError": {
     "title": "Algo salió mal",

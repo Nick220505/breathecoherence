@@ -28,6 +28,7 @@ const user: User = {
   banReason: null,
   banExpires: null,
   locale: null,
+  twoFactorEnabled: false,
   createdAt: new Date(),
   updatedAt: new Date(),
 };

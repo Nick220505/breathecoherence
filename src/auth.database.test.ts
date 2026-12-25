@@ -4,9 +4,11 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { auth } from '@/auth';
+import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
+import { getAuthenticatorCode } from '@/test/authenticator-app';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
 
 const { mockSendEmail } = vi.hoisted(() => ({ mockSendEmail: vi.fn() }));
@@ -16,6 +18,10 @@ vi.mock('server-only', () => ({}));
 vi.mock('next/server', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/server')>()),
   after: (task: () => unknown) => task(),
+}));
+
+vi.mock('@/features/auth/leaked-passwords', () => ({
+  isLeakedPassword: vi.fn(),
 }));
 
 vi.mock('@/lib/email', () => ({ sendEmail: mockSendEmail }));
@@ -61,6 +67,17 @@ const openBrowser = () => {
   };
 };
 
+const getStatus = async (
+  { handler }: Pick<typeof auth, 'handler'>,
+  path: string,
+  method = 'GET',
+) => {
+  const { status } = await handler(
+    new Request(`${ORIGIN}/api/auth${path}`, { method }),
+  );
+  return status;
+};
+
 const getLastEmail = () => mockSendEmail.mock.lastCall?.[0];
 
 const signIn = { email: EMAIL, password: PASSWORD };
@@ -83,6 +100,20 @@ const signInAs = async (role: User['role']) => {
   return { user, send };
 };
 
+const turnOnTwoSteps = async (send: ReturnType<typeof openBrowser>) => {
+  const { answer } = await send('/two-factor/enable', { password: PASSWORD });
+  const { status } = await send('/two-factor/verify-totp', {
+    code: getAuthenticatorCode(answer.totpURI),
+  });
+  return { ...answer, status };
+};
+
+const signInAsAdmin = async () => {
+  const admin = await signInAs('ADMIN');
+  const { totpURI, backupCodes } = await turnOnTwoSteps(admin.send);
+  return { ...admin, totpURI, backupCodes };
+};
+
 const findUser = async (id: string) => {
   const [user] = await db.select().from(users).where(eq(users.id, id));
   return user;
@@ -91,6 +122,7 @@ const findUser = async (id: string) => {
 beforeEach(async () => {
   await resetDatabase();
   mockSendEmail.mockReset();
+  vi.mocked(isLeakedPassword).mockResolvedValue(false);
 });
 
 describe('registration', () => {
@@ -217,6 +249,34 @@ describe('passwords', () => {
     expect(wrong.status).toBe(401);
   });
 
+  test('a leaked password does not use up the reset code', async () => {
+    const { user } = await signInAs('USER');
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    const reset = { email: user.email, otp, password: 'another-password' };
+    vi.mocked(isLeakedPassword).mockResolvedValueOnce(true);
+
+    const leaked = await visitor('/email-otp/reset-password', reset);
+    const accepted = await visitor('/email-otp/reset-password', reset);
+
+    expect(leaked.answer.code).toBe('PASSWORD_COMPROMISED');
+    expect(accepted.status).toBe(200);
+  });
+
+  test('rejects a leaked password', async () => {
+    vi.mocked(isLeakedPassword).mockResolvedValue(true);
+
+    const { status, answer } = await openBrowser()(
+      '/sign-up/email',
+      registration,
+    );
+
+    expect(status).toBe(400);
+    expect(answer.code).toBe('PASSWORD_COMPROMISED');
+    expect(await db.$count(users)).toBe(0);
+  });
+
   test('a new password closes the open sessions', async () => {
     const { user, send } = await signInAs('USER');
     const visitor = openBrowser();
@@ -255,7 +315,7 @@ describe('administration', () => {
   );
 
   test('an administrator changes the role of another person', async () => {
-    const { send } = await signInAs('ADMIN');
+    const { send } = await signInAsAdmin();
     const person = await createTestUser('USER');
 
     const { status } = await send('/admin/update-user', {
@@ -271,7 +331,7 @@ describe('administration', () => {
   });
 
   test('administrators cannot remove their own role', async () => {
-    const { user, send } = await signInAs('ADMIN');
+    const { user, send } = await signInAsAdmin();
 
     const { status, answer } = await send('/admin/set-role', {
       userId: user.id,
@@ -284,7 +344,7 @@ describe('administration', () => {
   });
 
   test('a customer with orders cannot be deleted', async () => {
-    const { send } = await signInAs('ADMIN');
+    const { send } = await signInAsAdmin();
     const customer = await createTestUser('USER');
     await db
       .insert(orders)
@@ -297,6 +357,127 @@ describe('administration', () => {
     expect(status).toBe(409);
     expect(answer.code).toBe('UserHasOrdersError');
     expect(await findUser(customer.id)).toBeDefined();
+  });
+});
+
+describe('two-step sign-in', () => {
+  test('an administrator without it cannot manage people', async () => {
+    const { send } = await signInAs('ADMIN');
+    const person = await createTestUser('USER');
+
+    const { status, answer } = await send('/admin/remove-user', {
+      userId: person.id,
+    });
+
+    expect(status).toBe(403);
+    expect(answer.code).toBe('TwoStepSetupRequiredError');
+    expect(await findUser(person.id)).toBeDefined();
+  });
+
+  test('the password alone does not open a session', async () => {
+    const { user, totpURI } = await signInAsAdmin();
+    const send = openBrowser();
+
+    const password = await send('/sign-in/email', {
+      email: user.email,
+      password: PASSWORD,
+    });
+    const beforeCode = await send('/get-session');
+    const wrong = await send('/two-factor/verify-totp', { code: '000000' });
+    const correct = await send('/two-factor/verify-totp', {
+      code: getAuthenticatorCode(totpURI),
+    });
+    const afterCode = await send('/get-session');
+
+    expect(password.answer.twoFactorRedirect).toBe(true);
+    expect(beforeCode.answer).toBeNull();
+    expect(wrong.answer.code).toBe('INVALID_CODE');
+    expect(correct.status).toBe(200);
+    expect(afterCode.answer.user.id).toBe(user.id);
+  });
+
+  test('a backup code works only once', async () => {
+    const { user, backupCodes } = await signInAsAdmin();
+    const useCode = async () => {
+      const send = openBrowser();
+      await send('/sign-in/email', { email: user.email, password: PASSWORD });
+      const { status } = await send('/two-factor/verify-backup-code', {
+        code: backupCodes[0],
+      });
+      return status;
+    };
+
+    expect(await useCode()).toBe(200);
+    expect(await useCode()).toBe(401);
+  });
+
+  test('turning it on closes the other sessions and keeps this one', async () => {
+    const { user, send } = await signInAs('ADMIN');
+    const otherDevice = openBrowser();
+    await otherDevice('/sign-in/email', {
+      email: user.email,
+      password: PASSWORD,
+    });
+
+    const { status } = await turnOnTwoSteps(send);
+
+    expect(status).toBe(200);
+    expect((await otherDevice('/get-session')).answer).toBeNull();
+    expect((await send('/get-session')).answer.user.twoFactorEnabled).toBe(
+      true,
+    );
+  });
+
+  test('nobody can turn it on or off without the password', async () => {
+    const { user, send } = await signInAsAdmin();
+
+    const answers = await Promise.all([
+      send('/two-factor/disable', { password: 'wrong-password' }),
+      send('/update-user', { twoFactorEnabled: false }),
+    ]);
+
+    expect(answers.map(({ status }) => status)).not.toContain(200);
+    expect(await findUser(user.id)).toMatchObject({ twoFactorEnabled: true });
+  });
+
+  test('a new password does not skip the code', async () => {
+    const { user } = await signInAsAdmin();
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    const password = 'another-password';
+    await visitor('/email-otp/reset-password', {
+      email: user.email,
+      otp,
+      password,
+    });
+
+    const { answer } = await visitor('/sign-in/email', {
+      email: user.email,
+      password,
+    });
+
+    expect(answer.twoFactorRedirect).toBe(true);
+    expect((await visitor('/get-session')).answer).toBeNull();
+  });
+
+  test('an emailed code alone never opens a session', async () => {
+    expect(await getStatus(auth, '/sign-in/email-otp', 'POST')).toBe(404);
+  });
+});
+
+describe('API reference', () => {
+  test('is hidden only in production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production');
+    vi.resetModules();
+    const { auth: productionAuth } = await import('@/auth');
+    vi.unstubAllEnvs();
+
+    expect(await getStatus(auth, '/reference')).toBe(200);
+    expect(await getStatus(productionAuth, '/reference')).toBe(404);
+    expect(await getStatus(productionAuth, '/open-api/generate-schema')).toBe(
+      404,
+    );
   });
 });
 
