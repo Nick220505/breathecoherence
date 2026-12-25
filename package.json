@@ -90,5 +90,14 @@
     "tw-animate-css": "^1.5.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "html-to-text": {
+      "htmlparser2": "^12.0.0",
+      "domutils": "^4.1.2"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.25.12"
+    }
   }
 }
