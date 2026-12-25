@@ -1,37 +1,20 @@
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 export function TypingIndicator() {
   const t = useTranslations('TypingIndicator');
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex justify-start"
-    >
+    <div className="enter-rise flex justify-start">
       <div className="bg-secondary max-w-[85%] rounded-2xl p-3">
         <div className="flex items-center gap-2">
           <div className="flex gap-1">
-            <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 1, repeat: Infinity }}
-              className="bg-brand-500 h-2 w-2 rounded-full"
-            />
-            <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 1, repeat: Infinity, delay: 0.2 }}
-              className="bg-brand-500 h-2 w-2 rounded-full"
-            />
-            <motion.div
-              animate={{ scale: [1, 1.2, 1] }}
-              transition={{ duration: 1, repeat: Infinity, delay: 0.4 }}
-              className="bg-brand-500 h-2 w-2 rounded-full"
-            />
+            <div className="bg-brand-500 h-2 w-2 rounded-full motion-safe:animate-pulse" />
+            <div className="bg-brand-500 animation-delay-200 h-2 w-2 rounded-full motion-safe:animate-pulse" />
+            <div className="bg-brand-500 animation-delay-400 h-2 w-2 rounded-full motion-safe:animate-pulse" />
           </div>
           <span className="text-muted-foreground text-sm">{t('typing')}</span>
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 }

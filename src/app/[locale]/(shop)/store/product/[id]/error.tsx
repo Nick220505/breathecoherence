@@ -2,17 +2,10 @@
 
 import { useEffect } from 'react';
 import { AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
-
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.5 },
-};
 
 interface ProductErrorProps {
   error: Error & { digest?: string };
@@ -32,58 +25,28 @@ export default function ProductError({
   return (
     <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
       <div className="container mx-auto flex min-h-[70vh] flex-col items-center justify-center px-4 py-12 text-center">
-        <motion.div
-          className="space-y-8"
-          initial="initial"
-          animate="animate"
-          variants={fadeInUp}
-        >
-          <motion.div
-            className="bg-destructive/10 text-destructive mx-auto flex h-24 w-24 items-center justify-center rounded-full"
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.2, duration: 0.5 }}
-          >
+        <div className="space-y-8">
+          <div className="enter-zoom animation-delay-200 bg-destructive/10 text-destructive mx-auto flex h-24 w-24 items-center justify-center rounded-full">
             <AlertCircle className="h-12 w-12" />
-          </motion.div>
+          </div>
 
           <div className="space-y-4">
-            <motion.h1
-              className="to-brand-600 dark:to-brand-400 from-destructive bg-linear-to-r bg-clip-text pb-1 text-4xl leading-tight font-bold text-transparent md:text-5xl"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
+            <h1 className="enter-rise animation-delay-300 to-brand-600 dark:to-brand-400 from-destructive bg-linear-to-r bg-clip-text pb-1 text-4xl leading-tight font-bold text-transparent md:text-5xl">
               {t('title')}
-            </motion.h1>
+            </h1>
 
-            <motion.p
-              className="text-muted-foreground mx-auto max-w-md text-lg"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4 }}
-            >
+            <p className="enter-rise animation-delay-400 text-muted-foreground mx-auto max-w-md text-lg">
               {t('description')}
-            </motion.p>
+            </p>
 
             {error.digest && (
-              <motion.p
-                className="text-muted-foreground mx-auto max-w-md text-sm"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45 }}
-              >
+              <p className="enter-rise animation-delay-450 text-muted-foreground mx-auto max-w-md text-sm">
                 {t('errorCode')}: {error.digest}
-              </motion.p>
+              </p>
             )}
           </div>
 
-          <motion.div
-            className="flex flex-wrap items-center justify-center gap-4"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.5 }}
-          >
+          <div className="enter-rise animation-delay-500 flex flex-wrap items-center justify-center gap-4">
             <Button
               onClick={retry}
               variant="brand"
@@ -103,8 +66,8 @@ export default function ProductError({
                 {t('backToStore')}
               </Link>
             </Button>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       </div>
     </div>
   );

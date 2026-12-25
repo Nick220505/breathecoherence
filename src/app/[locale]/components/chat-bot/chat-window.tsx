@@ -1,4 +1,4 @@
-import { motion } from 'motion/react';
+import * as m from 'motion/react-m';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { Card } from '@/components/ui/card';
@@ -33,7 +33,7 @@ export function ChatWindow({
   onSubmit,
 }: ChatWindowProps) {
   return (
-    <motion.div
+    <m.div
       initial="hidden"
       animate="visible"
       exit="exit"
@@ -52,6 +52,6 @@ export function ChatWindow({
           <ChatInput onSubmit={onSubmit} disabled={isTyping} />
         </Card>
       </Form>
-    </motion.div>
+    </m.div>
   );
 }

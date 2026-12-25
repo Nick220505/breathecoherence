@@ -3,7 +3,6 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { ChevronRight, Package } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { useCart } from '@/components/providers/cart-provider';
@@ -63,11 +62,7 @@ export function CheckoutSuccess() {
 
   return (
     <div className="container mx-auto px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto max-w-3xl"
-      >
+      <div className="enter-rise mx-auto max-w-3xl">
         <SuccessHeading result={getResult()} />
 
         {!isPaymentIncomplete && (
@@ -119,7 +114,7 @@ export function CheckoutSuccess() {
             <Link href="/store">{t('backToStore')}</Link>
           </Button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

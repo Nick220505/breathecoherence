@@ -1,25 +1,17 @@
-'use client';
-
-import { motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
 import { Spinner } from '@/components/ui/spinner';
 
-export default function ProductLoading() {
-  const t = useTranslations('ProductLoading');
+export default async function ProductLoading() {
+  const t = await getTranslations('ProductLoading');
 
   return (
-    <motion.div
-      className="container mx-auto flex min-h-[50vh] items-center justify-center px-4 py-8"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
-    >
+    <div className="container mx-auto flex min-h-[50vh] items-center justify-center px-4 py-8">
       <Spinner
         role="status"
         aria-label={t('loading')}
         className="text-brand size-12"
       />
-    </motion.div>
+    </div>
   );
 }

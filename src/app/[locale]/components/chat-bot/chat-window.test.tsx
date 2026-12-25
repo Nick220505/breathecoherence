@@ -14,12 +14,6 @@ class ResizeObserverMock {
 }
 global.ResizeObserver = ResizeObserverMock;
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
 vi.mock('./animations', () => ({
   chatBotVariants: {},
 }));

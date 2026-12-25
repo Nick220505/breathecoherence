@@ -1,7 +1,4 @@
-'use client';
-
-import { motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
 import type { Category } from '@/features/categories/schema';
 import { cn } from '@/lib/utils';
@@ -10,8 +7,8 @@ interface StoreHeaderProps {
   category?: Category | null;
 }
 
-export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
-  const t = useTranslations('StoreHeader');
+export async function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
+  const t = await getTranslations('StoreHeader');
 
   const title = category
     ? t('categoryTitle', { name: category.name })
@@ -20,12 +17,7 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
   const subtitle = category?.description ?? t('subtitle');
 
   return (
-    <motion.div
-      className="space-y-8 py-12 text-center"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-    >
+    <div className="enter-rise space-y-8 py-12 text-center">
       <div className="space-y-6">
         <h1
           className={cn(
@@ -37,14 +29,9 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
         </h1>
 
         {category && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2 }}
-            className="bg-primary/10 text-brand inline-flex items-center rounded-full px-4 py-2 text-sm font-medium"
-          >
+          <div className="enter-zoom animation-delay-200 bg-primary/10 text-brand inline-flex items-center rounded-full px-4 py-2 text-sm font-medium">
             {category.name}
-          </motion.div>
+          </div>
         )}
 
         <div className="relative">
@@ -56,6 +43,6 @@ export function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
           {subtitle}
         </p>
       </div>
-    </motion.div>
+    </div>
   );
 }
