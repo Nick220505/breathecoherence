@@ -3,12 +3,11 @@
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import type { Dialog } from '@/components/ui/dialog';
 import type { UserSummary } from '@/features/users/types';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
-
-import { ConfirmDeleteDialog } from '../../components/confirm-delete-dialog';
 
 interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;
