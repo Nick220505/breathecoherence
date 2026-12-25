@@ -21,12 +21,14 @@ import { userService } from '@/features/users/service';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
 import { paypal } from '@/lib/paypal';
+import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import type { PayPalCapture, PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
 
 import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
   PayPalWebhookIdMissingError,
@@ -93,11 +95,16 @@ export const paymentService = {
     locale: Locale,
   ): Promise<CheckoutConfirmation> {
     const paypalOrder = await paypal.getOrder(paypalOrderId);
-    if (!paypalOrder.customId) throw new PaymentOrderNotFoundError();
+    if (!paypalOrder.orderId) throw new PaymentOrderNotFoundError();
 
-    const order = await orderService.getById(paypalOrder.customId);
+    const order = await orderService.getById(paypalOrder.orderId);
     if (role !== 'ADMIN' && order.userId !== requesterId)
       throw new PaymentAccessDeniedError();
+
+    if (!isExactPayPalAmount(paypalOrder, order)) {
+      reportAmountMismatch(paypalOrder, order.id);
+      throw new PaymentAmountMismatchError();
+    }
 
     let capture = paypalOrder.capture;
     if (paypalOrder.status !== 'COMPLETED') {
@@ -329,7 +336,7 @@ export const paymentService = {
     const paypalOrder = paypalOrderId
       ? await paypal.getOrder(paypalOrderId)
       : undefined;
-    const orderId = paypalOrder?.customId;
+    const orderId = paypalOrder?.orderId;
 
     if (!paypalOrder?.capture || !orderId) {
       reportError(
@@ -339,6 +346,12 @@ export const paymentService = {
     }
 
     try {
+      const order = await orderService.getById(orderId);
+      if (!isExactPayPalAmount(paypalOrder, order)) {
+        reportAmountMismatch(paypalOrder, orderId);
+        return;
+      }
+
       const paidOrder = await confirmPayment(
         toPayPalPayment(paypalOrder.capture, orderId),
       );
@@ -410,6 +423,20 @@ const toPayPalPayment = (
   providerPaymentId: id,
   amountCents,
 });
+
+const isExactPayPalAmount = (
+  { currency, amountCents }: PayPalOrder,
+  { totalCents }: OrderWithItemsAndProducts,
+): boolean => currency === PAYPAL_CURRENCY && amountCents === totalCents;
+
+const reportAmountMismatch = (
+  { id, status }: PayPalOrder,
+  orderId: string,
+): void => {
+  reportError(
+    `PayPal order ${id} (${status}) does not match the total of order ${orderId}; manual review required.`,
+  );
+};
 
 const confirmPayment = async (
   payment: PaymentInsert,

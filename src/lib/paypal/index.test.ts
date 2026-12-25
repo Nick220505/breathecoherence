@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const fetchMock = vi.hoisted(() => vi.fn());
@@ -26,6 +28,11 @@ const orderInput = {
   customerState: 'IL',
   customerZipCode: '62701',
 };
+
+const signReference = (orderId: string, paypalOrderId: string) =>
+  `${orderId}.${createHmac('sha256', 'test-client-secret')
+    .update(`${orderId}:${paypalOrderId}`)
+    .digest('base64url')}`;
 
 const mockPayPalApi = (handler: (url: string) => Response) => {
   fetchMock.mockImplementation(async (url: string) =>
@@ -139,7 +146,7 @@ describe('paypal.createOrder', () => {
       String(url).includes('/oauth2/token'),
     );
     expect(tokenCalls).toHaveLength(1);
-    expect(fetchMock.mock.calls).toHaveLength(3);
+    expect(fetchMock.mock.calls).toHaveLength(5);
   });
 
   test('surfaces the PayPal error message', async () => {
@@ -163,13 +170,82 @@ describe('paypal.createOrder', () => {
   });
 });
 
+describe('paypal order reference', () => {
+  test('signs the reference with the PayPal order id after creating it', async () => {
+    mockPayPalApi(() => Response.json({ id: 'paypal-order-1' }));
+    const { paypal } = await import('./index');
+
+    await paypal.createOrder(orderInput);
+
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      3,
+      `${SANDBOX_BASE}/v2/checkout/orders/paypal-order-1`,
+      expect.objectContaining({
+        method: 'PATCH',
+        body: JSON.stringify([
+          {
+            op: 'replace',
+            path: "/purchase_units/@reference_id=='default'/custom_id",
+            value: signReference('order-1', 'paypal-order-1'),
+          },
+        ]),
+      }),
+    );
+  });
+
+  test('fails the creation when the reference cannot be saved', async () => {
+    fetchMock.mockImplementation(async (url: string, init: RequestInit) => {
+      if (url.includes('/oauth2/token')) return tokenResponse();
+      return init.method === 'PATCH'
+        ? Response.json({ message: 'Down' }, { status: 503 })
+        : Response.json({ id: 'paypal-order-1' });
+    });
+    const { paypal } = await import('./index');
+
+    await expect(paypal.createOrder(orderInput)).rejects.toThrow('Down');
+  });
+
+  test.each([
+    ['without a signature', 'order-1'],
+    ['with a wrong signature', 'order-1.wrong'],
+    [
+      'signed for another PayPal order',
+      signReference('order-1', 'paypal-order-2'),
+    ],
+    [
+      'signed for another order',
+      signReference('order-2', 'paypal-order-1').replace('order-2', 'order-1'),
+    ],
+    ['with only a signature', signReference('', 'paypal-order-1')],
+    ['missing', undefined],
+  ])('ignores a reference %s', async (_name, customId) => {
+    mockPayPalApi(() =>
+      Response.json({
+        id: 'paypal-order-1',
+        status: 'APPROVED',
+        purchase_units: [{ custom_id: customId }],
+      }),
+    );
+    const { paypal } = await import('./index');
+
+    const order = await paypal.getOrder('paypal-order-1');
+
+    expect(order.orderId).toBeUndefined();
+  });
+});
+
 describe('paypal.getOrder', () => {
   test('exposes the custom id and payer information', async () => {
     mockPayPalApi(() =>
       Response.json({
         id: 'paypal-order-1',
         status: 'APPROVED',
-        purchase_units: [{ custom_id: 'order-1' }],
+        purchase_units: [
+          {
+            custom_id: signReference('order-1', 'paypal-order-1'),
+            amount: { currency_code: 'USD', value: '21.19' },
+          },
+        ],
         payer: {
           email_address: 'john@example.com',
           name: { given_name: 'John Doe' },
@@ -189,7 +265,9 @@ describe('paypal.getOrder', () => {
     expect(order).toEqual({
       id: 'paypal-order-1',
       status: 'APPROVED',
-      customId: 'order-1',
+      orderId: 'order-1',
+      amountCents: 2119,
+      currency: 'USD',
       payerEmail: 'john@example.com',
       payerName: 'John Doe',
       payerAddress: {
@@ -206,7 +284,9 @@ describe('paypal.getOrder', () => {
       Response.json({
         id: 'paypal-order-1',
         status: 'APPROVED',
-        purchase_units: [{ custom_id: 'order-1' }],
+        purchase_units: [
+          { custom_id: signReference('order-1', 'paypal-order-1') },
+        ],
       }),
     );
     const { paypal } = await import('./index');
@@ -224,7 +304,9 @@ describe('paypal.captureOrder', () => {
       Response.json({
         id: 'paypal-order-1',
         status: 'COMPLETED',
-        purchase_units: [{ custom_id: 'order-1' }],
+        purchase_units: [
+          { custom_id: signReference('order-1', 'paypal-order-1') },
+        ],
       }),
     );
     const { paypal } = await import('./index');
@@ -235,7 +317,7 @@ describe('paypal.captureOrder', () => {
     );
 
     expect(order.status).toBe('COMPLETED');
-    expect(order.customId).toBe('order-1');
+    expect(order.orderId).toBe('order-1');
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
       `${SANDBOX_BASE}/v2/checkout/orders/paypal-order-1/capture`,

@@ -14,6 +14,7 @@ import { userService } from '@/features/users/service';
 import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
   PayPalWebhookIdMissingError,
@@ -752,7 +753,9 @@ describe('paymentService.processWebhook', () => {
 const buildPayPalOrder = (overrides: Record<string, unknown> = {}) => ({
   id: 'paypal-order-1',
   status: 'APPROVED',
-  customId: 'order-1',
+  orderId: 'order-1',
+  amountCents: 2125,
+  currency: 'USD',
   payerEmail: 'john@example.com',
   payerName: 'John Doe',
   payerAddress: {
@@ -1026,7 +1029,7 @@ describe('paymentService.capturePayPalOrder', () => {
 
   test('throws when the PayPal order is not linked to an order', async () => {
     mockPayPalGetOrder.mockResolvedValue(
-      buildPayPalOrder({ customId: undefined }),
+      buildPayPalOrder({ orderId: undefined }),
     );
 
     await expect(
@@ -1040,6 +1043,37 @@ describe('paymentService.capturePayPalOrder', () => {
       ),
     ).rejects.toThrow(PaymentOrderNotFoundError);
     expect(orderService.getById).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['a lower amount', { amountCents: 1 }],
+    ['a higher amount', { amountCents: 2126 }],
+    ['another currency', { currency: 'MXN' }],
+    ['no amount', { amountCents: undefined }],
+    [
+      'a lower amount already captured',
+      { amountCents: 1, status: 'COMPLETED' },
+    ],
+  ])('does not confirm a payment with %s', async (_name, overrides) => {
+    mockPayPalGetOrder.mockResolvedValue(buildPayPalOrder(overrides));
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    await expect(
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        { id: 'user-1', role: 'USER' },
+        'es',
+      ),
+    ).rejects.toThrow(PaymentAmountMismatchError);
+    expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('manual review required'),
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 
   test('denies a non-admin who does not own the order', async () => {
@@ -1198,7 +1232,7 @@ describe('paymentService.processPayPalWebhook', () => {
       reason: 'the PayPal order names no order of the store',
       event: captureCompleted,
       paypalOrder: buildPayPalOrder({
-        customId: undefined,
+        orderId: undefined,
         capture: { id: 'capture-1', amountCents: 2125 },
       }),
     },
@@ -1212,6 +1246,30 @@ describe('paymentService.processPayPalWebhook', () => {
       expect.stringContaining('manual review required'),
     );
   });
+
+  test.each([
+    { reason: 'the amount is lower', overrides: { amountCents: 1 } },
+    { reason: 'the currency is different', overrides: { currency: 'MXN' } },
+  ])(
+    'does not confirm a captured payment when $reason',
+    async ({ overrides }) => {
+      mockPayPalGetOrder.mockResolvedValue(
+        buildPayPalOrder({
+          status: 'COMPLETED',
+          capture: { id: 'capture-1', amountCents: 2125 },
+          ...overrides,
+        }),
+      );
+
+      await paymentService.processPayPalWebhook(captureCompleted, signature);
+
+      expect(paymentRepository.create).not.toHaveBeenCalled();
+      expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+      expect(console.error).toHaveBeenCalledWith(
+        expect.stringContaining('does not match the total of order order-1'),
+      );
+    },
+  );
 
   test.each([
     { error: new OrderNotFoundError(), message: 'missing order order-1' },
