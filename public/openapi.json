@@ -3727,6 +3727,20 @@
         }
       }
     },
+    "/script-policy-reports": {
+      "post": {
+        "operationId": "post-script-policy-reports",
+        "summary": "Log something that the script policy of the site would block",
+        "description": "Public endpoint that browsers call by themselves. It only writes a line in the server log.",
+        "tags": ["Script-policy-reports"],
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/stripe/create-payment-intent": {
       "post": {
         "operationId": "post-stripe-create-payment-intent",
@@ -4057,6 +4071,9 @@
     },
     {
       "name": "Return-requests"
+    },
+    {
+      "name": "Script-policy-reports"
     },
     {
       "name": "Stripe"
