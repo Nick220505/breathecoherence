@@ -11,6 +11,7 @@ import {
 import { paymentService } from '@/features/payments/service';
 import { capturePayPalOrderRequestSchema } from '@/features/payments/validators';
 import { InsufficientStockError } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -76,7 +77,7 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
-    console.error('Error capturing PayPal payment:', error);
+    reportError('Error capturing PayPal payment:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error capturing PayPal payment' },
       { status: 500 },

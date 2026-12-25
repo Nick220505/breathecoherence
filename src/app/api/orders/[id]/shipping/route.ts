@@ -8,6 +8,7 @@ import {
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { checkoutSchema } from '@/features/orders/validators';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -60,7 +61,7 @@ export async function PUT(
         { status: 409 },
       );
     }
-    console.error('Error updating delivery details:', error);
+    reportError('Error updating delivery details:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update delivery details' },
       { status: 500 },

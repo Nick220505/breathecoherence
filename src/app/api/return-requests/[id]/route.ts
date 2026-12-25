@@ -9,6 +9,7 @@ import {
 import { orderService } from '@/features/orders/service';
 import type { OrderReturnRequest } from '@/features/orders/types';
 import { decideReturnRequestSchema } from '@/features/orders/validators';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -68,7 +69,7 @@ export async function PATCH(
         { status: error instanceof ReturnRequestNotFoundError ? 404 : 409 },
       );
     }
-    console.error('Error resolving return request:', error);
+    reportError('Error resolving return request:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to resolve return request' },
       { status: 500 },

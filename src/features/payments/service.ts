@@ -16,6 +16,7 @@ import type {
   ShippingAddress,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
 import { paypal } from '@/lib/paypal';
 import type { PayPalOrder } from '@/lib/paypal/types';
@@ -63,7 +64,7 @@ export const paymentService = {
         await this.sendCardConfirmationEmail(paidOrder, metadata);
       } catch (error) {
         if (!(error instanceof OrderEmailSendFailedError)) throw error;
-        console.error('Card order confirmation email failed:', error);
+        reportError('Card order confirmation email failed:', error);
       }
     }
 
@@ -112,7 +113,7 @@ export const paymentService = {
       return confirmation;
     } catch (error) {
       if (error instanceof InsufficientStockError) {
-        console.error(
+        reportError(
           `Insufficient stock for paid PayPal capture on order ${order.id}; Manual refund review required.`,
         );
       }
@@ -143,7 +144,7 @@ export const paymentService = {
       shippingAddress: metadataAddress,
     });
     if (!recipient.customerEmail) {
-      console.error(
+      reportError(
         `No customer email available for card order ${order.id}; the confirmation email was skipped. Manual review required.`,
       );
       return;
@@ -172,7 +173,7 @@ export const paymentService = {
     });
 
     if (!recipient.customerEmail) {
-      console.error(
+      reportError(
         `No customer email available for PayPal order ${payerInfo.id}; confirmation email for order ${order.id} was skipped. Manual review required.`,
       );
       return;
@@ -188,7 +189,7 @@ export const paymentService = {
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
-      console.error('PayPal order confirmation email failed:', error);
+      reportError('PayPal order confirmation email failed:', error);
     }
   },
 
@@ -201,7 +202,7 @@ export const paymentService = {
     try {
       event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
     } catch (error) {
-      console.error('Webhook signature verification failed:', error);
+      reportError('Webhook signature verification failed:', error);
       throw new InvalidWebhookSignatureError();
     }
 
@@ -225,7 +226,7 @@ export const paymentService = {
     );
 
     if (!success) {
-      console.error('Invalid metadata on payment intent', paymentIntent.id);
+      reportError(`Invalid metadata on payment intent ${paymentIntent.id}`);
       return;
     }
 
@@ -234,13 +235,13 @@ export const paymentService = {
       await this.sendCardConfirmationEmail(order, metadata);
     } catch (error) {
       if (error instanceof OrderNotFoundError) {
-        console.error(
+        reportError(
           `Stripe payment succeeded for missing order ${metadata.orderId} (payment intent ${paymentIntent.id}); manual review required.`,
         );
         return;
       }
       if (error instanceof InsufficientStockError) {
-        console.error(
+        reportError(
           `Insufficient stock for paid order ${metadata.orderId}; no confirmation email sent. Manual refund review required.`,
         );
         return;
@@ -257,7 +258,7 @@ export const paymentService = {
     );
 
     if (!success) {
-      console.error('Invalid metadata on payment intent', paymentIntent.id);
+      reportError(`Invalid metadata on payment intent ${paymentIntent.id}`);
     }
   },
 };

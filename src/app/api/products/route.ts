@@ -7,6 +7,7 @@ import { ProductNameAlreadyExistsError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<Product[]>(products);
   } catch (error) {
-    console.error('Error fetching products:', error);
+    reportError('Error fetching products:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch products' },
       { status: 500 },
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    console.error('Error creating product:', error);
+    reportError('Error creating product:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create product' },
       { status: 500 },

@@ -7,6 +7,7 @@ import { CategoryNameAlreadyExistsError } from '@/features/categories/errors';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
 import { createCategorySchema } from '@/features/categories/validators';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -24,7 +25,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<Category[]>(categories);
   } catch (error) {
-    console.error('Error fetching categories:', error);
+    reportError('Error fetching categories:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch categories' },
       { status: 500 },
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    console.error('Error creating category:', error);
+    reportError('Error creating category:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create category' },
       { status: 500 },

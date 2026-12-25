@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import type { Notification } from '@/features/orders/types';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<Notification[]>(notifications);
   } catch (error) {
-    console.error('Error fetching notifications:', error);
+    reportError('Error fetching notifications:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch notifications' },
       { status: 500 },

@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentReminderRunResult } from '@/features/appointments/types';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 const hashText = (text: string) => createHash('sha256').update(text).digest();
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
 
   if (!cronSecret) {
-    console.error('CRON_SECRET environment variable is not configured');
+    reportError('CRON_SECRET environment variable is not configured');
     return NextResponse.json<ErrorResponse>(
       { error: 'Scheduled reminders are not configured' },
       { status: 500 },
@@ -43,7 +44,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<AppointmentReminderRunResult>(reminderResult);
   } catch (error) {
-    console.error('Error sending appointment reminders:', error);
+    reportError('Error sending appointment reminders:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to send appointment reminders' },
       { status: 500 },

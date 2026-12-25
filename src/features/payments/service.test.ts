@@ -175,8 +175,7 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
     await paymentService.handlePaymentIntentSucceeded(buildPaymentIntent());
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
-      'Invalid metadata on payment intent',
-      'pi_123',
+      'Invalid metadata on payment intent pi_123',
     );
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
     consoleErrorSpy.mockRestore();
@@ -425,8 +424,7 @@ describe('paymentService.handlePaymentIntentFailed', () => {
     await paymentService.handlePaymentIntentFailed(buildPaymentIntent());
 
     expect(consoleErrorSpy).toHaveBeenCalledWith(
-      'Invalid metadata on payment intent',
-      'pi_123',
+      'Invalid metadata on payment intent pi_123',
     );
     expect(orderService.updateStatus).not.toHaveBeenCalled();
     consoleErrorSpy.mockRestore();

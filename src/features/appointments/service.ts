@@ -8,6 +8,7 @@ import {
 } from '@/components/email-templates/appointment-email';
 import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
+import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
 
 import {
@@ -113,7 +114,7 @@ const notifyAppointmentChange = async ({
       }),
     ]);
   } catch (error) {
-    console.error('Error notifying an appointment change:', error);
+    reportError('Error notifying an appointment change:', error);
   }
 };
 
@@ -366,7 +367,7 @@ export const appointmentService = {
         });
         remindersSent += 1;
       } catch (error) {
-        console.error('Error sending an appointment reminder:', error);
+        reportError('Error sending an appointment reminder:', error);
         await appointmentRepository.releaseReminderEmail(appointment.id);
         remindersFailed += 1;
       }

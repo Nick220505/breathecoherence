@@ -9,6 +9,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { ManageAppointmentResult } from '@/features/appointments/types';
 import { customerAppointmentChangeSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -76,7 +77,7 @@ export async function PATCH(
       );
     }
 
-    console.error('Error updating therapeutic appointment:', error);
+    reportError('Error updating therapeutic appointment:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update therapeutic appointment' },
       { status: 500 },

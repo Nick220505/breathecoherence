@@ -8,6 +8,7 @@ import type {
 } from '@/features/appointments/types';
 import { updateScheduleSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -22,7 +23,7 @@ export async function GET() {
 
     return NextResponse.json<PublicTherapistSchedule[]>(schedules);
   } catch (error) {
-    console.error('Error fetching therapist schedule:', error);
+    reportError('Error fetching therapist schedule:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to fetch therapist schedule' },
       { status: 500 },
@@ -72,7 +73,7 @@ export async function PUT(request: NextRequest) {
 
     return NextResponse.json<ScheduleSlot[]>(schedule);
   } catch (error) {
-    console.error('Error updating therapist schedule:', error);
+    reportError('Error updating therapist schedule:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update therapist schedule' },
       { status: 500 },

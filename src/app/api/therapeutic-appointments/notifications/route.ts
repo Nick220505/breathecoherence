@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { appointmentService } from '@/features/appointments/service';
 import { readAppointmentNotificationsSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -39,7 +40,7 @@ export async function PATCH(request: NextRequest) {
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    console.error('Error marking appointment notifications as read:', error);
+    reportError('Error marking appointment notifications as read:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to mark appointment notifications as read' },
       { status: 500 },

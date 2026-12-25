@@ -11,6 +11,7 @@ import {
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -74,7 +75,7 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    console.error('Error creating physical payment order:', error);
+    reportError('Error creating physical payment order:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to create order' },
       { status: 500 },

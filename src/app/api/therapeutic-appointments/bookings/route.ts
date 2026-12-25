@@ -6,6 +6,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentBookingConfirmation } from '@/features/appointments/types';
 import { createAppointmentSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -61,7 +62,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    console.error('Error booking therapeutic appointment:', error);
+    reportError('Error booking therapeutic appointment:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to book therapeutic appointment' },
       { status: 500 },

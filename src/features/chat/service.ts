@@ -8,6 +8,7 @@ import type { AvailableAppointmentSlot } from '@/features/appointments/types';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
 import type { CatalogProduct } from '@/features/products/types';
+import { reportError } from '@/lib/error-alerts';
 import { model } from '@/lib/gemini';
 
 import { MAX_ORDERS_IN_PROMPT } from './constants';
@@ -29,7 +30,7 @@ const getCatalog = async (locale: Locale): Promise<CatalogProduct[]> => {
     const products = await productService.getCatalog(locale);
     return products;
   } catch (error) {
-    console.error('Error fetching products for chat:', error);
+    reportError('Error fetching products for chat:', error);
     throw new ProductFetchError();
   }
 };
@@ -42,7 +43,7 @@ const getAvailableAppointments = async (): Promise<
       await appointmentService.getUpcomingAvailability();
     return availableAppointments;
   } catch (error) {
-    console.error('Error fetching appointment availability for chat:', error);
+    reportError('Error fetching appointment availability for chat:', error);
     return null;
   }
 };
@@ -62,7 +63,7 @@ const getCustomerOrders = async (
       hasOlderOrders: orders.length > MAX_ORDERS_IN_PROMPT,
     };
   } catch (error) {
-    console.error('Error fetching customer orders for chat:', error);
+    reportError('Error fetching customer orders for chat:', error);
     return null;
   }
 };
@@ -122,7 +123,7 @@ export const chatService = {
       });
       answer = output;
     } catch (error) {
-      console.error('Error processing chat:', error);
+      reportError('Error processing chat:', error);
       throw new ChatProcessingError();
     }
 

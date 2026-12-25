@@ -5,6 +5,7 @@ import { ScheduleBlockNotAllowedError } from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
 import { updateScheduleBlocksSchema } from '@/features/appointments/validators';
 import { authService } from '@/features/auth/service';
+import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -53,7 +54,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    console.error('Error updating therapist schedule blocks:', error);
+    reportError('Error updating therapist schedule blocks:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Failed to update therapist schedule blocks' },
       { status: 500 },

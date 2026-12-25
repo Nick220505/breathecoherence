@@ -14,6 +14,7 @@ import {
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -81,7 +82,7 @@ export async function POST(request: NextRequest) {
         { status: 502 },
       );
     }
-    console.error('Error creating payment intent:', error);
+    reportError('Error creating payment intent:', error);
     return NextResponse.json<ErrorResponse>(
       { error: 'Error creating payment intent' },
       { status: 500 },
