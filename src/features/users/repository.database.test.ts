@@ -67,3 +67,76 @@ test('a customer cannot book and change role at the same time', async () => {
   expect(roleChange === 'accepted').toBe(booking === undefined);
   expect(await db.$count(therapeuticAppointments)).toBe(booking ? 1 : 0);
 });
+
+test('two administrators suspending each other at once leave one active', async () => {
+  const first = await createTestUser('ADMIN');
+  const second = await createTestUser('ADMIN');
+
+  const results = await Promise.all([
+    userRepository.changeSuspension({
+      adminId: first.id,
+      userId: second.id,
+      isSuspended: true,
+      ...now,
+    }),
+    userRepository.changeSuspension({
+      adminId: second.id,
+      userId: first.id,
+      isSuspended: true,
+      ...now,
+    }),
+  ]);
+
+  expect(results.toSorted()).toEqual(['accepted', 'admin-role-required']);
+  const people = await userRepository.findMany();
+  expect(people.filter(({ banned }) => !banned)).toHaveLength(1);
+});
+
+test.each(['customer', 'therapist'] as const)(
+  'a %s cannot be suspended while an appointment is booked',
+  async (suspendedPerson) => {
+    const admin = await createTestUser('ADMIN');
+    const therapist = await createTestUser('THERAPIST');
+    const customer = await createTestUser('USER');
+    await appointmentRepository.replaceSchedule(therapist.id, [
+      { dayOfWeek: 1, hour: 10, isAvailable: true },
+    ]);
+    const suspendedUser = { customer, therapist }[suspendedPerson];
+
+    const [suspension, booking] = await Promise.all([
+      userRepository.changeSuspension({
+        adminId: admin.id,
+        userId: suspendedUser.id,
+        isSuspended: true,
+        ...now,
+      }),
+      appointmentRepository.createBooking({
+        therapistId: therapist.id,
+        customerId: customer.id,
+        appointmentDate: MONDAY,
+        dayOfWeek: 1,
+        hour: 10,
+        priceCents: 1_000,
+        ...now,
+      }),
+    ]);
+
+    expect(suspension === 'accepted').toBe(booking === undefined);
+    expect(await db.$count(therapeuticAppointments)).toBe(booking ? 1 : 0);
+  },
+);
+
+test('a suspended therapist is not offered to customers until reactivated', async () => {
+  const admin = await createTestUser('ADMIN');
+  const therapist = await createTestUser('THERAPIST');
+  await appointmentRepository.replaceSchedule(therapist.id, [
+    { dayOfWeek: 1, hour: 10, isAvailable: true },
+  ]);
+  const change = { adminId: admin.id, userId: therapist.id, ...now };
+
+  await userRepository.changeSuspension({ ...change, isSuspended: true });
+  expect(await appointmentRepository.findPublicSchedules()).toEqual([]);
+
+  await userRepository.changeSuspension({ ...change, isSuspended: false });
+  expect(await appointmentRepository.findPublicSchedules()).toHaveLength(1);
+});

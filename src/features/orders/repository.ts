@@ -5,6 +5,7 @@ import {
   count,
   desc,
   eq,
+  exists,
   gte,
   inArray,
   isNotNull,
@@ -18,7 +19,9 @@ import {
   sum,
   TransactionRollbackError,
 } from 'drizzle-orm';
+import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
+import { addCalendarDays } from '@/features/appointments/dates';
 import { users } from '@/features/auth/schema';
 import { payments } from '@/features/payments/schema';
 import { products } from '@/features/products/schema';
@@ -75,32 +78,60 @@ const isRequestOfListedOrder = or(
   eq(returnRequests.supersededForOrderId, orders.id),
 );
 
-const selectApprovedUnits = (type: ReturnRequestType) =>
-  sql<number>`(select coalesce(sum(${returnRequestItems.quantity}), 0) from ${returnRequestItems} inner join ${returnRequests} on ${returnRequestItems.returnRequestId} = ${returnRequests.id} where ${and(
-    isRequestOfListedOrder,
-    eq(returnRequests.type, type),
-    eq(returnRequests.status, 'APPROVED'),
-  )})`.mapWith(Number);
+const sumUnits = (quantity: AnyPgColumn) =>
+  sql`coalesce(${sum(quantity)}, 0)`.mapWith(Number).as('units');
 
-const orderWithUserColumns = {
-  id: orders.id,
-  totalCents: orders.totalCents,
-  status: orders.status,
-  paymentMethod: orders.paymentMethod,
-  paidWithoutStockAt: orders.paidWithoutStockAt,
-  createdAt: orders.createdAt,
-  user: users.email,
-  itemCount:
-    sql<number>`(select coalesce(sum(${orderItems.quantity}), 0) from ${orderItems} where ${orderItems.orderId} = ${orders.id})`.mapWith(
-      Number,
-    ),
-  returnedUnits: selectApprovedUnits('RETURN'),
-  exchangedUnits: selectApprovedUnits('EXCHANGE'),
-  hasOpenReturnRequest: sql<boolean>`exists (select 1 from ${returnRequests} where ${and(
-    isRequestOfListedOrder,
-    eq(returnRequests.status, 'REQUESTED'),
-  )})`,
-};
+const selectOrderUnits = () =>
+  db
+    .select({ units: sumUnits(orderItems.quantity) })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orders.id));
+
+const selectApprovedUnits = (type: ReturnRequestType) =>
+  db
+    .select({ units: sumUnits(returnRequestItems.quantity) })
+    .from(returnRequestItems)
+    .innerJoin(
+      returnRequests,
+      eq(returnRequestItems.returnRequestId, returnRequests.id),
+    )
+    .where(
+      and(
+        isRequestOfListedOrder,
+        eq(returnRequests.type, type),
+        eq(returnRequests.status, 'APPROVED'),
+      ),
+    );
+
+const selectOpenReturnRequest = () =>
+  db
+    .select({ id: returnRequests.id })
+    .from(returnRequests)
+    .where(and(isRequestOfListedOrder, eq(returnRequests.status, 'REQUESTED')));
+
+const ownItems = alias(returnRequestItems, 'own_items');
+
+const selectOwnItems = () =>
+  db
+    .select({ id: ownItems.id })
+    .from(ownItems)
+    .where(eq(ownItems.returnRequestId, returnRequests.id));
+
+const pastReturnItems = alias(returnRequestItems, 'past_return_items');
+const pastReturns = alias(returnRequests, 'past_returns');
+
+const selectPastReturnedUnits = () =>
+  db
+    .select({ units: sumUnits(pastReturnItems.quantity) })
+    .from(pastReturnItems)
+    .innerJoin(pastReturns, eq(pastReturnItems.returnRequestId, pastReturns.id))
+    .where(
+      and(
+        eq(pastReturnItems.orderItemId, orderItems.id),
+        eq(pastReturns.type, 'RETURN'),
+        eq(pastReturns.status, 'APPROVED'),
+      ),
+    );
 
 const returnRequestOrderId = sql<string>`coalesce(${returnRequests.latestForOrderId}, ${returnRequests.supersededForOrderId})`;
 
@@ -204,6 +235,10 @@ const createRefund = async (
   return createdRefund.id;
 };
 
+/** Midnight in Florida, in UTC like the saved dates, so the index can be used. */
+const startOfDayInFlorida = (date: string) =>
+  sql`${date}::date::timestamp at time zone 'America/New_York' at time zone 'UTC'`;
+
 const orderDateInFlorida = sql<string>`to_char(${orders.createdAt} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
 
 const isRequestForOrder = (orderId: string) =>
@@ -304,8 +339,11 @@ export const orderRepository = {
       )
       .where(
         and(
-          gte(orderDateInFlorida, startDate),
-          lte(orderDateInFlorida, endDate),
+          gte(orders.createdAt, startOfDayInFlorida(startDate)),
+          lt(
+            orders.createdAt,
+            startOfDayInFlorida(addCalendarDays(endDate, 1)),
+          ),
           inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
@@ -319,7 +357,21 @@ export const orderRepository = {
     excludeUnpaid,
   }: OrderFilters = {}): Promise<OrderWithUser[]> {
     const query = db
-      .select(orderWithUserColumns)
+      .select({
+        id: orders.id,
+        totalCents: orders.totalCents,
+        status: orders.status,
+        paymentMethod: orders.paymentMethod,
+        paidWithoutStockAt: orders.paidWithoutStockAt,
+        createdAt: orders.createdAt,
+        user: users.email,
+        itemCount: selectOrderUnits().as('item_count'),
+        returnedUnits: selectApprovedUnits('RETURN').as('returned_units'),
+        exchangedUnits: selectApprovedUnits('EXCHANGE').as('exchanged_units'),
+        hasOpenReturnRequest: exists(selectOpenReturnRequest()).mapWith(
+          Boolean,
+        ),
+      })
       .from(orders)
       .leftJoin(users, eq(orders.userId, users.id))
       .where(
@@ -488,10 +540,7 @@ export const orderRepository = {
       .where(
         and(
           inArray(returnRequests.id, requestIds),
-          or(
-            isNotNull(returnRequestItems.id),
-            sql`not exists (select 1 from ${returnRequestItems} requested where requested.return_request_id = ${returnRequests.id})`,
-          ),
+          or(isNotNull(returnRequestItems.id), notExists(selectOwnItems())),
         ),
       )
       .orderBy(orderItems.createdAt, orderItems.id);
@@ -500,18 +549,15 @@ export const orderRepository = {
   findRequestedRefundItems(
     requestIds: string[],
   ): Promise<RequestedRefundItem[]> {
-    const hasRequestedItems = sql`exists (select 1 from ${returnRequestItems} requested where requested.return_request_id = ${returnRequests.id})`;
-    const returnedUnits = sql`(select coalesce(sum(returned.quantity), 0) from ${returnRequestItems} returned inner join ${returnRequests} approved on returned.return_request_id = approved.id where returned.order_item_id = ${orderItems.id} and approved.type = 'RETURN' and approved.status = 'APPROVED')`;
-
     return db
       .select({
         returnRequestId: returnRequests.id,
         orderTotalCents: orders.totalCents,
         priceCents: orderItems.priceCents,
         quantity: orderItems.quantity,
-        returnedUnits: returnedUnits.mapWith(Number),
+        returnedUnits: selectPastReturnedUnits().as('returned_units'),
         requestedUnits:
-          sql`case when ${hasRequestedItems} then coalesce(${returnRequestItems.quantity}, 0) else ${orderItems.quantity} end`.mapWith(
+          sql`case when ${exists(selectOwnItems())} then coalesce(${returnRequestItems.quantity}, 0) else ${orderItems.quantity} end`.mapWith(
             Number,
           ),
       })

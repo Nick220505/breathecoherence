@@ -3523,7 +3523,7 @@
       "post": {
         "operationId": "post-products",
         "summary": "Create a new product",
-        "description": "Create a new product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).",
+        "description": "Create a new product (admin and employee only). Accepts an optional `locale` query parameter (`en` or `es`).",
         "tags": ["Products"],
         "parameters": [],
         "requestBody": {

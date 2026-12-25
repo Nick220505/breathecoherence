@@ -150,7 +150,7 @@ export function PayPalPaymentButton({
 
   if (loadingStatus === INSTANCE_LOADING_STATE.REJECTED) {
     return (
-      <p role="alert" className="text-sm text-red-500">
+      <p role="alert" className="text-destructive text-sm">
         {t('error.unavailable')}
       </p>
     );
@@ -181,7 +181,7 @@ export function PayPalPaymentButton({
       )}
       <PayPalGuestPaymentButton key={failedAttempts} {...paymentCallbacks} />
       {captureError && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-destructive text-sm">
           {captureError}
         </p>
       )}

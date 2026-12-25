@@ -2,10 +2,8 @@
 
 import {
   createContext,
-  useCallback,
-  useContext,
+  use,
   useEffect,
-  useMemo,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -32,6 +30,7 @@ interface CartContextType {
   cartChanges: CartChange[];
   isCartReady: boolean;
   total: number;
+  totalItems: number;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
   addToCart: (product: CartProduct) => boolean;
@@ -40,8 +39,6 @@ interface CartContextType {
   dismissCartChanges: () => void;
   refreshCart: (locale: Locale) => Promise<void>;
   updateQuantity: (lineId: string, quantity: number) => boolean;
-  getTotalPrice: () => number;
-  getTotalItems: () => number;
   canAddToCart: (product: CartProduct, additionalQuantity?: number) => boolean;
 }
 
@@ -66,106 +63,72 @@ export function CartProvider({ children }: CartProviderProps) {
     void refreshCart(locale);
   }, [locale]);
 
-  const canAddToCart = useCallback(
-    (product: CartProduct, additionalQuantity = 1) =>
-      getRemainingUnits(product, cart) >= additionalQuantity,
-    [cart],
-  );
+  const canAddToCart = (product: CartProduct, additionalQuantity = 1) =>
+    getRemainingUnits(product, cart) >= additionalQuantity;
 
-  const addToCart = useCallback(
-    (product: CartProduct): boolean => {
-      if (!canAddToCart(product)) return false;
+  const addToCart = (product: CartProduct): boolean => {
+    if (!canAddToCart(product)) return false;
 
-      const lineId = getCartLineId(product);
-      updateCartItems((prevCart) =>
-        prevCart.some((item) => getCartLineId(item) === lineId)
-          ? prevCart.map((item) =>
-              getCartLineId(item) === lineId
-                ? { ...item, quantity: item.quantity + 1 }
-                : item,
-            )
-          : [...prevCart, { ...product, quantity: 1 }],
-      );
-      return true;
-    },
-    [canAddToCart],
-  );
+    const lineId = getCartLineId(product);
+    updateCartItems((prevCart) =>
+      prevCart.some((item) => getCartLineId(item) === lineId)
+        ? prevCart.map((item) =>
+            getCartLineId(item) === lineId
+              ? { ...item, quantity: item.quantity + 1 }
+              : item,
+          )
+        : [...prevCart, { ...product, quantity: 1 }],
+    );
+    return true;
+  };
 
-  const removeFromCart = useCallback((lineId: string) => {
+  const removeFromCart = (lineId: string) => {
     updateCartItems((prevCart) =>
       prevCart.filter((item) => getCartLineId(item) !== lineId),
     );
-  }, []);
+  };
 
-  const updateQuantity = useCallback(
-    (lineId: string, quantity: number): boolean => {
-      const cartItem = cart.find((item) => getCartLineId(item) === lineId);
-      if (!cartItem || quantity < 1) return false;
-      if (!canAddToCart(cartItem, quantity - cartItem.quantity)) return false;
+  const updateQuantity = (lineId: string, quantity: number): boolean => {
+    const cartItem = cart.find((item) => getCartLineId(item) === lineId);
+    if (!cartItem || quantity < 1) return false;
+    if (!canAddToCart(cartItem, quantity - cartItem.quantity)) return false;
 
-      updateCartItems((prevCart) =>
-        prevCart.map((item) =>
-          getCartLineId(item) === lineId ? { ...item, quantity } : item,
-        ),
-      );
-      return true;
-    },
-    [cart, canAddToCart],
+    updateCartItems((prevCart) =>
+      prevCart.map((item) =>
+        getCartLineId(item) === lineId ? { ...item, quantity } : item,
+      ),
+    );
+    return true;
+  };
+
+  const total = cart.reduce(
+    (sum, item) => sum + (item.priceCents ?? 0) * (item.quantity ?? 0),
+    0,
   );
+  const totalItems = cart.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
 
-  const getTotalPrice = useCallback(() => {
-    return cart.reduce((total, item) => {
-      const itemQuantity = item.quantity ?? 0;
-      const itemPriceCents = item.priceCents ?? 0;
-      return total + itemPriceCents * itemQuantity;
-    }, 0);
-  }, [cart]);
-
-  const getTotalItems = useCallback(() => {
-    return cart.reduce((total, item) => total + (item.quantity ?? 0), 0);
-  }, [cart]);
-
-  const total = getTotalPrice();
-
-  const contextValue = useMemo(
-    () => ({
-      cart,
-      cartChanges,
-      isCartReady,
-      total,
-      isCartOpen,
-      setIsCartOpen,
-      addToCart,
-      removeFromCart,
-      completeCheckout,
-      dismissCartChanges,
-      refreshCart,
-      updateQuantity,
-      getTotalPrice,
-      getTotalItems,
-      canAddToCart,
-    }),
-    [
-      cart,
-      cartChanges,
-      isCartReady,
-      total,
-      isCartOpen,
-      setIsCartOpen,
-      addToCart,
-      removeFromCart,
-      updateQuantity,
-      getTotalPrice,
-      getTotalItems,
-      canAddToCart,
-    ],
-  );
+  const contextValue: CartContextType = {
+    cart,
+    cartChanges,
+    isCartReady,
+    total,
+    totalItems,
+    isCartOpen,
+    setIsCartOpen,
+    addToCart,
+    removeFromCart,
+    completeCheckout,
+    dismissCartChanges,
+    refreshCart,
+    updateQuantity,
+    canAddToCart,
+  };
 
   return <CartContext value={contextValue}>{children}</CartContext>;
 }
 
 export function useCart() {
-  const context = useContext(CartContext);
+  const context = use(CartContext);
   if (!context) throw new Error('useCart must be used within a CartProvider');
   return context;
 }

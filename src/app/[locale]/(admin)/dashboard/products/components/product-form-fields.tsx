@@ -119,7 +119,7 @@ export function ProductFormFields({
             <p>{t('noCategories')}</p>
             <Link
               href="/dashboard/categories"
-              className="text-primary font-medium underline"
+              className="text-brand font-medium underline"
             >
               {t('goToCategories')}
             </Link>

@@ -1,8 +1,13 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Bar, BarChart, LabelList, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, LabelList, XAxis, YAxis } from 'recharts';
 
+import {
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
 import {
   Table,
   TableBody,
@@ -13,8 +18,6 @@ import {
 } from '@/components/ui/table';
 import type { MonthlyServiceDemand } from '@/features/dashboard/types';
 import { formatMonth } from '@/lib/format-date';
-
-import { ServiceDemandTooltip } from './service-demand-tooltip';
 
 interface ServiceDemandChartProps {
   data: MonthlyServiceDemand[];
@@ -38,7 +41,9 @@ export function ServiceDemandChart({
       label: formatMonth(month, locale, 'short'),
       monthName: formatMonth(month, locale),
       highestValue: isHighest ? appointments : undefined,
-      fill: isHighest ? 'hsl(var(--primary))' : 'hsl(var(--primary) / 0.4)',
+      fill: isHighest
+        ? 'var(--primary)'
+        : 'color-mix(in oklab, var(--primary) 40%, transparent)',
     };
   });
   const highestMonths = chartData
@@ -62,7 +67,11 @@ export function ServiceDemandChart({
           appointments: highestDemand,
         })}
       </p>
-      <div role="img" aria-label={t('chartLabel')}>
+      <ChartContainer
+        config={{ appointments: { label: t('appointments') } }}
+        role="img"
+        aria-label={t('chartLabel')}
+      >
         <BarChart
           data={chartData}
           responsive
@@ -70,23 +79,16 @@ export function ServiceDemandChart({
           margin={{ top: 24 }}
           style={{ width: '100%', height: 280 }}
         >
-          <XAxis
-            dataKey="label"
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-          />
+          <XAxis dataKey="label" tickLine={false} axisLine={false} />
           <YAxis
             width="auto"
             allowDecimals={false}
             domain={[0, 'auto']}
-            fontSize={12}
             tickLine={false}
             axisLine={false}
           />
-          <Tooltip
-            content={<ServiceDemandTooltip />}
-            cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
+          <ChartTooltip
+            content={<ChartTooltipContent labelKey="monthName" hideIndicator />}
           />
           <Bar dataKey="appointments" maxBarSize={40} radius={[4, 4, 0, 0]}>
             <LabelList
@@ -96,7 +98,7 @@ export function ServiceDemandChart({
             />
           </Bar>
         </BarChart>
-      </div>
+      </ChartContainer>
       <div className="sr-only">
         <Table aria-label={t('chartLabel')}>
           <TableHeader>

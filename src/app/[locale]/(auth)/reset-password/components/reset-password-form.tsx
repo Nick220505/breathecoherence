@@ -93,11 +93,9 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         onChange={() => form.clearErrors('root')}
         className="space-y-6"
       >
-        <p className="text-center text-sm text-gray-600 dark:text-gray-400">
+        <p className="text-muted-foreground text-center text-sm">
           {t('codeSentTo')}{' '}
-          <span className="font-bold text-gray-900 dark:text-gray-100">
-            {email}
-          </span>
+          <span className="text-foreground font-bold">{email}</span>
         </p>
 
         <input type="hidden" {...form.register('email')} />
@@ -156,7 +154,7 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
           )}
         </Button>
 
-        <div className="text-center text-sm text-gray-600 dark:text-gray-400">
+        <div className="text-muted-foreground text-center text-sm">
           <Link
             href="/forgot-password"
             className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"

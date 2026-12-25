@@ -8,6 +8,7 @@ import {
 import { appointmentService } from '@/features/appointments/service';
 import type { ManageAppointmentResult } from '@/features/appointments/types';
 import { customerAppointmentChangeSchema } from '@/features/appointments/validators';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
@@ -35,7 +36,7 @@ export async function PATCH(
       );
     }
 
-    if (session.user.role !== 'USER') {
+    if (!hasPermission(session.user.role, { appointment: ['book'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Customer access required' },
         { status: 403 },

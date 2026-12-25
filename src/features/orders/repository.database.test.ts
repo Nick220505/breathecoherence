@@ -17,7 +17,13 @@ import {
 
 import { MAX_OPEN_RESERVATIONS } from './constants';
 import { orderRepository } from './repository';
-import { orderItems, orders, type Order } from './schema';
+import {
+  orderItems,
+  orders,
+  returnRequestItems,
+  type Order,
+  type ReturnRequestType,
+} from './schema';
 import type { OrderInsertInput } from './types';
 
 vi.mock('server-only', () => ({}));
@@ -94,11 +100,12 @@ const requestReturn = async (
   orderId: string,
   orderItemId: string,
   quantity: number,
+  type: ReturnRequestType = 'RETURN',
 ) => {
   const requestResult = await orderRepository.createReturnRequest({
     orderId,
     requesterId: customer.id,
-    type: 'RETURN',
+    type,
     reason: 'It arrived damaged',
     items: [{ orderItemId, quantity }],
   });
@@ -106,6 +113,13 @@ const requestReturn = async (
     throw new Error(`The test return was ${requestResult.outcome}`);
   return requestResult.returnRequest;
 };
+
+const approveRequest = (id: string) =>
+  orderRepository.resolveReturnRequest({
+    id,
+    reviewerId: admin.id,
+    status: 'APPROVED',
+  });
 
 beforeEach(async () => {
   await resetDatabase();
@@ -552,19 +566,15 @@ describe('returns', () => {
 });
 
 describe('refunds', () => {
-  const approve = (id: string) =>
-    orderRepository.resolveReturnRequest({
-      id,
-      reviewerId: admin.id,
-      status: 'APPROVED',
-    });
-
   test('approving the same return twice at once refunds it once', async () => {
     const { order, item } = await createRefundableOrder(1, 2_119);
     await orderRepository.executePaymentTransaction(order.id);
     const { id } = await requestReturn(order.id, item.id, 1);
 
-    const approvals = await Promise.all([approve(id), approve(id)]);
+    const approvals = await Promise.all([
+      approveRequest(id),
+      approveRequest(id),
+    ]);
 
     const [refund, ...otherRefunds] = await getRefunds(order.id);
     expect(otherRefunds).toEqual([]);
@@ -596,7 +606,7 @@ describe('refunds', () => {
         returnedUnits: unit,
         requestedUnits: 1,
       });
-      await approve(id);
+      await approveRequest(id);
     }
 
     const orderRefunds = await getRefunds(order.id);
@@ -624,7 +634,9 @@ describe('refunds', () => {
     });
     if (exchange.outcome !== 'created') throw new Error(exchange.outcome);
 
-    await expect(approve(exchange.returnRequest.id)).resolves.toMatchObject({
+    await expect(
+      approveRequest(exchange.returnRequest.id),
+    ).resolves.toMatchObject({
       refundId: null,
     });
     expect(await getRefunds(order.id)).toEqual([]);
@@ -635,7 +647,7 @@ describe('refunds', () => {
     const { order, item } = await createPaidOrder(product.id, 1);
     const { id } = await requestReturn(order.id, item.id, 1);
 
-    await approve(id);
+    await approveRequest(id);
 
     expect(await getRefunds(order.id)).toMatchObject([
       { paymentId: null, amountCents: 2_650, status: 'PENDING' },
@@ -670,6 +682,62 @@ describe('refunds', () => {
 });
 
 describe('reading orders', () => {
+  test.each([
+    {
+      change: 'no clock change',
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      firstMoment: '2026-01-01T05:00:00.000Z',
+      lastMoment: '2026-02-01T04:59:59.999Z',
+    },
+    {
+      change: 'the clocks going forward',
+      startDate: '2026-03-08',
+      endDate: '2026-03-08',
+      firstMoment: '2026-03-08T05:00:00.000Z',
+      lastMoment: '2026-03-09T03:59:59.999Z',
+    },
+    {
+      change: 'the clocks going back',
+      startDate: '2026-11-01',
+      endDate: '2026-11-01',
+      firstMoment: '2026-11-01T04:00:00.000Z',
+      lastMoment: '2026-11-02T04:59:59.999Z',
+    },
+  ])(
+    'the sales report covers whole days in Florida with $change',
+    async ({ startDate, endDate, firstMoment, lastMoment }) => {
+      const first = new Date(firstMoment);
+      const last = new Date(lastMoment);
+      const moments = [
+        new Date(first.getTime() - 1),
+        first,
+        last,
+        new Date(last.getTime() + 1),
+      ];
+      const created = [];
+      for (const createdAt of moments) {
+        const order = await createOrder({ items: [buildTestOrderItem()] });
+        await db
+          .update(orders)
+          .set({ createdAt, status: 'PAID' })
+          .where(eq(orders.id, order.id));
+        created.push(order.id);
+      }
+
+      const rows = await orderRepository.findSalesReportRows({
+        startDate,
+        endDate,
+      });
+
+      const [, firstOrderId, lastOrderId] = created;
+      expect(rows.map(({ orderId, date }) => ({ orderId, date }))).toEqual([
+        { orderId: lastOrderId, date: endDate },
+        { orderId: firstOrderId, date: startDate },
+      ]);
+    },
+  );
+
   test('each order appears on exactly one page, even when they share a date', async () => {
     const created = [];
     for (let count = 0; count < 5; count += 1)
@@ -717,5 +785,68 @@ describe('reading orders', () => {
         [null, '/images/custom-blend.jpg'],
       ]),
     );
+  });
+  test('the list of orders counts the units and returns of each one', async () => {
+    const product = await createTestProduct();
+    const { order, item } = await createPaidOrder(product.id, 5);
+    const untouched = await createOrder({ items: [buildTestOrderItem()] });
+    const returned = await requestReturn(order.id, item.id, 2);
+    await approveRequest(returned.id);
+    const exchanged = await requestReturn(order.id, item.id, 1, 'EXCHANGE');
+    await approveRequest(exchanged.id);
+    await requestReturn(order.id, item.id, 1);
+
+    const listed = await orderRepository.findMany();
+
+    expect(listed.find(({ id }) => id === order.id)).toMatchObject({
+      itemCount: 5,
+      returnedUnits: 2,
+      exchangedUnits: 1,
+      hasOpenReturnRequest: true,
+    });
+    expect(listed.find(({ id }) => id === untouched.id)).toMatchObject({
+      itemCount: 1,
+      returnedUnits: 0,
+      exchangedUnits: 0,
+      hasOpenReturnRequest: false,
+    });
+  });
+
+  test('a request without items of its own is about the whole order', async () => {
+    const order = await createOrder({
+      items: [
+        buildTestOrderItem({ productName: 'First', quantity: 2 }),
+        buildTestOrderItem({ productName: 'Second', quantity: 3 }),
+      ],
+    });
+    await orderRepository.executePaymentTransaction(order.id);
+    const [firstItem] = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.productName, 'First'));
+    const { id } = await requestReturn(order.id, firstItem.id, 1);
+    const readRequest = async () => ({
+      items: (await orderRepository.findReturnRequestItems([id]))
+        .map(({ productName, quantity }) => ({ productName, quantity }))
+        .toSorted((first, second) => first.quantity - second.quantity),
+      requestedUnits: (await orderRepository.findRequestedRefundItems([id]))
+        .map(({ requestedUnits }) => requestedUnits)
+        .toSorted(),
+    });
+
+    expect(await readRequest()).toEqual({
+      items: [{ productName: 'First', quantity: 1 }],
+      requestedUnits: [0, 1],
+    });
+
+    await db.delete(returnRequestItems);
+
+    expect(await readRequest()).toEqual({
+      items: [
+        { productName: 'First', quantity: 2 },
+        { productName: 'Second', quantity: 3 },
+      ],
+      requestedUnits: [2, 3],
+    });
   });
 });

@@ -10,7 +10,7 @@ import type { AuthSession } from './types';
 
 const getRequestSession = cache(async (): Promise<AuthSession | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
-  if (!session) return null;
+  if (!session || session.user.banned) return null;
 
   const isSetupPending = isTwoStepSetupPending(session.user);
   return {

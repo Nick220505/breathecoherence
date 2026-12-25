@@ -25,6 +25,7 @@ vi.mock('recharts', () => ({
   ),
   Bar: () => null,
   LabelList: () => null,
+  Legend: () => null,
   Tooltip: () => null,
   XAxis: () => null,
   YAxis: ({ allowDecimals }: { allowDecimals: boolean }) => (
