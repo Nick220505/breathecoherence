@@ -70,11 +70,11 @@ export function CheckoutSuccess() {
       }
 
       try {
-        const response = await fetch(
-          paymentIntentId
-            ? `/api/payments/${paymentIntentId}`
-            : `/api/orders/${orderId}?locale=${locale}`,
-        );
+        const response = paymentIntentId
+          ? await fetch(`/api/payments/${paymentIntentId}/confirm`, {
+              method: 'POST',
+            })
+          : await fetch(`/api/orders/${orderId}?locale=${locale}`);
         if (response.ok) {
           if (paymentIntentId) {
             const paymentDetails: PaymentDetails = await response.json();

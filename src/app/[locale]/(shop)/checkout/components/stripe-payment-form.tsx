@@ -7,92 +7,100 @@ import {
   useStripe,
 } from '@stripe/react-stripe-js';
 import { useLocale, useTranslations } from 'next-intl';
+import type { UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import type { Checkout } from '@/features/orders/validators';
-import { getPathname } from '@/i18n/navigation';
-import type { ErrorResponse } from '@/lib/types';
+import { getPathname, useRouter } from '@/i18n/navigation';
 
 interface StripePaymentFormProps {
-  orderId: string;
-  getValues: () => Checkout;
+  form: UseFormReturn<Checkout>;
+  error: string | null;
+  onErrorChange: (error: string | null) => void;
+  onPreparePayment: () => Promise<string | null>;
 }
 
 export function StripePaymentForm({
-  orderId,
-  getValues,
+  form,
+  error,
+  onErrorChange,
+  onPreparePayment,
 }: Readonly<StripePaymentFormProps>) {
   const t = useTranslations('StripePaymentForm');
   const stripe = useStripe();
   const elements = useElements();
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const locale = useLocale();
+  const {
+    trigger,
+    formState: { isValid },
+  } = form;
 
-  const saveDeliveryDetails = async (): Promise<string | null> => {
-    const response = await fetch(`/api/orders/${orderId}/shipping`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(getValues()),
+  const pay = async (): Promise<boolean> => {
+    if (!stripe || !elements) return false;
+
+    const { error: validationError } = await elements.submit();
+    if (validationError) {
+      onErrorChange(validationError.message ?? t('error.unknown'));
+      return false;
+    }
+
+    const clientSecret = await onPreparePayment();
+    if (!clientSecret) return false;
+
+    const { error: paymentError } = await stripe.confirmPayment({
+      elements,
+      clientSecret,
+      confirmParams: {
+        return_url: `${window.location.origin}${getPathname({
+          locale,
+          href: '/checkout/success',
+        })}`,
+      },
     });
-    if (response.ok) return null;
-    if (response.status === 401) return t('error.signInRequired');
+    if (!paymentError) return true;
 
-    const { errorCode }: ErrorResponse = await response.json();
-    if (errorCode && t.has(errorCode)) return t(errorCode);
-    return t('error.saveDeliveryDetails');
+    if (paymentError.payment_intent?.status === 'succeeded') {
+      router.push({
+        pathname: '/checkout/success',
+        query: { payment_intent: paymentError.payment_intent.id },
+      });
+      return true;
+    }
+
+    onErrorChange(paymentError.message ?? t('error.unknown'));
+    return false;
   };
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onErrorChange(null);
 
-    if (!stripe || !elements) {
+    if (!isValid) {
+      void trigger(undefined, { shouldFocus: true });
       return;
     }
 
     setIsLoading(true);
-    setError(null);
-
     try {
-      const { error: validationError } = await elements.submit();
-      if (validationError) {
-        setError(validationError.message ?? t('error.unknown'));
-        setIsLoading(false);
-        return;
-      }
-
-      const deliveryDetailsError = await saveDeliveryDetails();
-      if (deliveryDetailsError) {
-        setError(deliveryDetailsError);
-        setIsLoading(false);
-        return;
-      }
-
-      const { error: submitError } = await stripe.confirmPayment({
-        elements,
-        confirmParams: {
-          return_url: `${window.location.origin}${getPathname({
-            locale,
-            href: '/checkout/success',
-          })}`,
-        },
-      });
-
-      if (submitError) {
-        setError(submitError.message ?? t('error.unknown'));
-        setIsLoading(false);
-      }
-    } catch (e) {
-      console.error('Error:', e);
-      setError(t('error.unexpected'));
+      const isPaymentDone = await pay();
+      setIsLoading(isPaymentDone);
+    } catch (error) {
+      console.error('Error paying with card:', error);
+      onErrorChange(t('error.unexpected'));
       setIsLoading(false);
     }
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+    <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
       <PaymentElement />
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm text-red-500">
+          {error}
+        </p>
+      )}
       <Button type="submit" disabled={!stripe || isLoading} className="w-full">
         {isLoading ? t('processing') : t('payNow')}
       </Button>

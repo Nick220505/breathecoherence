@@ -19,6 +19,7 @@ import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
 
+import { CARD_PAYMENT_CURRENCY } from './constants';
 import {
   CheckoutTotalChangedError,
   PaymentIntentCreationFailedError,
@@ -116,7 +117,7 @@ export const checkoutService = {
     const paymentIntent = await stripe.paymentIntents.create(
       {
         amount: order.totalCents,
-        currency: 'usd',
+        currency: CARD_PAYMENT_CURRENCY,
         metadata: {
           orderId: order.id,
           userId,

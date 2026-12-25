@@ -482,7 +482,9 @@
   "Checkout": {
     "title": "Secure Checkout",
     "physicalOrderError": "We could not create your order. Please try again.",
-    "cardPaymentError": "We could not load the card payment form. Please try again or choose another payment method.",
+    "cardPaymentError": "We could not start your card payment, so you were not charged. Please try again or choose another payment method.",
+    "deliveryDetailsError": "We could not save your delivery details, so your card was not charged. Please try again.",
+    "OrderAlreadyProcessedError": "This order has already been processed. Check your orders before paying again.",
     "signInRequired": "Please sign in to your account to place your order.",
     "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
@@ -520,13 +522,10 @@
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Payment Method",
-    "completeForm": "Please complete the form to proceed with payment",
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
     "physicalPayment": "Pay at physical location",
     "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
-    "loadingPaymentForm": "Loading payment form...",
-    "retryCardPayment": "Try again",
     "placePhysicalOrder": "Place Order",
     "placingPhysicalOrder": "Placing order..."
   },
@@ -1088,7 +1087,10 @@
   },
   "RefundList": {
     "title": "Refunds",
-    "provider": { "STRIPE": "Stripe", "PAYPAL": "PayPal" },
+    "provider": {
+      "STRIPE": "Stripe",
+      "PAYPAL": "PayPal"
+    },
     "refunded": "Refunded through {provider}",
     "refundedByHand": "Refunded by hand",
     "giveBackByHand": "There is no card or PayPal payment to refund. Give the money back by hand and then mark it here.",
@@ -1430,11 +1432,8 @@
     "processing": "Processing...",
     "error": {
       "unknown": "An unknown error occurred",
-      "unexpected": "An unexpected error occurred",
-      "signInRequired": "Your session has expired. Please sign in again to pay.",
-      "saveDeliveryDetails": "We could not save your delivery details, so your card was not charged. Please try again."
-    },
-    "OrderAlreadyProcessedError": "This order has already been processed. Check your orders before paying again."
+      "unexpected": "An unexpected error occurred"
+    }
   },
   "SalesOverviewChart": {
     "title": "Sales Overview"

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock, LogIn } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -28,12 +28,9 @@ import { CheckoutOrderSummary } from './checkout-order-summary';
 import { CheckoutPaymentMethod } from './checkout-payment-method';
 import { ShippingFormFields } from './shipping-form-fields';
 
-interface CardPaymentFailure {
-  error: string;
-  isCartOutdated: boolean;
+interface PendingCardPayment extends PaymentIntentResponse {
+  cartFingerprint: string;
 }
-
-type CardPaymentSetup = PaymentIntentResponse | CardPaymentFailure;
 
 export function Checkout() {
   const t = useTranslations('Checkout');
@@ -43,12 +40,9 @@ export function Checkout() {
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
   const [paymentMethod, setPaymentMethod] = useState('card');
-  const [cardPayment, setCardPayment] = useState<PaymentIntentResponse>();
+  const [pendingCardPayment, setPendingCardPayment] =
+    useState<PendingCardPayment>();
   const [cardPaymentError, setCardPaymentError] = useState<string | null>(null);
-  const [cardPaymentNotice, setCardPaymentNotice] = useState<string | null>(
-    null,
-  );
-  const [cardPaymentRetries, setCardPaymentRetries] = useState(0);
   const [physicalOrderError, setPhysicalOrderError] = useState<string | null>(
     null,
   );
@@ -93,179 +87,117 @@ export function Checkout() {
     },
   });
 
-  const {
-    handleSubmit,
-    getValues,
-    formState: { isValid },
-  } = form;
+  const { handleSubmit, getValues } = form;
 
   const checkoutTotals = calculateCheckoutTotals(total);
 
-  const checkoutItems = useMemo(
-    () =>
-      cart.map(({ id, quantity, base, customBlend }) => ({
-        id,
-        quantity,
-        base,
-        customBlend: customBlend && {
-          base: customBlend.base,
-          essenceIds: customBlend.essenceIds,
-        },
-      })),
-    [cart],
-  );
-
-  const requestedCardPaymentsRef = useRef(
-    new Map<string, PaymentIntentResponse>(),
-  );
-  const inFlightCardPaymentsRef = useRef(
-    new Map<string, Promise<CardPaymentSetup>>(),
-  );
-  const latestCheckoutFingerprintRef = useRef('');
+  const checkoutItems = cart.map(({ id, quantity, base, customBlend }) => ({
+    id,
+    quantity,
+    base,
+    customBlend: customBlend && {
+      base: customBlend.base,
+      essenceIds: customBlend.essenceIds,
+    },
+  }));
 
   useEffect(() => {
     void refreshCart(locale);
   }, [refreshCart, locale]);
 
-  const getResponseError = useCallback(
-    async (response: Response, fallbackMessage: string): Promise<string> => {
-      if (response.status === 401) return t('signInRequired');
-      if (response.status === 404 || response.status === 409)
-        void refreshCart(locale);
-      const { errorCode }: ErrorResponse = await response.json();
-      if (errorCode && t.has(errorCode)) return t(errorCode);
-      return fallbackMessage;
-    },
-    [t, refreshCart, locale],
-  );
+  const getResponseError = async (
+    response: Response,
+    fallbackMessage: string,
+  ): Promise<string> => {
+    if (response.status === 401) return t('signInRequired');
+    if (response.status === 404 || response.status === 409)
+      void refreshCart(locale);
+    const { errorCode }: ErrorResponse = await response.json();
+    if (errorCode && t.has(errorCode)) return t(errorCode);
+    return fallbackMessage;
+  };
 
   const handlePaymentMethodChange = (value: string) => {
     setPaymentMethod(value);
-    setCardPaymentNotice(null);
+    setCardPaymentError(null);
   };
 
   const handleCartChangesDismiss = () => {
-    setCardPaymentNotice(null);
+    setCardPaymentError(null);
     setPhysicalOrderError(null);
-  };
-
-  const handleRetryCardPayment = () => {
-    setCardPaymentNotice(null);
-    setCardPaymentRetries((retries) => retries + 1);
   };
 
   const handlePlacePhysicalOrder = () => {
     void handleSubmit(handlePhysicalOrder)();
   };
 
-  useEffect(() => {
-    if (paymentMethod !== 'card') return;
-
-    if (!isValid) {
-      const timer = setTimeout(() => {
-        setCardPayment(undefined);
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-
-    const checkoutFingerprint = [
-      checkoutTotals.totalCents,
-      JSON.stringify(checkoutItems),
-    ].join('|');
-    latestCheckoutFingerprintRef.current = checkoutFingerprint;
-
-    const cachedCardPayment =
-      requestedCardPaymentsRef.current.get(checkoutFingerprint);
-    if (cachedCardPayment) {
-      setCardPaymentError(null);
-      setCardPayment(cachedCardPayment);
-      return;
-    }
-
-    const formData = getValues();
-    const requestCardPayment = async (): Promise<CardPaymentSetup> => {
-      try {
-        const response = await fetch(
-          `/api/stripe/create-payment-intent?locale=${locale}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              totalCents: checkoutTotals.totalCents,
-              items: checkoutItems,
-              shippingDetails: {
-                name: formData.name || '',
-                email: formData.email || '',
-                address: formData.address || '',
-                city: formData.city || '',
-                state: formData.state || '',
-                zipCode: formData.postalCode || '',
-                orderNotes: formData.orderNotes,
-              },
-            }),
-          },
-        );
-        if (!response.ok) {
-          const errorMessage = await getResponseError(
-            response,
-            t('cardPaymentError'),
-          );
-          return {
-            error: errorMessage,
-            isCartOutdated: response.status === 404 || response.status === 409,
-          };
-        }
-        const paymentIntent: PaymentIntentResponse = await response.json();
-        return paymentIntent;
-      } catch (error) {
-        console.error('Error creating payment intent:', error);
-        return { error: t('cardPaymentError'), isCartOutdated: false };
-      }
-    };
-
-    let requestPromise =
-      inFlightCardPaymentsRef.current.get(checkoutFingerprint);
-    if (!requestPromise) {
-      requestPromise = requestCardPayment();
-      inFlightCardPaymentsRef.current.set(checkoutFingerprint, requestPromise);
-    }
-
-    const applyCardPayment = async () => {
-      setCardPayment(undefined);
-      setCardPaymentError(null);
-      const cardPaymentSetup = await requestPromise;
-      inFlightCardPaymentsRef.current.delete(checkoutFingerprint);
-
-      if ('error' in cardPaymentSetup && cardPaymentSetup.isCartOutdated)
-        setCardPaymentNotice(cardPaymentSetup.error);
-
-      if (latestCheckoutFingerprintRef.current !== checkoutFingerprint) return;
-
-      if ('error' in cardPaymentSetup) {
-        setCardPayment(undefined);
-        setCardPaymentError(cardPaymentSetup.error);
-        return;
-      }
-
-      requestedCardPaymentsRef.current.set(
-        checkoutFingerprint,
-        cardPaymentSetup,
+  const createCardPayment = async (
+    cartFingerprint: string,
+  ): Promise<string | null> => {
+    const { postalCode, ...shippingDetails } = getValues();
+    const response = await fetch(
+      `/api/stripe/create-payment-intent?locale=${locale}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          totalCents: checkoutTotals.totalCents,
+          items: checkoutItems,
+          shippingDetails: { ...shippingDetails, zipCode: postalCode },
+        }),
+      },
+    );
+    if (!response.ok) {
+      const errorMessage = await getResponseError(
+        response,
+        t('cardPaymentError'),
       );
-      setCardPayment(cardPaymentSetup);
-    };
+      setCardPaymentError(errorMessage);
+      return null;
+    }
 
-    void applyCardPayment();
-  }, [
-    paymentMethod,
-    isValid,
-    checkoutItems,
-    checkoutTotals.totalCents,
-    cardPaymentRetries,
-    getValues,
-    getResponseError,
-    locale,
-    t,
-  ]);
+    const paymentIntent: PaymentIntentResponse = await response.json();
+    setPendingCardPayment({ ...paymentIntent, cartFingerprint });
+    return paymentIntent.clientSecret;
+  };
+
+  const reuseCardPayment = async ({
+    orderId,
+    clientSecret,
+  }: PendingCardPayment): Promise<string | null> => {
+    const response = await fetch(`/api/orders/${orderId}/shipping`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(getValues()),
+    });
+    if (response.ok) return clientSecret;
+
+    const errorMessage = await getResponseError(
+      response,
+      t('deliveryDetailsError'),
+    );
+    setCardPaymentError(errorMessage);
+    return null;
+  };
+
+  const handlePrepareCardPayment = async (): Promise<string | null> => {
+    const cartFingerprint = JSON.stringify([
+      checkoutTotals.totalCents,
+      checkoutItems,
+    ]);
+
+    try {
+      const clientSecret =
+        pendingCardPayment?.cartFingerprint === cartFingerprint
+          ? await reuseCardPayment(pendingCardPayment)
+          : await createCardPayment(cartFingerprint);
+      return clientSecret;
+    } catch (error) {
+      console.error('Error preparing card payment:', error);
+      setCardPaymentError(t('cardPaymentError'));
+      return null;
+    }
+  };
 
   const handlePhysicalOrder = async (data: Checkout) => {
     setPhysicalOrderError(null);
@@ -363,15 +295,14 @@ export function Checkout() {
             </Card>
 
             <CheckoutPaymentMethod
-              cardPayment={cardPayment}
               cardPaymentError={cardPaymentError}
-              cardPaymentNotice={cardPaymentNotice}
+              onCardPaymentErrorChange={setCardPaymentError}
+              onPrepareCardPayment={handlePrepareCardPayment}
               form={form}
               items={checkoutItems}
               totalCents={checkoutTotals.totalCents}
               paymentMethod={paymentMethod}
               onPaymentMethodChange={handlePaymentMethodChange}
-              onRetryCardPayment={handleRetryCardPayment}
               physicalOrderError={physicalOrderError}
               onPlacePhysicalOrder={handlePlacePhysicalOrder}
             />
