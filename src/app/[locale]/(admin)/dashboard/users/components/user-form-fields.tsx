@@ -1,16 +1,10 @@
 import { Mail, Shield, User as UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useFormContext } from 'react-hook-form';
+import { Controller, useFormContext } from 'react-hook-form';
 
 import { PasswordField } from '@/components/password-field';
-import {
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { TextField } from '@/components/text-field';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -32,42 +26,21 @@ export function UserFormFields({
 
   return (
     <>
-      <FormField
+      <TextField
         control={form.control}
         name="name"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="flex items-center gap-2">
-              <UserIcon className="h-4 w-4" />
-              {t('name')}
-            </FormLabel>
-            <FormControl>
-              <Input placeholder={t('placeholder.name')} {...field} />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+        label={t('name')}
+        icon={UserIcon}
+        placeholder={t('placeholder.name')}
       />
 
-      <FormField
+      <TextField
         control={form.control}
         name="email"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="flex items-center gap-2">
-              <Mail className="h-4 w-4" />
-              {t('email')}
-            </FormLabel>
-            <FormControl>
-              <Input
-                type="email"
-                placeholder={t('placeholder.email')}
-                {...field}
-              />
-            </FormControl>
-            <FormMessage />
-          </FormItem>
-        )}
+        label={t('email')}
+        icon={Mail}
+        type="email"
+        placeholder={t('placeholder.email')}
       />
 
       {hasPassword && (
@@ -80,21 +53,31 @@ export function UserFormFields({
         />
       )}
 
-      <FormField
+      <Controller
         control={form.control}
         name="role"
-        render={({ field }) => (
-          <FormItem>
-            <FormLabel className="flex items-center gap-2">
-              <Shield className="h-4 w-4" />
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor="user-role">
+              <Shield className="size-4" />
               {t('role')}
-            </FormLabel>
-            <Select onValueChange={field.onChange} value={field.value}>
-              <FormControl>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('placeholder.role')} />
-                </SelectTrigger>
-              </FormControl>
+            </FieldLabel>
+            <Select
+              name={field.name}
+              value={field.value}
+              onValueChange={field.onChange}
+            >
+              <SelectTrigger
+                id="user-role"
+                ref={field.ref}
+                onBlur={field.onBlur}
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? 'user-role-error' : undefined
+                }
+              >
+                <SelectValue placeholder={t('placeholder.role')} />
+              </SelectTrigger>
               <SelectContent>
                 <SelectItem value="USER">{t('roles.user')}</SelectItem>
                 <SelectItem value="EMPLOYEE">{t('roles.employee')}</SelectItem>
@@ -104,8 +87,8 @@ export function UserFormFields({
                 <SelectItem value="ADMIN">{t('roles.admin')}</SelectItem>
               </SelectContent>
             </Select>
-            <FormMessage />
-          </FormItem>
+            <FieldError id="user-role-error" errors={[fieldState.error]} />
+          </Field>
         )}
       />
     </>

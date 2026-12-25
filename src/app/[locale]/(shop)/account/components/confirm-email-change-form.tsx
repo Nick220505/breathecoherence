@@ -3,21 +3,18 @@
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { CodeInput } from '@/components/code-input';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import {
   confirmEmailChangeSchema,
@@ -81,49 +78,58 @@ export function ConfirmEmailChangeForm({
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <input type="hidden" {...form.register('newEmail')} />
-        <FormField
-          control={form.control}
-          name="code"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('code')}</FormLabel>
-              <FormDescription>
-                {t('description', { newEmail })}
-              </FormDescription>
-              <FormControl>
-                <CodeInput {...field} disabled={isPending} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <input type="hidden" {...form.register('newEmail')} />
+      <Controller
+        control={form.control}
+        name="code"
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor="email-change-code">{t('code')}</FieldLabel>
+            <FieldDescription id="email-change-code-hint">
+              {t('description', { newEmail })}
+            </FieldDescription>
+            <CodeInput
+              {...field}
+              id="email-change-code"
+              disabled={isPending}
+              aria-invalid={fieldState.invalid}
+              aria-describedby={
+                fieldState.invalid
+                  ? 'email-change-code-hint email-change-code-error'
+                  : 'email-change-code-hint'
+              }
+            />
+            <FieldError
+              id="email-change-code-error"
+              errors={[fieldState.error]}
+            />
+          </Field>
+        )}
+      />
+
+      <FormError message={form.formState.errors.root?.message} />
+
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <Button type="submit" disabled={isPending}>
+          {isPending ? (
+            <>
+              <Spinner />
+              {t('confirming')}
+            </>
+          ) : (
+            t('submit')
           )}
-        />
-
-        <FormError message={form.formState.errors.root?.message} />
-
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <Button type="submit" disabled={isPending}>
-            {isPending ? (
-              <>
-                <Spinner />
-                {t('confirming')}
-              </>
-            ) : (
-              t('submit')
-            )}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={isPending}
-            onClick={onFinish}
-          >
-            {t('cancel')}
-          </Button>
-        </div>
-      </form>
-    </Form>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isPending}
+          onClick={onFinish}
+        >
+          {t('cancel')}
+        </Button>
+      </div>
+    </form>
   );
 }

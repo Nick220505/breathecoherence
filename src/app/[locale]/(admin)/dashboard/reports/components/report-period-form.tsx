@@ -3,18 +3,11 @@
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale, useTranslations } from 'next-intl';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -79,77 +72,76 @@ export function ReportPeriodForm({
   };
 
   return (
-    <Form {...form}>
-      <form
-        noValidate
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="flex flex-wrap items-start gap-4"
-      >
-        <FormField
-          control={form.control}
-          name="period"
-          render={({ field }) => (
-            <FormItem className="w-full sm:w-56">
-              <FormLabel>{t('period')}</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
-                <FormControl>
-                  <SelectTrigger className="w-full">
-                    <SelectValue />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {REPORT_PERIODS.map((reportPeriod) => (
-                    <SelectItem key={reportPeriod} value={reportPeriod}>
-                      {t(`periods.${reportPeriod}`)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form
+      noValidate
+      onSubmit={form.handleSubmit(handleSubmit)}
+      className="flex flex-wrap items-start gap-4"
+    >
+      <Controller
+        control={form.control}
+        name="period"
+        render={({ field, fieldState }) => (
+          <Field data-invalid={fieldState.invalid} className="w-full sm:w-56">
+            <FieldLabel htmlFor="report-period">{t('period')}</FieldLabel>
+            <Select
+              name={field.name}
+              value={field.value}
+              onValueChange={field.onChange}
+            >
+              <SelectTrigger
+                id="report-period"
+                ref={field.ref}
+                onBlur={field.onBlur}
+                className="w-full"
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? 'report-period-error' : undefined
+                }
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {REPORT_PERIODS.map((reportPeriod) => (
+                  <SelectItem key={reportPeriod} value={reportPeriod}>
+                    {t(`periods.${reportPeriod}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <FieldError id="report-period-error" errors={[fieldState.error]} />
+          </Field>
+        )}
+      />
 
-        {selectedPeriod === 'custom' && (
-          <>
-            <FormField
+      {selectedPeriod === 'custom' && (
+        <>
+          <div className="w-full sm:w-44">
+            <TextField
               control={form.control}
               name="from"
-              render={({ field }) => (
-                <FormItem className="w-full sm:w-44">
-                  <FormLabel>{t('from')}</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label={t('from')}
+              type="date"
             />
-            <FormField
+          </div>
+          <div className="w-full sm:w-44">
+            <TextField
               control={form.control}
               name="to"
-              render={({ field }) => (
-                <FormItem className="w-full sm:w-44">
-                  <FormLabel>{t('to')}</FormLabel>
-                  <FormControl>
-                    <Input type="date" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+              label={t('to')}
+              type="date"
             />
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        <Button
-          type="submit"
-          disabled={isPending}
-          className="w-full sm:mt-[22px] sm:w-auto"
-        >
-          {isPending && <Spinner />}
-          {t('submit')}
-        </Button>
-      </form>
-    </Form>
+      <Button
+        type="submit"
+        disabled={isPending}
+        className="w-full sm:mt-[27px] sm:w-auto"
+      >
+        {isPending && <Spinner />}
+        {t('submit')}
+      </Button>
+    </form>
   );
 }

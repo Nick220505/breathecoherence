@@ -10,7 +10,6 @@ import { toast } from 'sonner';
 import { FormError } from '@/components/form-error';
 import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
-import { Form } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
 import {
   changePasswordSchema,
@@ -77,46 +76,44 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <PasswordField
-          control={form.control}
-          name="currentPassword"
-          label={t('currentPassword')}
-          autoComplete="current-password"
-          disabled={isPending}
-        />
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <PasswordField
+        control={form.control}
+        name="currentPassword"
+        label={t('currentPassword')}
+        autoComplete="current-password"
+        disabled={isPending}
+      />
 
-        <PasswordField
-          control={form.control}
-          name="newPassword"
-          label={t('newPassword')}
-          autoComplete="new-password"
-          disabled={isPending}
-        />
+      <PasswordField
+        control={form.control}
+        name="newPassword"
+        label={t('newPassword')}
+        autoComplete="new-password"
+        disabled={isPending}
+      />
 
-        <PasswordField
-          control={form.control}
-          name="confirmPassword"
-          label={t('confirmPassword')}
-          autoComplete="new-password"
-          icon={Shield}
-          disabled={isPending}
-        />
+      <PasswordField
+        control={form.control}
+        name="confirmPassword"
+        label={t('confirmPassword')}
+        autoComplete="new-password"
+        icon={Shield}
+        disabled={isPending}
+      />
 
-        <FormError message={form.formState.errors.root?.message} />
+      <FormError message={form.formState.errors.root?.message} />
 
-        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? (
-            <>
-              <Spinner />
-              {t('saving')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-      </form>
-    </Form>
+      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('saving')}
+          </>
+        ) : (
+          t('submit')
+        )}
+      </Button>
+    </form>
   );
 }

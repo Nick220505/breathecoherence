@@ -1,9 +1,8 @@
 import { Send } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useFormContext, useWatch } from 'react-hook-form';
+import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
-import { FormControl, FormField, FormItem } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { MAX_MESSAGE_LENGTH } from '@/features/chat/constants';
 import type { ChatMessageForm } from '@/features/chat/validators';
@@ -27,21 +26,18 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
         className="flex flex-col gap-2"
       >
         <div className="flex gap-2">
-          <FormField
+          <Controller
             control={form.control}
             name="message"
-            render={({ field }) => (
-              <FormItem className="flex-1">
-                <FormControl>
-                  <Input
-                    placeholder={t('placeholder')}
-                    disabled={disabled}
-                    maxLength={MAX_MESSAGE_LENGTH}
-                    className="bg-background/50 border-brand-500/20 focus:border-brand-500 rounded-xl text-sm"
-                    {...field}
-                  />
-                </FormControl>
-              </FormItem>
+            render={({ field, fieldState }) => (
+              <Input
+                {...field}
+                placeholder={t('placeholder')}
+                disabled={disabled}
+                maxLength={MAX_MESSAGE_LENGTH}
+                aria-invalid={fieldState.invalid}
+                className="bg-background/50 border-brand-500/20 focus:border-brand-500 rounded-xl text-sm"
+              />
             )}
           />
           <Button

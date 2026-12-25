@@ -287,7 +287,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Client Components:** Mark with `'use client'` directive at top
 - **React Compiler:** `reactCompiler` is on, so React already remembers values and functions between renders in the browser. Write plain functions and values, without `useMemo`, `useCallback` or `memo`. The files that shadcn generates in `src/components/ui` keep theirs. The compiler skips a component that has `finally` or `throw` inside a `try`: it still works, only without that help. The component tests run without the compiler, so check forms and lists in the browser with a production build. A child that receives `form` as a prop or from `useFormContext` reads `errors`, `isValid` or `isSubmitting` with `useFormState({ control })`, never from `form.formState`, because the compiler keeps the first value it read.
 - **Links and menus:** A link that looks like a button is `<Button asChild><Link /></Button>`, never a button inside a link. The trigger of a menu or dialog is the button itself, so it announces whether it is open.
-- **Form errors:** Mark the field with `aria-invalid` and connect its message with `aria-describedby` (`FormControl` and `FormMessage` already do it). An error that does not belong to a field has `role="alert"`.
+- **Form errors:** Mark the field with `aria-invalid` and connect its message with `aria-describedby` (`TextField` and `PasswordField` already do it). An error that does not belong to a field has `role="alert"`.
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
 
   ```typescript
@@ -503,31 +503,30 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **Brand colors:** `src/app/globals.css` defines them once: `brand-*` (purple today) and `brand-accent-*` (blue today). Use those names, never `purple-*` or `blue-*`. Gradients are `bg-brand-gradient`, `text-brand-gradient` (titles, with their dark mode colors) and `<Button variant="brand">`. A text or an icon of the brand color on the background is `text-brand`, which is lighter in dark mode; `primary` is for filled buttons and badges. To change the brand, edit that block together with `--brand`, `--primary` and `--ring` in the same file, and the `brand` color in `src/components/email-templates/email-layout.tsx`, because emails cannot read the stylesheet.
 - **Other colors:** use the names of `src/app/globals.css`, never `gray-*`, `red-*`, `green-*`, `amber-*`, `yellow-*` or `orange-*`, which are hard to read in one of the two modes. Secondary text is `text-muted-foreground`, an error is `text-destructive`, and a box or a cell is `bg-success text-success-foreground` or `bg-warning text-warning-foreground`. Those two `-foreground` colors also work alone, for a text or an icon without a box. ESLint reports the others, except in the emails.
 - **Forms:** React Hook Form + Zod validation. Always use React Hook Form for form state, validation wiring, submission handling, and field values. Do not manage form fields manually with `useState`.
-- **Form fields:** New forms use `Controller` with `Field`, `FieldLabel` and `FieldError` from `@/components/ui/field`, inside a `FieldGroup`. `FormField`, `FormItem` and the rest of `@/components/ui/form` are the older way: they still work, so move a form to `Field` only when you are already changing it, and never mix both in one form. `Field` does not connect the message to the control by itself, so always add the ids:
+- **Form fields:** A field with one line of text, a number or a date is `TextField` from `src/components`, and a password is `PasswordField`: both already connect the label, the help text and the message. Every other field uses `Controller` with `Field`, `FieldLabel` and `FieldError` from `@/components/ui/field`. Do not add shadcn's older `form` component (`FormField`, `FormItem`) again. `Field` does not connect the message to the control by itself, so always add the ids:
 
   ```tsx
   <Controller
     control={form.control}
-    name="email"
+    name="reason"
     render={({ field, fieldState }) => (
       <Field data-invalid={fieldState.invalid}>
-        <FieldLabel htmlFor="contact-email">{t('email')}</FieldLabel>
-        <Input
+        <FieldLabel htmlFor="return-reason">{t('reason')}</FieldLabel>
+        <Textarea
           {...field}
-          id="contact-email"
-          type="email"
+          id="return-reason"
           aria-invalid={fieldState.invalid}
           aria-describedby={
-            fieldState.invalid ? 'contact-email-error' : undefined
+            fieldState.invalid ? 'return-reason-error' : undefined
           }
         />
-        <FieldError id="contact-email-error" errors={[fieldState.error]} />
+        <FieldError id="return-reason-error" errors={[fieldState.error]} />
       </Field>
     )}
   />
   ```
 
-- **Shared form pieces:** `FormError` shows the error of the whole form (`form.formState.errors.root?.message`), `PasswordField` is a password with its label and message, for forms that use `FormField`, and `CodeInput` asks for the 6-digit code. They are in `src/components`. The sign-in pages use `AuthCard` from `src/app/[locale]/(auth)/components` for the logo and the frame.
+- **Shared form pieces:** `FormError` shows the error of the whole form (`form.formState.errors.root?.message`), `TextField` and `PasswordField` are a field with its label and message, and `CodeInput` asks for the 6-digit code. They are in `src/components`. The sign-in pages use `AuthCard` from `src/app/[locale]/(auth)/components` for the logo and the frame.
 - **Toasts:** Use `sonner` for notifications
 - **Dialogs:** Use Radix UI Dialog from shadcn/ui. A question that cannot be undone uses `AlertDialog`, which a click outside does not close
 - **Charts:** Recharts inside `ChartContainer`, with `ChartTooltipContent` and `ChartLegendContent` from `@/components/ui/chart`. Use `var(--primary)` for one series and the `--chart-*` colors for several

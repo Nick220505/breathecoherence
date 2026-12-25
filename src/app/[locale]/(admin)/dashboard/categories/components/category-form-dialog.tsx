@@ -4,10 +4,11 @@ import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Info, Tags } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -18,15 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import type { Category } from '@/features/categories/schema';
@@ -102,75 +95,72 @@ export function CategoryFormDialog({
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
-            <DialogHeader>
-              <DialogTitle>{t(`${mode}.title`)}</DialogTitle>
-              <DialogDescription className="sr-only">
-                {t(`${mode}.description`)}
-              </DialogDescription>
-            </DialogHeader>
+        <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
+          <DialogHeader>
+            <DialogTitle>{t(`${mode}.title`)}</DialogTitle>
+            <DialogDescription className="sr-only">
+              {t(`${mode}.description`)}
+            </DialogDescription>
+          </DialogHeader>
 
-            <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Tags className="h-4 w-4" />
-                      {t('name')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder={t('placeholder.name')} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          <div className="grid gap-4 py-4">
+            <TextField
+              control={form.control}
+              name="name"
+              label={t('name')}
+              icon={Tags}
+              placeholder={t('placeholder.name')}
+            />
 
-              <FormField
-                control={form.control}
-                name="description"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Info className="h-4 w-4" />
-                      {t('description')}
-                    </FormLabel>
-                    <FormControl>
-                      <Textarea
-                        placeholder={t('placeholder.description')}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+            <Controller
+              control={form.control}
+              name="description"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="category-description">
+                    <Info className="size-4" />
+                    {t('description')}
+                  </FieldLabel>
+                  <Textarea
+                    {...field}
+                    id="category-description"
+                    placeholder={t('placeholder.description')}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid
+                        ? 'category-description-error'
+                        : undefined
+                    }
+                  />
+                  <FieldError
+                    id="category-description-error"
+                    errors={[fieldState.error]}
+                  />
+                </Field>
+              )}
+            />
 
-              <FormError message={form.formState.errors.root?.message} />
-            </div>
+            <FormError message={form.formState.errors.root?.message} />
+          </div>
 
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline" type="button">
-                  {t('cancel')}
-                </Button>
-              </DialogClose>
-              <Button type="submit" disabled={isPending}>
-                {isPending ? (
-                  <>
-                    <Spinner />
-                    {t(`${mode}.saving`)}
-                  </>
-                ) : (
-                  <>{t(`${mode}.save`)}</>
-                )}
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline" type="button">
+                {t('cancel')}
               </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+            </DialogClose>
+            <Button type="submit" disabled={isPending}>
+              {isPending ? (
+                <>
+                  <Spinner />
+                  {t(`${mode}.saving`)}
+                </>
+              ) : (
+                <>{t(`${mode}.save`)}</>
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
       </DialogContent>
     </Dialog>
   );

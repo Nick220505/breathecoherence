@@ -7,16 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import {
   updateProfileSchema,
@@ -68,47 +60,37 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                {t('name')}
-              </FormLabel>
-              <FormControl>
-                <Input autoComplete="name" disabled={isPending} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <TextField
+        control={form.control}
+        name="name"
+        label={t('name')}
+        icon={User}
+        autoComplete="name"
+        disabled={isPending}
+      />
 
-        {feedback === 'success' && (
-          <p
-            role="status"
-            className="bg-success text-success-foreground flex items-center gap-2 rounded-md p-3 text-sm"
-          >
-            <Check className="h-4 w-4" />
-            {t('success')}
-          </p>
+      {feedback === 'success' && (
+        <p
+          role="status"
+          className="bg-success text-success-foreground flex items-center gap-2 rounded-md p-3 text-sm"
+        >
+          <Check className="h-4 w-4" />
+          {t('success')}
+        </p>
+      )}
+      {feedback === 'error' && <FormError message={t('error')} />}
+
+      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('saving')}
+          </>
+        ) : (
+          t('save')
         )}
-        {feedback === 'error' && <FormError message={t('error')} />}
-
-        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? (
-            <>
-              <Spinner />
-              {t('saving')}
-            </>
-          ) : (
-            t('save')
-          )}
-        </Button>
-      </form>
-    </Form>
+      </Button>
+    </form>
   );
 }

@@ -1,10 +1,10 @@
 'use client';
 
-import { useId, useState, useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { RotateCcw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form-error';
@@ -20,16 +20,14 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
@@ -56,8 +54,6 @@ export function RequestReturnButton({
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
-  const returnId = useId();
-  const exchangeId = useId();
   const form = useForm<ReturnRequestFormInput, unknown, ReturnRequestForm>({
     resolver: zodResolver(returnRequestFormSchema, {
       error: (issue) => {
@@ -138,118 +134,140 @@ export function RequestReturnButton({
             {t('description', { orderId: orderId.slice(0, 8) })}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
-            <div className="space-y-4">
-              <FormField
-                control={form.control}
-                name="type"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('type.label')}</FormLabel>
-                    <FormControl>
-                      <RadioGroup
-                        aria-label={t('type.label')}
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <div className="flex items-center gap-2">
-                          <RadioGroupItem value="RETURN" id={returnId} />
-                          <Label htmlFor={returnId}>{t('type.return')}</Label>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <RadioGroupItem value="EXCHANGE" id={exchangeId} />
-                          <Label htmlFor={exchangeId}>
-                            {t('type.exchange')}
-                          </Label>
-                        </div>
-                      </RadioGroup>
-                    </FormControl>
-                    <FormDescription>
-                      {field.value === 'EXCHANGE'
-                        ? t('type.exchangeDescription')
-                        : t('type.returnDescription')}
-                    </FormDescription>
-                  </FormItem>
-                )}
-              />
 
-              {returnableItems.map((item, index) => (
-                <FormField
-                  key={item.orderItemId}
-                  control={form.control}
-                  name={`items.${index}.quantity`}
-                  render={({ field: { value, ...field } }) => (
-                    <FormItem>
-                      <FormLabel className="block">
+        <form noValidate onSubmit={form.handleSubmit(handleSubmit)}>
+          <div className="space-y-4">
+            <Controller
+              control={form.control}
+              name="type"
+              render={({ field }) => (
+                <FieldSet>
+                  <FieldLegend id="return-type" variant="label">
+                    {t('type.label')}
+                  </FieldLegend>
+                  <RadioGroup
+                    ref={field.ref}
+                    name={field.name}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                    aria-labelledby="return-type"
+                    aria-describedby="return-type-hint"
+                  >
+                    <Field orientation="horizontal">
+                      <RadioGroupItem value="RETURN" id="return-type-return" />
+                      <FieldLabel htmlFor="return-type-return">
+                        {t('type.return')}
+                      </FieldLabel>
+                    </Field>
+                    <Field orientation="horizontal">
+                      <RadioGroupItem
+                        value="EXCHANGE"
+                        id="return-type-exchange"
+                      />
+                      <FieldLabel htmlFor="return-type-exchange">
+                        {t('type.exchange')}
+                      </FieldLabel>
+                    </Field>
+                  </RadioGroup>
+                  <FieldDescription id="return-type-hint">
+                    {field.value === 'EXCHANGE'
+                      ? t('type.exchangeDescription')
+                      : t('type.returnDescription')}
+                  </FieldDescription>
+                </FieldSet>
+              )}
+            />
+
+            {returnableItems.map((item, index) => (
+              <Controller
+                key={item.orderItemId}
+                control={form.control}
+                name={`items.${index}.quantity`}
+                render={({ field, fieldState }) => {
+                  const id = `return-units-${item.orderItemId}`;
+
+                  return (
+                    <Field data-invalid={fieldState.invalid}>
+                      <FieldLabel htmlFor={id} className="block">
                         {t.rich('units', {
                           item: () => <OrderItemName item={item} />,
                         })}
-                      </FormLabel>
-                      <FormControl>
-                        <Input
-                          {...field}
-                          type="number"
-                          inputMode="numeric"
-                          min={0}
-                          max={item.availableQuantity}
-                          value={value}
-                          onChange={(event) => {
-                            field.onChange(event);
-                            if (form.formState.isSubmitted)
-                              void form.trigger('items');
-                          }}
-                        />
-                      </FormControl>
-                      <FormDescription>
+                      </FieldLabel>
+                      <Input
+                        {...field}
+                        id={id}
+                        type="number"
+                        inputMode="numeric"
+                        min={0}
+                        max={item.availableQuantity}
+                        onChange={(event) => {
+                          field.onChange(event);
+                          if (form.formState.isSubmitted)
+                            void form.trigger('items');
+                        }}
+                        aria-invalid={fieldState.invalid}
+                        aria-describedby={
+                          fieldState.invalid
+                            ? `${id}-hint ${id}-error`
+                            : `${id}-hint`
+                        }
+                      />
+                      <FieldDescription id={`${id}-hint`}>
                         {t('availableUnits', {
                           quantity: item.availableQuantity,
                         })}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ))}
-              {itemsError && (
-                <p className="text-destructive text-sm">{itemsError}</p>
-              )}
-
-              <FormField
-                control={form.control}
-                name="reason"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{t('reason')}</FormLabel>
-                    <FormControl>
-                      <Textarea
-                        {...field}
-                        placeholder={t('reasonPlaceholder')}
-                        maxLength={1000}
-                        rows={4}
+                      </FieldDescription>
+                      <FieldError
+                        id={`${id}-error`}
+                        errors={[fieldState.error]}
                       />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                    </Field>
+                  );
+                }}
               />
+            ))}
+            <FieldError>{itemsError}</FieldError>
 
-              <FormError message={form.formState.errors.root?.message} />
+            <Controller
+              control={form.control}
+              name="reason"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="return-reason">{t('reason')}</FieldLabel>
+                  <Textarea
+                    {...field}
+                    id="return-reason"
+                    placeholder={t('reasonPlaceholder')}
+                    maxLength={1000}
+                    rows={4}
+                    aria-invalid={fieldState.invalid}
+                    aria-describedby={
+                      fieldState.invalid ? 'return-reason-error' : undefined
+                    }
+                  />
+                  <FieldError
+                    id="return-reason-error"
+                    errors={[fieldState.error]}
+                  />
+                </Field>
+              )}
+            />
 
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline" type="button">
-                    {t('cancel')}
-                  </Button>
-                </DialogClose>
-                <Button type="submit" disabled={isPending}>
-                  {isPending && <Spinner />}
-                  {isPending ? t('submitting') : t('submit')}
+            <FormError message={form.formState.errors.root?.message} />
+
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline" type="button">
+                  {t('cancel')}
                 </Button>
-              </DialogFooter>
-            </div>
-          </form>
-        </Form>
+              </DialogClose>
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Spinner />}
+                {isPending ? t('submitting') : t('submit')}
+              </Button>
+            </DialogFooter>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );
