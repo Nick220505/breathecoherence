@@ -22,9 +22,10 @@ export function isPendingNotification(
           ? isFutureAppointment(notification.appointmentDate, notification.hour)
           : role === 'THERAPIST')
       );
-    case 'RETURN_REQUEST': {
-      const canReview = hasPermission(role, { returnRequest: ['review'] });
-      return (notification.status === 'REQUESTED') === canReview;
-    }
+    case 'RETURN_REQUEST':
+      return (
+        (notification.status === 'REQUESTED') ===
+        hasPermission(role, { returnRequest: ['review'] })
+      );
   }
 }
