@@ -25,7 +25,7 @@ export async function HeroSection() {
             {t('title')}
           </h1>
           <div className="enter-rise bg-brand-gradient animation-delay-200 mx-auto h-1 w-24 rounded-full" />
-          <p className="enter-rise animation-delay-400 mx-auto max-w-2xl px-4 text-xl leading-relaxed text-gray-600 dark:text-gray-300">
+          <p className="enter-rise animation-delay-400 text-muted-foreground mx-auto max-w-2xl px-4 text-xl leading-relaxed">
             {t('subtitle')}
           </p>
           <div className="enter-rise animation-delay-600 pt-8">

@@ -107,7 +107,7 @@ export function CartLine({ item }: Readonly<CartLineProps>) {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive h-8 w-8"
                 aria-label={t('removeItem', { name: accessibleName })}
                 onClick={() => removeFromCart(lineId)}
               >

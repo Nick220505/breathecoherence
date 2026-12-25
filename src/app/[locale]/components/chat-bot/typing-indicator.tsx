@@ -10,7 +10,7 @@ export function TypingIndicator() {
       animate={{ opacity: 1, y: 0 }}
       className="flex justify-start"
     >
-      <div className="max-w-[85%] rounded-2xl bg-gray-100 p-3 dark:bg-gray-800/50">
+      <div className="bg-secondary max-w-[85%] rounded-2xl p-3">
         <div className="flex items-center gap-2">
           <div className="flex gap-1">
             <motion.div

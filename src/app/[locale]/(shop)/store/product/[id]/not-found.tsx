@@ -20,7 +20,7 @@ export default async function ProductNotFound() {
               {t('title')}
             </h1>
 
-            <p className="enter-rise animation-delay-400 mx-auto max-w-md text-lg text-gray-600 dark:text-gray-300">
+            <p className="enter-rise animation-delay-400 text-muted-foreground mx-auto max-w-md text-lg">
               {t('description')}
             </p>
           </div>

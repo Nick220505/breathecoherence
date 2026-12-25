@@ -30,9 +30,9 @@ export function ProductStockTooltip({ active, payload }: TooltipProps) {
           <span
             className={cn(
               'text-xs font-medium',
-              stockStatus === 'OUT_OF_STOCK' && 'text-red-600',
-              stockStatus === 'LOW_STOCK' && 'text-yellow-600',
-              stockStatus === 'IN_STOCK' && 'text-green-600',
+              stockStatus === 'OUT_OF_STOCK' && 'text-destructive',
+              stockStatus === 'LOW_STOCK' && 'text-warning-foreground',
+              stockStatus === 'IN_STOCK' && 'text-success-foreground',
             )}
           >
             {stockStatus === 'OUT_OF_STOCK' && t('outOfStock')}

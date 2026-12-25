@@ -157,7 +157,7 @@ export function Checkout() {
         className="mx-auto max-w-6xl"
       >
         <div className="mb-8 flex items-center gap-2">
-          <Lock className="h-5 w-5 text-green-500" />
+          <Lock className="text-success-foreground h-5 w-5" />
           <h1 className="text-brand-gradient text-3xl font-bold">
             {t('title')}
           </h1>

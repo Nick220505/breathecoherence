@@ -168,7 +168,7 @@ export function LoginForm() {
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400"
+          className="text-muted-foreground mt-6 text-center text-sm"
         >
           <span>{t('noAccount')}</span>{' '}
           <Link

@@ -29,7 +29,7 @@ export async function StoreHeader({ category }: Readonly<StoreHeaderProps>) {
         </h1>
 
         {category && (
-          <div className="enter-zoom animation-delay-200 bg-primary/10 text-primary inline-flex items-center rounded-full px-4 py-2 text-sm font-medium">
+          <div className="enter-zoom animation-delay-200 bg-primary/10 text-brand inline-flex items-center rounded-full px-4 py-2 text-sm font-medium">
             {category.name}
           </div>
         )}

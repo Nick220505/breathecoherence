@@ -63,7 +63,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
         {message.length > 0 && (
           <span
             className={`text-xs transition-colors ${
-              isNearLimit ? 'text-yellow-500' : 'text-muted-foreground/70'
+              isNearLimit ? 'text-warning-foreground' : 'text-muted-foreground'
             }`}
           >
             {t('charactersRemaining', { remaining })}

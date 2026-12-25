@@ -82,8 +82,8 @@ export function UserMenu() {
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem
+                variant="destructive"
                 onClick={() => void handleSignOut()}
-                className="flex items-center gap-2 text-red-500 hover:text-red-600 focus:text-red-600"
               >
                 <LogOut className="h-4 w-4" />
                 {t('signout')}
