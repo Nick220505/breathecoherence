@@ -93,6 +93,7 @@ STRIPE_WEBHOOK_SECRET="your_stripe_webhook_secret"
 
 NEXT_PUBLIC_PAYPAL_CLIENT_ID="your_paypal_client_id"
 PAYPAL_CLIENT_SECRET="your_paypal_client_secret"
+PAYPAL_WEBHOOK_ID="your_paypal_webhook_id"
 PAYPAL_ENV="sandbox"
 
 BLOB_READ_WRITE_TOKEN="your_vercel_blob_read_write_token"
@@ -101,9 +102,13 @@ BLOB_READ_WRITE_TOKEN="your_vercel_blob_read_write_token"
 Notes:
 
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint.
-- `CRON_SECRET` protects `/api/cron/appointment-reminders`, the job in `vercel.json` that emails customers about their appointments. It runs in the morning and in the afternoon, so the second run covers what was booked during the day and what could not be sent before. Vercel sends it as a bearer token, and without it no reminder email is sent.
+- `CRON_SECRET` protects the jobs listed in `vercel.json`. Vercel sends it as a bearer token, and without it none of them runs:
+  - `/api/cron/appointment-reminders` emails customers about their appointments. It runs in the morning and in the afternoon, so the second run covers what was booked during the day and what could not be sent before.
+  - `/api/cron/order-confirmations` sends the order confirmations that failed, twice a day, for orders of the last 7 days.
+  - `/api/cron/expired-reservations` cancels, once a day, the orders to be paid at the physical location that nobody collected in 7 days, and puts their items back in stock. Orders created before this rule have no deadline and are never cancelled by it.
 - `ALERT_EMAIL` receives an email when something fails on the server, such as a payment that could not be confirmed. The same error is sent at most once a day, and nothing is sent without this variable. `VERCEL_ENV`, which Vercel sets, tells the environments apart.
 - When the server starts, `src/lib/environment.ts` checks that every variable is set. A missing one is logged and sent to `ALERT_EMAIL`, but the app keeps working without that feature.
+- `PAYPAL_WEBHOOK_ID` is required for the `/api/paypal/webhooks` endpoint. In the PayPal developer dashboard, open the app of each environment, add a webhook with the URL of that endpoint and the events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.REFUND.FAILED`, and copy the ID it gets.
 - `PAYPAL_ENV=live` selects the production PayPal API; leaving it unset or setting any other value uses the PayPal sandbox.
 - Product photos are stored in a public Vercel Blob store. On Vercel, connecting the store to the project adds `BLOB_STORE_ID` and no token is needed. Anywhere else, set `BLOB_READ_WRITE_TOKEN`. There is one store per environment, because replacing a photo deletes the earlier file: `breathecoherence-staging` (Preview) and `breathecoherence-production` (Production). `next.config.ts` lists the host of each store, so a new store needs its host there too. Without a store the app works, but a new photo cannot be saved.
 - `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.

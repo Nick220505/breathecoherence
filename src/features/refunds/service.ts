@@ -10,7 +10,11 @@ import {
   RefundRejectedError,
 } from './errors';
 import { toOrderRefund } from './mappers';
-import { requestProviderRefund, toStripeProviderRefund } from './provider';
+import {
+  getPayPalProviderRefund,
+  requestProviderRefund,
+  toStripeProviderRefund,
+} from './provider';
 import { refundRepository } from './repository';
 import type { OrderRefund, ProviderRefundUpdate, RefundToSend } from './types';
 import { stripeRefundMetadataSchema, type RefundAction } from './validators';
@@ -75,6 +79,19 @@ export const refundService = {
       id: data.refundId,
       attempt: data.attempt,
       ...toStripeProviderRefund(stripeRefund),
+    });
+  },
+
+  async recordPayPalRefund(paypalRefundId: string): Promise<void> {
+    const refund =
+      await refundRepository.findByProviderRefundId(paypalRefundId);
+    if (!refund) return;
+
+    const providerRefund = await getPayPalProviderRefund(paypalRefundId);
+    await recordProviderRefund({
+      id: refund.id,
+      attempt: refund.attempt,
+      ...providerRefund,
     });
   },
 };

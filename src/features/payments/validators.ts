@@ -19,3 +19,37 @@ export const capturePayPalOrderRequestSchema = z.object({
 export type CapturePayPalOrderRequest = z.infer<
   typeof capturePayPalOrderRequestSchema
 >;
+
+export const paypalWebhookSignatureSchema = z
+  .object({
+    'paypal-auth-algo': z.string().min(1),
+    'paypal-cert-url': z.string().min(1),
+    'paypal-transmission-id': z.string().min(1),
+    'paypal-transmission-sig': z.string().min(1),
+    'paypal-transmission-time': z.string().min(1),
+  })
+  .transform((headers) => ({
+    authAlgorithm: headers['paypal-auth-algo'],
+    certificateUrl: headers['paypal-cert-url'],
+    transmissionId: headers['paypal-transmission-id'],
+    transmissionSignature: headers['paypal-transmission-sig'],
+    transmissionTime: headers['paypal-transmission-time'],
+  }));
+export type PayPalWebhookSignature = z.infer<
+  typeof paypalWebhookSignatureSchema
+>;
+
+export const paypalWebhookEventSchema = z.object({
+  event_type: z.string().min(1),
+  resource: z.object({
+    id: z.string().min(1),
+    supplementary_data: z
+      .object({
+        related_ids: z
+          .object({ order_id: z.string().min(1).optional() })
+          .optional(),
+      })
+      .optional(),
+  }),
+});
+export type PayPalWebhookEvent = z.infer<typeof paypalWebhookEventSchema>;

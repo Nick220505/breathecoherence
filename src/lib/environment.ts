@@ -24,6 +24,10 @@ const environmentRequirements: EnvironmentRequirement[] = [
   { variables: ['NEXT_PUBLIC_PAYPAL_CLIENT_ID'], purpose: 'PayPal payments' },
   { variables: ['PAYPAL_CLIENT_SECRET'], purpose: 'PayPal payments' },
   {
+    variables: ['PAYPAL_WEBHOOK_ID'],
+    purpose: 'confirming PayPal payments when the customer closes the page',
+  },
+  {
     variables: ['BLOB_STORE_ID', 'BLOB_READ_WRITE_TOKEN'],
     purpose: 'saving product photos',
   },

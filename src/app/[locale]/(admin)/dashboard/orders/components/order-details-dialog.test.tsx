@@ -24,6 +24,8 @@ const mockFetch = vi.fn();
 type OrderDetails = Pick<
   LocalizedOrder,
   | 'id'
+  | 'status'
+  | 'reservedUntil'
   | 'paymentMethod'
   | 'customerName'
   | 'customerEmail'
@@ -43,6 +45,8 @@ type OrderDetails = Pick<
 
 const order: OrderDetails = {
   id: 'order-1',
+  status: 'PAID',
+  reservedUntil: null,
   paymentMethod: 'PHYSICAL',
   customerName: 'Casey Customer',
   customerEmail: 'casey@example.com',
@@ -101,6 +105,20 @@ describe('OrderDetailsDialog', () => {
       '/api/orders/order-1?locale=es',
       expect.anything(),
     );
+  });
+
+  test('shows until when an unpaid order is held', async () => {
+    renderDialog({ ...order, status: 'PENDING', reservedUntil: '2027-01-06' });
+
+    expect(await screen.findByText('reservedUntil')).toBeInTheDocument();
+    expect(screen.getByText('6 ene 2027')).toBeInTheDocument();
+  });
+
+  test('shows no deadline once the order is paid', async () => {
+    renderDialog({ ...order, status: 'PAID', reservedUntil: '2027-01-06' });
+
+    expect(await screen.findByText('Casey Customer')).toBeInTheDocument();
+    expect(screen.queryByText('reservedUntil')).not.toBeInTheDocument();
   });
 
   test('lists the products with their units, base and essences', async () => {
@@ -180,6 +198,8 @@ describe('OrderDetailsDialog', () => {
   test('explains that older orders have no delivery details', async () => {
     renderDialog({
       id: 'order-1',
+      status: 'PENDING',
+      reservedUntil: null,
       paymentMethod: null,
       customerName: null,
       customerEmail: null,

@@ -1,15 +1,11 @@
 import { after } from 'next/server';
 
-import { sendEmail } from './email';
+import { isRepeatedEmail, sendEmail } from './email';
 
 const ALERT_TIMEOUT_MS = 3_000;
 const MAX_SUMMARY_LENGTH = 300;
 const MAX_ALERT_KEY_LENGTH = 256;
 const EMAIL_ADDRESS_PATTERN = /[^\s@"'<>():,;]+@[^\s@"'<>():,;]+/g;
-const REPEATED_ALERT_ERRORS = [
-  'invalid_idempotent_request',
-  'concurrent_idempotent_requests',
-];
 
 const sentAlertKeys = new Set<string>();
 
@@ -22,14 +18,6 @@ const summarize = (error: unknown): string => {
     .replaceAll(EMAIL_ADDRESS_PATTERN, '[email]')
     .slice(0, MAX_SUMMARY_LENGTH);
 };
-
-const isRepeatedAlert = (error: unknown): boolean =>
-  error instanceof Error &&
-  typeof error.cause === 'object' &&
-  error.cause !== null &&
-  'name' in error.cause &&
-  typeof error.cause.name === 'string' &&
-  REPEATED_ALERT_ERRORS.includes(error.cause.name);
 
 const getAlertKey = (title: string, error: unknown): string => {
   const errorName = error instanceof Error ? error.name : '';
@@ -80,7 +68,7 @@ export async function sendErrorAlert(
       waitForTimeout(),
     ]);
   } catch (alertError) {
-    if (isRepeatedAlert(alertError)) return;
+    if (isRepeatedEmail(alertError)) return;
     sentAlertKeys.delete(alertKey);
     console.error('An error alert could not be sent:', alertError);
   }

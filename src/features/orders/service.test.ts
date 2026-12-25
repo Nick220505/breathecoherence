@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import { appointmentService } from '@/features/appointments/service';
@@ -7,7 +7,7 @@ import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
 import type { OrderRefund } from '@/features/refunds/types';
 import { userService } from '@/features/users/service';
-import { sendEmail } from '@/lib/email';
+import { isRepeatedEmail, sendEmail } from '@/lib/email';
 
 import {
   OrderAlreadyProcessedError,
@@ -45,6 +45,8 @@ vi.mock('./repository', () => ({
     findPendingReturnRequests: vi.fn(),
     findWithItems: vi.fn(),
     findUnfulfilledPayments: vi.fn(),
+    findExpiredReservationIds: vi.fn(),
+    findMissingConfirmationIds: vi.fn(),
     findReturnRequestItems: vi.fn(),
     findReturnRequestsByOrder: vi.fn(),
     findReturnedUnits: vi.fn(),
@@ -100,6 +102,7 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   shippingState: null,
   shippingZipCode: null,
   notes: null,
+  reservedUntil: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -505,6 +508,29 @@ describe('OrderService', () => {
   });
 
   describe('create', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    test.each([
+      { paymentMethod: 'PHYSICAL' as const, reservedUntil: '2027-01-06' },
+      { paymentMethod: 'CARD' as const, reservedUntil: null },
+      { paymentMethod: 'PAYPAL' as const, reservedUntil: null },
+    ])(
+      'holds a $paymentMethod order until $reservedUntil',
+      async ({ paymentMethod, reservedUntil }) => {
+        vi.useFakeTimers({ now: new Date('2026-12-31T04:30:00Z') });
+        vi.mocked(orderRepository.create).mockResolvedValue(buildOrder());
+
+        await orderService.create({ paymentMethod } as never);
+
+        expect(orderRepository.create).toHaveBeenCalledWith({
+          paymentMethod,
+          reservedUntil,
+        });
+      },
+    );
+
     test('delegates the complete order to the repository', async () => {
       const created = buildOrder();
       vi.mocked(orderRepository.create).mockResolvedValue(created);
@@ -536,7 +562,10 @@ describe('OrderService', () => {
       const result = await orderService.create(newOrder);
 
       expect(result).toEqual(created);
-      expect(orderRepository.create).toHaveBeenCalledWith(newOrder);
+      expect(orderRepository.create).toHaveBeenCalledWith({
+        ...newOrder,
+        reservedUntil: null,
+      });
     });
   });
 
@@ -1341,6 +1370,15 @@ describe('OrderService', () => {
       expect(sendEmail).not.toHaveBeenCalled();
     });
 
+    test('leaves the email to the request that is already sending it', async () => {
+      vi.mocked(sendEmail).mockRejectedValue(new Error('Already sent'));
+      vi.mocked(isRepeatedEmail).mockReturnValueOnce(true);
+
+      await orderService.sendOrderConfirmationEmail(emailData);
+
+      expect(orderRepository.recordConfirmationEmail).not.toHaveBeenCalled();
+    });
+
     test('wraps send failures in OrderEmailSendFailedError', async () => {
       vi.mocked(sendEmail).mockRejectedValue(new Error('Resend exploded'));
 
@@ -1348,6 +1386,71 @@ describe('OrderService', () => {
         orderService.sendOrderConfirmationEmail(emailData),
       ).rejects.toThrow(OrderEmailSendFailedError);
       expect(orderRepository.recordConfirmationEmail).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('scheduled jobs', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ now: new Date('2026-12-31T04:30:00Z') });
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.restoreAllMocks();
+    });
+
+    test('cancels only the expired reservations that nobody paid meanwhile', async () => {
+      vi.mocked(orderRepository.findExpiredReservationIds).mockResolvedValue([
+        'order-1',
+        'order-2',
+      ]);
+      vi.mocked(orderRepository.cancelReservation)
+        .mockResolvedValueOnce(buildOrder({ status: 'CANCELLED' }))
+        .mockResolvedValueOnce(undefined);
+
+      await expect(orderService.cancelExpiredReservations()).resolves.toEqual({
+        cancelledOrders: 1,
+      });
+      expect(orderRepository.findExpiredReservationIds).toHaveBeenCalledWith(
+        '2026-12-30',
+      );
+    });
+
+    test('keeps sending the missing confirmations when one of them fails', async () => {
+      vi.mocked(orderRepository.findMissingConfirmationIds).mockResolvedValue([
+        'order-1',
+        'order-2',
+      ]);
+      vi.mocked(orderRepository.findWithItems).mockImplementation(({ id }) =>
+        Promise.resolve(
+          buildOrderWithItems({
+            id,
+            status: 'PAID',
+            paymentMethod: 'PAYPAL',
+            customerEmail: 'customer@example.com',
+          }),
+        ),
+      );
+      vi.mocked(userService.getLocale).mockResolvedValue('es');
+      vi.mocked(sendEmail)
+        .mockRejectedValueOnce(new Error('Resend exploded'))
+        .mockResolvedValueOnce({ id: 'email-2' });
+
+      await expect(orderService.sendMissingConfirmations()).resolves.toEqual({
+        confirmationsSent: 1,
+        confirmationsFailed: 1,
+      });
+      expect(orderRepository.findMissingConfirmationIds).toHaveBeenCalledWith({
+        createdAfter: new Date('2026-12-24T04:30:00Z'),
+        createdBefore: new Date('2026-12-31T04:15:00Z'),
+      });
+      expect(
+        orderRepository.recordConfirmationEmail,
+      ).toHaveBeenCalledExactlyOnceWith('order-2');
+      expect(sendEmail).toHaveBeenLastCalledWith(
+        expect.objectContaining({ subject: 'es subject #order-2' }),
+      );
     });
   });
 });

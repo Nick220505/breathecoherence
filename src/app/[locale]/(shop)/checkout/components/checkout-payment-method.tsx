@@ -11,6 +11,7 @@ import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
+import { RESERVATION_DAYS } from '@/features/orders/constants';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
 import { routing } from '@/i18n/routing';
 import { loadLocalizedStripe } from '@/lib/stripe-client';
@@ -119,7 +120,7 @@ export function CheckoutPaymentMethod({
       {paymentMethod === 'physical' && (
         <div className="mt-6 space-y-4">
           <p className="text-muted-foreground text-sm">
-            {t('physicalPaymentDescription')}
+            {t('physicalPaymentDescription', { days: RESERVATION_DAYS })}
           </p>
           {physicalOrderError && (
             <p className="text-sm text-red-500">{physicalOrderError}</p>

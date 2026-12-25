@@ -344,6 +344,71 @@ describe('paypal refunds', () => {
   );
 });
 
+describe('paypal.isWebhookAuthentic', () => {
+  const webhookInput = {
+    webhookId: 'webhook-1',
+    body: '{"id": "WH-1",  "amount": 10.50}',
+    authAlgorithm: 'SHA256withRSA',
+    certificateUrl: 'https://api.sandbox.paypal.com/certs/1',
+    transmissionId: 'transmission-1',
+    transmissionSignature: 'signature-1',
+    transmissionTime: '2026-12-24T12:00:00Z',
+  };
+
+  test.each([
+    { verificationStatus: 'SUCCESS', isAuthentic: true },
+    { verificationStatus: 'FAILURE', isAuthentic: false },
+  ])(
+    'follows the answer of PayPal: $verificationStatus',
+    async ({ verificationStatus, isAuthentic }) => {
+      mockPayPalApi(() =>
+        Response.json({ verification_status: verificationStatus }),
+      );
+      const { paypal } = await import('./index');
+
+      await expect(paypal.isWebhookAuthentic(webhookInput)).resolves.toBe(
+        isAuthentic,
+      );
+    },
+  );
+
+  test('sends the event back exactly as it arrived', async () => {
+    mockPayPalApi(() => Response.json({ verification_status: 'SUCCESS' }));
+    const { paypal } = await import('./index');
+
+    await paypal.isWebhookAuthentic(webhookInput);
+
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      `${SANDBOX_BASE}/v1/notifications/verify-webhook-signature`,
+      expect.objectContaining({
+        method: 'POST',
+        body: `{"auth_algo":"SHA256withRSA","cert_url":"https://api.sandbox.paypal.com/certs/1","transmission_id":"transmission-1","transmission_sig":"signature-1","transmission_time":"2026-12-24T12:00:00Z","webhook_id":"webhook-1","webhook_event":${webhookInput.body}}`,
+      }),
+    );
+  });
+
+  test.each(['', 'not json', '{}, "webhook_id": "another-webhook"'])(
+    'rejects a body that is not one JSON value without asking PayPal: %s',
+    async (body) => {
+      const { paypal } = await import('./index');
+
+      await expect(
+        paypal.isWebhookAuthentic({ ...webhookInput, body }),
+      ).resolves.toBe(false);
+      expect(fetchMock).not.toHaveBeenCalled();
+    },
+  );
+
+  test('does not take an unknown answer for a rejection', async () => {
+    mockPayPalApi(() => Response.json({}));
+    const { paypal } = await import('./index');
+
+    await expect(paypal.isWebhookAuthentic(webhookInput)).rejects.toThrow(
+      'Unexpected PayPal webhook verification response shape',
+    );
+  });
+});
+
 describe('paypal error handling', () => {
   test('wraps network failures', async () => {
     mockPayPalApi(() => {

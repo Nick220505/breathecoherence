@@ -161,6 +161,22 @@ describe('order confirmation email', () => {
   );
 
   test.each<[Locale, string]>([
+    ['en', 'We hold them until Jan 6, 2027.'],
+    ['es', 'Los reservamos hasta el 6 ene 2027.'],
+  ])('says in %s until when the order is held', async (locale, deadline) => {
+    const html = await render(
+      <OrderConfirmationEmail
+        {...order}
+        paymentMethod="PHYSICAL"
+        reservedUntil="2027-01-06"
+        locale={locale}
+      />,
+    );
+
+    expect(html).toContain(deadline);
+  });
+
+  test.each<[Locale, string]>([
     ['en', 'Dear customer,'],
     ['es', 'Hola:'],
   ])('greets an unnamed customer in %s', async (locale, greeting) => {

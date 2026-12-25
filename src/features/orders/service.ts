@@ -6,15 +6,24 @@ import {
   getOrderConfirmationEmailSubject,
   OrderConfirmationEmail,
 } from '@/components/email-templates/order-confirmation-email';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+} from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
-import { sendEmail } from '@/lib/email';
+import { isRepeatedEmail, sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
 
+import {
+  CONFIRMATION_RETRY_DAYS,
+  CONFIRMATION_RETRY_DELAY_MINUTES,
+  RESERVATION_DAYS,
+} from './constants';
 import {
   OrderAlreadyProcessedError,
   OrderEmailSendFailedError,
@@ -33,6 +42,7 @@ import { orderRepository } from './repository';
 import type { Order, OrderItem } from './schema';
 import { getNextOrderStatuses } from './status-transitions';
 import type {
+  ConfirmationRetryRunResult,
   CreateOrderInput,
   CreateReturnRequestInput,
   LocalizedOrder,
@@ -47,6 +57,7 @@ import type {
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
+  ReservationExpiryRunResult,
   ResolvedReturnRequest,
   ReturnRequestNotification,
   ReturnRequestWithCustomer,
@@ -57,6 +68,9 @@ import type {
   DecideReturnRequest,
   OrderStatusUpdate,
 } from './validators';
+
+const MINUTE_MS = 60_000;
+const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export const orderService = {
   async getSalesReport(dateRange: OrderDateRange): Promise<SalesReportRow[]> {
@@ -256,7 +270,13 @@ export const orderService = {
   },
 
   async create(data: CreateOrderInput): Promise<Order> {
-    const order = await orderRepository.create(data);
+    const order = await orderRepository.create({
+      ...data,
+      reservedUntil:
+        data.paymentMethod === 'PHYSICAL'
+          ? addCalendarDays(getCurrentDateInFlorida(), RESERVATION_DAYS)
+          : null,
+    });
     if (!order) throw new InsufficientStockError();
     return order;
   },
@@ -402,16 +422,53 @@ export const orderService = {
           items: order.items,
           totalCents: order.totalCents,
           paymentMethod: order.paymentMethod,
+          reservedUntil: order.reservedUntil,
           shippingAddress,
           locale,
         }),
         idempotencyKey: `order-confirmation/${orderId}`,
       });
-    } catch {
+    } catch (error) {
+      if (isRepeatedEmail(error)) return;
       throw new OrderEmailSendFailedError();
     }
 
     await orderRepository.recordConfirmationEmail(orderId);
+  },
+
+  async cancelExpiredReservations(): Promise<ReservationExpiryRunResult> {
+    const expiredOrderIds = await orderRepository.findExpiredReservationIds(
+      getCurrentDateInFlorida(),
+    );
+    let cancelledOrders = 0;
+
+    for (const id of expiredOrderIds) {
+      const cancelledOrder = await orderRepository.cancelReservation(id);
+      if (cancelledOrder) cancelledOrders += 1;
+    }
+
+    return { cancelledOrders };
+  },
+
+  async sendMissingConfirmations(): Promise<ConfirmationRetryRunResult> {
+    const now = Date.now();
+    const orderIds = await orderRepository.findMissingConfirmationIds({
+      createdAfter: new Date(now - CONFIRMATION_RETRY_DAYS * DAY_MS),
+      createdBefore: new Date(
+        now - CONFIRMATION_RETRY_DELAY_MINUTES * MINUTE_MS,
+      ),
+    });
+    let confirmationsSent = 0;
+    let confirmationsFailed = 0;
+
+    for (const id of orderIds) {
+      const order = await this.getById(id);
+      const isSent = await sendDelayedConfirmation(order);
+      if (isSent) confirmationsSent += 1;
+      else confirmationsFailed += 1;
+    }
+
+    return { confirmationsSent, confirmationsFailed };
   },
 };
 
@@ -424,8 +481,8 @@ const sendDelayedConfirmation = async ({
   shippingCity,
   shippingState,
   shippingZipCode,
-}: OrderWithItemsAndProducts): Promise<void> => {
-  if (!customerEmail) return;
+}: OrderWithItemsAndProducts): Promise<boolean> => {
+  if (!customerEmail) return false;
 
   const hasAddress =
     shippingAddress && shippingCity && shippingState && shippingZipCode;
@@ -444,9 +501,11 @@ const sendDelayedConfirmation = async ({
         : undefined,
       locale: await userService.getLocale(userId),
     });
+    return true;
   } catch (error) {
     if (!(error instanceof OrderEmailSendFailedError)) throw error;
     reportError('Delayed order confirmation email failed:', error);
+    return false;
   }
 };
 

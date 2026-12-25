@@ -525,7 +525,7 @@
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
     "physicalPayment": "Pay at physical location",
-    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
+    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location. We hold it for {days} days.",
     "placePhysicalOrder": "Place Order",
     "placingPhysicalOrder": "Placing order..."
   },
@@ -842,7 +842,7 @@
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
     "physicalTitle": "Order Confirmed!",
-    "physicalSubtitle": "Your order is reserved. Pay when you collect it at our physical location.",
+    "physicalSubtitle": "Your order is reserved for {days} days. Pay when you collect it at our physical location.",
     "confirmingTitle": "Checking your payment",
     "confirmingSubtitle": "This only takes a moment.",
     "processingTitle": "Payment in Progress",
@@ -1054,6 +1054,7 @@
     "deliveryDetails": "Delivery Details",
     "notes": "Order Notes",
     "paymentIncomplete": "We have not registered any payment for this order. If you have just paid, wait a few minutes and reload the page. If you did not finish the purchase, you were not charged for this order.",
+    "reservedUntil": "Your items are reserved until {date}. Pay when you collect them at our physical location. After that day, the order is cancelled automatically.",
     "paidWithoutStock": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you."
   },
   "RequestReturnButton": {
@@ -1541,6 +1542,7 @@
     "products": "Products",
     "units": "{quantity} ×",
     "paymentMethod": "Payment Method",
+    "reservedUntil": "Reserved Until",
     "customer": "Customer",
     "address": "Address",
     "notes": "Order Notes",
@@ -1599,6 +1601,7 @@
     "greetingWithoutName": "Dear customer,",
     "processingMessage": "Thank you for your order! We're pleased to confirm that your order has been received and is being processed.",
     "reservedMessage": "Thank you for your order! Your items are reserved. Please pay for them when you collect them at our physical location.",
+    "reservedUntil": "We hold them until {date}. After that day, the order is cancelled automatically.",
     "orderNumber": "Order #{orderId}",
     "product": "Product",
     "customBlend": "Custom Blend ({essences})",

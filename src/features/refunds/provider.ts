@@ -90,6 +90,13 @@ const requestPayPalRefund = async ({
   return toPayPalProviderRefund(paypalRefund);
 };
 
+export async function getPayPalProviderRefund(
+  paypalRefundId: string,
+): Promise<ProviderRefund> {
+  const paypalRefund = await paypal.getRefund(paypalRefundId);
+  return toPayPalProviderRefund(paypalRefund);
+}
+
 export async function requestProviderRefund(
   refund: RefundToSend,
 ): Promise<ProviderRefund> {

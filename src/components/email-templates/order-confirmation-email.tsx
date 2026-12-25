@@ -6,8 +6,9 @@ import {
   calculateCheckoutTotals,
   calculateSubtotal,
 } from '@/features/checkout/pricing';
-import type { PaymentMethod } from '@/features/orders/schema';
+import type { Order, PaymentMethod } from '@/features/orders/schema';
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
+import { formatCalendarDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { EmailLayout } from './email-layout';
@@ -18,6 +19,7 @@ interface OrderConfirmationEmailProps {
   items: EmailOrderItem[];
   totalCents: number;
   paymentMethod?: PaymentMethod | null;
+  reservedUntil?: Order['reservedUntil'];
   shippingAddress?: ShippingAddress;
   locale: Locale;
 }
@@ -40,6 +42,7 @@ export async function OrderConfirmationEmail({
   items,
   totalCents,
   paymentMethod,
+  reservedUntil,
   shippingAddress,
   locale,
 }: Readonly<OrderConfirmationEmailProps>) {
@@ -63,6 +66,13 @@ export async function OrderConfirmationEmail({
       <Text className="text-base text-gray-600">
         {isPaidOnCollection ? t('reservedMessage') : t('processingMessage')}
       </Text>
+      {reservedUntil && (
+        <Text className="text-base text-gray-600">
+          {t('reservedUntil', {
+            date: formatCalendarDate(reservedUntil, locale),
+          })}
+        </Text>
+      )}
 
       <Section className="my-6 rounded-lg bg-gray-100 p-6">
         <Heading as="h2" className="mt-0 text-lg text-gray-800">

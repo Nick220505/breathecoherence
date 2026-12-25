@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { AlertCircle, ArrowLeft, Package2 } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CalendarClock, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderItemName } from '@/components/order-item-name';
@@ -19,7 +19,7 @@ import {
 import { orderService } from '@/features/orders/service';
 import type { LocalizedOrder } from '@/features/orders/types';
 import { Link, redirect } from '@/i18n/navigation';
-import { formatDate } from '@/lib/format-date';
+import { formatCalendarDate, formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { OrderRefunds } from './components/order-refunds';
@@ -114,6 +114,16 @@ export default async function OrderDetailPage({
               <Alert>
                 <AlertCircle />
                 <AlertDescription>{t('paymentIncomplete')}</AlertDescription>
+              </Alert>
+            )}
+            {order.status === 'PENDING' && order.reservedUntil && (
+              <Alert>
+                <CalendarClock />
+                <AlertDescription>
+                  {t('reservedUntil', {
+                    date: formatCalendarDate(order.reservedUntil, locale),
+                  })}
+                </AlertDescription>
               </Alert>
             )}
             {isPaidWithoutStock(order) && (

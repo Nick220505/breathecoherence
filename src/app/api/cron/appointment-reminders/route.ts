@@ -1,13 +1,10 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
-
 import { NextRequest, NextResponse } from 'next/server';
 
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentReminderRunResult } from '@/features/appointments/types';
+import { rejectUnauthorizedCron } from '@/lib/cron-auth';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
-
-const hashText = (text: string) => createHash('sha256').update(text).digest();
 
 /**
  * Send customer reminders for the appointments of today and tomorrow
@@ -16,28 +13,8 @@ const hashText = (text: string) => createHash('sha256').update(text).digest();
  * @openapi
  */
 export async function GET(request: NextRequest) {
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (!cronSecret) {
-    reportError('CRON_SECRET environment variable is not configured');
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Scheduled reminders are not configured' },
-      { status: 500 },
-    );
-  }
-
-  const authorization = request.headers.get('authorization') ?? '';
-  const isAuthorized = timingSafeEqual(
-    hashText(authorization),
-    hashText(`Bearer ${cronSecret}`),
-  );
-
-  if (!isAuthorized) {
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Authentication required' },
-      { status: 401 },
-    );
-  }
+  const rejection = rejectUnauthorizedCron(request);
+  if (rejection) return rejection;
 
   try {
     const reminderResult = await appointmentService.sendDailyReminders();

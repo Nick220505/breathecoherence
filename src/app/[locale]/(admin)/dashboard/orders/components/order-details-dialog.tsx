@@ -14,6 +14,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import type { OrderDetails } from '@/features/orders/types';
+import { formatCalendarDate } from '@/lib/format-date';
 
 import { RefundList } from './refund-list';
 
@@ -84,6 +85,12 @@ export function OrderDetailsDialog({
               <PaymentMethodLabel paymentMethod={order.paymentMethod} />
             </dd>
           </div>
+          {order.status === 'PENDING' && order.reservedUntil && (
+            <div>
+              <dt className="text-muted-foreground">{t('reservedUntil')}</dt>
+              <dd>{formatCalendarDate(order.reservedUntil, locale)}</dd>
+            </div>
+          )}
           {order.shippingAddress ? (
             <>
               <div>

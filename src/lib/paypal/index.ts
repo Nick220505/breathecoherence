@@ -14,6 +14,7 @@ import type {
   PayPalOrderInput,
   PayPalRefund,
   PayPalRefundInput,
+  PayPalWebhookInput,
 } from './types';
 import {
   accessTokenSchema,
@@ -21,6 +22,7 @@ import {
   createdOrderSchema,
   orderSchema,
   refundSchema,
+  webhookVerificationSchema,
 } from './validators';
 
 if (!process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID) {
@@ -222,6 +224,36 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
   return parsedOrder;
 };
 
+const buildWebhookVerification = ({
+  webhookId,
+  body,
+  authAlgorithm,
+  certificateUrl,
+  transmissionId,
+  transmissionSignature,
+  transmissionTime,
+}: PayPalWebhookInput): string => {
+  const signature = JSON.stringify({
+    auth_algo: authAlgorithm,
+    cert_url: certificateUrl,
+    transmission_id: transmissionId,
+    transmission_sig: transmissionSignature,
+    transmission_time: transmissionTime,
+    webhook_id: webhookId,
+  });
+  return `${signature.slice(0, -1)},"webhook_event":${body}}`;
+};
+
+const isJson = (text: string): boolean => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+};
+
 const parseRefund = (refundData: unknown): PayPalRefund => {
   const { success, data: refund } = refundSchema.safeParse(refundData);
   if (!success) {
@@ -295,5 +327,23 @@ export const paypal = {
       paypalRequestId,
     });
     return parseRefund(refundData);
+  },
+
+  async isWebhookAuthentic(input: PayPalWebhookInput): Promise<boolean> {
+    if (!isJson(input.body)) return false;
+
+    const verification = await paypalRequest({
+      path: '/v1/notifications/verify-webhook-signature',
+      method: 'POST',
+      body: buildWebhookVerification(input),
+    });
+
+    const { success, data } = webhookVerificationSchema.safeParse(verification);
+    if (!success) {
+      throw new PayPalApiError(
+        'Unexpected PayPal webhook verification response shape',
+      );
+    }
+    return data.verification_status === 'SUCCESS';
   },
 };

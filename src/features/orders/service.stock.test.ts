@@ -95,6 +95,7 @@ const buildOrder = (
   id: 'order-1',
   status,
   paymentMethod,
+  reservedUntil: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-12-01T00:00:00Z'),
@@ -200,6 +201,7 @@ describe('orderService.create stock handling', () => {
       expect(insertValues).toHaveBeenCalledWith({
         ...orderDetails,
         paymentMethod,
+        reservedUntil: null,
         status: 'PENDING',
       });
       expect(updateTable).not.toHaveBeenCalled();
@@ -226,6 +228,7 @@ describe('orderService.create stock handling', () => {
     expect(insertValues).toHaveBeenCalledWith({
       ...orderDetails,
       paymentMethod: 'PHYSICAL',
+      reservedUntil: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       status: 'PENDING',
     });
     expect(getStockChanges()).toEqual([

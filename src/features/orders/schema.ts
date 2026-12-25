@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -52,6 +53,7 @@ export const orders = pgTable(
     shippingState: text('shipping_state'),
     shippingZipCode: text('shipping_zip_code'),
     notes: text('notes'),
+    reservedUntil: date('reserved_until'),
     paidWithoutStockAt: timestamp('paid_without_stock_at'),
     confirmationEmailSentAt: timestamp('confirmation_email_sent_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),

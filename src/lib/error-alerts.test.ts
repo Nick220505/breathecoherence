@@ -5,7 +5,10 @@ import { sendEmail } from './email';
 import { reportError, sendErrorAlert } from './error-alerts';
 
 vi.mock('next/server', () => ({ after: vi.fn() }));
-vi.mock('./email', () => ({ sendEmail: vi.fn() }));
+vi.mock('./email', async (importActual) => ({
+  ...(await importActual<typeof import('./email')>()),
+  sendEmail: vi.fn(),
+}));
 
 const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 const getSentText = () => vi.mocked(sendEmail).mock.calls[0][0].text ?? '';

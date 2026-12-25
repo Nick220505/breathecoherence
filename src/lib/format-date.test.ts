@@ -1,8 +1,19 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatDate } from './format-date';
+import { formatCalendarDate, formatDate } from './format-date';
 
 const normalize = (text: string) => text.replace(/\s/g, ' ');
+
+describe('formatCalendarDate', () => {
+  test.each([
+    ['en', 'Jan 6, 2027'],
+    ['es', '6 ene 2027'],
+  ])('keeps the day in %s', (locale, expectedDate) => {
+    expect(normalize(formatCalendarDate('2027-01-06', locale))).toBe(
+      expectedDate,
+    );
+  });
+});
 
 describe('formatDate', () => {
   test('formats date and time by default', () => {
