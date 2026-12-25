@@ -14,10 +14,6 @@ class ResizeObserverMock {
 }
 global.ResizeObserver = ResizeObserverMock;
 
-vi.mock('./animations', () => ({
-  chatBotVariants: {},
-}));
-
 vi.mock('./chat-header', () => ({
   ChatHeader: ({ onClose }: { onClose: () => void }) => (
     <div data-testid="chat-header">
@@ -85,6 +81,6 @@ describe('ChatWindow', () => {
     const closeButton = screen.getAllByText('Close')[0];
     await user.click(closeButton);
 
-    expect(screen.getAllByText('Close')).toHaveLength(1);
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

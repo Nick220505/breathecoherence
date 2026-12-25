@@ -3,8 +3,8 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { FeaturesSection } from './features-section';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) => key,
 }));
 
 afterEach(() => {
@@ -12,22 +12,22 @@ afterEach(() => {
 });
 
 describe('FeaturesSection', () => {
-  test('renders features section with title', () => {
-    render(<FeaturesSection />);
+  test('renders features section with title', async () => {
+    render(await FeaturesSection());
 
     expect(screen.getByText('title')).toBeInTheDocument();
   });
 
-  test('renders feature cards', () => {
-    render(<FeaturesSection />);
+  test('renders feature cards', async () => {
+    render(await FeaturesSection());
 
     expect(screen.getByText('geometry.title')).toBeInTheDocument();
     expect(screen.getByText('essences.title')).toBeInTheDocument();
     expect(screen.getByText('harmony.title')).toBeInTheDocument();
   });
 
-  test('renders feature icons', () => {
-    render(<FeaturesSection />);
+  test('renders feature icons', async () => {
+    render(await FeaturesSection());
 
     expect(screen.getByText('🔮')).toBeInTheDocument();
     expect(screen.getByText('🌸')).toBeInTheDocument();

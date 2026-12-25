@@ -1,11 +1,8 @@
 import { MessageCircle } from 'lucide-react';
-import * as m from 'motion/react-m';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-
-import { chatBotVariants, pulseAnimation } from './animations';
 
 interface ChatButtonProps {
   onClick: () => void;
@@ -21,14 +18,8 @@ export function ChatButton({
   const t = useTranslations('ChatButton');
 
   return (
-    <m.div
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      variants={chatBotVariants}
-      className="fixed right-4 bottom-4 z-50"
-    >
-      <m.div animate={pulseAnimation}>
+    <div className="enter-zoom fixed right-4 bottom-4 z-50">
+      <div className="motion-safe:animate-gentle-pulse">
         <Button
           variant="brand"
           aria-label={isLoading ? t('opening') : t('open')}
@@ -43,7 +34,7 @@ export function ChatButton({
             <MessageCircle className="size-6" />
           )}
         </Button>
-      </m.div>
-    </m.div>
+      </div>
+    </div>
   );
 }

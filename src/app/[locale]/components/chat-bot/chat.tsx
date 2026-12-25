@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -160,22 +159,17 @@ export function Chat() {
     }
   };
 
+  if (!isOpen) return <ChatButton onClick={() => setIsOpen(true)} />;
+
   return (
-    <AnimatePresence mode="wait">
-      {!isOpen ? (
-        <ChatButton key="chat-button" onClick={() => setIsOpen(true)} />
-      ) : (
-        <ChatWindow
-          key="chat-window"
-          form={form}
-          conversationId={conversation.id}
-          messages={messages}
-          isTyping={conversation.isTyping}
-          onClose={() => setIsOpen(false)}
-          onNewConversation={handleNewConversation}
-          onSubmit={handleSubmit}
-        />
-      )}
-    </AnimatePresence>
+    <ChatWindow
+      form={form}
+      conversationId={conversation.id}
+      messages={messages}
+      isTyping={conversation.isTyping}
+      onClose={() => setIsOpen(false)}
+      onNewConversation={handleNewConversation}
+      onSubmit={handleSubmit}
+    />
   );
 }

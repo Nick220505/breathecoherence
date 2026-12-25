@@ -1,8 +1,6 @@
 'use client';
 
 import { ShoppingCart } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
-import * as m from 'motion/react-m';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
@@ -89,21 +87,9 @@ export function CartButton() {
               </Empty>
             ) : (
               <div>
-                <AnimatePresence initial={false}>
-                  {cart.map((item) => (
-                    <m.div
-                      key={getCartLineId(item)}
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <div className="pb-4">
-                        <CartLine item={item} />
-                      </div>
-                    </m.div>
-                  ))}
-                </AnimatePresence>
+                {cart.map((item) => (
+                  <CartLine key={getCartLineId(item)} item={item} />
+                ))}
               </div>
             )}
           </div>

@@ -1,12 +1,12 @@
-import * as m from 'motion/react-m';
+import { useRef } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { Card } from '@/components/ui/card';
 import { Form } from '@/components/ui/form';
 import type { Message } from '@/features/chat/types';
 import type { ChatMessageForm } from '@/features/chat/validators';
+import { playLeaveAnimation } from '@/lib/leave-animation';
 
-import { chatBotVariants } from './animations';
 import { ChatHeader } from './chat-header';
 import { ChatInput } from './chat-input';
 import { ChatMessages } from './chat-messages';
@@ -30,17 +30,24 @@ export function ChatWindow({
   onNewConversation,
   onSubmit,
 }: ChatWindowProps) {
+  const windowRef = useRef<HTMLDivElement>(null);
+
+  const handleClose = async () => {
+    await playLeaveAnimation(windowRef.current);
+    onClose();
+  };
+
   return (
-    <m.div
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      variants={chatBotVariants}
-      className="fixed right-4 bottom-4 z-50"
+    <div
+      ref={windowRef}
+      className="enter-zoom leave-zoom fixed right-4 bottom-4 z-50"
     >
       <Form {...form}>
         <Card className="bg-background/95 border-brand-500/20 flex h-[600px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
-          <ChatHeader onClose={onClose} onNewConversation={onNewConversation} />
+          <ChatHeader
+            onClose={handleClose}
+            onNewConversation={onNewConversation}
+          />
           <ChatMessages
             key={conversationId}
             messages={messages}
@@ -49,6 +56,6 @@ export function ChatWindow({
           <ChatInput onSubmit={onSubmit} disabled={isTyping} />
         </Card>
       </Form>
-    </m.div>
+    </div>
   );
 }
