@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 
 import { users, type User } from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
+import type { Order } from '@/features/orders/schema';
 import type {
   CreateOrderItem,
   OrderInsertInput,
@@ -82,4 +83,12 @@ export function buildTestOrder(
     reservedUntil: null,
     ...overrides,
   };
+}
+
+export function requireOrder(
+  order: Order | 'too-many-reservations' | undefined,
+): Order {
+  if (!order || order === 'too-many-reservations')
+    throw new Error('The test order was not created');
+  return order;
 }

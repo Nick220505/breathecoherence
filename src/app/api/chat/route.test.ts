@@ -5,6 +5,7 @@ import { authService } from '@/features/auth/service';
 import {
   ChatDailyLimitError,
   ChatProcessingError,
+  ChatVisitorDailyLimitError,
   ChatVisitorLimitError,
   ProductFetchError,
 } from '@/features/chat/errors';
@@ -220,6 +221,7 @@ describe('Chat API Route', () => {
 
   test.each([
     { error: new ChatVisitorLimitError(), status: 429 },
+    { error: new ChatVisitorDailyLimitError(), status: 429 },
     { error: new ChatDailyLimitError(), status: 503 },
   ])('answers $status with $error.name', async ({ error, status }) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});

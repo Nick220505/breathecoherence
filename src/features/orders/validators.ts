@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import { customBlendBaseEnum } from '@/features/products/validators';
 
+import { MAX_CHECKOUT_LINES } from './constants';
+
 const customBlendSelectionSchema = z.object({
   base: customBlendBaseEnum,
   essenceIds: z
@@ -90,7 +92,8 @@ const checkoutItemsSchema = z
       customBlend: customBlendSelectionSchema.optional(),
     }),
   )
-  .min(1);
+  .min(1)
+  .max(MAX_CHECKOUT_LINES);
 
 export const paymentIntentRequestSchema = z.object({
   totalCents: z.number().int().min(0),

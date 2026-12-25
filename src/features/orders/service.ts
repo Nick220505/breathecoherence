@@ -20,6 +20,7 @@ import { reportError } from '@/lib/error-alerts';
 import {
   CONFIRMATION_RETRY_DAYS,
   CONFIRMATION_RETRY_DELAY_MINUTES,
+  MAX_RESERVED_UNITS,
   RESERVATION_DAYS,
 } from './constants';
 import {
@@ -27,11 +28,13 @@ import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
   OrderStatusTransitionError,
+  ReservationTooLargeError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotAllowedError,
   ReturnRequestNotFoundError,
+  TooManyReservationsError,
 } from './errors';
 import { toDeliveryDetails, toShippingAddress } from './mappers';
 import { isPaidWithoutStock } from './payment-state';
@@ -184,14 +187,19 @@ export const orderService = {
   },
 
   async create(data: CreateOrderInput): Promise<Order> {
+    const isReservation = data.paymentMethod === 'PHYSICAL';
+    const units = data.items.reduce((sum, { quantity }) => sum + quantity, 0);
+    if (isReservation && units > MAX_RESERVED_UNITS)
+      throw new ReservationTooLargeError();
+
     const order = await orderRepository.create({
       ...data,
-      reservedUntil:
-        data.paymentMethod === 'PHYSICAL'
-          ? addCalendarDays(getCurrentDateInFlorida(), RESERVATION_DAYS)
-          : null,
+      reservedUntil: isReservation
+        ? addCalendarDays(getCurrentDateInFlorida(), RESERVATION_DAYS)
+        : null,
     });
     if (!order) throw new InsufficientStockError();
+    if (order === 'too-many-reservations') throw new TooManyReservationsError();
     return order;
   },
 

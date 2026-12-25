@@ -7,6 +7,7 @@ import {
   buildTestOrder,
   buildTestOrderItem,
   createTestUser,
+  requireOrder,
   resetDatabase,
 } from '@/test/database/test-data';
 
@@ -18,10 +19,11 @@ vi.mock('server-only', () => ({}));
 
 const createRefund = async ({ isPaidOnline = true } = {}): Promise<string> => {
   const customer = await createTestUser('USER');
-  const order = await orderRepository.create(
-    buildTestOrder({ userId: customer.id, items: [buildTestOrderItem()] }),
+  const order = requireOrder(
+    await orderRepository.create(
+      buildTestOrder({ userId: customer.id, items: [buildTestOrderItem()] }),
+    ),
   );
-  if (!order) throw new Error('The test order was not created');
   if (isPaidOnline)
     await paymentRepository.create({
       orderId: order.id,

@@ -60,6 +60,7 @@ test('a customer cannot book and change role at the same time', async () => {
       dayOfWeek: 1,
       hour: 10,
       priceCents: 1_000,
+      ...now,
     }),
   ]);
 

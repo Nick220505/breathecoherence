@@ -8,16 +8,19 @@ import type { OrderRefund } from '@/features/refunds/types';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
 
+import { MAX_RESERVED_UNITS } from './constants';
 import {
   OrderAlreadyProcessedError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
   OrderStatusTransitionError,
+  ReservationTooLargeError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotAllowedError,
   ReturnRequestNotFoundError,
+  TooManyReservationsError,
 } from './errors';
 import { orderRepository } from './repository';
 import type { Order, OrderStatus, PaymentMethod } from './schema';
@@ -345,14 +348,38 @@ describe('OrderService', () => {
         vi.useFakeTimers({ now: new Date('2026-12-31T04:30:00Z') });
         vi.mocked(orderRepository.create).mockResolvedValue(buildOrder());
 
-        await orderService.create({ paymentMethod } as never);
+        await orderService.create({ paymentMethod, items: [] } as never);
 
         expect(orderRepository.create).toHaveBeenCalledWith({
           paymentMethod,
+          items: [],
           reservedUntil,
         });
       },
     );
+
+    test('explains that the customer has too many open reservations', async () => {
+      vi.mocked(orderRepository.create).mockResolvedValue(
+        'too-many-reservations',
+      );
+
+      await expect(
+        orderService.create({ paymentMethod: 'PHYSICAL', items: [] } as never),
+      ).rejects.toThrow(TooManyReservationsError);
+    });
+
+    test('limits the units of a reservation but not of an online payment', async () => {
+      vi.mocked(orderRepository.create).mockResolvedValue(buildOrder());
+      const items = [{ quantity: MAX_RESERVED_UNITS }, { quantity: 1 }];
+
+      await expect(
+        orderService.create({ paymentMethod: 'PHYSICAL', items } as never),
+      ).rejects.toThrow(ReservationTooLargeError);
+      expect(orderRepository.create).not.toHaveBeenCalled();
+
+      await orderService.create({ paymentMethod: 'CARD', items } as never);
+      expect(orderRepository.create).toHaveBeenCalledOnce();
+    });
 
     test('delegates the complete order to the repository', async () => {
       const created = buildOrder();

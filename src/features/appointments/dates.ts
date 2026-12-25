@@ -1,4 +1,8 @@
-import { WORKING_DAYS, WORKING_HOURS } from './constants';
+import {
+  MAX_BOOKING_DAYS_AHEAD,
+  WORKING_DAYS,
+  WORKING_HOURS,
+} from './constants';
 
 export const APPOINTMENT_TIME_ZONE = 'America/New_York';
 
@@ -84,6 +88,22 @@ export function isFutureAppointment(
   }
 
   return hour > getCurrentHourInFlorida(now);
+}
+
+export function getLastBookableDate(now = new Date()): string {
+  return addCalendarDays(getCurrentDateInFlorida(now), MAX_BOOKING_DAYS_AHEAD);
+}
+
+export function isBookableHour(
+  appointmentDate: string,
+  hour: number,
+  now = new Date(),
+): boolean {
+  return (
+    WORKING_DAYS.includes(getDayOfWeek(appointmentDate)) &&
+    isFutureAppointment(appointmentDate, hour, now) &&
+    appointmentDate <= getLastBookableDate(now)
+  );
 }
 
 export function getInitialWeekStart(now = new Date()): string {

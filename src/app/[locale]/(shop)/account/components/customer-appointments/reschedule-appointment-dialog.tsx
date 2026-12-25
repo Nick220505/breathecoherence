@@ -27,6 +27,7 @@ import {
 import {
   formatHour,
   getCurrentDateInFlorida,
+  getLastBookableDate,
 } from '@/features/appointments/dates';
 import type { CustomerAppointment } from '@/features/appointments/types';
 import {
@@ -119,6 +120,7 @@ export function RescheduleAppointmentDialog({
                     id="reschedule-date"
                     type="date"
                     min={getCurrentDateInFlorida()}
+                    max={getLastBookableDate()}
                     aria-invalid={fieldState.invalid}
                     aria-describedby={
                       fieldState.invalid ? 'reschedule-date-error' : undefined

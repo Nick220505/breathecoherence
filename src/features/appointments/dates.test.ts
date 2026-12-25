@@ -6,13 +6,28 @@ import {
   getCurrentWeekStart,
   getDayOfWeek,
   getInitialWeekStart,
+  getLastBookableDate,
   getMonthEnd,
   getMonthStart,
   getWeekStart,
+  isBookableHour,
   isFutureAppointment,
 } from './dates';
 
 describe('Appointment date helpers', () => {
+  test.each([
+    ['today, before the hour', '2027-01-04', 11, true],
+    ['today, after the hour', '2027-01-04', 9, false],
+    ['the last day that can be booked', '2027-03-05', 9, true],
+    ['the next working day', '2027-03-08', 9, false],
+    ['a Saturday', '2027-01-09', 9, false],
+  ])('knows whether %s can be booked', (_day, date, hour, expected) => {
+    const now = new Date('2027-01-04T15:00:00.000Z');
+
+    expect(getLastBookableDate(now)).toBe('2027-03-05');
+    expect(isBookableHour(date, hour, now)).toBe(expected);
+  });
+
   test.each([
     ['2026-12-23', 0, '2026-12-01', '2026-12-31'],
     ['2026-12-23', 1, '2027-01-01', '2027-01-31'],

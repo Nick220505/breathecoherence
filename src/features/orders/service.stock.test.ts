@@ -172,6 +172,7 @@ beforeEach(() => {
   }));
   vi.mocked(db.transaction).mockImplementation((callback) =>
     callback({
+      $count: () => Promise.resolve(0),
       insert: () => ({ values: insertValues }),
       update: updateTable,
       select: () => ({

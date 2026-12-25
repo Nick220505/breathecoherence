@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { createHmac } from 'node:crypto';
+import { isIPv6 } from 'node:net';
 
 import { generateText, Output } from 'ai';
 import type { Locale } from 'next-intl';
@@ -16,11 +17,13 @@ import { model } from '@/lib/gemini';
 import {
   MAX_ORDERS_IN_PROMPT,
   MAX_STORE_MESSAGES_PER_DAY,
+  MAX_VISITOR_MESSAGES_PER_DAY,
   MAX_VISITOR_MESSAGES_PER_HOUR,
 } from './constants';
 import {
   ChatDailyLimitError,
   ChatProcessingError,
+  ChatVisitorDailyLimitError,
   ChatVisitorLimitError,
   ProductFetchError,
 } from './errors';
@@ -42,11 +45,30 @@ const HOUR_IN_MILLISECONDS = 60 * 60 * 1_000;
 const DAY_IN_MILLISECONDS = 24 * HOUR_IN_MILLISECONDS;
 const WHOLE_STORE = 'store';
 
+const IPV6_NETWORK_GROUPS = 4;
+
+/** One IPv6 customer owns a whole /64 network, so its addresses count as one. */
+const getNetwork = (ipAddress: string): string => {
+  if (!isIPv6(ipAddress) || ipAddress.includes('.')) return ipAddress;
+
+  const [start, end] = ipAddress.toLowerCase().split('::');
+  const startGroups = start ? start.split(':') : [];
+  const endGroups = end ? end.split(':') : [];
+  const missingGroups = Array.from(
+    { length: 8 - startGroups.length - endGroups.length },
+    () => '0',
+  );
+  return [...startGroups, ...missingGroups, ...endGroups]
+    .slice(0, IPV6_NETWORK_GROUPS)
+    .map((group) => Number.parseInt(group, 16).toString(16))
+    .join(':');
+};
+
 const getSender = ({ userId, ipAddress }: ChatVisitor): string => {
   if (userId) return `user:${userId}`;
 
   const addressHash = createHmac('sha256', process.env.BETTER_AUTH_SECRET ?? '')
-    .update(ipAddress)
+    .update(getNetwork(ipAddress))
     .digest('hex');
   return `visitor:${addressHash}`;
 };
@@ -120,15 +142,24 @@ const getRecommendedProducts = (
 export const chatService = {
   async enforceUsageLimits(visitor: ChatVisitor): Promise<void> {
     const now = new Date();
-    const visitorMessageCount = await chatRepository.recordMessage({
-      sender: getSender(visitor),
+    const yesterday = new Date(now.getTime() - DAY_IN_MILLISECONDS);
+    const sender = getSender(visitor);
+    const hourlyMessageCount = await chatRepository.recordMessage({
+      sender,
       now,
       periodStart: new Date(now.getTime() - HOUR_IN_MILLISECONDS),
     });
-    if (visitorMessageCount > MAX_VISITOR_MESSAGES_PER_HOUR)
+    if (hourlyMessageCount > MAX_VISITOR_MESSAGES_PER_HOUR)
       throw new ChatVisitorLimitError();
 
-    const yesterday = new Date(now.getTime() - DAY_IN_MILLISECONDS);
+    const dailyMessageCount = await chatRepository.recordMessage({
+      sender: `${sender}:day`,
+      now,
+      periodStart: yesterday,
+    });
+    if (dailyMessageCount > MAX_VISITOR_MESSAGES_PER_DAY)
+      throw new ChatVisitorDailyLimitError();
+
     const storeMessageCount = await chatRepository.recordMessage({
       sender: WHOLE_STORE,
       now,

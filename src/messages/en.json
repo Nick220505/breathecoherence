@@ -482,6 +482,8 @@
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
     "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
     "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
+    "TooManyReservationsError": "You already have {maxOrders} orders waiting for payment at our physical location. Pay for one of them or ask us to cancel it before you place another.",
+    "ReservationTooLargeError": "You can reserve up to {maxUnits} units per order to pay at our physical location. Reduce the quantity or pay online.",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -526,6 +528,7 @@
     "error": "We could not answer your message. Check your connection and try again.",
     "ChatProcessingError": "The assistant is temporarily unavailable. Please try again shortly.",
     "ChatVisitorLimitError": "You have sent many messages in a short time. Please try again in an hour.",
+    "ChatVisitorDailyLimitError": "You have sent many messages today. Please try again tomorrow.",
     "ChatDailyLimitError": "The assistant has answered as many messages as it can today. Please try again tomorrow.",
     "ProductFetchError": "We could not look up the products of the store. Please try again shortly."
   },
@@ -968,7 +971,8 @@
     "cancel": "Cancel",
     "bookingConfirmed": "Your appointment has been confirmed.",
     "bookingError": "Could not book this appointment. Please try again.",
-    "slotUnavailable": "This time was just booked or is no longer available."
+    "slotUnavailable": "This time was just booked or is no longer available.",
+    "tooManyAppointments": "You already have {count} upcoming appointments. Attend or cancel one before you book another."
   },
   "TherapistAgenda": {
     "title": "My agenda",

@@ -1,7 +1,10 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { AppointmentSlotUnavailableError } from '@/features/appointments/errors';
+import {
+  AppointmentSlotUnavailableError,
+  TooManyAppointmentsError,
+} from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
 
 import { POST } from './route';
@@ -117,10 +120,11 @@ describe('Therapeutic appointment bookings API', () => {
     });
   });
 
-  test('returns conflict when the selected slot is no longer available', async () => {
-    vi.mocked(appointmentService.createBooking).mockRejectedValue(
-      new AppointmentSlotUnavailableError(),
-    );
+  test.each([
+    new AppointmentSlotUnavailableError(),
+    new TooManyAppointmentsError(),
+  ])('answers a conflict with $name', async (error) => {
+    vi.mocked(appointmentService.createBooking).mockRejectedValue(error);
 
     await testApiHandler({
       appHandler: { POST },
@@ -131,6 +135,7 @@ describe('Therapeutic appointment bookings API', () => {
         });
 
         expect(response.status).toBe(409);
+        expect(await response.json()).toMatchObject({ errorCode: error.name });
       },
     });
   });

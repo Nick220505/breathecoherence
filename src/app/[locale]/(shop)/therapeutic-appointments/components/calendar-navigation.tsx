@@ -7,6 +7,7 @@ interface CalendarNavigationProps {
   previousLabel: string;
   nextLabel: string;
   isPreviousDisabled?: boolean;
+  isNextDisabled?: boolean;
   onPrevious: () => void;
   onNext: () => void;
   children: ReactNode;
@@ -16,6 +17,7 @@ export function CalendarNavigation({
   previousLabel,
   nextLabel,
   isPreviousDisabled = false,
+  isNextDisabled = false,
   onPrevious,
   onNext,
   children,
@@ -36,6 +38,7 @@ export function CalendarNavigation({
         variant="outline"
         size="icon"
         aria-label={nextLabel}
+        disabled={isNextDisabled}
         onClick={onNext}
       >
         <ChevronRight className="h-4 w-4" />
