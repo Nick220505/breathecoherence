@@ -5,7 +5,9 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import { redirect } from '@/i18n/navigation';
+import { pageNumberSchema } from '@/lib/pagination';
 
+import { TablePagination } from '../components/table-pagination';
 import { OrderTable } from './components/order-table';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,7 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-export default async function OrdersPage() {
+interface OrdersPageProps {
+  searchParams: Promise<{ page?: string | string[] }>;
+}
+
+export default async function OrdersPage({
+  searchParams,
+}: Readonly<OrdersPageProps>) {
   const locale = await getLocale();
   const session = await authService.getSession();
 
@@ -23,7 +31,12 @@ export default async function OrdersPage() {
   }
 
   const t = await getTranslations('OrdersPage');
-  const orders = await orderService.getAll();
+  const { page: requestedPage } = await searchParams;
+  const {
+    items: orders,
+    page,
+    pageCount,
+  } = await orderService.getPage(pageNumberSchema.parse(requestedPage));
 
   return (
     <Card>
@@ -38,6 +51,11 @@ export default async function OrdersPage() {
       </CardHeader>
       <CardContent>
         <OrderTable orders={orders} />
+        <TablePagination
+          pathname="/dashboard/orders"
+          page={page}
+          pageCount={pageCount}
+        />
       </CardContent>
     </Card>
   );

@@ -124,6 +124,29 @@ describe('TherapistSchedule', () => {
     expect(screen.getAllByText('unavailable')).toHaveLength(50);
   });
 
+  test('stops asking for slots while the tab is hidden', async () => {
+    vi.useFakeTimers();
+    const visibility = vi.spyOn(document, 'visibilityState', 'get');
+    renderSchedule({ isBookable: true });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    visibility.mockReturnValue('hidden');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(90_000);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    visibility.mockReturnValue('visible');
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    visibility.mockRestore();
+  });
+
   test('lets a signed-in customer confirm an available slot', async () => {
     const user = userEvent.setup();
     fetchMock.mockImplementation(

@@ -91,6 +91,21 @@ describe('UserService', () => {
     });
   });
 
+  test('getPage loads only the users of that page', async () => {
+    vi.mocked(userRepository.count).mockResolvedValue(120);
+    vi.mocked(userRepository.findMany).mockResolvedValue([]);
+
+    await expect(userService.getPage(3)).resolves.toEqual({
+      items: [],
+      page: 3,
+      pageCount: 3,
+    });
+    expect(userRepository.findMany).toHaveBeenCalledWith({
+      limit: 50,
+      offset: 100,
+    });
+  });
+
   describe('getCount', () => {
     test('returns user count', async () => {
       vi.mocked(userRepository.count).mockResolvedValue(5);

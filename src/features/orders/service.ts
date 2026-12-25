@@ -16,6 +16,7 @@ import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
+import { getPageRange, type Page } from '@/lib/pagination';
 
 import {
   CONFIRMATION_RETRY_DAYS,
@@ -82,6 +83,16 @@ export const orderService = {
   async getAll(filters?: OrderFilters): Promise<OrderWithUser[]> {
     const orders = await orderRepository.findMany(filters);
     return orders;
+  },
+
+  async getPage(requestedPage: number): Promise<Page<OrderWithUser>> {
+    const orderCount = await orderRepository.count();
+    const { page, pageCount, limit, offset } = getPageRange(
+      orderCount,
+      requestedPage,
+    );
+    const items = await orderRepository.findMany({ limit, offset });
+    return { items, page, pageCount };
   },
 
   async getReturnRequestsForUser(

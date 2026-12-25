@@ -29,10 +29,16 @@ if (!databaseUrl) {
   throw new Error('Missing DATABASE_URL environment variable');
 }
 
+/**
+ * Signing up holds one connection for its transaction while it needs another
+ * to send the code, so a limit of 1 or 2 could block two people at once.
+ */
+const MAX_CONNECTIONS = 5;
 const IDLE_TIMEOUT_SECONDS = 20;
 const MAX_LIFETIME_SECONDS = 30 * 60;
 
 const client = postgres(databaseUrl, {
+  max: MAX_CONNECTIONS,
   idle_timeout: IDLE_TIMEOUT_SECONDS,
   max_lifetime: MAX_LIFETIME_SECONDS,
 });

@@ -607,6 +607,12 @@
     "CategoryNotFoundError": "Category not found. It may have been deleted.",
     "CategoryNameAlreadyExistsError": "A category with this name already exists."
   },
+  "TablePagination": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "Page {page} of {pageCount}"
+  },
   "UsersPage": {
     "title": "User Management"
   },

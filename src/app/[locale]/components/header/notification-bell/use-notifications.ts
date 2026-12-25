@@ -3,6 +3,7 @@ import { useLocale } from 'next-intl';
 
 import type { UserRole } from '@/features/auth/types';
 import type { Notification } from '@/features/notifications/types';
+import { refreshWhileVisible } from '@/lib/refresh-while-visible';
 
 const REFRESH_INTERVAL_MS = 30_000;
 
@@ -55,7 +56,7 @@ export function useNotifications({
     const handleNotificationRefresh = () => void loadNotifications();
 
     handleNotificationRefresh();
-    const intervalId = window.setInterval(
+    const stopRefreshing = refreshWhileVisible(
       handleNotificationRefresh,
       REFRESH_INTERVAL_MS,
     );
@@ -64,7 +65,7 @@ export function useNotifications({
     return () => {
       isActive = false;
       setNotifications([]);
-      window.clearInterval(intervalId);
+      stopRefreshing();
       window.removeEventListener(
         'notifications:refresh',
         handleNotificationRefresh,

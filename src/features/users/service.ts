@@ -7,6 +7,7 @@ import {
   getCurrentHourInFlorida,
 } from '@/features/appointments/dates';
 import { resolveLocale } from '@/lib/locale';
+import { getPageRange, type Page } from '@/lib/pagination';
 
 import {
   AdminRoleRequiredError,
@@ -24,6 +25,16 @@ export const userService = {
   async getAll(filters?: UserFilters): Promise<UserSummary[]> {
     const users = await userRepository.findMany(filters);
     return users;
+  },
+
+  async getPage(requestedPage: number): Promise<Page<UserSummary>> {
+    const userCount = await userRepository.count();
+    const { page, pageCount, limit, offset } = getPageRange(
+      userCount,
+      requestedPage,
+    );
+    const items = await userRepository.findMany({ limit, offset });
+    return { items, page, pageCount };
   },
 
   async getCount(): Promise<number> {

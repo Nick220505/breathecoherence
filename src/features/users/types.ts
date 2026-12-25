@@ -10,6 +10,7 @@ export type UserSummary = Pick<
 
 export interface UserFilters {
   limit?: number;
+  offset?: number;
 }
 
 export interface UpcomingAppointmentsQuery {
