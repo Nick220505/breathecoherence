@@ -3,12 +3,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import type { Dialog } from '@/components/ui/dialog';
 import type { Category } from '@/features/categories/schema';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
-
-import { ConfirmDeleteDialog } from '../../components/confirm-delete-dialog';
 
 interface DeleteCategoryDialogProps extends React.ComponentProps<
   typeof Dialog
