@@ -21,6 +21,7 @@ import {
   StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentRepository } from './repository';
+import type { Payment } from './schema';
 import { paymentService } from './service';
 
 vi.mock('server-only', () => ({}));
@@ -31,7 +32,9 @@ vi.mock('@/features/refunds/service', () => ({
 vi.mock('@/features/users/service', () => ({
   userService: { getLocale: vi.fn() },
 }));
-vi.mock('./repository', () => ({ paymentRepository: { create: vi.fn() } }));
+vi.mock('./repository', () => ({
+  paymentRepository: { create: vi.fn(), findByProviderPaymentId: vi.fn() },
+}));
 const mockRetrieve = vi.hoisted(() => vi.fn());
 const mockConstructEvent = vi.hoisted(() => vi.fn());
 const mockPayPalGetOrder = vi.hoisted(() => vi.fn());
@@ -98,6 +101,16 @@ const buildOrder = (
   ],
   ...overrides,
 });
+
+const storedPayment: Payment = {
+  id: 'payment-1',
+  orderId: 'order-1',
+  provider: 'PAYPAL',
+  providerPaymentId: 'capture-1',
+  amountCents: 2125,
+  createdAt: new Date('2026-01-01T00:00:00Z'),
+  updatedAt: new Date('2026-01-01T00:00:00Z'),
+};
 
 const storedDeliveryDetails = {
   customerName: 'Stored Customer',
@@ -720,10 +733,17 @@ describe('paymentService.processWebhook', () => {
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
   });
 
-  test.each(['refund.updated', 'refund.failed'])(
+  test.each(['refund.created', 'refund.updated', 'refund.failed'])(
     'records what Stripe says about a refund in %s events',
     async (type) => {
-      const stripeRefund = { id: 're_1', status: 'failed' };
+      const stripeRefund = {
+        id: 're_1',
+        status: 'failed',
+        payment_intent: 'pi_1',
+      };
+      vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+        storedPayment,
+      );
       mockConstructEvent.mockReturnValue({
         type,
         data: { object: stripeRefund },
@@ -731,11 +751,46 @@ describe('paymentService.processWebhook', () => {
 
       await paymentService.processWebhook('{}', 'signature');
 
+      expect(paymentRepository.findByProviderPaymentId).toHaveBeenCalledWith(
+        'pi_1',
+      );
       expect(refundService.recordStripeRefund).toHaveBeenCalledWith(
         stripeRefund,
+        storedPayment,
       );
     },
   );
+
+  test('alerts about a card dispute with its order and the last day to answer', async () => {
+    const consoleError = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+    vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+      storedPayment,
+    );
+    mockConstructEvent.mockReturnValue({
+      type: 'charge.dispute.created',
+      data: {
+        object: {
+          id: 'dp_1',
+          amount: 2125,
+          reason: 'fraudulent',
+          payment_intent: { id: 'pi_1' },
+          evidence_details: { due_by: Date.UTC(2027, 0, 10) / 1000 },
+        },
+      },
+    });
+
+    await paymentService.processWebhook('{}', 'signature');
+
+    expect(paymentRepository.findByProviderPaymentId).toHaveBeenCalledWith(
+      'pi_1',
+    );
+    expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      'Stripe dispute dp_1, order order-1, $21.25, reason fraudulent. Answer it in the Stripe dashboard before 2027-01-10.',
+    );
+    consoleError.mockRestore();
+  });
 
   test('ignores unrelated event types', async () => {
     mockConstructEvent.mockReturnValue({
@@ -1201,16 +1256,73 @@ describe('paymentService.processPayPalWebhook', () => {
   test.each(['PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.REFUND.FAILED'])(
     'records the refund of a %s event',
     async (eventType) => {
+      vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+        storedPayment,
+      );
+
       await paymentService.processPayPalWebhook(
-        buildEvent(eventType),
+        buildEvent(eventType, {
+          links: [
+            {
+              rel: 'self',
+              href: 'https://api.paypal.com/v2/payments/refunds/resource-1',
+            },
+            {
+              rel: 'up',
+              href: 'https://api.paypal.com/v2/payments/captures/capture-1',
+            },
+          ],
+        }),
         signature,
       );
 
+      expect(paymentRepository.findByProviderPaymentId).toHaveBeenCalledWith(
+        'capture-1',
+      );
       expect(refundService.recordPayPalRefund).toHaveBeenCalledExactlyOnceWith(
         'resource-1',
+        storedPayment,
       );
     },
   );
+
+  test('alerts about a dispute with its order and the last day to answer', async () => {
+    vi.mocked(paymentRepository.findByProviderPaymentId).mockResolvedValue(
+      storedPayment,
+    );
+
+    await paymentService.processPayPalWebhook(
+      JSON.stringify({
+        event_type: 'CUSTOMER.DISPUTE.CREATED',
+        resource: {
+          dispute_id: 'PP-D-1',
+          reason: 'MERCHANDISE_OR_SERVICE_NOT_RECEIVED',
+          disputed_transactions: [{ seller_transaction_id: 'capture-1' }],
+          dispute_amount: { currency_code: 'USD', value: '21.25' },
+          seller_response_due_date: '2027-01-10T08:00:00.000Z',
+        },
+      }),
+      signature,
+    );
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'PayPal dispute PP-D-1, order order-1, $21.25, reason MERCHANDISE_OR_SERVICE_NOT_RECEIVED. Answer it in the PayPal dashboard before 2027-01-10.',
+    );
+  });
+
+  test('alerts about a dispute that only has its id', async () => {
+    await paymentService.processPayPalWebhook(
+      JSON.stringify({
+        event_type: 'CUSTOMER.DISPUTE.CREATED',
+        resource: { dispute_id: 'PP-D-2' },
+      }),
+      signature,
+    );
+
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      'PayPal dispute PP-D-2, payment unknown, which is not linked to an order. Answer it in the PayPal dashboard.',
+    );
+  });
 
   test('ignores other events', async () => {
     await paymentService.processPayPalWebhook(

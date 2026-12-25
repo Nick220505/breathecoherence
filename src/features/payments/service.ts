@@ -21,6 +21,7 @@ import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
+import { formatMoney, toCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import type { PayPalCapture, PayPalOrder } from '@/lib/paypal/types';
@@ -36,17 +37,23 @@ import {
   StripeWebhookSecretMissingError,
 } from './errors';
 import { paymentRepository } from './repository';
-import type { PaymentInsert } from './schema';
+import type { Payment, PaymentInsert } from './schema';
 import type {
   CardPayment,
   OrderEmailRecipient,
   PaymentDetails,
+  PaymentDispute,
   PaymentRequester,
 } from './types';
 import {
   type PaymentIntentMetadata,
   paymentIntentMetadataSchema,
-  type PayPalWebhookEvent,
+  type PayPalCaptureResource,
+  paypalCaptureResourceSchema,
+  type PayPalDisputeResource,
+  paypalDisputeResourceSchema,
+  type PayPalRefundResource,
+  paypalRefundResourceSchema,
   paypalWebhookEventSchema,
   type PayPalWebhookSignature,
 } from './validators';
@@ -242,9 +249,13 @@ export const paymentService = {
       case 'payment_intent.payment_failed':
         await this.handlePaymentIntentFailed(event.data.object);
         break;
+      case 'refund.created':
       case 'refund.updated':
       case 'refund.failed':
-        await refundService.recordStripeRefund(event.data.object);
+        await this.handleStripeRefund(event.data.object);
+        break;
+      case 'charge.dispute.created':
+        await this.handleStripeDispute(event.data.object);
         break;
       default:
         break;
@@ -275,11 +286,20 @@ export const paymentService = {
 
     switch (eventType) {
       case 'PAYMENT.CAPTURE.COMPLETED':
-        await this.handlePayPalCaptureCompleted(resource);
+        await this.handlePayPalCaptureCompleted(
+          paypalCaptureResourceSchema.parse(resource),
+        );
         break;
       case 'PAYMENT.CAPTURE.REFUNDED':
       case 'PAYMENT.REFUND.FAILED':
-        await refundService.recordPayPalRefund(resource.id);
+        await this.handlePayPalRefund(
+          paypalRefundResourceSchema.parse(resource),
+        );
+        break;
+      case 'CUSTOMER.DISPUTE.CREATED':
+        await this.handlePayPalDispute(
+          paypalDisputeResourceSchema.parse(resource),
+        );
         break;
       default:
         break;
@@ -332,10 +352,52 @@ export const paymentService = {
     }
   },
 
+  async handleStripeRefund(refund: Stripe.Refund): Promise<void> {
+    const payment = await findPayment(getPaymentIntentId(refund));
+    await refundService.recordStripeRefund(refund, payment);
+  },
+
+  async handleStripeDispute(dispute: Stripe.Dispute): Promise<void> {
+    const { due_by: dueBy } = dispute.evidence_details;
+    await reportDispute({
+      id: dispute.id,
+      providerName: 'Stripe',
+      providerPaymentId: getPaymentIntentId(dispute),
+      amountCents: dispute.amount,
+      reason: dispute.reason,
+      respondBy: dueBy
+        ? toDateString(new Date(dueBy * 1000).toISOString())
+        : undefined,
+    });
+  },
+
+  async handlePayPalRefund({ id, links }: PayPalRefundResource): Promise<void> {
+    const captureUrl = links.find(({ rel }) => rel === 'up')?.href;
+    const payment = await findPayment(captureUrl?.split('/').at(-1));
+    await refundService.recordPayPalRefund(id, payment);
+  },
+
+  async handlePayPalDispute({
+    dispute_id: id,
+    reason,
+    disputed_transactions: [transaction],
+    dispute_amount: amount,
+    seller_response_due_date: dueDate,
+  }: PayPalDisputeResource): Promise<void> {
+    await reportDispute({
+      id,
+      providerName: 'PayPal',
+      providerPaymentId: transaction?.seller_transaction_id,
+      amountCents: amount && toCents(amount.value),
+      reason,
+      respondBy: dueDate && toDateString(dueDate),
+    });
+  },
+
   async handlePayPalCaptureCompleted({
     id: captureId,
     supplementary_data: relatedData,
-  }: PayPalWebhookEvent['resource']): Promise<void> {
+  }: PayPalCaptureResource): Promise<void> {
     const paypalOrderId = relatedData?.related_ids?.order_id;
     const paypalOrder = paypalOrderId
       ? await paypal.getOrder(paypalOrderId)
@@ -440,6 +502,47 @@ const reportAmountMismatch = (
 ): void => {
   reportError(
     `PayPal order ${id} (${status}) does not match the total of order ${orderId}; manual review required.`,
+  );
+};
+
+const getPaymentIntentId = ({
+  payment_intent: paymentIntent,
+}: Pick<Stripe.Refund, 'payment_intent'>): string | undefined =>
+  typeof paymentIntent === 'string' ? paymentIntent : paymentIntent?.id;
+
+const findPayment = async (
+  providerPaymentId: string | undefined,
+): Promise<Payment | undefined> => {
+  if (!providerPaymentId) return undefined;
+
+  const payment =
+    await paymentRepository.findByProviderPaymentId(providerPaymentId);
+  return payment;
+};
+
+const toDateString = (timestamp: string): string => timestamp.slice(0, 10);
+
+const reportDispute = async ({
+  id,
+  providerName,
+  providerPaymentId,
+  amountCents,
+  reason,
+  respondBy,
+}: PaymentDispute): Promise<void> => {
+  const payment = await findPayment(providerPaymentId);
+  const details = [
+    `${providerName} dispute ${id}`,
+    payment
+      ? `order ${payment.orderId}`
+      : `payment ${providerPaymentId ?? 'unknown'}, which is not linked to an order`,
+    amountCents === undefined ? undefined : formatMoney(amountCents, 'en'),
+    reason && `reason ${reason}`,
+  ].filter(Boolean);
+  const deadline = respondBy ? ` before ${respondBy}` : '';
+
+  reportError(
+    `${details.join(', ')}. Answer it in the ${providerName} dashboard${deadline}.`,
   );
 };
 

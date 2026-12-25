@@ -17,6 +17,16 @@ export interface PaymentDetails {
   receipt: OrderReceipt;
 }
 
+export interface PaymentDispute {
+  id: string;
+  providerName: 'Stripe' | 'PayPal';
+  providerPaymentId: string | undefined;
+  amountCents: number | undefined;
+  reason: string | undefined;
+  /** Last day to answer, as `YYYY-MM-DD`. */
+  respondBy: string | undefined;
+}
+
 export interface WebhookResponse {
   received: boolean;
 }

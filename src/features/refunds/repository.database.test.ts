@@ -13,7 +13,7 @@ import {
 
 import { refundRepository } from './repository';
 import { refunds } from './schema';
-import type { ProviderRefundUpdate } from './types';
+import type { DashboardRefundInsert, ProviderRefundUpdate } from './types';
 
 vi.mock('server-only', () => ({}));
 
@@ -128,6 +128,96 @@ describe('finding the refund of a provider', () => {
     await expect(
       refundRepository.findByProviderRefundId('re_2'),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe('recording a refund made in the dashboard of the provider', () => {
+  const getDashboardRefund = async (
+    id: string,
+    overrides: Partial<DashboardRefundInsert> = {},
+  ): Promise<DashboardRefundInsert> => {
+    const refund = await refundRepository.findById(id);
+    if (!refund?.paymentId) throw new Error('The test payment is missing');
+    return {
+      orderId: refund.orderId,
+      paymentId: refund.paymentId,
+      amountCents: refund.amountCents,
+      providerRefundId: 're_dashboard',
+      ...overrides,
+    };
+  };
+
+  const reject = (id: string) =>
+    refundRepository.recordRejection({
+      id,
+      attempt: 1,
+      failureReason: 'Insufficient funds',
+    });
+
+  test('the same refund received twice at once is saved once', async () => {
+    const id = await createRefund();
+    const dashboardRefund = await getDashboardRefund(id, {
+      amountCents: 1_000,
+    });
+
+    const created = await Promise.all([
+      refundRepository.createFromDashboard(dashboardRefund),
+      refundRepository.createFromDashboard(dashboardRefund),
+    ]);
+
+    expect(created.filter(Boolean)).toHaveLength(1);
+    expect(
+      await refundRepository.findByOrder(dashboardRefund.orderId),
+    ).toHaveLength(2);
+  });
+
+  test('the same refund received twice at once replaces the failed one once', async () => {
+    const id = await createRefund();
+    await reject(id);
+    const dashboardRefund = await getDashboardRefund(id);
+
+    const replaced = await Promise.all([
+      refundRepository.replaceFailedAttempt(dashboardRefund),
+      refundRepository.replaceFailedAttempt(dashboardRefund),
+    ]);
+
+    expect(replaced.filter(Boolean)).toMatchObject([
+      { id, attempt: 2, status: 'PENDING', failureReason: null },
+    ]);
+    await expect(
+      refundRepository.createFromDashboard(dashboardRefund),
+    ).resolves.toBeUndefined();
+  });
+
+  test('one refund never replaces two that failed', async () => {
+    const id = await createRefund();
+    await reject(id);
+    const dashboardRefund = await getDashboardRefund(id);
+    const { orderId, paymentId, amountCents } = dashboardRefund;
+    await db
+      .insert(refunds)
+      .values({ orderId, paymentId, amountCents, status: 'FAILED' });
+
+    await refundRepository.replaceFailedAttempt(dashboardRefund);
+
+    await expect(
+      refundRepository.replaceFailedAttempt(dashboardRefund),
+    ).resolves.toBeUndefined();
+    expect(await refundRepository.findUnfinished()).toHaveLength(1);
+  });
+
+  test('a refund of another amount leaves the failed one open', async () => {
+    const id = await createRefund();
+    await reject(id);
+
+    await expect(
+      refundRepository.replaceFailedAttempt(
+        await getDashboardRefund(id, { amountCents: 1 }),
+      ),
+    ).resolves.toBeUndefined();
+    expect(await refundRepository.findUnfinished()).toMatchObject([
+      { id, status: 'FAILED' },
+    ]);
   });
 });
 

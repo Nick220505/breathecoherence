@@ -24,5 +24,15 @@ export type ProviderRefund = Pick<Refund, 'status' | 'failureReason'> & {
   providerRefundId: string;
 };
 
+export type DashboardRefund = Pick<Refund, 'amountCents'> & {
+  payment: Pick<Payment, 'id' | 'orderId'>;
+  providerRefund: ProviderRefund;
+};
+
+export type DashboardRefundInsert = Pick<Refund, 'orderId' | 'amountCents'> & {
+  paymentId: string;
+  providerRefundId: string;
+};
+
 export type ProviderRefundUpdate = ProviderRefund &
   Pick<Refund, 'id' | 'attempt'>;

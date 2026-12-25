@@ -26,6 +26,9 @@ export interface PayPalRefundInput {
 export interface PayPalRefund {
   id: string;
   status: string;
+  amountCents: number | undefined;
+  /** Our refund id, only when our server sent the refund. */
+  customId: string | undefined;
 }
 
 export interface PayPalWebhookInput {
