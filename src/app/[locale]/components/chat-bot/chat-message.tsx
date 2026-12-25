@@ -17,7 +17,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
   return (
     <div
       className={cn(
-        'enter-from-right mb-4 flex flex-col',
+        'enter-from-right flex flex-col',
         isAssistant ? 'items-start' : 'items-end',
       )}
     >
