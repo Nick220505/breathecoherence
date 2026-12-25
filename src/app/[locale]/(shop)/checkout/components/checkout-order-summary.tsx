@@ -25,6 +25,7 @@ export function CheckoutOrderSummary({
   const t = useTranslations('CheckoutOrderSummary');
   const locale = useLocale();
   const { cart: cartItems = [] } = useCart();
+  const { subtotalCents, taxCents, totalCents } = totals;
 
   return (
     <Card className="bg-card/50 sticky top-24 p-6 shadow-lg backdrop-blur-lg">
@@ -83,15 +84,19 @@ export function CheckoutOrderSummary({
         <div className="space-y-2">
           <div className="flex justify-between text-sm">
             <span>{t('subtotal')}</span>
-            <span>{formatMoney(totals.subtotalCents, locale)}</span>
+            <span>{formatMoney(subtotalCents, locale)}</span>
           </div>
-          <div className="flex justify-between text-sm">
+          <div className="flex justify-between gap-4 text-sm">
             <span>{t('tax')}</span>
-            <span>{formatMoney(totals.taxCents, locale)}</span>
+            <span className="text-right">
+              {taxCents === null
+                ? t('taxPending')
+                : formatMoney(taxCents, locale)}
+            </span>
           </div>
           <div className="flex justify-between text-lg font-bold">
-            <span>{t('total')}</span>
-            <span>{formatMoney(totals.totalCents, locale)}</span>
+            <span>{taxCents === null ? t('totalBeforeTax') : t('total')}</span>
+            <span>{formatMoney(totalCents, locale)}</span>
           </div>
         </div>
       </div>

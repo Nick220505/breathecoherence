@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import {
   OrderAlreadyProcessedError,
   OrderCancelledError,
@@ -58,7 +59,8 @@ export async function PUT(
     }
     if (
       error instanceof OrderAlreadyProcessedError ||
-      error instanceof OrderCancelledError
+      error instanceof OrderCancelledError ||
+      error instanceof CheckoutTotalChangedError
     ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

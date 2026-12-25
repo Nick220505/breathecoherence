@@ -9,6 +9,7 @@ import {
 import type { UseFormReturn } from 'react-hook-form';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import type { CheckoutTotals } from '@/features/checkout/types';
 import type { Checkout as CheckoutForm } from '@/features/orders/validators';
 
 import { Checkout } from './checkout';
@@ -88,7 +89,9 @@ vi.mock('@stripe/react-stripe-js', () => ({
 }));
 
 vi.mock('./checkout-order-summary', () => ({
-  CheckoutOrderSummary: () => null,
+  CheckoutOrderSummary: ({ totals }: { totals: CheckoutTotals }) => (
+    <p>tax: {totals.taxCents ?? 'pending'}</p>
+  ),
 }));
 
 vi.mock('./paypal-payment-button', () => ({
@@ -111,22 +114,27 @@ vi.mock('./stripe-payment-form', () => ({
 
 vi.mock('./shipping-form-fields', () => ({
   ShippingFormFields: ({ form }: { form: UseFormReturn<CheckoutForm> }) => (
-    <button
-      type="button"
-      onClick={() =>
-        form.reset({
-          name: 'Test Buyer',
-          email: 'buyer@example.com',
-          address: '123 Main St',
-          city: 'Austin',
-          state: 'TX',
-          postalCode: '78701',
-          orderNotes: 'Ring twice',
-        })
-      }
-    >
-      fill form
-    </button>
+    <>
+      <button
+        type="button"
+        onClick={() =>
+          form.reset({
+            name: 'Test Buyer',
+            email: 'buyer@example.com',
+            address: '123 Main St',
+            city: 'Austin',
+            state: 'TX',
+            postalCode: '78701',
+            orderNotes: 'Ring twice',
+          })
+        }
+      >
+        fill form
+      </button>
+      <button type="button" onClick={() => form.setValue('state', 'FL')}>
+        move to Florida
+      </button>
+    </>
   ),
 }));
 
@@ -214,6 +222,23 @@ describe('Checkout start', () => {
   });
 });
 
+describe('Checkout tax', () => {
+  test('follows the state and the way the order is received', () => {
+    render(<Checkout />);
+    expect(screen.getByText('tax: pending')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'physicalPayment' }));
+    expect(screen.getByText('tax: 150')).toBeVisible();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'cardPayment' }));
+    fireEvent.click(screen.getByText('fill form'));
+    expect(screen.getByText('tax: 0')).toBeVisible();
+
+    fireEvent.click(screen.getByText('move to Florida'));
+    expect(screen.getByText('tax: 120')).toBeVisible();
+  });
+});
+
 describe('Checkout card payment', () => {
   test('creates nothing until the customer pays', async () => {
     renderFilledCheckout();
@@ -235,7 +260,7 @@ describe('Checkout card payment', () => {
       expect.objectContaining({ method: 'POST' }),
     );
     expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toEqual({
-      totalCents: 2119,
+      totalCents: 1999,
       items: [{ id: 'cube', quantity: 1 }],
       shippingDetails: {
         name: 'Test Buyer',
@@ -293,8 +318,24 @@ describe('Checkout card payment', () => {
 
     expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_2');
     expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
-      totalCents: 4238,
+      totalCents: 3998,
       items: [{ id: 'cube', quantity: 2 }],
+    });
+  });
+
+  test('creates another order when the new state changes the tax', async () => {
+    succeedWith('secret_1');
+    renderFilledCheckout();
+    await payWithCard();
+
+    succeedWith('secret_2');
+    fireEvent.click(screen.getByText('move to Florida'));
+    await payWithCard();
+
+    expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_2');
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
+      totalCents: 2119,
+      shippingDetails: { state: 'FL' },
     });
   });
 
@@ -405,7 +446,7 @@ describe('Checkout physical payment', () => {
     );
     expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
     expect(JSON.parse(mockFetch.mock.calls[0][1].body)).toMatchObject({
-      totalCents: 2119,
+      totalCents: 2149,
       items: [{ id: 'cube', quantity: 1 }],
     });
   });

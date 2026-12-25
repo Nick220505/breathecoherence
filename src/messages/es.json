@@ -504,7 +504,7 @@
       "emailInvalid": "Dirección de correo electrónico inválida",
       "addressMin": "La dirección debe tener al menos 5 caracteres",
       "cityMin": "La ciudad debe tener al menos 2 caracteres",
-      "stateMin": "El estado debe tener al menos 2 caracteres",
+      "stateRequired": "Elige tu estado",
       "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)",
       "tooLong": "Este texto es demasiado largo"
     }
@@ -526,7 +526,9 @@
   "CheckoutOrderSummary": {
     "orderSummary": "Resumen del Pedido",
     "subtotal": "Subtotal",
-    "tax": "Impuesto de ventas de Florida (6%)",
+    "tax": "Impuesto de ventas",
+    "taxPending": "Según tu dirección",
+    "totalBeforeTax": "Total antes de impuestos",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
@@ -951,7 +953,7 @@
     "errorFetchingOrder": "Error al obtener los detalles del pedido",
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
     "subtotal": "Subtotal",
-    "tax": "Impuesto de ventas de Florida (6%)",
+    "tax": "Impuesto de ventas",
     "totalAmount": "Monto Total",
     "status": "Estado"
   },
@@ -1144,7 +1146,7 @@
     "title": "Detalles del Pedido",
     "quantity": "Cantidad",
     "subtotal": "Subtotal",
-    "tax": "Impuesto de ventas de Florida (6%)",
+    "tax": "Impuesto de ventas",
     "total": "Total",
     "paymentMethod": "Método de Pago",
     "deliveryDetails": "Detalles de Entrega",
@@ -1767,7 +1769,7 @@
     "quantity": "Cant.",
     "price": "Precio",
     "subtotal": "Subtotal:",
-    "tax": "Impuesto de ventas de Florida (6%):",
+    "tax": "Impuesto de ventas:",
     "total": "Total:",
     "contactAddress": "Dirección de contacto:",
     "shippingAddress": "Dirección de envío:",

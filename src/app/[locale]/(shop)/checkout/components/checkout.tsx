@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Lock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { useCart } from '@/components/providers/cart-provider';
@@ -57,8 +57,8 @@ export function Checkout() {
         if (path === 'city' && issue.code === 'too_small') {
           return t('validation.cityMin');
         }
-        if (path === 'state' && issue.code === 'too_small') {
-          return t('validation.stateMin');
+        if (path === 'state') {
+          return t('validation.stateRequired');
         }
         if (path === 'postalCode' && issue.code === 'invalid_format') {
           return t('validation.zipInvalid');
@@ -80,9 +80,14 @@ export function Checkout() {
     },
   });
 
-  const { handleSubmit, getValues } = form;
+  const { control, handleSubmit, getValues } = form;
+  const shippingState = useWatch({ control, name: 'state' });
 
-  const checkoutTotals = calculateCheckoutTotals(total);
+  const checkoutTotals = calculateCheckoutTotals({
+    subtotalCents: total,
+    isStorePickup: paymentMethod === 'physical',
+    shippingState,
+  });
 
   const checkoutItems = cart.map(({ id, quantity, base, customBlend }) => ({
     id,

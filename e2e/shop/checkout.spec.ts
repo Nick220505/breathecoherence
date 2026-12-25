@@ -1,11 +1,12 @@
 import { expect, test } from '../fixtures';
 import { seedOfLife } from '../support/catalog';
-import { createOrder, createUser } from '../support/database';
+import { createOrder, createUser, getOrdersOf } from '../support/database';
 import { ACCEPTED_CARD, DECLINED_CARD } from '../support/payment-scripts';
 import { waitForEmail } from '../support/services';
 import {
   addToCart,
   address,
+  chooseState,
   fillAddress,
   goToCheckoutWith,
 } from '../support/shopping';
@@ -15,16 +16,17 @@ test('a customer reserves an order and pays in person', async ({
   customer,
 }) => {
   await goToCheckoutWith(page, seedOfLife.id);
-  await expect(page.getByText('$23.32')).toBeVisible();
-  await fillAddress(page);
+  await fillAddress(page, address.email, 'Texas');
   await page.getByLabel('Order Notes').fill('Ring the bell');
   await page.getByRole('radio', { name: 'Pay at physical location' }).click();
+  await expect(page.getByText('$23.65')).toBeVisible();
   await page.getByRole('button', { name: 'Place Order' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Order Confirmed!' }),
   ).toBeVisible();
   await expect(page.getByText('reserved for 7 days')).toBeVisible();
+  await expect(page.getByText('$1.65')).toBeVisible();
   await waitForEmail(address.email, /Order Confirmation/);
 
   await page.getByRole('link', { name: 'View Order' }).click();
@@ -51,6 +53,67 @@ test('a customer pays with a card', async ({ page, customer }) => {
   await page.getByRole('link', { name: 'View All Orders' }).click();
   await expect(page.getByRole('cell', { name: 'Paid' })).toBeVisible();
   expect(customer.role).toBe('USER');
+});
+
+test('an order shipped outside Florida has no tax', async ({
+  page,
+  customer,
+}) => {
+  expect(customer.role).toBe('USER');
+  await goToCheckoutWith(page, seedOfLife.id);
+  await expect(page.getByText('Calculated with your address')).toBeVisible();
+  await expect(page.getByText('Total before tax')).toBeVisible();
+
+  await fillAddress(page, address.email, 'Texas');
+  await expect(page.getByText('$0.00')).toBeVisible();
+  await page.getByLabel('Card number').fill(ACCEPTED_CARD);
+  await page.getByRole('button', { name: 'Pay Now' }).click();
+
+  await expect(
+    page.getByRole('heading', { name: 'Payment Completed!' }),
+  ).toBeVisible();
+  await expect(page.getByText('$0.00')).toBeVisible();
+  await page.getByRole('link', { name: 'View Order' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Order Details' }),
+  ).toBeVisible();
+  await expect(page.getByText('$0.00')).toBeVisible();
+});
+
+test('moving to Florida after a declined card adds the tax', async ({
+  page,
+  customer,
+}) => {
+  await goToCheckoutWith(page, seedOfLife.id);
+  await fillAddress(page, address.email, 'Texas');
+  await page.getByLabel('Card number').fill(DECLINED_CARD);
+  await page.getByRole('button', { name: 'Pay Now' }).click();
+  await expect(page.getByText('Your card was declined.')).toBeVisible();
+
+  const [untaxedOrder] = await getOrdersOf(customer.id);
+  const response = await page.request.put(
+    `/api/orders/${untaxedOrder.id}/shipping`,
+    {
+      data: {
+        name: address.name,
+        email: address.email,
+        address: address.street,
+        city: address.city,
+        state: 'FL',
+        postalCode: address.zipCode,
+      },
+    },
+  );
+  expect(response.status()).toBe(409);
+
+  await chooseState(page, 'Florida');
+  await expect(page.getByText('$23.32')).toBeVisible();
+  await page.getByLabel('Card number').fill(ACCEPTED_CARD);
+  await page.getByRole('button', { name: 'Pay Now' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Payment Completed!' }),
+  ).toBeVisible();
+  await expect(page.getByText('$1.32')).toBeVisible();
 });
 
 test('a declined card can be replaced', async ({ page, customer }) => {

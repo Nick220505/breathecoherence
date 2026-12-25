@@ -18,7 +18,7 @@ const checkout = {
     email: 'refused@example.com',
     address: '1 Test Street',
     city: 'Miami',
-    state: 'Florida',
+    state: 'FL',
     zipCode: '33101',
     postalCode: '33101',
   },
@@ -305,7 +305,7 @@ test('no payment method accepts an order that is not correct', async ({
       {
         ...checkout,
         items: [{ id: seedOfLife.id, quantity: 21 }],
-        totalCents: 48_972,
+        totalCents: 49_665,
       },
     ),
   ).toBe(409);

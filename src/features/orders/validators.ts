@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { US_STATES } from '@/features/checkout/constants';
 import { customBlendBaseEnum } from '@/features/products/validators';
 
 import { MAX_CHECKOUT_LINES } from './constants';
@@ -71,12 +72,16 @@ export const decideReturnRequestSchema = z.object({
 
 export type DecideReturnRequest = z.infer<typeof decideReturnRequestSchema>;
 
+const usStateField = z
+  .string()
+  .refine((state) => US_STATES.some(({ value }) => value === state));
+
 export const checkoutSchema = z.object({
   name: z.string().min(2).max(255),
   email: z.email().max(255),
   address: z.string().min(5).max(500),
   city: z.string().min(2).max(255),
-  state: z.string().min(2).max(255),
+  state: usStateField,
   postalCode: z.string().regex(/^\d{5}(-\d{4})?$/),
   orderNotes: z.string().max(1000).optional(),
 });
@@ -103,7 +108,7 @@ export const paymentIntentRequestSchema = z.object({
     email: z.email().max(255),
     address: z.string().max(500),
     city: z.string().max(255),
-    state: z.string().max(255),
+    state: usStateField,
     zipCode: z.string().max(20),
     orderNotes: z.string().max(1000).optional(),
   }),

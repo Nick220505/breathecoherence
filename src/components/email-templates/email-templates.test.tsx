@@ -98,7 +98,7 @@ describe('order confirmation email', () => {
     expect(html).toContain('$50.00');
     expect(html).toContain('$3.00');
     expect(html).toContain('$53.00');
-    expect(html).toContain('Florida sales tax (6%)');
+    expect(html).toContain('Sales tax:');
     expect(html).toContain('Custom Blend (Olive, Aspen)');
     expect(html).toContain('Base: Water');
     expect(html).toContain('123 Main St');
@@ -123,7 +123,7 @@ describe('order confirmation email', () => {
     expect(html).toMatch(/50,00\s\$/);
     expect(html).toMatch(/3,00\s\$/);
     expect(html).toMatch(/53,00\s\$/);
-    expect(html).toContain('Impuesto de ventas de Florida (6%)');
+    expect(html).toContain('Impuesto de ventas:');
     expect(html).toContain('Mezcla Personalizada (Olive, Aspen)');
     expect(html).toContain('Base: Agua');
     expect(html).toContain('Dirección de envío:');

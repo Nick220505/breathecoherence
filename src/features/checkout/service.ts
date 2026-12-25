@@ -40,9 +40,11 @@ export const checkoutService = {
     ...orderDetails
   }: CheckoutOrderInput): Promise<Order> {
     const validatedItems = await productService.validateCartItems(items);
-    const { totalCents } = calculateCheckoutTotals(
-      calculateSubtotal(validatedItems),
-    );
+    const { totalCents } = calculateCheckoutTotals({
+      subtotalCents: calculateSubtotal(validatedItems),
+      isStorePickup: orderDetails.paymentMethod === 'PHYSICAL',
+      shippingState: orderDetails.shippingState,
+    });
     if (totalCents !== expectedTotalCents)
       throw new CheckoutTotalChangedError();
 
@@ -156,9 +158,7 @@ export const checkoutService = {
     });
 
     const { items: orderItems } = await orderService.getById(order.id);
-    const { subtotalCents, taxCents } = calculateCheckoutTotals(
-      calculateSubtotal(orderItems),
-    );
+    const subtotalCents = calculateSubtotal(orderItems);
 
     try {
       const paypalOrderId = await paypal.createOrder({
@@ -168,7 +168,7 @@ export const checkoutService = {
           priceCents,
         })),
         subtotalCents,
-        taxCents,
+        taxCents: order.totalCents - subtotalCents,
         amountCents: order.totalCents,
         orderId: order.id,
         customerEmail: shippingDetails.email,
