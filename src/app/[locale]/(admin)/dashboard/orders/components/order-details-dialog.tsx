@@ -13,6 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import type { OrderDetails } from '@/features/orders/types';
 import { formatCalendarDate } from '@/lib/format-date';
 
@@ -58,7 +59,12 @@ export function OrderDetailsDialog({
   const renderOrder = () => {
     if (hasError) return <p className="text-sm text-red-500">{t('error')}</p>;
     if (!order) {
-      return <p className="text-muted-foreground text-sm">{t('loading')}</p>;
+      return (
+        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+          <Spinner />
+          {t('loading')}
+        </p>
+      );
     }
 
     return (

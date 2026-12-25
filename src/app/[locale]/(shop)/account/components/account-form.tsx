@@ -108,7 +108,7 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
         <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
           {isPending ? (
             <>
-              <Spinner className="mr-2" />
+              <Spinner />
               {t('saving')}
             </>
           ) : (

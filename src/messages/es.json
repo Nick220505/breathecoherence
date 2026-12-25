@@ -16,7 +16,7 @@
   },
   "RegisterForm": {
     "submit": "Crear Cuenta",
-    "creating": "Creando Cuenta...",
+    "creating": "Creando Cuenta",
     "name": "Nombre",
     "email": "Correo Electrónico",
     "password": "Contraseña",
@@ -48,7 +48,7 @@
   },
   "LoginForm": {
     "submit": "Iniciar Sesión",
-    "loading": "Iniciando Sesión...",
+    "loading": "Iniciando Sesión",
     "email": "Correo Electrónico",
     "password": "Contraseña",
     "noAccount": "¿No tienes una cuenta?",
@@ -78,7 +78,7 @@
     "useBackup": "Usar un código de respaldo",
     "useApp": "Usar la app",
     "submit": "Continuar",
-    "loading": "Verificando...",
+    "loading": "Verificando",
     "cancel": "Volver",
     "codeRequired": "Escribe el código.",
     "error": "No pudimos verificar el código. Inténtalo de nuevo.",
@@ -95,7 +95,7 @@
     "description": "Ingresa el código enviado a",
     "error": "La verificación falló. Por favor, inténtalo de nuevo.",
     "submit": "Verificar Correo",
-    "loading": "Verificando...",
+    "loading": "Verificando",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
       "codeLength": "El código de verificación debe tener 6 dígitos"
@@ -121,7 +121,7 @@
       "email": "Ingresa tu correo electrónico"
     },
     "submit": "Enviar Código",
-    "loading": "Enviando...",
+    "loading": "Enviando",
     "error": "No pudimos enviar el código. Por favor, inténtalo de nuevo.",
     "rememberPassword": "¿Recuerdas tu contraseña?",
     "login": "Iniciar sesión",
@@ -143,7 +143,7 @@
       "confirmPassword": "Confirma tu nueva contraseña"
     },
     "submit": "Restablecer Contraseña",
-    "loading": "Restableciendo...",
+    "loading": "Restableciendo",
     "success": "Tu contraseña fue restablecida. Ya puedes iniciar sesión.",
     "error": "No pudimos restablecer tu contraseña. Por favor, inténtalo de nuevo.",
     "requestNewCode": "Solicitar un código nuevo",
@@ -201,7 +201,7 @@
   },
   "AddToCartButton": {
     "addToCart": "Agregar al Carrito",
-    "addingToCart": "Agregando al carrito...",
+    "addingToCart": "Agregando al carrito",
     "outOfStock": "Sin stock",
     "maxQuantityReached": "Cantidad máxima alcanzada"
   },
@@ -264,7 +264,7 @@
   },
   "ConfirmDeleteDialog": {
     "cancel": "Cancelar",
-    "deleting": "Eliminando...",
+    "deleting": "Eliminando",
     "confirmDelete": "Eliminar"
   },
   "DeleteCategoryDialog": {
@@ -281,7 +281,7 @@
       "title": "Agregar Producto",
       "description": "Formulario para agregar un nuevo producto",
       "save": "Crear",
-      "saving": "Creando producto...",
+      "saving": "Creando producto",
       "savedTitle": "Producto Creado",
       "savedDescription": "El producto \"{name}\" ha sido creado exitosamente.",
       "error": "Error al crear el producto. Por favor, inténtalo de nuevo."
@@ -290,7 +290,7 @@
       "title": "Editar Producto",
       "description": "Formulario para editar un producto existente",
       "save": "Guardar Cambios",
-      "saving": "Guardando cambios...",
+      "saving": "Guardando cambios",
       "savedTitle": "Producto Actualizado",
       "savedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
       "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo."
@@ -333,7 +333,7 @@
     "image": "Imagen del Producto",
     "preview": "Vista previa de imagen",
     "chooseFile": "Elegir Archivo",
-    "readingImage": "Procesando imagen...",
+    "readingImage": "Procesando imagen",
     "removeImage": "Quitar Imagen",
     "help": "PNG, JPEG o WebP de máximo {maxMegabytes} MB.",
     "invalidType": "Formato no permitido. Elige una imagen PNG, JPEG o WebP.",
@@ -538,7 +538,7 @@
     "physicalPayment": "Pago en punto físico",
     "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico. Lo reservamos durante {days} días.",
     "placePhysicalOrder": "Realizar Pedido",
-    "placingPhysicalOrder": "Realizando pedido..."
+    "placingPhysicalOrder": "Realizando pedido"
   },
   "ChatBot": {
     "welcome": "¡Bienvenido al asistente de Breathe Coherence! 👋\n\nPuedo ayudarte con:\n\n**Productos**\n- Productos de Geometría Sagrada y remedios florales de Bach\n- Información, precios y recomendaciones\n\n**Citas terapéuticas**\n- Cómo agendar y consultar los horarios disponibles en el calendario\n- Las citas cuestan $50 USD y se pagan en efectivo el día de la cita\n\n**Punto físico**\n- Horario de atención: 7:00–18:00, hora del Este de Florida\n\n¿En qué puedo ayudarte?",
@@ -567,7 +567,7 @@
     "outOfStock": "Sin stock"
   },
   "TypingIndicator": {
-    "typing": "Escribiendo..."
+    "typing": "Escribiendo"
   },
   "CategoriesPage": {
     "title": "Gestión de Categorías"
@@ -596,7 +596,7 @@
       "title": "Agregar Categoría",
       "description": "Formulario para agregar una nueva categoría",
       "save": "Crear",
-      "saving": "Creando categoría...",
+      "saving": "Creando categoría",
       "savedTitle": "Categoría Creada",
       "savedDescription": "La categoría \"{name}\" ha sido creada exitosamente.",
       "error": "Error al crear la categoría. Por favor, inténtalo de nuevo."
@@ -605,7 +605,7 @@
       "title": "Editar Categoría",
       "description": "Formulario para editar una categoría existente",
       "save": "Guardar Cambios",
-      "saving": "Guardando cambios...",
+      "saving": "Guardando cambios",
       "savedTitle": "Categoría Actualizada",
       "savedDescription": "La categoría \"{name}\" ha sido actualizada exitosamente.",
       "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo."
@@ -709,7 +709,7 @@
     "formDescription": "Formulario para agregar un nuevo usuario",
     "createdTitle": "Usuario Creado",
     "createdDescription": "El usuario \"{name}\" ha sido creado exitosamente.",
-    "adding": "Creando usuario...",
+    "adding": "Creando usuario",
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
@@ -749,7 +749,7 @@
     "editFormDescription": "Formulario para editar un usuario existente",
     "updatedTitle": "Usuario Actualizado",
     "updatedDescription": "El usuario \"{name}\" ha sido actualizado exitosamente.",
-    "editing": "Guardando cambios...",
+    "editing": "Guardando cambios",
     "edit": "Guardar Cambios",
     "cancel": "Cancelar",
     "validation": {
@@ -817,7 +817,7 @@
     },
     "cancel": "Cancelar",
     "update": "Actualizar Estado",
-    "updating": "Actualizando...",
+    "updating": "Actualizando",
     "updatedTitle": "Estado del Pedido Actualizado",
     "updatedDescription": "El estado del pedido #{id} ha sido actualizado exitosamente.",
     "error": "Error al actualizar el estado del pedido. Por favor, inténtalo de nuevo.",
@@ -902,7 +902,7 @@
     "confirmationSending": "Estamos enviando la confirmación a tu correo electrónico.",
     "confirmationNotSent": "No pudimos confirmar el envío del correo con tu recibo. Puedes verlo en cualquier momento en «Ver Pedido».",
     "noOrderDetails": "No se encontraron detalles del pedido.",
-    "loadingDetails": "Cargando detalles del pedido...",
+    "loadingDetails": "Cargando detalles del pedido",
     "errorFetchingOrder": "Error al obtener los detalles del pedido",
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",
     "subtotal": "Subtotal",
@@ -911,7 +911,7 @@
     "status": "Estado"
   },
   "CheckoutSuccessPage": {
-    "loading": "Cargando...",
+    "loading": "Cargando",
     "title": "Confirmación del Pedido"
   },
   "CTASection": {
@@ -945,7 +945,7 @@
       "outOfStock": "{name} (Sin stock)"
     },
     "addToCart": "Agregar Mezcla Personalizada al Carrito",
-    "addingToCart": "Agregando al carrito...",
+    "addingToCart": "Agregando al carrito",
     "selectOption": "Selecciona una esencia",
     "skipOption": "Ninguna (opcional)",
     "backToStore": "Volver a la Tienda",
@@ -1024,7 +1024,7 @@
     "confirmDescription": "Revisa tu cita con {therapistName}.",
     "cashAppointmentFee": "Precio de la cita: {price} (USD)",
     "cashPaymentOnly": "Paga en efectivo el día de la cita. No necesitas pagar por internet.",
-    "confirming": "Confirmando...",
+    "confirming": "Confirmando",
     "confirm": "Confirmar cita",
     "cancel": "Cancelar",
     "bookingConfirmed": "Tu cita quedó confirmada.",
@@ -1069,7 +1069,7 @@
       "5": "Viernes"
     },
     "save": "Guardar jornada",
-    "saving": "Guardando...",
+    "saving": "Guardando",
     "saved": "Jornada guardada correctamente.",
     "saveError": "No se pudo guardar tu jornada. Inténtalo de nuevo."
   },
@@ -1125,7 +1125,7 @@
     "reasonPlaceholder": "Describe el problema o el motivo de tu solicitud",
     "cancel": "Cancelar",
     "submit": "Enviar solicitud",
-    "submitting": "Enviando...",
+    "submitting": "Enviando",
     "requestedTitle": "Solicitud enviada",
     "error": "No se pudo enviar la solicitud. Inténtalo de nuevo.",
     "validation": {
@@ -1210,7 +1210,7 @@
   },
   "PayPalPaymentButton": {
     "completeForm": "Por favor completa el formulario para proceder con el pago",
-    "loading": "Cargando PayPal...",
+    "loading": "Cargando PayPal",
     "InsufficientStockError": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
     "error": {
       "paymentFailed": "No se pudo procesar tu pago de PayPal. Por favor, inténtalo de nuevo.",
@@ -1354,7 +1354,7 @@
     },
     "approve": "Aprobar",
     "reject": "Rechazar",
-    "processing": "Procesando...",
+    "processing": "Procesando",
     "viewOrder": "Ver pedido",
     "approvedToast": "Devolución aprobada. Las unidades volvieron al inventario.",
     "exchangeApprovedToast": "Cambio aprobado. El inventario no cambió.",
@@ -1386,7 +1386,7 @@
     "keepAppointment": "Conservar cita",
     "confirmCancel": "Confirmar cancelación",
     "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
-    "saving": "Guardando...",
+    "saving": "Guardando",
     "cancelled": "Cita cancelada.",
     "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
   },
@@ -1398,12 +1398,12 @@
     "chooseTime": "Elige una hora",
     "invalidDate": "Selecciona una fecha válida para la cita.",
     "noAvailableTimes": "No hay horarios disponibles para esta fecha.",
-    "loadingAvailability": "Consultando disponibilidad...",
+    "loadingAvailability": "Consultando disponibilidad",
     "availabilityError": "No se pudo consultar la disponibilidad. Inténtalo de nuevo.",
     "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
     "confirmReschedule": "Confirmar nuevo horario",
     "close": "Cerrar",
-    "saving": "Guardando...",
+    "saving": "Guardando",
     "rescheduled": "Cita reprogramada.",
     "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
   },
@@ -1432,7 +1432,7 @@
   "AccountForm": {
     "name": "Nombre",
     "save": "Guardar cambios",
-    "saving": "Guardando...",
+    "saving": "Guardando",
     "success": "Tu cuenta se actualizó correctamente.",
     "error": "No pudimos actualizar tu cuenta. Inténtalo de nuevo.",
     "validation": {
@@ -1443,7 +1443,7 @@
     "email": "Nuevo correo electrónico",
     "description": "Enviaremos un código de confirmación a la nueva dirección.",
     "submit": "Enviar código",
-    "sending": "Enviando...",
+    "sending": "Enviando",
     "error": "No pudimos iniciar el cambio de correo. Inténtalo de nuevo.",
     "validation": {
       "emailInvalid": "Ingresa un correo electrónico válido.",
@@ -1458,7 +1458,7 @@
     "code": "Código de confirmación",
     "description": "Si la dirección está disponible, enviamos un código a {newEmail}. Si no te llega, revisa que esté bien escrita o usa otra.",
     "submit": "Confirmar correo",
-    "confirming": "Confirmando...",
+    "confirming": "Confirmando",
     "cancel": "Cancelar",
     "success": "Tu correo electrónico fue actualizado.",
     "error": "No pudimos actualizar tu correo. Inténtalo de nuevo.",
@@ -1477,7 +1477,7 @@
     "newPassword": "Nueva contraseña",
     "confirmPassword": "Confirmar nueva contraseña",
     "submit": "Actualizar contraseña",
-    "saving": "Actualizando...",
+    "saving": "Actualizando",
     "success": "Tu contraseña fue actualizada.",
     "error": "No pudimos actualizar tu contraseña. Inténtalo de nuevo.",
     "validation": {
@@ -1510,7 +1510,7 @@
   "CurrentPasswordForm": {
     "password": "Contraseña actual",
     "submit": "Continuar",
-    "loading": "Verificando...",
+    "loading": "Verificando",
     "cancel": "Cancelar",
     "passwordRequired": "Escribe tu contraseña.",
     "error": "No pudimos completar el cambio. Inténtalo de nuevo.",
@@ -1524,7 +1524,7 @@
     "manual": "Si no puedes escanearla, escribe esta clave en la app:",
     "code": "Código que muestra la app",
     "submit": "Activar",
-    "loading": "Verificando...",
+    "loading": "Verificando",
     "cancel": "Cancelar",
     "codeRequired": "Escribe el código.",
     "error": "No pudimos verificar el código. Inténtalo de nuevo.",
@@ -1542,7 +1542,7 @@
   },
   "StripePaymentForm": {
     "payNow": "Pagar Ahora",
-    "processing": "Procesando...",
+    "processing": "Procesando",
     "error": {
       "unknown": "Ocurrió un error desconocido",
       "unexpected": "Ocurrió un error inesperado"
@@ -1649,7 +1649,7 @@
   "OrderDetailsDialog": {
     "title": "Detalles del Pedido",
     "description": "Pedido #{orderId}",
-    "loading": "Cargando detalles del pedido...",
+    "loading": "Cargando detalles del pedido",
     "error": "Error al cargar los detalles del pedido. Por favor, inténtalo de nuevo.",
     "products": "Productos",
     "units": "{quantity} ×",

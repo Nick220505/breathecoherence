@@ -137,7 +137,7 @@ export function BookingDialog({
           >
             {isBooking ? (
               <>
-                <Spinner className="mr-2" />
+                <Spinner />
                 {t('confirming')}
               </>
             ) : (

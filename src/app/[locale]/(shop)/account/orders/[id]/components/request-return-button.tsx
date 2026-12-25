@@ -31,6 +31,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import type { ReturnableItem } from '@/features/orders/types';
 import {
@@ -242,6 +243,7 @@ export function RequestReturnButton({
                   </Button>
                 </DialogClose>
                 <Button type="submit" disabled={isPending}>
+                  {isPending && <Spinner />}
                   {isPending ? t('submitting') : t('submit')}
                 </Button>
               </DialogFooter>

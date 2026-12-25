@@ -290,7 +290,7 @@ export function CustomBlendForm({
             >
               {isSubmitting ? (
                 <>
-                  <Spinner className="mr-2" />
+                  <Spinner />
                   {t('addingToCart')}
                 </>
               ) : (

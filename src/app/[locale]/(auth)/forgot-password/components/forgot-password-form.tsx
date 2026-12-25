@@ -113,7 +113,7 @@ export function ForgotPasswordForm() {
           >
             {isPending ? (
               <>
-                <Spinner className="mr-2" />
+                <Spinner />
                 {t('loading')}
               </>
             ) : (

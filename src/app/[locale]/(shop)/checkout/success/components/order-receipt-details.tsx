@@ -38,9 +38,9 @@ export function OrderReceiptDetails({
 
   if (isLoading) {
     return (
-      <div className="flex justify-center py-8">
+      <div className="flex justify-center gap-2 py-8">
         <Spinner className="text-primary size-6" />
-        <span className="ml-2">{t('loadingDetails')}</span>
+        <span>{t('loadingDetails')}</span>
       </div>
     );
   }

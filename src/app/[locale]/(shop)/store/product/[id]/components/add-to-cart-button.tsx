@@ -35,7 +35,7 @@ export function AddToCartButton({
     >
       {isAdding ? (
         <>
-          <Spinner className="mr-2" />
+          <Spinner />
           {t('addingToCart')}
         </>
       ) : isOutOfStock ? (

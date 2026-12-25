@@ -13,13 +13,11 @@ describe('Spinner', () => {
     render(
       <Button>
         <Spinner />
-        Saving...
+        Saving
       </Button>,
     );
 
-    expect(
-      screen.getByRole('button', { name: 'Saving...' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Saving' })).toBeInTheDocument();
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
