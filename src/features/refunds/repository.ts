@@ -7,6 +7,7 @@ import {
   getTableColumns,
   isNull,
   ne,
+  notExists,
   or,
   sql,
 } from 'drizzle-orm';
@@ -15,7 +16,11 @@ import { payments } from '@/features/payments/schema';
 import { db } from '@/lib/drizzle';
 
 import { refunds, type Refund } from './schema';
-import type { ProviderRefundUpdate, RefundWithPayment } from './types';
+import type {
+  DashboardRefundInsert,
+  ProviderRefundUpdate,
+  RefundWithPayment,
+} from './types';
 
 const refundWithPaymentColumns = {
   ...getTableColumns(refunds),
@@ -66,6 +71,57 @@ export const refundRepository = {
       .from(refunds)
       .where(eq(refunds.providerRefundId, providerRefundId));
     return refund;
+  },
+
+  async createFromDashboard(
+    data: DashboardRefundInsert,
+  ): Promise<Refund | undefined> {
+    const [created] = await db
+      .insert(refunds)
+      .values(data)
+      .onConflictDoNothing({ target: refunds.providerRefundId })
+      .returning();
+    return created;
+  },
+
+  async replaceFailedAttempt({
+    paymentId,
+    amountCents,
+    providerRefundId,
+  }: Omit<DashboardRefundInsert, 'orderId'>): Promise<Refund | undefined> {
+    const failedRefund = db
+      .select({ id: refunds.id })
+      .from(refunds)
+      .where(
+        and(
+          eq(refunds.paymentId, paymentId),
+          eq(refunds.amountCents, amountCents),
+          eq(refunds.status, 'FAILED'),
+        ),
+      )
+      .orderBy(refunds.createdAt)
+      .limit(1);
+    const recordedRefund = db
+      .select({ id: refunds.id })
+      .from(refunds)
+      .where(eq(refunds.providerRefundId, providerRefundId));
+    const [replaced] = await db
+      .update(refunds)
+      .set({
+        status: 'PENDING',
+        attempt: sql`${refunds.attempt} + 1`,
+        providerRefundId,
+        failureReason: null,
+      })
+      .where(
+        and(
+          eq(refunds.id, failedRefund),
+          eq(refunds.status, 'FAILED'),
+          notExists(recordedRefund),
+        ),
+      )
+      .returning();
+    return replaced;
   },
 
   async recordProviderRefund({

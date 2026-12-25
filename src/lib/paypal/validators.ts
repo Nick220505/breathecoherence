@@ -56,6 +56,8 @@ export const orderSchema = z.object({
 export const refundSchema = z.object({
   id: z.string().min(1),
   status: z.string().min(1),
+  custom_id: z.string().min(1).optional(),
+  amount: z.object({ value: z.coerce.number().positive() }).optional(),
 });
 
 export const webhookVerificationSchema = z.object({

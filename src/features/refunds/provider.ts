@@ -28,16 +28,16 @@ export function toStripeProviderRefund({
   return { providerRefundId: id, status: 'PENDING', failureReason: null };
 }
 
-const toPayPalProviderRefund = ({
+export function toPayPalProviderRefund({
   id,
   status,
-}: PayPalRefund): ProviderRefund => {
+}: PayPalRefund): ProviderRefund {
   if (status === 'COMPLETED')
     return { providerRefundId: id, status: 'SUCCEEDED', failureReason: null };
   if (status === 'FAILED' || status === 'CANCELLED')
     return { providerRefundId: id, status: 'FAILED', failureReason: status };
   return { providerRefundId: id, status: 'PENDING', failureReason: null };
-};
+}
 
 const requestStripeRefund = async ({
   id,
@@ -89,13 +89,6 @@ const requestPayPalRefund = async ({
       });
   return toPayPalProviderRefund(paypalRefund);
 };
-
-export async function getPayPalProviderRefund(
-  paypalRefundId: string,
-): Promise<ProviderRefund> {
-  const paypalRefund = await paypal.getRefund(paypalRefundId);
-  return toPayPalProviderRefund(paypalRefund);
-}
 
 export async function requestProviderRefund(
   refund: RefundToSend,

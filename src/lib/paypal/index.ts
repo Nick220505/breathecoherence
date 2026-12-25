@@ -268,7 +268,13 @@ const parseRefund = (refundData: unknown): PayPalRefund => {
   if (!success) {
     throw new PayPalApiError('Unexpected PayPal refund response shape');
   }
-  return refund;
+
+  return {
+    id: refund.id,
+    status: refund.status,
+    amountCents: refund.amount && toCents(refund.amount.value),
+    customId: refund.custom_id,
+  };
 };
 
 export const paypal = {
