@@ -1,27 +1,9 @@
-'use client';
-
-import { stagger } from 'motion/react';
-import * as m from 'motion/react-m';
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent } from '@/components/ui/card';
 
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.5 },
-};
-
-const staggerContainer = {
-  animate: {
-    transition: {
-      delayChildren: stagger(0.2),
-    },
-  },
-};
-
-export function FeaturesSection() {
-  const t = useTranslations('FeaturesSection');
+export async function FeaturesSection() {
+  const t = await getTranslations('FeaturesSection');
 
   const features = [
     {
@@ -47,44 +29,21 @@ export function FeaturesSection() {
   return (
     <section className="bg-white/5 py-24 backdrop-blur-xs dark:bg-black/20">
       <div className="container mx-auto px-4">
-        <m.div
-          className="mb-16 space-y-4 text-center"
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-        >
+        <div className="reveal-on-scroll mb-16 space-y-4 text-center">
           <h2 className="text-3xl font-bold md:text-4xl dark:text-white">
             {t('title')}
           </h2>
           <div className="bg-brand-gradient mx-auto h-1 w-24 rounded-full" />
-        </m.div>
+        </div>
 
-        <m.div
-          className="grid grid-cols-1 gap-8 px-4 md:grid-cols-3"
-          variants={staggerContainer}
-          initial="initial"
-          whileInView="animate"
-          viewport={{ once: true }}
-        >
+        <div className="grid grid-cols-1 gap-8 px-4 md:grid-cols-3">
           {features.map((feature) => (
-            <m.div key={feature.id} variants={fadeInUp}>
+            <div key={feature.id} className="reveal-on-scroll">
               <Card className="border-brand-500/10 transform bg-white/5 shadow-lg backdrop-blur-xs transition-transform duration-300 hover:scale-105 dark:bg-white/5">
                 <CardContent className="p-8 text-center">
-                  <m.div
-                    className="mb-6 flex justify-center text-5xl"
-                    initial={{ scale: 0 }}
-                    whileInView={{ scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{
-                      delay:
-                        features.findIndex((f) => f.id === feature.id) * 0.2,
-                      type: 'spring',
-                      stiffness: 200,
-                    }}
-                  >
+                  <div className="mb-6 flex justify-center text-5xl">
                     {feature.icon}
-                  </m.div>
+                  </div>
                   <h3 className="text-brand-gradient mb-4 text-xl font-semibold">
                     {feature.title}
                   </h3>
@@ -93,9 +52,9 @@ export function FeaturesSection() {
                   </p>
                 </CardContent>
               </Card>
-            </m.div>
+            </div>
           ))}
-        </m.div>
+        </div>
       </div>
     </section>
   );

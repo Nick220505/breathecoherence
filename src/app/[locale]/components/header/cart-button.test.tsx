@@ -134,6 +134,25 @@ describe('CartButton', () => {
     ).toBeDisabled();
   });
 
+  test('removes a product once its animation ends', async () => {
+    const { promise, resolve } = Promise.withResolvers<Animation>();
+    const getAnimations = vi
+      .spyOn(Element.prototype, 'getAnimations')
+      .mockReturnValue([{ finished: promise } as Animation]);
+    openCart([olive]);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar Olivo (Base: Agua)' }),
+    );
+    expect(screen.getByText('Subtotal')).toBeInTheDocument();
+
+    resolve({} as Animation);
+    expect(
+      await screen.findByText('Tu carrito está vacío'),
+    ).toBeInTheDocument();
+    getAnimations.mockRestore();
+  });
+
   test('tells the customer what changed until it is dismissed', async () => {
     mockFetch.mockImplementation(async () =>
       buildProductResponse({ stock: 1, priceCents: 1500 }),
