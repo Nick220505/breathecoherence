@@ -16,12 +16,12 @@ const fadeInUp = {
 
 interface ProductErrorProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
 export default function ProductError({
   error,
-  reset,
+  retry,
 }: Readonly<ProductErrorProps>) {
   const t = useTranslations('ProductError');
 
@@ -85,7 +85,7 @@ export default function ProductError({
             transition={{ delay: 0.5 }}
           >
             <Button
-              onClick={() => reset()}
+              onClick={retry}
               variant="brand"
               className="transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"
             >

@@ -265,11 +265,6 @@
       "doneDescription": "The product \"{name}\" is offered in the store again."
     }
   },
-  "CategoriesError": {
-    "title": "Something went wrong",
-    "message": "An error occurred while loading categories",
-    "retry": "Try again"
-  },
   "DeleteCategoryDialog": {
     "deleteConfirmTitle": "Delete Category",
     "deleteConfirmDescription": "Are you sure you want to delete this category? This action cannot be undone.",
@@ -986,11 +981,6 @@
     "subtitle": "Discover the perfect harmony between sacred geometric forms and the healing power of flower essences.",
     "cta": "Explore Our Collection"
   },
-  "LoginError": {
-    "signInError": "Sign In Error",
-    "tryAgainLater": "Please try again later",
-    "tryAgain": "Try Again"
-  },
   "VerificationLoading": {
     "loading": "Loading"
   },
@@ -1196,11 +1186,6 @@
     "quantity": "Quantity",
     "total": "Total"
   },
-  "OrdersError": {
-    "title": "Something went wrong",
-    "message": "An unexpected error occurred. Please try again.",
-    "retry": "Try Again"
-  },
   "OrderHistoryPage": {
     "title": "Order History",
     "subtitle": "View and track your orders",
@@ -1256,16 +1241,6 @@
       "water": "Water"
     },
     "outOfStock": "Out of stock"
-  },
-  "ProductsError": {
-    "title": "Something went wrong",
-    "message": "An unexpected error occurred. Please try again.",
-    "retry": "Try Again"
-  },
-  "RegisterError": {
-    "errorOccurred": "Registration Error",
-    "tryAgainLater": "Please try again later",
-    "tryAgain": "Try Again"
   },
   "RegisterLoading": {
     "loading": "Loading"
@@ -1569,11 +1544,6 @@
     "copyError": "We could not copy the codes. Select them and copy them yourself.",
     "done": "I saved them"
   },
-  "UsersError": {
-    "title": "Something went wrong",
-    "message": "An unexpected error occurred. Please try again.",
-    "retry": "Try Again"
-  },
   "StripePaymentForm": {
     "payNow": "Pay Now",
     "processing": "Processing...",
@@ -1694,6 +1664,12 @@
     "notes": "Order Notes",
     "noNotes": "No notes",
     "notRecorded": "This order was created before delivery details were saved."
+  },
+  "LocaleError": {
+    "title": "Something went wrong",
+    "description": "We could not load this page. Please try again in a moment.",
+    "tryAgain": "Try again",
+    "backToHome": "Back to home"
   },
   "LocaleLayout": {
     "title": "Breathe Coherence - Sacred Geometry and Flower Essences Shop",

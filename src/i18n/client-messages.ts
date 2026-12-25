@@ -52,7 +52,6 @@ export const SERVER_ONLY_NAMESPACES = [
 
 export const DASHBOARD_NAMESPACES = [
   'ActivityTable',
-  'CategoriesError',
   'CategoryFormDialog',
   'CategoryTable',
   'CreateCategoryButton',
@@ -70,7 +69,6 @@ export const DASHBOARD_NAMESPACES = [
   'OrderStatusPieChart',
   'OrderStatusTooltip',
   'OrderTable',
-  'OrdersError',
   'ProductFormDialog',
   'ProductFormFields',
   'ProductImageField',
@@ -78,7 +76,6 @@ export const DASHBOARD_NAMESPACES = [
   'ProductStockBarChart',
   'ProductStockTooltip',
   'ProductTable',
-  'ProductsError',
   'RefundList',
   'ReportPeriodForm',
   'RevenueChart',
@@ -93,7 +90,6 @@ export const DASHBOARD_NAMESPACES = [
   'UpdateOrderStatusDialog',
   'UserFormFields',
   'UserTable',
-  'UsersError',
 ];
 
 const filterNamespaces = (
