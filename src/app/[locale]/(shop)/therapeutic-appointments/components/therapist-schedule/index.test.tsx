@@ -9,7 +9,7 @@ import {
 } from '@/features/appointments/dates';
 import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
 
-import { TherapistSchedule } from './therapist-schedule';
+import { TherapistSchedule } from './index';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'en',

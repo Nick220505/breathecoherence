@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import { formatCalendarDate, formatDate } from './format-date';
+import { formatCalendarDate, formatDate, formatWeekday } from './format-date';
 
 const normalize = (text: string) => text.replace(/\s/g, ' ');
 
@@ -12,6 +12,31 @@ describe('formatCalendarDate', () => {
     expect(normalize(formatCalendarDate('2027-01-06', locale))).toBe(
       expectedDate,
     );
+  });
+});
+
+describe('formatCalendarDate styles', () => {
+  test.each([
+    ['en', 'long', 'January 6, 2027'],
+    ['es', 'long', '6 de enero de 2027'],
+    ['en', 'full', 'Wednesday, January 6, 2027'],
+    ['es', 'full', 'miércoles, 6 de enero de 2027'],
+  ] as const)(
+    'writes the date in %s with the %s style',
+    (locale, style, expectedDate) => {
+      expect(normalize(formatCalendarDate('2027-01-06', locale, style))).toBe(
+        expectedDate,
+      );
+    },
+  );
+});
+
+describe('formatWeekday', () => {
+  test.each([
+    ['en', 'Wednesday'],
+    ['es', 'miércoles'],
+  ])('names the day in %s', (locale, expectedDay) => {
+    expect(formatWeekday('2027-01-06', locale)).toBe(expectedDay);
   });
 });
 

@@ -12,6 +12,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { formatHour } from '@/features/appointments/dates';
+import { formatCalendarDate } from '@/lib/format-date';
 
 interface ScheduleBlockDialogProps {
   date: string;
@@ -34,10 +36,6 @@ export function ScheduleBlockDialog({
 }: Readonly<ScheduleBlockDialogProps>) {
   const t = useTranslations('ScheduleBlockDialog');
   const locale = useLocale();
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'full',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00.000Z`));
 
   return (
     <Dialog
@@ -56,7 +54,7 @@ export function ScheduleBlockDialog({
           </DialogDescription>
         </DialogHeader>
         <p className="text-sm font-medium">
-          {`${formattedDate}, ${hour.toString().padStart(2, '0')}:00`}
+          {`${formatCalendarDate(date, locale, 'full')}, ${formatHour(hour)}`}
         </p>
         <DialogFooter className="sm:flex-wrap">
           <Button

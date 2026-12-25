@@ -2,19 +2,15 @@ import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Heading, Section, Text } from 'react-email';
 
+import { formatHour } from '@/features/appointments/dates';
 import type { AppointmentEmailData } from '@/features/appointments/types';
+import { formatCalendarDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { EmailLayout } from './email-layout';
 
-const formatAppointmentTime = (date: string, hour: number, locale: Locale) => {
-  const formattedDate = new Intl.DateTimeFormat(locale, {
-    dateStyle: 'full',
-    timeZone: 'UTC',
-  }).format(new Date(`${date}T12:00:00.000Z`));
-
-  return `${formattedDate}, ${hour.toString().padStart(2, '0')}:00`;
-};
+const formatAppointmentTime = (date: string, hour: number, locale: Locale) =>
+  `${formatCalendarDate(date, locale, 'full')}, ${formatHour(hour)}`;
 
 export async function getAppointmentEmailSubject({
   audience,

@@ -4,10 +4,22 @@ interface FormatDateOptions {
   withTime?: boolean;
 }
 
-export function formatCalendarDate(date: string, locale: string): string {
-  return formatDate(new Date(`${date}T12:00:00.000Z`), locale, {
-    withTime: false,
-  });
+export function formatCalendarDate(
+  date: string,
+  locale: string,
+  dateStyle: 'medium' | 'long' | 'full' = 'medium',
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle,
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00.000Z`));
+}
+
+export function formatWeekday(date: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    timeZone: 'UTC',
+  }).format(new Date(`${date}T12:00:00.000Z`));
 }
 
 export function formatDate(

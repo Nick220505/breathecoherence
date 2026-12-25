@@ -17,6 +17,7 @@ import {
 } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { WORKING_DAYS, WORKING_HOURS } from '@/features/appointments/constants';
+import { formatHour } from '@/features/appointments/dates';
 import type { ScheduleSlot } from '@/features/appointments/types';
 import {
   updateScheduleSchema,
@@ -103,7 +104,7 @@ export function WeeklyScheduleForm({
               {WORKING_HOURS.map((hour) => (
                 <div key={hour} className="contents">
                   <div className="bg-muted border-b p-3 text-center text-sm font-medium">
-                    {`${hour.toString().padStart(2, '0')}:00`}
+                    {formatHour(hour)}
                   </div>
                   {WORKING_DAYS.map((day) => {
                     const slotIndex = slots.findIndex(
