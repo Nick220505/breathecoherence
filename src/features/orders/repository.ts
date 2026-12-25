@@ -21,6 +21,7 @@ import {
 } from 'drizzle-orm';
 import { alias, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
+import { addCalendarDays } from '@/features/appointments/dates';
 import { users } from '@/features/auth/schema';
 import { payments } from '@/features/payments/schema';
 import { products } from '@/features/products/schema';
@@ -230,6 +231,10 @@ const createRefund = async (
   return createdRefund.id;
 };
 
+/** Midnight in Florida, in UTC like the saved dates, so the index can be used. */
+const startOfDayInFlorida = (date: string) =>
+  sql`${date}::date::timestamp at time zone 'America/New_York' at time zone 'UTC'`;
+
 const orderDateInFlorida = sql<string>`to_char(${orders.createdAt} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
 
 const isRequestForOrder = (orderId: string) =>
@@ -317,8 +322,11 @@ export const orderRepository = {
       )
       .where(
         and(
-          gte(orderDateInFlorida, startDate),
-          lte(orderDateInFlorida, endDate),
+          gte(orders.createdAt, startOfDayInFlorida(startDate)),
+          lt(
+            orders.createdAt,
+            startOfDayInFlorida(addCalendarDays(endDate, 1)),
+          ),
           inArray(orders.status, ['PAID', 'SHIPPED']),
         ),
       )
