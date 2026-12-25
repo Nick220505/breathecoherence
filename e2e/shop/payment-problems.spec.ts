@@ -40,9 +40,10 @@ const getEmail = (prefix: string) =>
 const chooseMethod = async (page: Page, method: Method) => {
   if (method === 'card')
     await page.getByLabel('Card number').fill(ACCEPTED_CARD);
-  if (method === 'PayPal') await page.getByLabel('PayPal').click();
+  if (method === 'PayPal')
+    await page.getByRole('radio', { name: 'PayPal' }).click();
   if (method === 'in person')
-    await page.getByLabel('Pay at physical location').click();
+    await page.getByRole('radio', { name: 'Pay at physical location' }).click();
 };
 
 const pay = async (page: Page, method: Method) => {

@@ -1,8 +1,9 @@
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 export async function HeroSection() {
   const t = await getTranslations('HeroSection');
@@ -29,14 +30,15 @@ export async function HeroSection() {
             {t('subtitle')}
           </p>
           <div className="enter-rise animation-delay-600 pt-8">
-            <Button
-              variant="brand"
-              size="lg"
-              className="dark:from-brand-500 dark:to-brand-accent-500 dark:hover:from-brand-600 dark:hover:to-brand-accent-600 h-auto transform px-8 py-6 text-lg shadow-lg transition-transform duration-300 hover:scale-105"
-              asChild
+            <Link
+              href="/store"
+              className={cn(
+                buttonVariants({ variant: 'brand', size: 'lg' }),
+                'dark:from-brand-500 dark:to-brand-accent-500 dark:hover:from-brand-600 dark:hover:to-brand-accent-600 h-auto transform px-8 py-6 text-lg shadow-lg transition-transform duration-300 hover:scale-105',
+              )}
             >
-              <Link href="/store">{t('cta')}</Link>
-            </Button>
+              {t('cta')}
+            </Link>
           </div>
         </div>
       </div>

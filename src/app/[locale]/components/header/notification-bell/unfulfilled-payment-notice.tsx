@@ -1,9 +1,10 @@
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import type { UnfulfilledPaymentNotification } from '@/features/notifications/types';
 import { Link } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 
 interface UnfulfilledPaymentNoticeProps {
   notification: UnfulfilledPaymentNotification;
@@ -30,11 +31,13 @@ export function UnfulfilledPaymentNotice({
           {formatDate(notification.createdAt, locale)}
         </p>
       </div>
-      <Button variant="outline" size="sm" asChild>
-        <Link href="/dashboard/orders" onClick={onNavigate}>
-          {t('viewOrders')}
-        </Link>
-      </Button>
+      <Link
+        href="/dashboard/orders"
+        onClick={onNavigate}
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+      >
+        {t('viewOrders')}
+      </Link>
     </>
   );
 }

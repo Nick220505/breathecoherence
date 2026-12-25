@@ -1,8 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 interface TablePaginationProps {
   pathname: '/dashboard/activity' | '/dashboard/orders' | '/dashboard/users';
@@ -38,11 +39,12 @@ export function TablePagination({
       className="flex items-center justify-between gap-4 pt-4"
     >
       {page > 1 ? (
-        <Button variant="outline" size="sm" asChild>
-          <Link href={{ pathname, query: { page: page - 1 } }}>
-            {previousContent}
-          </Link>
-        </Button>
+        <Link
+          href={{ pathname, query: { page: page - 1 } }}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
+          {previousContent}
+        </Link>
       ) : (
         <Button variant="outline" size="sm" disabled>
           {previousContent}
@@ -52,11 +54,12 @@ export function TablePagination({
         {t('position', { page, pageCount })}
       </p>
       {page < pageCount ? (
-        <Button variant="outline" size="sm" asChild>
-          <Link href={{ pathname, query: { page: page + 1 } }}>
-            {nextContent}
-          </Link>
-        </Button>
+        <Link
+          href={{ pathname, query: { page: page + 1 } }}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
+          {nextContent}
+        </Link>
       ) : (
         <Button variant="outline" size="sm" disabled>
           {nextContent}

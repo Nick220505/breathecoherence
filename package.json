@@ -32,6 +32,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.149",
+    "@base-ui/react": "^1.10.0",
     "@better-auth/core": "^1.7.32",
     "@hookform/resolvers": "^7.0.29",
     "@paypal/react-paypal-js": "^11.0.0",
@@ -54,7 +55,6 @@
     "next-themes": "^0.4.6",
     "postgres": "^4.3.0",
     "qrcode.react": "^4.2.0",
-    "radix-ui": "^1.9.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-email": "^6.11.23",

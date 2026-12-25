@@ -10,6 +10,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { getPathname, Link } from '@/i18n/navigation';
@@ -37,23 +38,25 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="overflow-hidden rounded-full motion-safe:hover:scale-110 motion-safe:active:scale-90"
-          aria-label={session ? t('open') : t('openGuest')}
-        >
-          {session ? (
-            <Avatar className="h-8 w-8">
-              <AvatarFallback className="from-brand-600 to-brand-accent-600 bg-linear-to-br text-white">
-                {session.user.name[0]}
-              </AvatarFallback>
-            </Avatar>
-          ) : (
-            <CircleUserRound className="size-6" />
-          )}
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="overflow-hidden rounded-full motion-safe:hover:scale-110 motion-safe:active:scale-90"
+            aria-label={session ? t('open') : t('openGuest')}
+          />
+        }
+      >
+        {session ? (
+          <Avatar className="h-8 w-8">
+            <AvatarFallback className="from-brand-600 to-brand-accent-600 bg-linear-to-br text-white">
+              {session.user.name[0]}
+            </AvatarFallback>
+          </Avatar>
+        ) : (
+          <CircleUserRound className="size-6" />
+        )}
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
@@ -61,24 +64,28 @@ export function UserMenu() {
       >
         {session?.user ? (
           <>
-            <DropdownMenuItem asChild>
-              <Link
-                href={{ pathname: '/account' }}
-                className="flex items-center gap-2"
-              >
-                <User className="h-4 w-4" />
-                <span className="font-medium">{t('account')}</span>
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link
-                href={{ pathname: '/account/orders' }}
-                className="flex items-center gap-2"
-              >
-                <Package className="h-4 w-4" />
-                {t('orders')}
-              </Link>
-            </DropdownMenuItem>
+            <DropdownMenuLinkItem
+              render={
+                <Link
+                  href={{ pathname: '/account' }}
+                  className="flex items-center gap-2"
+                />
+              }
+            >
+              <User className="h-4 w-4" />
+              <span className="font-medium">{t('account')}</span>
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              render={
+                <Link
+                  href={{ pathname: '/account/orders' }}
+                  className="flex items-center gap-2"
+                />
+              }
+            >
+              <Package className="h-4 w-4" />
+              {t('orders')}
+            </DropdownMenuLinkItem>
             <DropdownMenuItem
               variant="destructive"
               onClick={() => void handleSignOut()}
@@ -89,24 +96,28 @@ export function UserMenu() {
           </>
         ) : (
           <>
-            <DropdownMenuItem asChild>
-              <Link
-                href={{ pathname: '/login' }}
-                className="flex items-center gap-2"
-              >
-                <User className="h-4 w-4" />
-                {t('login')}
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
-              <Link
-                href={{ pathname: '/register' }}
-                className="flex items-center gap-2"
-              >
-                <User className="h-4 w-4" />
-                {t('register')}
-              </Link>
-            </DropdownMenuItem>
+            <DropdownMenuLinkItem
+              render={
+                <Link
+                  href={{ pathname: '/login' }}
+                  className="flex items-center gap-2"
+                />
+              }
+            >
+              <User className="h-4 w-4" />
+              {t('login')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              render={
+                <Link
+                  href={{ pathname: '/register' }}
+                  className="flex items-center gap-2"
+                />
+              }
+            >
+              <User className="h-4 w-4" />
+              {t('register')}
+            </DropdownMenuLinkItem>
           </>
         )}
       </DropdownMenuContent>
