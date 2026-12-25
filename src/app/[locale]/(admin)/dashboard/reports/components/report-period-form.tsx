@@ -60,6 +60,10 @@ export function ReportPeriodForm({
     defaultValues: values,
     values,
   });
+  const periods = REPORT_PERIODS.map((reportPeriod) => ({
+    value: reportPeriod,
+    label: t(`periods.${reportPeriod}`),
+  }));
   const selectedPeriod = useWatch({ control: form.control, name: 'period' });
 
   const handleSubmit = (filter: ReportFilter) => {
@@ -84,6 +88,7 @@ export function ReportPeriodForm({
           <Field data-invalid={fieldState.invalid} className="w-full sm:w-56">
             <FieldLabel htmlFor="report-period">{t('period')}</FieldLabel>
             <Select
+              items={periods}
               name={field.name}
               value={field.value}
               onValueChange={field.onChange}
@@ -101,9 +106,9 @@ export function ReportPeriodForm({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {REPORT_PERIODS.map((reportPeriod) => (
-                  <SelectItem key={reportPeriod} value={reportPeriod}>
-                    {t(`periods.${reportPeriod}`)}
+                {periods.map(({ value, label }) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
                   </SelectItem>
                 ))}
               </SelectContent>

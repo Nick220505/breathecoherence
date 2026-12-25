@@ -85,6 +85,7 @@ test('a visitor creates a custom blend', async ({ page }) => {
     page.getByRole('option', { name: `${soldOutEssence.name} (Out of stock)` }),
   ).toBeDisabled();
   await page.getByRole('option', { name: 'Agrimony' }).click();
+  await expect(page.getByRole('listbox')).toBeHidden();
   await page.getByRole('combobox', { name: 'Essence 2' }).click();
   await page.getByRole('option', { name: 'Aspen' }).click();
   await add.click();

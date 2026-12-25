@@ -48,15 +48,17 @@ export function LanguageToggle() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="motion-safe:hover:scale-110 motion-safe:active:scale-90"
-          aria-label={t('toggleLanguage')}
-        >
-          <Globe className="h-[1.2rem] w-[1.2rem]" />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="motion-safe:hover:scale-110 motion-safe:active:scale-90"
+            aria-label={t('toggleLanguage')}
+          />
+        }
+      >
+        <Globe className="h-[1.2rem] w-[1.2rem]" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
         {routing.locales.map((locale) => (

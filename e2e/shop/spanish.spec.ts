@@ -27,7 +27,9 @@ test('a customer buys in Spanish', async ({
   await page.getByRole('option', { name: address.state }).click();
   await page.getByLabel(fields.city).fill(address.city);
   await page.getByLabel(fields.zipCode).fill(address.zipCode);
-  await page.getByLabel(es.CheckoutPaymentMethod.physicalPayment).click();
+  await page
+    .getByRole('radio', { name: es.CheckoutPaymentMethod.physicalPayment })
+    .click();
   await page
     .getByRole('button', { name: es.CheckoutPaymentMethod.placePhysicalOrder })
     .click();

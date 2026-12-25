@@ -65,29 +65,33 @@ export function CategoryTable({
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          size="icon"
-                          aria-label={t('editTooltip')}
-                          onClick={() => setEditingCategory(category)}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            size="icon"
+                            aria-label={t('editTooltip')}
+                            onClick={() => setEditingCategory(category)}
+                          />
+                        }
+                      >
+                        <Edit className="h-4 w-4" />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('editTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
                     <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          variant="destructive"
-                          size="icon"
-                          aria-label={t('deleteTooltip')}
-                          onClick={() => setDeletingCategory(category)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="destructive"
+                            size="icon"
+                            aria-label={t('deleteTooltip')}
+                            onClick={() => setDeletingCategory(category)}
+                          />
+                        }
+                      >
+                        <Trash2 className="h-4 w-4" />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('deleteTooltip')}</p>
