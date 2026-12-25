@@ -3,7 +3,7 @@
 import { CircleAlert, RefreshCw } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 
 interface LocaleErrorProps {
@@ -30,9 +30,9 @@ export default function LocaleError({ retry }: Readonly<LocaleErrorProps>) {
           <RefreshCw />
           {t('tryAgain')}
         </Button>
-        <Button asChild variant="outline">
-          <Link href="/">{t('backToHome')}</Link>
-        </Button>
+        <Link href="/" className={buttonVariants({ variant: 'outline' })}>
+          {t('backToHome')}
+        </Link>
       </div>
     </div>
   );

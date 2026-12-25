@@ -43,7 +43,7 @@ Breathe Coherence is an internationalized e-commerce application built with the 
 ### Tech Stack
 
 - Framework: Next.js 16 App Router
-- UI: React 19, Tailwind CSS 4, Radix UI, custom UI components, Sonner
+- UI: React 19, Tailwind CSS 4, Base UI, custom UI components, Sonner
 - Language: TypeScript
 - Database: PostgreSQL with Drizzle ORM and Drizzle Kit migrations
 - Authentication: Better Auth (Drizzle adapter, email OTP and admin plugins)

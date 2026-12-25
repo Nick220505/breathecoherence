@@ -1,4 +1,10 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -83,8 +89,6 @@ const getAddButton = () =>
 
 describe('CustomBlendForm', () => {
   beforeEach(() => {
-    Element.prototype.hasPointerCapture = vi.fn(() => false);
-    Element.prototype.scrollIntoView = vi.fn();
     mockCanAddToCart.mockReturnValue(true);
   });
 
@@ -144,6 +148,27 @@ describe('CustomBlendForm', () => {
     expect(
       within(options).getByRole('option', { name: 'Olivo' }),
     ).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('adds a blend after clearing an optional essence', async () => {
+    const user = renderForm([...essences, buildEssence('cherry', 'Cerezo', 5)]);
+
+    await choose(user, /Elige Tu Base/, 'Agua');
+    await choose(user, /Esencia 1/, 'Olivo');
+    await choose(user, /Esencia 2/, 'Álamo');
+    await choose(user, /Esencia 3/, 'Cerezo');
+    await choose(user, /Esencia 3/, 'Ninguna (opcional)');
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('option', { name: 'Ninguna (opcional)' }),
+      ).not.toBeInTheDocument(),
+    );
+
+    expect(getAddButton()).toBeEnabled();
+    await user.click(getAddButton());
+    expect(mockAddToCart).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ name: 'Mezcla Personalizada (Olivo, Álamo)' }),
+    );
   });
 
   test('explains that there are not enough essences', () => {
