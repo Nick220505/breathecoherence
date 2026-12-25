@@ -59,7 +59,7 @@ vi.mock('@paypal/react-paypal-js', () => ({
   PayPalGuestPaymentButton: () => <div data-testid="guest-button" />,
 }));
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({ refreshCart: mockRefreshCart }),
 }));
 

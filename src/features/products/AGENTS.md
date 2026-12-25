@@ -22,3 +22,10 @@ The store reads names, texts, photos and prices from a saved catalog. The rules 
 - **Every change to a product or a category calls `expireCatalogCache()`** in its service method, after the data is saved, so the next visit shows it. A change made directly in the database appears within a day or with the next deployment.
 - **Order of reads:** read the saved catalog before awaiting `params` or `searchParams` (use `Promise.all`), so the copy made while building the page is reused.
 - **No session or request data in `'use cache'`**, and no `this`: write the cached function outside the service object.
+
+## Cart
+
+`cart-store.ts` keeps the cart in `localStorage` and in memory. Components read and change it with `useCart` from `use-cart.ts`, which needs no provider.
+
+- **Refresh:** `CartButton` asks for the current products when the site opens and when the language changes. It is in the header of every page, so it also keeps the cart in memory: the store forgets it when the last component that uses `useCart` leaves.
+- **Before the cart is read:** `isCartReady` is `false` on the server and while the page becomes interactive. Check it before saying that the cart is empty.

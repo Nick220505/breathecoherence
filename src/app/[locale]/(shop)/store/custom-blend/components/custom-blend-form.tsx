@@ -7,7 +7,6 @@ import { AlertCircle, ArrowLeft, Sparkles } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
@@ -25,6 +24,7 @@ import {
   CUSTOM_BLEND_PRICE_CENTS,
 } from '@/features/products/constants';
 import type { ProductWithCategory } from '@/features/products/types';
+import { useCart } from '@/features/products/use-cart';
 import {
   customBlendFormSchema,
   type CustomBlendFormValues,
