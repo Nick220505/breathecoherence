@@ -208,20 +208,6 @@ export const appointmentRepository = {
       .orderBy(appointmentDate);
   },
 
-  async findSchedule(therapistId: string): Promise<TherapistSchedule[]> {
-    const schedules = await db
-      .select()
-      .from(therapistSchedules)
-      .where(
-        and(
-          eq(therapistSchedules.therapistId, therapistId),
-          inArray(therapistSchedules.dayOfWeek, WORKING_DAYS),
-        ),
-      )
-      .orderBy(asc(therapistSchedules.dayOfWeek), asc(therapistSchedules.hour));
-    return schedules;
-  },
-
   async findBookedSlots({
     startDate,
     endDate,

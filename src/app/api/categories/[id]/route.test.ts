@@ -8,7 +8,7 @@ import {
 } from '@/features/categories/errors';
 import { categoryService } from '@/features/categories/service';
 
-import { GET, PUT, DELETE } from './route';
+import { PUT, DELETE } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/i18n/routing', () => ({
@@ -20,7 +20,6 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('@/features/categories/service', () => ({
   categoryService: {
-    getById: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
   },
@@ -35,82 +34,6 @@ vi.mock('@/features/auth/service', () => ({
 describe('Categories [id] API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(categoryService.getById).mockResolvedValue({
-      id: 'cat-1',
-      name: 'Electronics',
-      description: 'Electronic devices and accessories',
-      slug: null,
-      createdAt: new Date('2026-01-01T00:00:00.000Z'),
-      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-    });
-  });
-
-  describe('GET', () => {
-    test('returns category by ID (public endpoint)', async () => {
-      await testApiHandler({
-        appHandler: { GET },
-        params: { id: 'cat-1' },
-        url: '/api/categories/cat-1?locale=es',
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(200);
-          const json = await response.json();
-          expect(json.id).toBe('cat-1');
-          expect(categoryService.getById).toHaveBeenCalledWith('cat-1', 'es');
-        },
-      });
-    });
-
-    test('falls back to the default locale without a locale parameter', async () => {
-      await testApiHandler({
-        appHandler: { GET },
-        params: { id: 'cat-1' },
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(200);
-          expect(categoryService.getById).toHaveBeenCalledWith('cat-1', 'en');
-        },
-      });
-    });
-
-    test('returns 404 when category not found', async () => {
-      vi.mocked(categoryService.getById).mockRejectedValue(
-        new CategoryNotFoundError(),
-      );
-
-      await testApiHandler({
-        appHandler: { GET },
-        params: { id: 'nonexistent' },
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(404);
-          const json = await response.json();
-          expect(json).toHaveProperty('error');
-          expect(json.errorCode).toBe('CategoryNotFoundError');
-        },
-      });
-    });
-
-    test('handles service errors', async () => {
-      vi.mocked(categoryService.getById).mockRejectedValue(
-        new Error('Database error'),
-      );
-
-      await testApiHandler({
-        appHandler: { GET },
-        params: { id: 'cat-1' },
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(500);
-          const json = await response.json();
-          expect(json).toHaveProperty('error');
-        },
-      });
-    });
   });
 
   describe('PUT', () => {

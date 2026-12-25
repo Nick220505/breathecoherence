@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { StockStatusBadge } from '@/components/stock-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import {
   Table,
   TableBody,

@@ -3,7 +3,6 @@ import 'server-only';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
-import { activityLogs } from '@/features/activity/schema';
 import {
   accounts,
   accountsRelations,
@@ -16,15 +15,6 @@ import {
   usersRelations,
   verifications,
 } from '@/features/auth/schema';
-import { categories } from '@/features/categories/schema';
-import {
-  orderItems,
-  orders,
-  returnRequestItems,
-  returnRequests,
-} from '@/features/orders/schema';
-import { products } from '@/features/products/schema';
-import { translations } from '@/features/translations/schema';
 
 const databaseUrl = process.env.DATABASE_URL;
 
@@ -46,6 +36,7 @@ const client = postgres(databaseUrl, {
   max_lifetime: MAX_LIFETIME_SECONDS,
 });
 
+/** Better Auth is the only one that reads tables through `schema`. */
 export const db = drizzle(client, {
   schema: {
     users,
@@ -58,13 +49,5 @@ export const db = drizzle(client, {
     rateLimits,
     twoFactors,
     twoFactorsRelations,
-    activityLogs,
-    categories,
-    products,
-    orders,
-    orderItems,
-    returnRequests,
-    returnRequestItems,
-    translations,
   },
 });

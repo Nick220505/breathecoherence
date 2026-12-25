@@ -1,20 +1,16 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-  createCategorySchema,
-  type CreateCategory,
-  type UpdateCategory,
-} from './validators';
+import { categorySchema, type CategoryInput } from './validators';
 
 describe('Category Validators', () => {
-  describe('createCategorySchema', () => {
-    const validData: CreateCategory = {
+  describe('categorySchema', () => {
+    const validData: CategoryInput = {
       name: 'Electronics',
       description: 'Electronic devices and accessories',
     };
 
     test('accepts valid category data', () => {
-      const result = createCategorySchema.safeParse(validData);
+      const result = categorySchema.safeParse(validData);
       expect(result.success).toBe(true);
       if (result.success) {
         expect(result.data).toEqual(validData);
@@ -22,11 +18,11 @@ describe('Category Validators', () => {
     });
 
     test('trims the texts and rejects a name over 255 characters', () => {
-      const trimmed = createCategorySchema.safeParse({
+      const trimmed = categorySchema.safeParse({
         ...validData,
         name: '  Electronics ',
       });
-      const long = createCategorySchema.safeParse({
+      const long = categorySchema.safeParse({
         ...validData,
         name: 'a'.repeat(256),
       });
@@ -36,7 +32,7 @@ describe('Category Validators', () => {
     });
 
     test('rejects name shorter than 3 characters', () => {
-      const result = createCategorySchema.safeParse({
+      const result = categorySchema.safeParse({
         ...validData,
         name: 'AB',
       });
@@ -47,7 +43,7 @@ describe('Category Validators', () => {
     });
 
     test('rejects description shorter than 10 characters', () => {
-      const result = createCategorySchema.safeParse({
+      const result = categorySchema.safeParse({
         ...validData,
         description: 'Short',
       });
@@ -58,7 +54,7 @@ describe('Category Validators', () => {
     });
 
     test('rejects empty name', () => {
-      const result = createCategorySchema.safeParse({
+      const result = categorySchema.safeParse({
         ...validData,
         name: '',
       });
@@ -69,28 +65,13 @@ describe('Category Validators', () => {
     });
 
     test('rejects empty description', () => {
-      const result = createCategorySchema.safeParse({
+      const result = categorySchema.safeParse({
         ...validData,
         description: '',
       });
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0].path).toContain('description');
-      }
-    });
-  });
-
-  describe('updateCategorySchema', () => {
-    const validData: UpdateCategory = {
-      name: 'Updated Electronics',
-      description: 'Updated description for electronics',
-    };
-
-    test('accepts valid update data', () => {
-      const result = createCategorySchema.safeParse(validData);
-      expect(result.success).toBe(true);
-      if (result.success) {
-        expect(result.data).toEqual(validData);
       }
     });
   });

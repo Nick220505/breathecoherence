@@ -11,28 +11,6 @@ import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
- * Get all products
- * @description Retrieve a list of the products on sale. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
- * @response Product[]
- * @responseDescription Array of products
- * @openapi
- */
-export async function GET(request: NextRequest) {
-  try {
-    const locale = getRequestLocale(request);
-    const products = await productService.getActive(locale);
-
-    return NextResponse.json<Product[]>(products);
-  } catch (error) {
-    reportError('Error fetching products:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch products' },
-      { status: 500 },
-    );
-  }
-}
-
-/**
  * Create a new product
  * @description Create a new product (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @body CreateProduct

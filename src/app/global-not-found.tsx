@@ -6,6 +6,7 @@ import { headers } from 'next/headers';
 import { getTranslations } from 'next-intl/server';
 
 import { resolveLocale } from '@/lib/locale';
+import { COMPANY_NAME } from '@/lib/site';
 
 export const instant = false;
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations({ locale, namespace: 'GlobalNotFound' });
 
   return {
-    title: `${t('title')} | Breathe Coherence`,
+    title: `${t('title')} | ${COMPANY_NAME}`,
     description: t('description'),
   };
 }

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from 'next';
 
-import { PRODUCTION_URL } from '@/features/auth/constants';
+import { PRODUCTION_URL } from '@/lib/site';
 
 export default function robots(): MetadataRoute.Robots {
   if (process.env.VERCEL_ENV !== 'production') {

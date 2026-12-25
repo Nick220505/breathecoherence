@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { VerificationLoading } from './loading';
+import { VerificationLoading } from './verification-loading';
 
 vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,

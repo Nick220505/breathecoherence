@@ -1,4 +1,4 @@
-import { MAX_ENCODED_IMAGE_LENGTH } from './constants';
+import { MAX_ENCODED_IMAGE_LENGTH } from '@/features/products/constants';
 
 const MAX_IMAGE_SIDE_PIXELS = 1200;
 const IMAGE_QUALITY = 0.85;

@@ -15,7 +15,7 @@ import {
 import { categoryRepository } from './repository';
 import type { Category } from './schema';
 import type { LocalizedCategory } from './types';
-import type { CreateCategory, UpdateCategory } from './validators';
+import type { CategoryInput } from './validators';
 
 const findFreeSlug = async (defaultName: string): Promise<string | null> => {
   const slug = SLUGS_BY_DEFAULT_NAME.get(defaultName);
@@ -73,7 +73,7 @@ export const categoryService = {
     return translatedCategory;
   },
 
-  async create(data: CreateCategory, locale: string): Promise<Category> {
+  async create(data: CategoryInput, locale: string): Promise<Category> {
     const { defaultLocaleData, translations } =
       await translationService.translateFields(
         data,
@@ -102,7 +102,7 @@ export const categoryService = {
 
   async update(
     id: string,
-    data: UpdateCategory,
+    data: CategoryInput,
     locale: string,
   ): Promise<Category> {
     const currentCategory = await this.getById(id, locale);

@@ -181,7 +181,49 @@
         ]
       },
       "Category": {
-        "type": "object"
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "required": ["name", "description"]
+      },
+      "CategoryInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "required": ["name", "description"]
+      },
+      "categorySchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "minLength": 10
+          }
+        },
+        "required": ["name", "description"]
       },
       "changeEmailSchema": {
         "type": "object",
@@ -528,36 +570,6 @@
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
-      },
-      "CreateCategory": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "minLength": 10
-          }
-        },
-        "required": ["name", "description"]
-      },
-      "createCategorySchema": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string",
-            "minLength": 3,
-            "maxLength": 255
-          },
-          "description": {
-            "type": "string",
-            "minLength": 10
-          }
-        },
-        "required": ["name", "description"]
       },
       "CreateProduct": {
         "type": "object",
@@ -1854,24 +1866,6 @@
           "minStock"
         ]
       },
-      "PublicTherapistSchedule": {
-        "type": "object",
-        "properties": {
-          "therapistId": {
-            "type": "string"
-          },
-          "therapistName": {
-            "type": "string"
-          },
-          "slots": {
-            "type": "array",
-            "items": {
-              "type": "object"
-            }
-          }
-        },
-        "required": ["therapistId", "therapistName", "slots"]
-      },
       "ReadAppointmentNotifications": {
         "type": "object",
         "properties": {
@@ -2521,12 +2515,6 @@
           "customerEmail"
         ]
       },
-      "UpdateCategory": {
-        "$ref": "#/components/schemas/createCategorySchema"
-      },
-      "updateCategorySchema": {
-        "$ref": "#/components/schemas/createCategorySchema"
-      },
       "UpdateLocale": {
         "type": "object",
         "properties": {
@@ -2906,7 +2894,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateCategory"
+                "$ref": "#/components/schemas/CategoryInput"
               }
             }
           }
@@ -2926,36 +2914,6 @@
       }
     },
     "/categories/{id}": {
-      "get": {
-        "operationId": "get-categories-{id}",
-        "summary": "Get category by ID",
-        "description": "Retrieve a single category by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
-        "tags": ["Categories"],
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Path parameter: id",
-            "example": "123"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Category details",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Category"
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "operationId": "put-categories-{id}",
         "summary": "Update category",
@@ -2977,7 +2935,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateCategory"
+                "$ref": "#/components/schemas/CategoryInput"
               }
             }
           }
@@ -3458,28 +3416,6 @@
       }
     },
     "/products": {
-      "get": {
-        "operationId": "get-products",
-        "summary": "Get all products",
-        "description": "Retrieve a list of the products on sale. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).",
-        "tags": ["Products"],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Array of products",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/Product"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
       "post": {
         "operationId": "post-products",
         "summary": "Create a new product",
@@ -3901,28 +3837,6 @@
       }
     },
     "/therapeutic-appointments/schedule": {
-      "get": {
-        "operationId": "get-therapeutic-appointments-schedule",
-        "summary": "Get therapist schedules",
-        "description": "Retrieve therapist weekly schedules. Public endpoint.",
-        "tags": ["Therapeutic-appointments"],
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "Successful response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/PublicTherapistSchedule"
-                  }
-                }
-              }
-            }
-          }
-        }
-      },
       "put": {
         "operationId": "put-therapeutic-appointments-schedule",
         "summary": "Replace the authenticated therapist's weekly schedule",
