@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { categoryService } from '@/features/categories/service';
 import { redirect } from '@/i18n/navigation';
@@ -19,13 +20,15 @@ export default async function CategoriesPage() {
   const locale = await getLocale();
   const session = await authService.getSession();
 
-  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+  if (!hasPermission(session?.user.role, { dashboard: ['view'] })) {
     return redirect({ href: '/', locale });
   }
 
   const t = await getTranslations('CategoriesPage');
   const categories = await categoryService.getAll(locale);
-  const canManageCategories = session.user.role === 'ADMIN';
+  const canManageCategories = hasPermission(session?.user.role, {
+    category: ['manage'],
+  });
 
   return (
     <Card>

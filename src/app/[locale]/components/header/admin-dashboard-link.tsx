@@ -4,13 +4,14 @@ import { LayoutDashboard } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
+import { hasPermission } from '@/features/auth/permissions';
 import { Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 export function AdminDashboardLink() {
   const t = useTranslations('AdminDashboardLink');
   const { data: session } = authClient.useSession();
-  if (session?.user.role !== 'ADMIN' && session?.user.role !== 'EMPLOYEE') {
+  if (!hasPermission(session?.user.role, { dashboard: ['view'] })) {
     return null;
   }
 

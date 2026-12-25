@@ -68,6 +68,8 @@ describe('UserService', () => {
           name: 'John Doe',
           email: 'john@example.com',
           role: 'USER',
+          banned: false,
+          banReason: null,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
@@ -76,6 +78,8 @@ describe('UserService', () => {
           name: 'Jane Doe',
           email: 'jane@example.com',
           role: 'ADMIN',
+          banned: false,
+          banReason: null,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
@@ -181,6 +185,48 @@ describe('UserService', () => {
 
       await expect(
         userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a'),
+      ).rejects.toThrow(error);
+      expect(activityService.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changeSuspension', () => {
+    test.each([
+      { isSuspended: true, action: 'USER_SUSPENDED' },
+      { isSuspended: false, action: 'USER_REACTIVATED' },
+    ])('records $action', async ({ isSuspended, action }) => {
+      vi.mocked(userRepository.changeSuspension).mockResolvedValue('accepted');
+      vi.mocked(userRepository.findById).mockResolvedValue({
+        ...user,
+        role: 'EMPLOYEE',
+      });
+
+      await userService.changeSuspension('1', isSuspended, 'a');
+
+      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+        action,
+        staffId: 'a',
+        entityId: '1',
+        entityName: 'John Doe',
+      });
+    });
+
+    test('records nothing when the account was already like that', async () => {
+      vi.mocked(userRepository.changeSuspension).mockResolvedValue('unchanged');
+
+      await userService.changeSuspension('1', true, 'a');
+
+      expect(activityService.record).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['admin-role-required', AdminRoleRequiredError],
+      ['upcoming-appointments', UserHasUpcomingAppointmentsError],
+    ] as const)('reports %s', async (result, error) => {
+      vi.mocked(userRepository.changeSuspension).mockResolvedValue(result);
+
+      await expect(
+        userService.changeSuspension('1', true, 'a'),
       ).rejects.toThrow(error);
       expect(activityService.record).not.toHaveBeenCalled();
     });
