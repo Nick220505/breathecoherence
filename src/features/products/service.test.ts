@@ -40,7 +40,7 @@ vi.mock('./image-storage', () => ({
 vi.mock('./repository', () => ({
   productRepository: {
     findMany: vi.fn(),
-    findActiveStock: vi.fn(),
+    findLive: vi.fn(),
     findCatalog: vi.fn(),
     findStockLevels: vi.fn(),
     count: vi.fn(),
@@ -220,8 +220,8 @@ describe('ProductService', () => {
       vi.mocked(productRepository.findMany).mockResolvedValue([
         buildProduct({ stock: 5 }),
       ]);
-      vi.mocked(productRepository.findActiveStock).mockResolvedValue([
-        { id: 'product-1', stock: 0 },
+      vi.mocked(productRepository.findLive).mockResolvedValue([
+        { id: 'product-1', stock: 0, priceCents: buildProduct().priceCents },
       ]);
 
       const result = await productService.getActive('en');
@@ -238,14 +238,32 @@ describe('ProductService', () => {
         buildProduct(),
         buildProduct({ id: 'product-2' }),
       ]);
-      vi.mocked(productRepository.findActiveStock).mockResolvedValue([
-        { id: 'product-2', stock: 3 },
+      vi.mocked(productRepository.findLive).mockResolvedValue([
+        { id: 'product-2', stock: 3, priceCents: buildProduct().priceCents },
       ]);
 
       const result = await productService.getActive('en');
 
       expect(result.map(({ id }) => id)).toEqual(['product-2']);
     });
+
+    test.each([
+      { change: 'a product is missing', saved: [] },
+      { change: 'a price changed', saved: [buildProduct({ priceCents: 1 })] },
+    ])(
+      'reads the current catalog when $change in the saved one',
+      async ({ saved }) => {
+        const product = buildProduct({ stock: 4 });
+        vi.mocked(productRepository.findMany)
+          .mockResolvedValueOnce(saved)
+          .mockResolvedValueOnce([product]);
+        vi.mocked(productRepository.findLive).mockResolvedValue([product]);
+
+        const result = await productService.getActive('en');
+
+        expect(result).toEqual([buildProductWithDefaultName({ stock: 4 })]);
+      },
+    );
   });
 
   describe('getByCategory', () => {
@@ -254,9 +272,9 @@ describe('ProductService', () => {
         buildProduct(),
         buildProduct({ id: 'product-2', category: null }),
       ]);
-      vi.mocked(productRepository.findActiveStock).mockResolvedValue([
-        { id: 'product-1', stock: 5 },
-        { id: 'product-2', stock: 5 },
+      vi.mocked(productRepository.findLive).mockResolvedValue([
+        { id: 'product-1', stock: 5, priceCents: buildProduct().priceCents },
+        { id: 'product-2', stock: 5, priceCents: buildProduct().priceCents },
       ]);
 
       const result = await productService.getByCategory(

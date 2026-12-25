@@ -32,6 +32,7 @@ import { getStockStatus } from './stock-status';
 import type {
   CartItemInput,
   CatalogProduct,
+  LiveProduct,
   LocalizedProduct,
   LocalizedProductName,
   ProductStockInfo,
@@ -155,11 +156,14 @@ export const productService = {
   },
 
   async getActive(locale: string): Promise<LocalizedProduct[]> {
-    const [products, currentStock] = await Promise.all([
+    const [savedProducts, liveProducts] = await Promise.all([
       getCachedCatalog(locale),
-      productRepository.findActiveStock(),
+      productRepository.findLive(),
     ]);
-    const stockById = new Map(currentStock.map(({ id, stock }) => [id, stock]));
+    const products = isCatalogOutdated(savedProducts, liveProducts)
+      ? await readCatalog(locale)
+      : savedProducts;
+    const stockById = new Map(liveProducts.map(({ id, stock }) => [id, stock]));
 
     const activeProducts = products.flatMap((product) => {
       const stock = stockById.get(product.id);
@@ -447,13 +451,7 @@ export const productService = {
   },
 };
 
-const getCachedCatalog = async (
-  locale: string,
-): Promise<LocalizedProduct[]> => {
-  'use cache';
-  cacheLife('days');
-  cacheTag(CATALOG_CACHE_TAG);
-
+const readCatalog = async (locale: string): Promise<LocalizedProduct[]> => {
   const products = await productRepository.findMany({ isActive: true });
 
   const translatedProducts = await productService.translateAllWithCategory(
@@ -461,6 +459,33 @@ const getCachedCatalog = async (
     locale,
   );
   return translatedProducts;
+};
+
+const getCachedCatalog = async (
+  locale: string,
+): Promise<LocalizedProduct[]> => {
+  'use cache';
+  cacheLife('days');
+  cacheTag(CATALOG_CACHE_TAG);
+
+  const products = await readCatalog(locale);
+  return products;
+};
+
+/**
+ * Next.js can save a page with the earlier catalog when a product changes
+ * while the page is being built, and then keep it for a day.
+ */
+const isCatalogOutdated = (
+  savedProducts: LocalizedProduct[],
+  liveProducts: LiveProduct[],
+): boolean => {
+  const savedPrices = new Map(
+    savedProducts.map(({ id, priceCents }) => [id, priceCents]),
+  );
+  return liveProducts.some(
+    ({ id, priceCents }) => savedPrices.get(id) !== priceCents,
+  );
 };
 
 const saveWithImage = async (

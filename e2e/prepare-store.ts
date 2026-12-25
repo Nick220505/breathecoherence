@@ -1,45 +1,39 @@
-import { hashPassword } from 'better-auth/crypto';
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
+import { mkdirSync } from 'node:fs';
 
-import { accounts, users } from '@/features/auth/schema';
 import { categories } from '@/features/categories/schema';
 import { products } from '@/features/products/schema';
-import {
-  getTestDatabaseUrl,
-  recreateTestDatabase,
-} from '@/test/database/test-database';
+import { recreateTestDatabase } from '@/test/database/test-database';
 
-import { CUSTOMER_PASSWORD, customers, product } from './store';
+import {
+  catalog,
+  essences,
+  seedOfLife,
+  soldOutEssence,
+} from './support/catalog';
+import { createUser, db } from './support/database';
+import { staff } from './support/users';
+
+const STOCK_FOR_EVERY_TEST = 5_000;
 
 await recreateTestDatabase();
 
-const client = postgres(getTestDatabaseUrl(), { max: 1 });
-const db = drizzle(client);
+await db.insert(categories).values(Object.values(catalog));
+await db.insert(products).values([
+  {
+    ...seedOfLife,
+    description: 'A resin figure for meditation',
+    stock: STOCK_FOR_EVERY_TEST,
+    categoryId: catalog.sacredGeometry.id,
+  },
+  ...[...essences, soldOutEssence].map((essence) => ({
+    ...essence,
+    description: `Flower essence of ${essence.name}`,
+    stock: essence === soldOutEssence ? 0 : STOCK_FOR_EVERY_TEST,
+    minStock: 0,
+    categoryId: catalog.flowerEssences.id,
+  })),
+]);
+await createUser({ ...staff.admin, role: 'ADMIN' });
+await createUser({ ...staff.employee, role: 'EMPLOYEE' });
 
-const [category] = await db
-  .insert(categories)
-  .values({ name: 'Sacred Geometry', description: 'Resin figures' })
-  .returning();
-await db.insert(products).values({
-  ...product,
-  description: 'A resin figure for meditation',
-  stock: 10,
-  categoryId: category.id,
-});
-
-const password = await hashPassword(CUSTOMER_PASSWORD);
-for (const [id, email] of Object.entries(customers)) {
-  await db
-    .insert(users)
-    .values({ id, email, name: 'Test Customer', emailVerified: true });
-  await db.insert(accounts).values({
-    id,
-    accountId: id,
-    providerId: 'credential',
-    userId: id,
-    password,
-  });
-}
-
-await client.end();
+mkdirSync('e2e/.auth', { recursive: true });

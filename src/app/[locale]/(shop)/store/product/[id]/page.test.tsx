@@ -50,7 +50,20 @@ describe('product page metadata', () => {
     expect(productService.getActive).not.toHaveBeenCalled();
   });
 
+  test('finds a product that the saved catalog does not have yet', async () => {
+    vi.mocked(productService.getActiveCached).mockResolvedValue([]);
+    vi.mocked(productService.getActive).mockResolvedValue([product]);
+
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ id: 'p1' }),
+    });
+
+    expect(metadata.title).toBe('Seed of Life');
+  });
+
   test('adds nothing for a product that does not exist', async () => {
+    vi.mocked(productService.getActive).mockResolvedValue([product]);
+
     const metadata = await generateMetadata({
       params: Promise.resolve({ id: 'missing' }),
     });

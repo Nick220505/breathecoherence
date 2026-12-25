@@ -154,16 +154,14 @@ The change applies on the next request. From then on, that person manages the ro
 
 ### Testing
 
-The suite runs under Vitest and is split into three projects: `unit`
-(`src/features/**/*.test.ts`), `integration` (`src/app/api/**/*.test.ts`), and
-`component` (`*.component.test.tsx`).
+The suite runs under Vitest. Its projects are listed in `vitest.config.ts`.
 
 These tests mock their repository, service, or external-client dependency and
 need no database, so the suite runs anywhere without extra setup.
 
 ```bash
 npm test                    # run the suite
-npm test -- run --coverage  # run once with coverage
+npm run test:coverage       # run once and check that 80% is covered
 ```
 
 The transactions and row locks of the repositories are tested against a real
@@ -178,26 +176,27 @@ These tests erase the database before every run. They only accept a local
 database whose name ends in `_test`. Set `TEST_DATABASE_URL` to use another port
 or password.
 
-The checkout is tested in a real browser (`e2e/`). The command erases the same
-database, adds a product and two customers, builds the app and starts it:
+Every flow of the store, the account and the dashboard is tested in a real
+browser (`e2e/`). The command erases the same database, adds products and staff,
+builds the app and starts it on port 3100:
 
 ```bash
 npx playwright install chromium
 npm run test:browser
+npm run test:browser:coverage  # also check that 80% is covered
 ```
 
-They send no emails. The card payment only runs with the Stripe test keys in
-`.env`. In GitHub, save them as the secrets `STRIPE_TEST_PUBLISHABLE_KEY` and
-`STRIPE_TEST_SECRET_KEY`. Without them the card payment is skipped, and a live
-key stops the tests.
+The report is saved in `coverage/browser-tests/index.html`. No test reaches an
+outside service: Stripe, PayPal, Resend, DeepL, Gemini and Vercel Blob are
+simulated in `e2e/services/`, so no real keys are needed.
 
 ### Continuous Integration
 
 `.github/workflows/ci.yml` runs on every pull request and on every push to
 `development` and `main`: lint, format, types, the test suite, the database tests,
-the production build and the checkout tests. It also fails when a schema change
-has no migration. It uses placeholder keys, except for the Stripe test keys of
-the card payment.
+the production build and the browser tests. It also fails when a schema change
+has no migration, or when the test suite or the browser tests cover less than
+80%. It only uses placeholder keys.
 
 ## Project Structure
 
@@ -230,9 +229,11 @@ breathecoherence/
 - `npm run lint` - Run ESLint
 - `npm run lint:fix` - Run ESLint with auto-fixes
 - `npm run format` - Format the repository with Prettier
-- `npm run test` - Run Vitest tests (`npm test -- run --coverage` for coverage)
+- `npm run test` - Run Vitest tests
+- `npm run test:coverage` - Run Vitest tests once and check their coverage
 - `npm run test:database` - Run the repository tests against a local PostgreSQL database
-- `npm run test:browser` - Run the checkout tests in a real browser
+- `npm run test:browser` - Run the browser tests
+- `npm run test:browser:coverage` - Run the browser tests and check their coverage
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio
