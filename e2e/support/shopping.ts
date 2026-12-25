@@ -1,0 +1,42 @@
+import { expect, type Page } from '@playwright/test';
+
+export const address = {
+  name: 'Carla Customer',
+  email: 'delivery@example.com',
+  street: '1 Test Street',
+  state: 'Florida',
+  city: 'Miami',
+  zipCode: '33101',
+};
+
+export async function addToCart(page: Page, productId: string): Promise<void> {
+  await page.goto(`/en/store/product/${productId}`);
+  await page.getByRole('button', { name: 'Add to Cart' }).click();
+  await expect(
+    page.getByRole('button', { name: /^Open cart, \d+ items?$/ }),
+  ).toBeVisible();
+}
+
+export async function fillAddress(
+  page: Page,
+  email = address.email,
+): Promise<void> {
+  await page.getByLabel('Full Name *').fill(address.name);
+  await page.getByLabel('Email *').fill(email);
+  await page.getByLabel('Address *', { exact: true }).fill(address.street);
+  await page.getByLabel('State *').click();
+  await page.getByRole('option', { name: address.state }).click();
+  await page.getByLabel('City *').fill(address.city);
+  await page.getByLabel('Zip Code *').fill(address.zipCode);
+}
+
+export async function goToCheckoutWith(
+  page: Page,
+  productId: string,
+): Promise<void> {
+  await addToCart(page, productId);
+  await page.goto('/en/checkout');
+  await expect(
+    page.getByRole('heading', { name: 'Payment Method' }),
+  ).toBeVisible();
+}
