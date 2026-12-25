@@ -4,6 +4,7 @@ import { getTranslations, getLocale } from 'next-intl/server';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
+import { categoryService } from '@/features/categories/service';
 import { productService } from '@/features/products/service';
 import { redirect } from '@/i18n/navigation';
 
@@ -26,7 +27,10 @@ export default async function ProductsPage() {
   }
 
   const t = await getTranslations('ProductsPage');
-  const products = await productService.getAll(locale);
+  const [products, categories] = await Promise.all([
+    productService.getAll(locale),
+    categoryService.getAll(locale),
+  ]);
 
   return (
     <Card>
@@ -36,12 +40,13 @@ export default async function ProductsPage() {
           <CardTitle>
             <h1>{t('title')}</h1>
           </CardTitle>
-          <CreateProductButton />
+          <CreateProductButton categories={categories} />
         </div>
       </CardHeader>
       <CardContent>
         <ProductTable
           products={products}
+          categories={categories}
           canChangeStatus={hasPermission(session?.user.role, {
             product: ['change-status'],
           })}

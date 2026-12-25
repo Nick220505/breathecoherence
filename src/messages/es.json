@@ -327,8 +327,7 @@
       "stock": "0"
     },
     "noCategories": "Todavía no hay categorías y cada producto necesita una. Un administrador debe crear la primera.",
-    "goToCategories": "Ir a Categorías",
-    "categoriesError": "No se pudieron cargar las categorías. Por favor, inténtalo de nuevo."
+    "goToCategories": "Ir a Categorías"
   },
   "ProductImageField": {
     "image": "Imagen del Producto",

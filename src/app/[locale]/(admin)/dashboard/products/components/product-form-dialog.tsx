@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import type { Category } from '@/features/categories/schema';
 import {
   DEFAULT_MIN_STOCK,
   MAX_PRICE_CENTS,
@@ -40,10 +41,12 @@ import { ProductFormFields } from './product-form-fields';
 
 interface ProductFormDialogProps extends ControlledDialogProps {
   product?: ProductWithCategory;
+  categories: Category[];
 }
 
 export function ProductFormDialog({
   product,
+  categories,
   onOpenChange,
   ...props
 }: Readonly<ProductFormDialogProps>) {
@@ -144,6 +147,7 @@ export function ProductFormDialog({
           <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
             <div className="space-y-6">
               <ProductFormFields
+                categories={categories}
                 isReadingImage={isReadingImage}
                 onReadingImageChange={setIsReadingImage}
               />

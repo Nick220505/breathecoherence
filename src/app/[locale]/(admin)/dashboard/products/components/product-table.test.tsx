@@ -116,7 +116,14 @@ describe('ProductTable', () => {
   ];
 
   test('renders table with products', () => {
-    render(<ProductTable products={mockProducts} canChangeStatus canDelete />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     expect(screen.getByText('Product A')).toBeInTheDocument();
     expect(screen.getByText('Product B')).toBeInTheDocument();
@@ -125,7 +132,14 @@ describe('ProductTable', () => {
   });
 
   test('shows the photo of a product or the picture of its category', () => {
-    render(<ProductTable products={mockProducts} canChangeStatus canDelete />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     expect(
       screen
@@ -139,14 +153,28 @@ describe('ProductTable', () => {
   });
 
   test('shows out of stock badge for zero stock', () => {
-    render(<ProductTable products={mockProducts} canChangeStatus canDelete />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });
 
   test('toggles stock order between lowest and highest first', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} canChangeStatus canDelete />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     let cells = screen.getAllByRole('cell');
 
@@ -162,7 +190,14 @@ describe('ProductTable', () => {
 
   test('opens edit dialog when edit button is clicked', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} canChangeStatus canDelete />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     await user.click(screen.getAllByRole('button', { name: 'editTooltip' })[0]);
 
@@ -171,7 +206,14 @@ describe('ProductTable', () => {
 
   test('opens delete dialog when delete button is clicked', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} canChangeStatus canDelete />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     await user.click(
       screen.getAllByRole('button', { name: 'deleteTooltip' })[0],
@@ -187,6 +229,7 @@ describe('ProductTable', () => {
           { ...mockProducts[0], stock: 15, minStock: 20 },
           { ...mockProducts[1], stock: 6, minStock: 5 },
         ]}
+        categories={[]}
         canChangeStatus
         canDelete
       />,
@@ -202,6 +245,7 @@ describe('ProductTable', () => {
     render(
       <ProductTable
         products={[{ ...mockProducts[0], isActive: false }, mockProducts[1]]}
+        categories={[]}
         canChangeStatus
         canDelete
       />,
@@ -220,7 +264,9 @@ describe('ProductTable', () => {
   });
 
   test('explains that there are no products yet', () => {
-    render(<ProductTable products={[]} canChangeStatus canDelete />);
+    render(
+      <ProductTable products={[]} categories={[]} canChangeStatus canDelete />,
+    );
 
     expect(screen.getByText('empty')).toBeInTheDocument();
   });
@@ -229,6 +275,7 @@ describe('ProductTable', () => {
     render(
       <ProductTable
         products={mockProducts}
+        categories={[]}
         canChangeStatus={false}
         canDelete={false}
       />,
