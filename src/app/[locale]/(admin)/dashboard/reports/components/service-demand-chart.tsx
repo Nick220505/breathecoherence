@@ -38,7 +38,9 @@ export function ServiceDemandChart({
       label: formatMonth(month, locale, 'short'),
       monthName: formatMonth(month, locale),
       highestValue: isHighest ? appointments : undefined,
-      fill: isHighest ? 'hsl(var(--primary))' : 'hsl(var(--primary) / 0.4)',
+      fill: isHighest
+        ? 'var(--primary)'
+        : 'color-mix(in oklab, var(--primary) 40%, transparent)',
     };
   });
   const highestMonths = chartData
@@ -86,7 +88,7 @@ export function ServiceDemandChart({
           />
           <Tooltip
             content={<ServiceDemandTooltip />}
-            cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
+            cursor={{ fill: 'var(--muted)', fillOpacity: 0.5 }}
           />
           <Bar dataKey="appointments" maxBarSize={40} radius={[4, 4, 0, 0]}>
             <LabelList

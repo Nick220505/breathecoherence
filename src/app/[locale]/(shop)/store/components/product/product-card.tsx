@@ -49,7 +49,7 @@ export function ProductCard({ product, index }: Readonly<ProductCardProps>) {
             {product.category?.slug === SACRED_GEOMETRY_SLUG && (
               <span
                 aria-hidden="true"
-                className="rotate-slow text-brand-600 dark:text-brand-400 inline-block text-2xl md:text-3xl"
+                className="animate-spin-slow text-brand-600 dark:text-brand-400 inline-block text-2xl md:text-3xl"
               >
                 ⬡
               </span>

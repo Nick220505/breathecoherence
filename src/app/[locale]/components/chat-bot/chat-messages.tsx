@@ -15,7 +15,7 @@ export function ChatMessages({
   messagesEndRef,
 }: ChatMessagesProps) {
   return (
-    <div className="custom-scrollbar flex-1 space-y-4 overflow-y-auto p-4">
+    <div className="scrollbar-thumb-brand-600 flex-1 scrollbar-thin scrollbar-track-transparent space-y-4 overflow-y-auto p-4">
       {messages.map((message) => (
         <ChatMessage key={message.id} message={message} />
       ))}
