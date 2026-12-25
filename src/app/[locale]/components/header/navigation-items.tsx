@@ -12,7 +12,7 @@ export async function NavigationItems() {
   const locale = await getLocale();
   const t = await getTranslations('NavigationItems');
 
-  const categories = await categoryService.getAll(locale);
+  const categories = await categoryService.getAllCached(locale);
 
   if (!categories) {
     return (

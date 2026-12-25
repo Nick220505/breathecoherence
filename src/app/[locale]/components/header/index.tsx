@@ -1,5 +1,8 @@
+import { Suspense } from 'react';
+
 import { CartButton } from './cart-button';
 import { LanguageToggle } from './language-toggle';
+import { LanguageToggleLoading } from './language-toggle-loading';
 import { Logo } from './logo';
 import { MobileMenu } from './mobile-menu';
 import { NavigationItems } from './navigation-items';
@@ -11,7 +14,9 @@ import { UserMenu } from './user-menu';
 export function Header() {
   return (
     <header className="bg-background/80 fixed top-0 right-0 left-0 z-50 border-b backdrop-blur-lg">
-      <SessionRefresher />
+      <Suspense>
+        <SessionRefresher />
+      </Suspense>
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
         <div className="flex items-center space-x-8">
           <Logo />
@@ -25,7 +30,9 @@ export function Header() {
           <NotificationBell />
 
           <div className="hidden items-center space-x-4 sm:flex">
-            <LanguageToggle />
+            <Suspense fallback={<LanguageToggleLoading />}>
+              <LanguageToggle />
+            </Suspense>
             <ThemeToggle />
           </div>
 

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { appointmentService } from '@/features/appointments/service';
@@ -18,6 +18,8 @@ import type { ErrorResponse } from '@/lib/types';
  * @openapi
  */
 export async function GET() {
+  await connection();
+
   try {
     const schedules = await appointmentService.getPublicSchedules();
 

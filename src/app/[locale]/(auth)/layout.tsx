@@ -3,6 +3,8 @@ import { getLocale } from 'next-intl/server';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 
+export const instant = false;
+
 interface AuthLayoutProps {
   children: React.ReactNode;
 }

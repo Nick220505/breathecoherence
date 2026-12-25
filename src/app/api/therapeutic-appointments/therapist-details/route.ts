@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { getDayOfWeek } from '@/features/appointments/dates';
@@ -16,6 +16,8 @@ import type { ErrorResponse } from '@/lib/types';
  * @openapi
  */
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
     const session = await authService.getSession();
 

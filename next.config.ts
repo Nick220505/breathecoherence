@@ -9,6 +9,8 @@ const productionPhotosUrl =
   'https://vv1nhql3imzy2uy8.public.blob.vercel-storage.com/products/**';
 
 const nextConfig: NextConfig = {
+  cacheComponents: true,
+  partialPrefetching: false,
   experimental: {
     globalNotFound: true,
   },

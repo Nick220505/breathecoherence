@@ -36,30 +36,28 @@ export default async function OrderHistoryLoading() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {Array.from({ length: 5 })
-                .map(() => ({ id: crypto.randomUUID() }))
-                .map(({ id }) => (
-                  <TableRow key={id}>
-                    <TableCell>
-                      <div className="bg-muted h-4 w-24 animate-pulse rounded" />
-                    </TableCell>
-                    <TableCell>
-                      <div className="bg-muted h-4 w-32 animate-pulse rounded" />
-                    </TableCell>
-                    <TableCell>
-                      <div className="bg-muted h-4 w-24 animate-pulse rounded" />
-                    </TableCell>
-                    <TableCell>
-                      <div className="bg-muted h-6 w-16 animate-pulse rounded-full" />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="bg-muted ml-auto h-4 w-20 animate-pulse rounded" />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="bg-muted ml-auto h-8 w-24 animate-pulse rounded" />
-                    </TableCell>
-                  </TableRow>
-                ))}
+              {Array.from({ length: 5 }, (_, index) => (
+                <TableRow key={index}>
+                  <TableCell>
+                    <div className="bg-muted h-4 w-24 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <div className="bg-muted h-4 w-32 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <div className="bg-muted h-4 w-24 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell>
+                    <div className="bg-muted h-6 w-16 animate-pulse rounded-full" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="bg-muted ml-auto h-4 w-20 animate-pulse rounded" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <div className="bg-muted ml-auto h-8 w-24 animate-pulse rounded" />
+                  </TableCell>
+                </TableRow>
+              ))}
             </TableBody>
           </Table>
         </Card>

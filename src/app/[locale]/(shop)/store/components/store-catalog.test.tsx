@@ -4,7 +4,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import type { LocalizedCategory } from '@/features/categories/types';
 import type { LocalizedProduct } from '@/features/products/types';
 
-import StorePage from './page';
+import { StoreCatalog } from './store-catalog';
 
 const { categories, products } = vi.hoisted(() => {
   const dates = { createdAt: new Date(), updatedAt: new Date() };
@@ -44,13 +44,13 @@ const { categories, products } = vi.hoisted(() => {
 
 vi.mock('next-intl/server', () => ({ getLocale: async () => 'es' }));
 vi.mock('@/features/categories/service', () => ({
-  categoryService: { getAll: async () => categories },
+  categoryService: { getAllCached: async () => categories },
 }));
 vi.mock('@/features/products/service', () => ({
   productService: { getActive: async () => products },
 }));
-vi.mock('./components/store-header', () => ({ StoreHeader: () => null }));
-vi.mock('./components/store-content', () => ({
+vi.mock('./store-header', () => ({ StoreHeader: () => null }));
+vi.mock('./store-content', () => ({
   StoreContent: ({ products }: { products: LocalizedProduct[] }) => (
     <p>{products.map(({ name }) => name).join(',')}</p>
   ),
@@ -60,14 +60,14 @@ afterEach(() => {
   cleanup();
 });
 
-describe('StorePage', () => {
+describe('StoreCatalog', () => {
   test.each([
     ['flower-essence', 'Product 1'],
     ['Velas', 'Product 2'],
     ['Candles', 'Product 2'],
     [undefined, 'Product 1,Product 2'],
   ])('with the category %s shows %s', async (category, expectedProducts) => {
-    render(await StorePage({ searchParams: Promise.resolve({ category }) }));
+    render(await StoreCatalog({ searchParams: Promise.resolve({ category }) }));
 
     expect(screen.getByText(expectedProducts)).toBeInTheDocument();
   });

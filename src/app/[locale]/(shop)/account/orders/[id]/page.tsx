@@ -25,8 +25,6 @@ import { formatMoney } from '@/lib/money';
 import { OrderRefunds } from './components/order-refunds';
 import { RequestReturnButton } from './components/request-return-button';
 
-export const dynamic = 'force-dynamic';
-
 interface OrderDetailPageProps {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;

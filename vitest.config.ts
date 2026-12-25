@@ -25,8 +25,13 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['src/features/**/*.test.ts', 'src/lib/**/*.test.ts'],
+          include: [
+            'src/features/**/*.test.ts',
+            'src/lib/**/*.test.ts',
+            'src/proxy.test.ts',
+          ],
           exclude: ['**/*.database.test.ts'],
+          server: { deps: { inline: ['next-intl'] } },
         },
       },
       {

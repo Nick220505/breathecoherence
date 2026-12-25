@@ -9,9 +9,12 @@ import {
 } from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
 
-export function Footer() {
+interface FooterProps {
+  currentYear: number;
+}
+
+export function Footer({ currentYear }: Readonly<FooterProps>) {
   const t = useTranslations('Footer');
-  const currentYear = new Date().getFullYear();
 
   return (
     <footer className="bg-background/80 border-t backdrop-blur-xs">

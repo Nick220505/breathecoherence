@@ -1,3 +1,4 @@
+import { cacheTag, revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { translationService } from '@/features/translations/service';
@@ -12,6 +13,11 @@ import type { Category } from './schema';
 import { categoryService } from './service';
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/cache', () => ({
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
 vi.mock('./repository');
 vi.mock('@/features/translations/service', () => ({
   translationService: {
@@ -78,6 +84,60 @@ describe('CategoryService', () => {
 
       expect(category.name).toBe('Geometría sagrada');
       expect(category.defaultName).toBe(buildCategory().name);
+    });
+  });
+
+  describe('getAllCached', () => {
+    test('keeps the categories until the catalog changes', async () => {
+      vi.mocked(categoryRepository.findMany).mockResolvedValue([
+        buildCategory(),
+      ]);
+
+      const result = await categoryService.getAllCached('en');
+
+      expect(result).toEqual([
+        { ...buildCategory(), defaultName: 'Electronics' },
+      ]);
+      expect(cacheTag).toHaveBeenCalledWith('catalog');
+    });
+  });
+
+  describe('saved categories of the store', () => {
+    beforeEach(() => {
+      vi.mocked(categoryRepository.findById).mockResolvedValue(buildCategory());
+      vi.mocked(translationService.getChangedFields).mockReturnValue({
+        name: 'Books',
+      });
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: { name: 'Books' },
+        translations: [],
+      });
+      vi.mocked(categoryRepository.findByName).mockResolvedValue(undefined);
+      vi.mocked(categoryRepository.create).mockResolvedValue(buildCategory());
+      vi.mocked(categoryRepository.update).mockResolvedValue(buildCategory());
+      vi.mocked(categoryRepository.hasProducts).mockResolvedValue(false);
+    });
+
+    test.each([
+      ['create', () => categoryService.create(categoryData, 'en')],
+      ['update', () => categoryService.update('cat-1', categoryData, 'en')],
+      ['delete', () => categoryService.delete('cat-1', 'en')],
+    ])('%s replaces them at once', async (_method, changeCategory) => {
+      await changeCategory();
+
+      expect(revalidateTag).toHaveBeenCalledExactlyOnceWith('catalog', {
+        expire: 0,
+      });
+    });
+
+    test('stay the same when nothing was saved', async () => {
+      vi.mocked(categoryRepository.hasProducts).mockResolvedValue(true);
+
+      await expect(categoryService.delete('cat-1', 'en')).rejects.toThrow(
+        CategoryHasProductsError,
+      );
+
+      expect(revalidateTag).not.toHaveBeenCalled();
     });
   });
 

@@ -2,7 +2,7 @@
 
 import { LogOut, Package, User } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -13,12 +13,12 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Link, useRouter } from '@/i18n/navigation';
+import { getPathname, Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 export function UserMenu() {
   const t = useTranslations('UserMenu');
-  const router = useRouter();
+  const locale = useLocale();
   const { data: session } = authClient.useSession();
 
   const handleSignOut = async () => {
@@ -30,8 +30,7 @@ export function UserMenu() {
         return;
       }
 
-      router.push('/');
-      router.refresh();
+      window.location.assign(getPathname({ href: '/', locale }));
     } catch {
       toast.error(t('signoutError'));
     }

@@ -15,6 +15,8 @@ import { redirect } from '@/i18n/navigation';
 import { MobileSidebar } from './components/mobile-sidebar';
 import { Sidebar } from './components/sidebar';
 
+export const instant = false;
+
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }

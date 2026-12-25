@@ -1,3 +1,4 @@
+import { cacheTag, revalidateTag } from 'next/cache';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { categoryService } from '@/features/categories/service';
@@ -23,6 +24,11 @@ import type {
 } from './types';
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/cache', () => ({
+  cacheLife: vi.fn(),
+  cacheTag: vi.fn(),
+  revalidateTag: vi.fn(),
+}));
 vi.mock('./image-storage', () => ({
   uploadProductImage: vi.fn(),
   deleteProductImage: vi.fn(),
@@ -30,6 +36,7 @@ vi.mock('./image-storage', () => ({
 vi.mock('./repository', () => ({
   productRepository: {
     findMany: vi.fn(),
+    findActiveStock: vi.fn(),
     findCatalog: vi.fn(),
     findStockLevels: vi.fn(),
     count: vi.fn(),
@@ -93,6 +100,13 @@ const buildProduct = (
   categoryId: 'category-1',
   category,
   ...overrides,
+});
+
+const buildProductWithDefaultName = (
+  overrides: Partial<ProductWithCategory> = {},
+) => ({
+  ...buildProduct(overrides),
+  category: { ...category, defaultName: category.name },
 });
 
 const buildStockLevel = (
@@ -198,32 +212,55 @@ describe('ProductService', () => {
   });
 
   describe('getActive', () => {
-    test('leaves the inactive products out', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+    test('shows the current stock next to the saved catalog', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([
+        buildProduct({ stock: 5 }),
+      ]);
+      vi.mocked(productRepository.findActiveStock).mockResolvedValue([
+        { id: 'product-1', stock: 0 },
+      ]);
 
       const result = await productService.getActive('en');
 
-      expect(result).toHaveLength(1);
+      expect(result).toEqual([buildProductWithDefaultName({ stock: 0 })]);
+      expect(cacheTag).toHaveBeenCalledWith('catalog');
       expect(productRepository.findMany).toHaveBeenCalledWith({
         isActive: true,
       });
+    });
+
+    test('leaves out a product that is no longer active', async () => {
+      vi.mocked(productRepository.findMany).mockResolvedValue([
+        buildProduct(),
+        buildProduct({ id: 'product-2' }),
+      ]);
+      vi.mocked(productRepository.findActiveStock).mockResolvedValue([
+        { id: 'product-2', stock: 3 },
+      ]);
+
+      const result = await productService.getActive('en');
+
+      expect(result.map(({ id }) => id)).toEqual(['product-2']);
     });
   });
 
   describe('getByCategory', () => {
     test('returns the active products of the category with the slug', async () => {
-      vi.mocked(productRepository.findMany).mockResolvedValue([buildProduct()]);
+      vi.mocked(productRepository.findMany).mockResolvedValue([
+        buildProduct(),
+        buildProduct({ id: 'product-2', category: null }),
+      ]);
+      vi.mocked(productRepository.findActiveStock).mockResolvedValue([
+        { id: 'product-1', stock: 5 },
+        { id: 'product-2', stock: 5 },
+      ]);
 
       const result = await productService.getByCategory(
         'sacred-geometry',
         'en',
       );
 
-      expect(result).toHaveLength(1);
-      expect(productRepository.findMany).toHaveBeenCalledWith({
-        categorySlug: 'sacred-geometry',
-        isActive: true,
-      });
+      expect(result.map(({ id }) => id)).toEqual(['product-1']);
     });
   });
 
@@ -876,6 +913,53 @@ describe('ProductService', () => {
       await expect(
         productService.updateStatus('missing', { isActive: true }, 'en'),
       ).rejects.toThrow(ProductNotFoundError);
+    });
+  });
+
+  describe('saved catalog of the store', () => {
+    beforeEach(() => {
+      vi.mocked(productRepository.findById).mockResolvedValue(buildProduct());
+      vi.mocked(translationService.translateFields).mockResolvedValue({
+        defaultLocaleData: {},
+        translations: [],
+      });
+      vi.mocked(productRepository.create).mockResolvedValue(buildProduct());
+      vi.mocked(productRepository.update).mockResolvedValue(buildProduct());
+      vi.mocked(productRepository.hasOrders).mockResolvedValue(false);
+    });
+
+    test.each([
+      [
+        'create',
+        () =>
+          productService.create(
+            { ...productData, stock: 5, image: null },
+            'en',
+          ),
+      ],
+      ['update', () => productService.update('product-1', productData, 'en')],
+      [
+        'updateStatus',
+        () =>
+          productService.updateStatus('product-1', { isActive: true }, 'en'),
+      ],
+      ['delete', () => productService.delete('product-1', 'en')],
+    ])('%s replaces it at once', async (_method, changeProduct) => {
+      await changeProduct();
+
+      expect(revalidateTag).toHaveBeenCalledExactlyOnceWith('catalog', {
+        expire: 0,
+      });
+    });
+
+    test('stays the same when nothing was saved', async () => {
+      vi.mocked(productRepository.hasOrders).mockResolvedValue(true);
+
+      await expect(productService.delete('product-1', 'en')).rejects.toThrow(
+        ProductHasOrdersError,
+      );
+
+      expect(revalidateTag).not.toHaveBeenCalled();
     });
   });
 
