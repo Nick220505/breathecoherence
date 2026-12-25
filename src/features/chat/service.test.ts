@@ -10,11 +10,13 @@ import type { CatalogProduct } from '@/features/products/types';
 
 import {
   MAX_STORE_MESSAGES_PER_DAY,
+  MAX_VISITOR_MESSAGES_PER_DAY,
   MAX_VISITOR_MESSAGES_PER_HOUR,
 } from './constants';
 import {
   ChatDailyLimitError,
   ChatProcessingError,
+  ChatVisitorDailyLimitError,
   ChatVisitorLimitError,
   ProductFetchError,
 } from './errors';
@@ -363,7 +365,7 @@ describe('ChatService', () => {
       await chatService.processChat(chatRequest, 'en', customer);
       await chatService.processChat(chatRequest, 'en', visitor);
 
-      const [personSender, , visitorSender] = getSenders();
+      const [personSender, , , visitorSender] = getSenders();
       expect(personSender).toBe('user:customer-1');
       expect(visitorSender).toMatch(/^visitor:[0-9a-f]{64}$/);
     });
@@ -371,6 +373,7 @@ describe('ChatService', () => {
     test('answers the last message allowed and refuses the next one', async () => {
       vi.mocked(chatRepository.recordMessage)
         .mockResolvedValueOnce(MAX_VISITOR_MESSAGES_PER_HOUR)
+        .mockResolvedValueOnce(MAX_VISITOR_MESSAGES_PER_DAY)
         .mockResolvedValueOnce(MAX_STORE_MESSAGES_PER_DAY)
         .mockResolvedValueOnce(MAX_VISITOR_MESSAGES_PER_HOUR + 1);
 
@@ -380,11 +383,47 @@ describe('ChatService', () => {
       ).rejects.toThrow(ChatVisitorLimitError);
 
       expect(generate).toHaveBeenCalledTimes(1);
-      expect(getSenders()).toHaveLength(3);
+      expect(getSenders()).toHaveLength(4);
     });
+
+    test('refuses a visitor who reaches the daily limit', async () => {
+      vi.mocked(chatRepository.recordMessage)
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(MAX_VISITOR_MESSAGES_PER_DAY + 1);
+
+      await expect(
+        chatService.processChat(chatRequest, 'en', visitor),
+      ).rejects.toThrow(ChatVisitorDailyLimitError);
+      expect(generate).not.toHaveBeenCalled();
+      expect(getSenders()).toHaveLength(2);
+    });
+
+    test.each([
+      ['2001:db8:1:2:aaaa::1', '2001:DB8:1:2::9', true],
+      ['2001:db8:1:2::1', '2001:db8:1:3::1', false],
+      ['2001:db8::1', '2001:db8:0:0:5::', true],
+      ['::ffff:192.0.2.1', '::ffff:192.0.2.2', false],
+      ['192.0.2.1', '192.0.2.2', false],
+    ])(
+      'counts %s and %s as the same visitor: %s',
+      async (firstAddress, secondAddress, isSameVisitor) => {
+        for (const ipAddress of [firstAddress, secondAddress])
+          await chatService.processChat(chatRequest, 'en', {
+            ...visitor,
+            ipAddress,
+          });
+
+        const senders = getSenders().filter((sender) =>
+          /^visitor:[0-9a-f]{64}$/.test(sender),
+        );
+        expect(senders).toHaveLength(2);
+        expect(senders[0] === senders[1]).toBe(isSameVisitor);
+      },
+    );
 
     test('stops paying for answers when the store reaches its daily limit', async () => {
       vi.mocked(chatRepository.recordMessage)
+        .mockResolvedValueOnce(1)
         .mockResolvedValueOnce(1)
         .mockResolvedValueOnce(MAX_STORE_MESSAGES_PER_DAY + 1);
 
@@ -396,6 +435,7 @@ describe('ChatService', () => {
 
     test('deletes old counters once a day', async () => {
       vi.mocked(chatRepository.recordMessage)
+        .mockResolvedValueOnce(5)
         .mockResolvedValueOnce(5)
         .mockResolvedValueOnce(1);
       await chatService.processChat(chatRequest, 'en', visitor);

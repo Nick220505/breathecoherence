@@ -2,6 +2,9 @@ import { orderStatusEnum, type OrderStatus } from './schema';
 
 export const ORDER_STATUSES = orderStatusEnum.enumValues;
 export const RESERVATION_DAYS = 7;
+export const MAX_OPEN_RESERVATIONS = 3;
+export const MAX_RESERVED_UNITS = 20;
+export const MAX_CHECKOUT_LINES = 50;
 export const CONFIRMATION_RETRY_DAYS = 7;
 export const CONFIRMATION_RETRY_DELAY_MINUTES = 15;
 

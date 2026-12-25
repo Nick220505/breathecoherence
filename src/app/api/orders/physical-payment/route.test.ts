@@ -4,6 +4,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import {
+  ReservationTooLargeError,
+  TooManyReservationsError,
+} from '@/features/orders/errors';
+import {
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
@@ -126,6 +130,8 @@ describe('Physical payment API Route', () => {
 
   test.each([
     [new CheckoutTotalChangedError(), 409],
+    [new TooManyReservationsError(), 409],
+    [new ReservationTooLargeError(), 409],
     [new ProductBaseRequiredError(), 400],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createPhysicalOrder).mockRejectedValue(error);

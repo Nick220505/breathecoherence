@@ -5,6 +5,13 @@ export class AppointmentSlotUnavailableError extends Error {
   }
 }
 
+export class TooManyAppointmentsError extends Error {
+  constructor() {
+    super('The customer reached the limit of upcoming appointments');
+    this.name = 'TooManyAppointmentsError';
+  }
+}
+
 export class ScheduleBlockNotAllowedError extends Error {
   constructor() {
     super('Only free future hours from Monday to Friday can be blocked');

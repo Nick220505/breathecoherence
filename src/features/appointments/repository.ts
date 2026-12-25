@@ -6,6 +6,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNull,
@@ -20,7 +21,7 @@ import { alias } from 'drizzle-orm/pg-core';
 import { users } from '@/features/auth/schema';
 import { db } from '@/lib/drizzle';
 
-import { WORKING_DAYS } from './constants';
+import { MAX_UPCOMING_APPOINTMENTS, WORKING_DAYS } from './constants';
 import {
   appointmentNotifications,
   therapeuticAppointments,
@@ -28,12 +29,12 @@ import {
   therapistSchedules,
   type AppointmentNotificationEvent,
   type TherapeuticAppointment,
-  type TherapeuticAppointmentInsert,
   type TherapistSchedule,
 } from './schema';
 import type {
   AppointmentEmailRecord,
   AppointmentSlot,
+  BookingInput,
   CustomerAppointment,
   DailyAppointmentDemand,
   TherapistAppointmentDetails,
@@ -156,7 +157,7 @@ const isCustomer = async (
     .select({ id: users.id })
     .from(users)
     .where(and(eq(users.id, userId), eq(users.role, 'USER')))
-    .for('share');
+    .for('no key update');
   return customer !== undefined;
 };
 
@@ -490,10 +491,11 @@ export const appointmentRepository = {
     dayOfWeek,
     hour,
     priceCents,
-  }: Pick<
-    TherapeuticAppointmentInsert,
-    'therapistId' | 'customerId' | 'appointmentDate' | 'hour' | 'priceCents'
-  > & { dayOfWeek: number }): Promise<TherapeuticAppointment | undefined> {
+    currentDate,
+    currentHour,
+  }: BookingInput): Promise<
+    TherapeuticAppointment | 'too-many-appointments' | undefined
+  > {
     const appointment = await db.transaction(async (transaction) => {
       const slotIsOpen = await isSlotOpen(transaction, {
         therapistId,
@@ -505,6 +507,23 @@ export const appointmentRepository = {
 
       const canBook = await isCustomer(transaction, customerId);
       if (!canBook) return undefined;
+
+      const upcomingCount = await transaction.$count(
+        therapeuticAppointments,
+        and(
+          eq(therapeuticAppointments.customerId, customerId),
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          or(
+            gt(therapeuticAppointments.appointmentDate, currentDate),
+            and(
+              eq(therapeuticAppointments.appointmentDate, currentDate),
+              gt(therapeuticAppointments.hour, currentHour),
+            ),
+          ),
+        ),
+      );
+      if (upcomingCount >= MAX_UPCOMING_APPOINTMENTS)
+        return 'too-many-appointments';
 
       const [createdAppointment] = await transaction
         .insert(therapeuticAppointments)

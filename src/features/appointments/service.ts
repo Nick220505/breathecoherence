@@ -19,15 +19,18 @@ import {
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
+  getCurrentHourInFlorida,
   getDayOfWeek,
   getMonthEnd,
   getMonthStart,
+  isBookableHour,
   isFutureAppointment,
 } from './dates';
 import {
   AppointmentNotFoundError,
   AppointmentSlotUnavailableError,
   ScheduleBlockNotAllowedError,
+  TooManyAppointmentsError,
 } from './errors';
 import { appointmentRepository } from './repository';
 import type {
@@ -164,7 +167,7 @@ const getSlotsByStatus = async ({
       if (
         schedule.isAvailable &&
         schedule.dayOfWeek === dayOfWeek &&
-        isFutureAppointment(appointmentDate, schedule.hour) &&
+        isBookableHour(appointmentDate, schedule.hour) &&
         !takenSlotKeys.has(getSlotKey(slot))
       ) {
         availableSlots.push(slot);
@@ -371,23 +374,22 @@ export const appointmentService = {
     customerId: string,
     locale: Locale,
   ): Promise<AppointmentBookingConfirmation> {
-    const dayOfWeek = getDayOfWeek(appointmentDate);
-    if (
-      !WORKING_DAYS.includes(dayOfWeek) ||
-      !isFutureAppointment(appointmentDate, hour)
-    ) {
+    if (!isBookableHour(appointmentDate, hour))
       throw new AppointmentSlotUnavailableError();
-    }
 
     const appointment = await appointmentRepository.createBooking({
       therapistId,
       customerId,
       appointmentDate,
-      dayOfWeek,
+      dayOfWeek: getDayOfWeek(appointmentDate),
       hour,
       priceCents: APPOINTMENT_PRICE_CENTS,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
     });
     if (!appointment) throw new AppointmentSlotUnavailableError();
+    if (appointment === 'too-many-appointments')
+      throw new TooManyAppointmentsError();
 
     await notifyAppointmentChange({
       appointmentId: appointment.id,
@@ -454,10 +456,8 @@ export const appointmentService = {
       };
     }
 
-    const dayOfWeek = getDayOfWeek(change.appointmentDate);
     if (
-      !WORKING_DAYS.includes(dayOfWeek) ||
-      !isFutureAppointment(change.appointmentDate, change.hour) ||
+      !isBookableHour(change.appointmentDate, change.hour) ||
       (currentAppointment.appointmentDate === change.appointmentDate &&
         currentAppointment.hour === change.hour)
     ) {
@@ -469,7 +469,7 @@ export const appointmentService = {
         appointmentId,
         customerId,
         appointmentDate: change.appointmentDate,
-        dayOfWeek,
+        dayOfWeek: getDayOfWeek(change.appointmentDate),
         hour: change.hour,
       });
     if (!rescheduledAppointment) throw new AppointmentSlotUnavailableError();

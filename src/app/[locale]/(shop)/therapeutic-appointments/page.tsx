@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import {
   getCurrentDateInFlorida,
   getInitialWeekStart,
+  getLastBookableDate,
   getWeekStart,
 } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
@@ -99,6 +100,7 @@ export default async function TherapeuticAppointmentsPage() {
             customerName={customer?.name ?? null}
             customerEmail={customer?.email ?? null}
             initialWeekStart={weekStart}
+            lastBookableDate={getLastBookableDate()}
             initialSlots={slots}
           />
         </section>

@@ -12,6 +12,13 @@ export class ChatVisitorLimitError extends Error {
   }
 }
 
+export class ChatVisitorDailyLimitError extends Error {
+  constructor() {
+    super('Too many chat messages in one day');
+    this.name = 'ChatVisitorDailyLimitError';
+  }
+}
+
 export class ChatDailyLimitError extends Error {
   constructor() {
     super('The chat reached its daily message limit');

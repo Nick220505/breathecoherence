@@ -482,6 +482,8 @@
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
     "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
     "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
+    "TooManyReservationsError": "Ya tienes {maxOrders} pedidos pendientes de pago en nuestro local. Paga uno o pídenos cancelarlo antes de hacer otro.",
+    "ReservationTooLargeError": "Puedes reservar hasta {maxUnits} unidades por pedido para pagar en nuestro local. Reduce la cantidad o paga en línea.",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -526,6 +528,7 @@
     "error": "No pudimos responder tu mensaje. Revisa tu conexión e inténtalo de nuevo.",
     "ChatProcessingError": "El asistente no está disponible temporalmente. Inténtalo de nuevo en unos momentos.",
     "ChatVisitorLimitError": "Enviaste muchos mensajes en poco tiempo. Inténtalo de nuevo en una hora.",
+    "ChatVisitorDailyLimitError": "Ya enviaste muchos mensajes hoy. Inténtalo de nuevo mañana.",
     "ChatDailyLimitError": "El asistente ya respondió todos los mensajes que puede por hoy. Inténtalo de nuevo mañana.",
     "ProductFetchError": "No pudimos consultar los productos de la tienda. Inténtalo de nuevo en unos momentos."
   },
@@ -968,7 +971,8 @@
     "cancel": "Cancelar",
     "bookingConfirmed": "Tu cita quedó confirmada.",
     "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
-    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible."
+    "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
+    "tooManyAppointments": "Ya tienes {count} citas próximas. Asiste a una o cancélala antes de reservar otra."
   },
   "TherapistAgenda": {
     "title": "Mi agenda",

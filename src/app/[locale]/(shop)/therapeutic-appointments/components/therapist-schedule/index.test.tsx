@@ -44,6 +44,7 @@ const renderSchedule = ({ isBookable = false } = {}) =>
       customerName={isBookable ? 'Casey Customer' : null}
       customerEmail={isBookable ? 'casey@example.com' : null}
       initialWeekStart={initialWeekStart}
+      lastBookableDate={addCalendarDays(initialWeekStart, 9)}
       initialSlots={slots}
     />,
   );
@@ -93,8 +94,10 @@ describe('TherapistSchedule', () => {
     const previousWeek = screen.getByRole('button', { name: 'previousWeek' });
     expect(previousWeek).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: 'nextWeek' }));
+    const nextWeek = screen.getByRole('button', { name: 'nextWeek' });
+    await user.click(nextWeek);
     expect(weekLabel.textContent).not.toBe(initialLabel);
+    expect(nextWeek).toBeDisabled();
 
     await user.click(previousWeek);
     expect(weekLabel.textContent).toBe(initialLabel);
@@ -197,6 +200,30 @@ describe('TherapistSchedule', () => {
     );
     expect(toast.error).toHaveBeenCalledWith('slotUnavailable');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('explains that the customer has too many appointments', async () => {
+    const user = userEvent.setup();
+    fetchMock.mockImplementation(async (_url: string, options?: RequestInit) =>
+      options?.method === 'POST'
+        ? Response.json(
+            { error: 'x', errorCode: 'TooManyAppointmentsError' },
+            { status: 409 },
+          )
+        : Response.json(slots),
+    );
+    renderSchedule({ isBookable: true });
+
+    await user.click(
+      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+    );
+    await user.click(screen.getByRole('button', { name: 'confirm' }));
+
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith(
+        'tooManyAppointments:{"count":3}',
+      ),
+    );
   });
 
   test('shows booked slots without exposing customer details', () => {

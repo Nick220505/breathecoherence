@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import type { User } from '@/features/auth/schema';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
 
+import { MAX_UPCOMING_APPOINTMENTS } from './constants';
 import { appointmentRepository } from './repository';
 
 vi.mock('server-only', () => ({}));
@@ -19,8 +20,17 @@ const book = (customerId: string, requestedSlot = slot) =>
     therapistId: therapist.id,
     customerId,
     priceCents: 1_000,
+    currentDate: '2030-01-01',
+    currentHour: 9,
     ...requestedSlot,
   });
+
+const bookSuccessfully = async (customerId: string) => {
+  const booking = await book(customerId);
+  if (!booking || booking === 'too-many-appointments')
+    throw new Error('The test appointment was not booked');
+  return booking;
+};
 
 const countBooked = () =>
   appointmentRepository.countBooked({ startDate: slot.appointmentDate });
@@ -65,9 +75,9 @@ test('an hour is either booked or blocked when both happen at once', async () =>
 });
 
 test('a cancelled hour can be booked again', async () => {
-  const booking = await book(customer.id);
+  const booking = await bookSuccessfully(customer.id);
   await appointmentRepository.cancelBooking({
-    appointmentId: booking?.id ?? '',
+    appointmentId: booking.id,
     customerId: customer.id,
   });
 
@@ -76,11 +86,11 @@ test('a cancelled hour can be booked again', async () => {
 });
 
 test('moving to a taken hour keeps the original appointment', async () => {
-  const booking = await book(customer.id);
+  const booking = await bookSuccessfully(customer.id);
   await book(otherCustomer.id, laterSlot);
 
   const move = await appointmentRepository.rescheduleBooking({
-    appointmentId: booking?.id ?? '',
+    appointmentId: booking.id,
     customerId: customer.id,
     ...laterSlot,
   });
@@ -90,12 +100,50 @@ test('moving to a taken hour keeps the original appointment', async () => {
 });
 
 test('a reminder claimed twice at once is sent once', async () => {
-  const booking = await book(customer.id);
+  const booking = await bookSuccessfully(customer.id);
 
   const claims = await Promise.all([
-    appointmentRepository.claimReminderEmail(booking?.id ?? ''),
-    appointmentRepository.claimReminderEmail(booking?.id ?? ''),
+    appointmentRepository.claimReminderEmail(booking.id),
+    appointmentRepository.claimReminderEmail(booking.id),
   ]);
 
   expect(claims.toSorted()).toEqual([false, true]);
+});
+
+test('a customer cannot pass the limit of upcoming appointments by booking at once', async () => {
+  const hours = [7, 8, 9, 10, 11];
+  await appointmentRepository.replaceSchedule(
+    therapist.id,
+    hours.map((hour) => ({ dayOfWeek: 1, hour, isAvailable: true })),
+  );
+
+  const bookings = await Promise.all(
+    hours.map((hour) => book(customer.id, { ...slot, hour })),
+  );
+
+  expect(
+    bookings.filter((booking) => booking === 'too-many-appointments'),
+  ).toHaveLength(hours.length - MAX_UPCOMING_APPOINTMENTS);
+  expect(await countBooked()).toBe(MAX_UPCOMING_APPOINTMENTS);
+});
+
+test('past appointments do not count toward the limit', async () => {
+  const hours = [7, 8, 9, 10];
+  await appointmentRepository.replaceSchedule(
+    therapist.id,
+    hours.map((hour) => ({ dayOfWeek: 1, hour, isAvailable: true })),
+  );
+  for (const hour of hours.slice(0, MAX_UPCOMING_APPOINTMENTS))
+    await book(customer.id, { ...slot, hour });
+
+  const booking = await appointmentRepository.createBooking({
+    ...slot,
+    therapistId: therapist.id,
+    customerId: customer.id,
+    priceCents: 1_000,
+    currentDate: slot.appointmentDate,
+    currentHour: 7,
+  });
+
+  expect(booking).toMatchObject({ hour: slot.hour });
 });

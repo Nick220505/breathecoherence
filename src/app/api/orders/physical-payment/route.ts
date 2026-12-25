@@ -5,6 +5,10 @@ import { authService } from '@/features/auth/service';
 import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
+import {
+  ReservationTooLargeError,
+  TooManyReservationsError,
+} from '@/features/orders/errors';
 import { checkoutRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
@@ -17,7 +21,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Create an order for payment at a physical location
- * @description Create a pending order that reserves its items until the customer pays for them at a physical location. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
+ * @description Create a pending order that reserves its items until the customer pays for them at a physical location. The open orders of a customer and the units of each order are limited. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
  * @body CheckoutRequest
  * @response 201:CheckoutConfirmation
  * @responseDescription Pending order confirmation
@@ -68,7 +72,9 @@ export async function POST(request: NextRequest) {
     }
     if (
       error instanceof InsufficientStockError ||
-      error instanceof CheckoutTotalChangedError
+      error instanceof CheckoutTotalChangedError ||
+      error instanceof TooManyReservationsError ||
+      error instanceof ReservationTooLargeError
     ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

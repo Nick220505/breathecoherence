@@ -396,7 +396,8 @@
           },
           "required": ["id", "quantity"]
         },
-        "minItems": 1
+        "minItems": 1,
+        "maxItems": 50
       },
       "CheckoutRequest": {
         "type": "object",
@@ -3187,7 +3188,7 @@
       "post": {
         "operationId": "post-orders-physical-payment",
         "summary": "Create an order for payment at a physical location",
-        "description": "Create a pending order that reserves its items until the customer pays for them at a physical location. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.",
+        "description": "Create a pending order that reserves its items until the customer pays for them at a physical location. The open orders of a customer and the units of each order are limited. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.",
         "tags": ["Orders"],
         "parameters": [],
         "requestBody": {
@@ -3813,7 +3814,7 @@
       "post": {
         "operationId": "post-therapeutic-appointments-bookings",
         "summary": "Book a therapeutic appointment",
-        "description": "Create a one-hour appointment for the authenticated customer.",
+        "description": "Create a one-hour appointment for the authenticated customer. The date and the number of upcoming appointments are limited.",
         "tags": ["Therapeutic-appointments"],
         "parameters": [],
         "requestBody": {

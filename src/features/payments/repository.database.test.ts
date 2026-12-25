@@ -6,6 +6,7 @@ import {
   buildTestOrder,
   buildTestOrderItem,
   createTestUser,
+  requireOrder,
   resetDatabase,
 } from '@/test/database/test-data';
 
@@ -18,10 +19,11 @@ beforeEach(resetDatabase);
 
 test('the webhook and the success page save the same payment once', async () => {
   const customer = await createTestUser('USER');
-  const order = await orderRepository.create(
-    buildTestOrder({ userId: customer.id, items: [buildTestOrderItem()] }),
+  const order = requireOrder(
+    await orderRepository.create(
+      buildTestOrder({ userId: customer.id, items: [buildTestOrderItem()] }),
+    ),
   );
-  if (!order) throw new Error('The test order was not created');
   const payment: PaymentInsert = {
     orderId: order.id,
     provider: 'STRIPE',

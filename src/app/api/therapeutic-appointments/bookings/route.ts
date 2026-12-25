@@ -1,7 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { AppointmentSlotUnavailableError } from '@/features/appointments/errors';
+import {
+  AppointmentSlotUnavailableError,
+  TooManyAppointmentsError,
+} from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentBookingConfirmation } from '@/features/appointments/types';
 import { createAppointmentSchema } from '@/features/appointments/validators';
@@ -12,7 +15,7 @@ import type { ErrorResponse } from '@/lib/types';
 
 /**
  * Book a therapeutic appointment
- * @description Create a one-hour appointment for the authenticated customer.
+ * @description Create a one-hour appointment for the authenticated customer. The date and the number of upcoming appointments are limited.
  * @body CreateAppointment
  * @response 201:AppointmentBookingConfirmation
  * @openapi
@@ -55,7 +58,10 @@ export async function POST(request: NextRequest) {
       status: 201,
     });
   } catch (error) {
-    if (error instanceof AppointmentSlotUnavailableError) {
+    if (
+      error instanceof AppointmentSlotUnavailableError ||
+      error instanceof TooManyAppointmentsError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },

@@ -5,6 +5,20 @@ export class OrderEmailSendFailedError extends Error {
   }
 }
 
+export class TooManyReservationsError extends Error {
+  constructor() {
+    super('The customer reached the limit of open reservations');
+    this.name = 'TooManyReservationsError';
+  }
+}
+
+export class ReservationTooLargeError extends Error {
+  constructor() {
+    super('The order has too many units to reserve');
+    this.name = 'ReservationTooLargeError';
+  }
+}
+
 export class OrderNotFoundError extends Error {
   constructor() {
     super('Order not found');

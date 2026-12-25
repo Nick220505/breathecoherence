@@ -11,9 +11,11 @@ import {
   buildTestOrderItem,
   createTestProduct,
   createTestUser,
+  requireOrder,
   resetDatabase,
 } from '@/test/database/test-data';
 
+import { MAX_OPEN_RESERVATIONS } from './constants';
 import { orderRepository } from './repository';
 import { orderItems, orders, type Order } from './schema';
 import type { OrderInsertInput } from './types';
@@ -41,13 +43,12 @@ const getStatus = async (orderId: string) => {
 
 const createOrder = async (
   overrides: Pick<OrderInsertInput, 'items'> & Partial<OrderInsertInput>,
-): Promise<Order> => {
-  const order = await orderRepository.create(
-    buildTestOrder({ userId: customer.id, ...overrides }),
+): Promise<Order> =>
+  requireOrder(
+    await orderRepository.create(
+      buildTestOrder({ userId: customer.id, ...overrides }),
+    ),
   );
-  if (!order) throw new Error('The test order was not created');
-  return order;
-};
 
 const createPaidOrder = async (productId: string, quantity: number) => {
   const order = await createOrder({
@@ -156,6 +157,44 @@ describe('creating an order', () => {
     expect(await db.$count(orderItems)).toBe(0);
   });
 
+  test('a customer cannot pass the limit of open reservations by ordering at once', async () => {
+    const product = await createTestProduct({ stock: 20 });
+    const reservation = buildTestOrder({
+      userId: customer.id,
+      paymentMethod: 'PHYSICAL',
+      items: [buildTestOrderItem({ productId: product.id })],
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: MAX_OPEN_RESERVATIONS + 2 }, () =>
+        orderRepository.create(reservation),
+      ),
+    );
+
+    expect(
+      results.filter((result) => result === 'too-many-reservations'),
+    ).toHaveLength(2);
+    expect(await getStock(product.id)).toBe(20 - MAX_OPEN_RESERVATIONS);
+    expect(await db.$count(orders)).toBe(MAX_OPEN_RESERVATIONS);
+  });
+
+  test('a cancelled reservation makes room for another one', async () => {
+    const reserve = () =>
+      createOrder({
+        paymentMethod: 'PHYSICAL',
+        items: [buildTestOrderItem()],
+      });
+    const [firstReservation] = await Promise.all(
+      Array.from({ length: MAX_OPEN_RESERVATIONS }, reserve),
+    );
+    await db
+      .update(orders)
+      .set({ status: 'CANCELLED' })
+      .where(eq(orders.id, firstReservation.id));
+
+    expect(await reserve()).toMatchObject({ status: 'PENDING' });
+  });
+
   test('reservations that list the same products in opposite order all succeed', async () => {
     const first = await createTestProduct({ stock: 20 });
     const second = await createTestProduct({ stock: 20 });
@@ -163,9 +202,13 @@ describe('creating an order', () => {
       buildTestOrderItem({ productId: id }),
     );
 
+    const customers = await Promise.all(
+      Array.from({ length: 10 }, () => createTestUser('USER')),
+    );
     await Promise.all(
-      Array.from({ length: 10 }, (_, index) =>
+      customers.map(({ id }, index) =>
         createOrder({
+          userId: id,
           paymentMethod: 'PHYSICAL',
           items: index % 2 === 0 ? items : items.toReversed(),
         }),
@@ -281,7 +324,7 @@ describe('cancelling a reservation', () => {
       });
     const expired = await reserve({ reservedUntil: '2026-12-30' });
     await reserve({ reservedUntil: '2026-12-31' });
-    await reserve({ reservedUntil: null });
+    await reserve({ userId: admin.id, reservedUntil: null });
     const collected = await reserve({ reservedUntil: '2026-12-30' });
     await orderRepository.executePaymentTransaction(collected.id);
 

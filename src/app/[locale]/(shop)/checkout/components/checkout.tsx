@@ -11,6 +11,10 @@ import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
+import {
+  MAX_OPEN_RESERVATIONS,
+  MAX_RESERVED_UNITS,
+} from '@/features/orders/constants';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { authClient } from '@/lib/auth-client';
 
@@ -101,7 +105,11 @@ export function Checkout() {
     errorCode,
   }: CheckoutFailure) => {
     if (isSignInRequired) return t('signInRequired');
-    if (errorCode && t.has(errorCode)) return t(errorCode);
+    if (errorCode && t.has(errorCode))
+      return t(errorCode, {
+        maxOrders: MAX_OPEN_RESERVATIONS,
+        maxUnits: MAX_RESERVED_UNITS,
+      });
     return t(`${step}Error`);
   };
 

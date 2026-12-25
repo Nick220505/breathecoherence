@@ -12,7 +12,10 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { APPOINTMENT_PRICE_CENTS } from '@/features/appointments/constants';
+import {
+  APPOINTMENT_PRICE_CENTS,
+  MAX_UPCOMING_APPOINTMENTS,
+} from '@/features/appointments/constants';
 import { formatHour } from '@/features/appointments/dates';
 import type {
   AppointmentBookingConfirmation,
@@ -66,6 +69,10 @@ export function BookingDialog({
           if (errorResponse.errorCode === 'AppointmentSlotUnavailableError') {
             toast.error(t('slotUnavailable'));
             onSlotTaken();
+          } else if (errorResponse.errorCode === 'TooManyAppointmentsError') {
+            toast.error(
+              t('tooManyAppointments', { count: MAX_UPCOMING_APPOINTMENTS }),
+            );
           } else {
             toast.error(t('bookingError'));
           }

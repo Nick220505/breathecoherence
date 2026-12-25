@@ -24,6 +24,7 @@ import { products } from '@/features/products/schema';
 import { refunds, type Refund } from '@/features/refunds/schema';
 import { db } from '@/lib/drizzle';
 
+import { MAX_OPEN_RESERVATIONS } from './constants';
 import { getRefundCents } from './refund-amount';
 import {
   orderItems,
@@ -145,6 +146,26 @@ const takeFromStock = async (
 
     if (!updatedProduct) tx.rollback();
   }
+};
+
+const hasTooManyReservations = async (
+  tx: Transaction,
+  userId: string,
+): Promise<boolean> => {
+  await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.id, userId))
+    .for('no key update');
+  const openReservations = await tx.$count(
+    orders,
+    and(
+      eq(orders.userId, userId),
+      eq(orders.status, 'PENDING'),
+      eq(orders.paymentMethod, 'PHYSICAL'),
+    ),
+  );
+  return openReservations >= MAX_OPEN_RESERVATIONS;
 };
 
 const returnToStock = async (
@@ -542,9 +563,15 @@ export const orderRepository = {
   async create({
     items,
     ...order
-  }: OrderInsertInput): Promise<Order | undefined> {
+  }: OrderInsertInput): Promise<Order | 'too-many-reservations' | undefined> {
     try {
       const createdOrder = await db.transaction(async (tx) => {
+        if (
+          order.paymentMethod === 'PHYSICAL' &&
+          (await hasTooManyReservations(tx, order.userId))
+        )
+          return 'too-many-reservations';
+
         const [insertedOrder] = await tx
           .insert(orders)
           .values({ ...order, status: 'PENDING' })

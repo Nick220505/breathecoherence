@@ -25,6 +25,7 @@ interface TherapistScheduleProps {
   customerName: string | null;
   customerEmail: string | null;
   initialWeekStart: string;
+  lastBookableDate: string;
   initialSlots: ScheduledAppointmentSlot[];
 }
 
@@ -35,6 +36,7 @@ export function TherapistSchedule({
   customerName,
   customerEmail,
   initialWeekStart,
+  lastBookableDate,
   initialSlots,
 }: Readonly<TherapistScheduleProps>) {
   const t = useTranslations('TherapistSchedule');
@@ -91,6 +93,7 @@ export function TherapistSchedule({
         previousLabel={t('previousWeek')}
         nextLabel={t('nextWeek')}
         isPreviousDisabled={weekStart <= initialWeekStart}
+        isNextDisabled={addCalendarDays(weekStart, 7) > lastBookableDate}
         onPrevious={() => setWeekStart(addCalendarDays(weekStart, -7))}
         onNext={() => setWeekStart(addCalendarDays(weekStart, 7))}
       >

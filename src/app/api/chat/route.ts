@@ -5,6 +5,7 @@ import { authService } from '@/features/auth/service';
 import {
   ChatDailyLimitError,
   ChatProcessingError,
+  ChatVisitorDailyLimitError,
   ChatVisitorLimitError,
   ProductFetchError,
 } from '@/features/chat/errors';
@@ -51,7 +52,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<ChatResponse>(chatResponse);
   } catch (error) {
-    if (error instanceof ChatVisitorLimitError) {
+    if (
+      error instanceof ChatVisitorLimitError ||
+      error instanceof ChatVisitorDailyLimitError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 429 },

@@ -15,6 +15,7 @@ import {
 import {
   AppointmentSlotUnavailableError,
   ScheduleBlockNotAllowedError,
+  TooManyAppointmentsError,
 } from './errors';
 import { appointmentRepository } from './repository';
 import { appointmentService } from './service';
@@ -549,7 +550,27 @@ describe('AppointmentService', () => {
       dayOfWeek: 1,
       hour: 9,
       priceCents: 5_000,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: expect.any(Number),
     });
+  });
+
+  test('explains that the customer has too many upcoming appointments', async () => {
+    vi.mocked(appointmentRepository.createBooking).mockResolvedValue(
+      'too-many-appointments',
+    );
+
+    await expect(
+      appointmentService.createBooking(
+        {
+          therapistId: 'therapist-1',
+          appointmentDate: addCalendarDays(getCurrentWeekStart(), 7),
+          hour: 9,
+        },
+        'customer-1',
+        'es',
+      ),
+    ).rejects.toBeInstanceOf(TooManyAppointmentsError);
   });
 
   test('rejects a slot unavailable to the therapist', async () => {
@@ -569,6 +590,7 @@ describe('AppointmentService', () => {
     ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
     ['Sunday', addCalendarDays(getCurrentWeekStart(), 13)],
     ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
+    ['a day too far ahead', addCalendarDays(getCurrentWeekStart(), 70)],
   ])('rejects appointments on %s', async (_description, appointmentDate) => {
     await expect(
       appointmentService.createBooking(
@@ -584,6 +606,7 @@ describe('AppointmentService', () => {
     ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
     ['Sunday', addCalendarDays(getCurrentWeekStart(), 13)],
     ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
+    ['a day too far ahead', addCalendarDays(getCurrentWeekStart(), 70)],
   ])(
     'rejects moving an appointment to %s',
     async (_description, appointmentDate) => {
