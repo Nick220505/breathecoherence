@@ -259,13 +259,25 @@
     "CategoryNotFoundError": "Category not found. It may have been already deleted.",
     "CategoryHasProductsError": "This category has products and cannot be deleted."
   },
-  "CreateProductDialog": {
-    "addProduct": "Add Product",
-    "formDescription": "Form to add a new product",
-    "createdTitle": "Product Created",
-    "createdDescription": "The product \"{name}\" has been created successfully.",
-    "adding": "Creating product...",
-    "add": "Create",
+  "ProductFormDialog": {
+    "create": {
+      "title": "Add Product",
+      "description": "Form to add a new product",
+      "save": "Create",
+      "saving": "Creating product...",
+      "savedTitle": "Product Created",
+      "savedDescription": "The product \"{name}\" has been created successfully.",
+      "error": "Failed to create product. Please try again."
+    },
+    "edit": {
+      "title": "Edit Product",
+      "description": "Form to edit an existing product",
+      "save": "Save Changes",
+      "saving": "Saving changes...",
+      "savedTitle": "Product Updated",
+      "savedDescription": "The product \"{name}\" has been updated successfully.",
+      "error": "Failed to update product. Please try again."
+    },
     "cancel": "Cancel",
     "validation": {
       "name": "Name must be between 3 and 255 characters",
@@ -276,27 +288,6 @@
       "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
       "image": "The image is not valid. Choose another one or remove it."
     },
-    "error": "Failed to create product. Please try again.",
-    "ProductNameAlreadyExistsError": "A product with this name already exists."
-  },
-  "EditProductDialog": {
-    "editProduct": "Edit Product",
-    "editFormDescription": "Form to edit an existing product",
-    "updatedTitle": "Product Updated",
-    "updatedDescription": "The product \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
-    "validation": {
-      "name": "Name must be between 3 and 255 characters",
-      "description": "Description must be at least 10 characters",
-      "categoryId": "Please select a category",
-      "price": "Price must be between {minPrice} and {maxPrice}",
-      "stock": "Stock must be a whole number between 0 and {maxStock, number}",
-      "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
-      "image": "The image is not valid. Choose another one or remove it."
-    },
-    "error": "Failed to update product. Please try again.",
     "ProductNotFoundError": "Product not found. It may have been deleted.",
     "ProductNameAlreadyExistsError": "A product with this name already exists.",
     "ProductStockChangedError": "The stock changed while you were editing this product. Close this window and open it again to see the current quantity."
@@ -491,12 +482,6 @@
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
     "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
     "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
-    "guest": {
-      "title": "Sign in to buy",
-      "description": "You need an account to pay. Your cart will be saved.",
-      "signIn": "Sign In",
-      "createAccount": "Create Account"
-    },
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -506,6 +491,12 @@
       "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)",
       "tooLong": "This text is too long"
     }
+  },
+  "CheckoutGuestNotice": {
+    "title": "Sign in to buy",
+    "description": "You need an account to pay. Your cart will be saved.",
+    "signIn": "Sign In",
+    "createAccount": "Create Account"
   },
   "CheckoutEmptyCart": {
     "emptyCart": "Your Cart is Empty",
@@ -580,46 +571,36 @@
     "createdAt": "Created At",
     "updatedAt": "Updated At"
   },
-  "CreateCategoryDialog": {
-    "addCategory": "Add Category",
-    "formDescription": "Form to add a new category",
+  "CategoryFormDialog": {
+    "create": {
+      "title": "Add Category",
+      "description": "Form to add a new category",
+      "save": "Create",
+      "saving": "Creating category...",
+      "savedTitle": "Category Created",
+      "savedDescription": "The category \"{name}\" has been created successfully.",
+      "error": "Failed to create category. Please try again."
+    },
+    "edit": {
+      "title": "Edit Category",
+      "description": "Form to edit an existing category",
+      "save": "Save Changes",
+      "saving": "Saving changes...",
+      "savedTitle": "Category Updated",
+      "savedDescription": "The category \"{name}\" has been updated successfully.",
+      "error": "Failed to update category. Please try again."
+    },
     "name": "Category Name",
     "description": "Description",
     "placeholder": {
       "name": "Enter category name",
       "description": "Enter category description"
     },
-    "createdTitle": "Category Created",
-    "createdDescription": "The category \"{name}\" has been created successfully.",
-    "adding": "Creating category...",
-    "add": "Create",
     "cancel": "Cancel",
     "validation": {
       "name": "Name must be between 3 and 255 characters",
       "description": "Description must be at least 10 characters"
     },
-    "error": "Failed to create category. Please try again.",
-    "CategoryNameAlreadyExistsError": "A category with this name already exists."
-  },
-  "EditCategoryDialog": {
-    "editCategory": "Edit Category",
-    "editFormDescription": "Form to edit an existing category",
-    "name": "Category Name",
-    "description": "Description",
-    "placeholder": {
-      "name": "Enter category name",
-      "description": "Enter category description"
-    },
-    "updatedTitle": "Category Updated",
-    "updatedDescription": "The category \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
-    "validation": {
-      "name": "Name must be between 3 and 255 characters",
-      "description": "Description must be at least 10 characters"
-    },
-    "error": "Failed to update category. Please try again.",
     "CategoryNotFoundError": "Category not found. It may have been deleted.",
     "CategoryNameAlreadyExistsError": "A category with this name already exists."
   },
@@ -658,27 +639,11 @@
   "CreateUserDialog": {
     "addUser": "Add User",
     "formDescription": "Form to add a new user",
-    "name": "User Name",
-    "email": "Email",
-    "password": "Password",
-    "role": "Role",
-    "placeholder": {
-      "name": "Enter user name",
-      "email": "Enter user email",
-      "password": "Enter password",
-      "role": "Select role"
-    },
     "createdTitle": "User Created",
     "createdDescription": "The user \"{name}\" has been created successfully.",
     "adding": "Creating user...",
     "add": "Create",
     "cancel": "Cancel",
-    "roles": {
-      "admin": "Admin",
-      "employee": "Employee",
-      "therapist": "Therapist",
-      "user": "Customer"
-    },
     "validation": {
       "nameMin": "Name must be at least 1 character",
       "emailInvalid": "Please enter a valid email",
@@ -692,28 +657,32 @@
       "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to create users."
     }
   },
-  "EditUserDialog": {
-    "editUser": "Edit User",
-    "editFormDescription": "Form to edit an existing user",
+  "UserFormFields": {
     "name": "User Name",
     "email": "Email",
+    "password": "Password",
     "role": "Role",
     "placeholder": {
       "name": "Enter user name",
       "email": "Enter user email",
+      "password": "Enter password",
       "role": "Select role"
     },
-    "updatedTitle": "User Updated",
-    "updatedDescription": "The user \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
     "roles": {
       "admin": "Admin",
       "employee": "Employee",
       "therapist": "Therapist",
       "user": "Customer"
-    },
+    }
+  },
+  "EditUserDialog": {
+    "editUser": "Edit User",
+    "editFormDescription": "Form to edit an existing user",
+    "updatedTitle": "User Updated",
+    "updatedDescription": "The user \"{name}\" has been updated successfully.",
+    "editing": "Saving changes...",
+    "edit": "Save Changes",
+    "cancel": "Cancel",
     "validation": {
       "nameMin": "Name must be at least 1 character",
       "emailInvalid": "Please enter a valid email",
@@ -840,6 +809,13 @@
     "dismiss": "Got it"
   },
   "CheckoutSuccess": {
+    "orderDetails": "Order Details",
+    "viewOrder": "View Order",
+    "viewAllOrders": "View All Orders",
+    "continueShopping": "Continue Shopping",
+    "backToStore": "Back to Store"
+  },
+  "SuccessHeading": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
     "physicalTitle": "Order Confirmed!",
@@ -851,18 +827,15 @@
     "incompleteTitle": "Payment Not Completed",
     "incompleteSubtitle": "The payment was not completed and you have not been charged. Please place your order again from the store.",
     "unverifiedTitle": "We Could Not Confirm Your Order",
-    "unverifiedSubtitle": "Your payment may have gone through. Check your orders before you pay again.",
+    "unverifiedSubtitle": "Your payment may have gone through. Check your orders before you pay again."
+  },
+  "OrderReceiptDetails": {
     "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
-    "backToStore": "Back to Store",
-    "orderDetails": "Order Details",
     "orderId": "Order ID",
     "confirmationSent": "A confirmation has been sent to your email address.",
     "confirmationSending": "We are sending the confirmation to your email.",
     "confirmationNotSent": "We could not confirm that the email with your receipt was sent. You can see it at any time in \"View Order\".",
     "noOrderDetails": "No order details found.",
-    "viewOrder": "View Order",
-    "viewAllOrders": "View All Orders",
-    "continueShopping": "Continue Shopping",
     "loadingDetails": "Loading order details...",
     "errorFetchingOrder": "Error fetching order details",
     "tryViewOrders": "Try viewing your orders in the account section.",

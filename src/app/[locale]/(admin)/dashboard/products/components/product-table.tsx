@@ -34,7 +34,7 @@ import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { DeleteProductDialog } from './delete-product-dialog';
-import { EditProductDialog } from './edit-product-dialog';
+import { ProductFormDialog } from './product-form-dialog';
 import { ProductStatusDialog } from './product-status-dialog';
 
 interface ProductTableProps {
@@ -237,7 +237,7 @@ export function ProductTable({
       </Table>
 
       {editingProduct && (
-        <EditProductDialog
+        <ProductFormDialog
           product={editingProduct}
           open={!!editingProduct}
           onOpenChange={(open) => !open && setEditingProduct(null)}

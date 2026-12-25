@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
 
-import { CreateProductDialog } from './create-product-dialog';
+import { ProductFormDialog } from './product-form-dialog';
 
 export function CreateProductButton() {
   const t = useTranslations('CreateProductButton');
@@ -19,7 +19,7 @@ export function CreateProductButton() {
         {t('addProduct')}
       </Button>
 
-      {isOpen && <CreateProductDialog open onOpenChange={setIsOpen} />}
+      {isOpen && <ProductFormDialog open onOpenChange={setIsOpen} />}
     </>
   );
 }

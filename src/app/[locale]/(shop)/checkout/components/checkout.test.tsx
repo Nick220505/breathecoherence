@@ -193,21 +193,24 @@ describe('Checkout start', () => {
     render(<Checkout />);
 
     expect(mockRefreshCart).toHaveBeenCalledExactlyOnceWith('es');
-    expect(screen.queryByText('guest.title')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'signIn' }),
+    ).not.toBeInTheDocument();
   });
 
   test('tells visitors at the top that they need to sign in', () => {
     mockUseSession.mockReturnValue({ data: null, isPending: false });
     render(<Checkout />);
 
-    expect(screen.getByText('guest.title')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'guest.signIn' })).toHaveAttribute(
+    expect(screen.getByRole('alert')).toHaveTextContent('description');
+    expect(screen.getByRole('link', { name: 'signIn' })).toHaveAttribute(
       'href',
       '/login',
     );
-    expect(
-      screen.getByRole('link', { name: 'guest.createAccount' }),
-    ).toHaveAttribute('href', '/register');
+    expect(screen.getByRole('link', { name: 'createAccount' })).toHaveAttribute(
+      'href',
+      '/register',
+    );
   });
 });
 

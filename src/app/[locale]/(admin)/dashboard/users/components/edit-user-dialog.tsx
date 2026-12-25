@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Mail, Shield, User as UserIcon } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -18,27 +18,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Form } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
 import type { UserSummary } from '@/features/users/types';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
+
+import { UserFormFields } from './user-form-fields';
 
 interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {
   user: UserSummary;
@@ -119,76 +106,7 @@ export function EditUserDialog({
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <UserIcon className="h-4 w-4" />
-                      {t('name')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder={t('placeholder.name')} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Mail className="h-4 w-4" />
-                      {t('email')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder={t('placeholder.email')}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Shield className="h-4 w-4" />
-                      {t('role')}
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('placeholder.role')} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="USER">{t('roles.user')}</SelectItem>
-                        <SelectItem value="EMPLOYEE">
-                          {t('roles.employee')}
-                        </SelectItem>
-                        <SelectItem value="THERAPIST">
-                          {t('roles.therapist')}
-                        </SelectItem>
-                        <SelectItem value="ADMIN">
-                          {t('roles.admin')}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <UserFormFields />
 
               {form.formState.errors.root && (
                 <Alert variant="destructive">

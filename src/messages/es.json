@@ -259,13 +259,25 @@
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
     "CategoryHasProductsError": "Esta categoría tiene productos y no se puede eliminar."
   },
-  "CreateProductDialog": {
-    "addProduct": "Agregar Producto",
-    "formDescription": "Formulario para agregar un nuevo producto",
-    "createdTitle": "Producto Creado",
-    "createdDescription": "El producto \"{name}\" ha sido creado exitosamente.",
-    "adding": "Creando producto...",
-    "add": "Crear",
+  "ProductFormDialog": {
+    "create": {
+      "title": "Agregar Producto",
+      "description": "Formulario para agregar un nuevo producto",
+      "save": "Crear",
+      "saving": "Creando producto...",
+      "savedTitle": "Producto Creado",
+      "savedDescription": "El producto \"{name}\" ha sido creado exitosamente.",
+      "error": "Error al crear el producto. Por favor, inténtalo de nuevo."
+    },
+    "edit": {
+      "title": "Editar Producto",
+      "description": "Formulario para editar un producto existente",
+      "save": "Guardar Cambios",
+      "saving": "Guardando cambios...",
+      "savedTitle": "Producto Actualizado",
+      "savedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
+      "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo."
+    },
     "cancel": "Cancelar",
     "validation": {
       "name": "El nombre debe tener entre 3 y 255 caracteres",
@@ -276,27 +288,6 @@
       "minStock": "El stock mínimo debe ser un número entero entre 0 y {maxStock, number}",
       "image": "La imagen no es válida. Elige otra o quítala."
     },
-    "error": "Error al crear el producto. Por favor, inténtalo de nuevo.",
-    "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre."
-  },
-  "EditProductDialog": {
-    "editProduct": "Editar Producto",
-    "editFormDescription": "Formulario para editar un producto existente",
-    "updatedTitle": "Producto Actualizado",
-    "updatedDescription": "El producto \"{name}\" ha sido actualizado exitosamente.",
-    "editing": "Guardando cambios...",
-    "edit": "Guardar Cambios",
-    "cancel": "Cancelar",
-    "validation": {
-      "name": "El nombre debe tener entre 3 y 255 caracteres",
-      "description": "La descripción debe tener al menos 10 caracteres",
-      "categoryId": "Por favor, selecciona una categoría",
-      "price": "El precio debe estar entre {minPrice} y {maxPrice}",
-      "stock": "El stock debe ser un número entero entre 0 y {maxStock, number}",
-      "minStock": "El stock mínimo debe ser un número entero entre 0 y {maxStock, number}",
-      "image": "La imagen no es válida. Elige otra o quítala."
-    },
-    "error": "Error al actualizar el producto. Por favor, inténtalo de nuevo.",
     "ProductNotFoundError": "Producto no encontrado. Puede haber sido eliminado.",
     "ProductNameAlreadyExistsError": "Ya existe un producto con este nombre.",
     "ProductStockChangedError": "El stock cambió mientras editabas este producto. Cierra esta ventana y vuelve a abrirla para ver la cantidad actual."
@@ -491,12 +482,6 @@
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
     "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
     "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
-    "guest": {
-      "title": "Inicia sesión para comprar",
-      "description": "Necesitas una cuenta para pagar. Tu carrito se guardará.",
-      "signIn": "Iniciar Sesión",
-      "createAccount": "Crear Cuenta"
-    },
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -506,6 +491,12 @@
       "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)",
       "tooLong": "Este texto es demasiado largo"
     }
+  },
+  "CheckoutGuestNotice": {
+    "title": "Inicia sesión para comprar",
+    "description": "Necesitas una cuenta para pagar. Tu carrito se guardará.",
+    "signIn": "Iniciar Sesión",
+    "createAccount": "Crear Cuenta"
   },
   "CheckoutEmptyCart": {
     "emptyCart": "Tu Carrito está Vacío",
@@ -580,46 +571,36 @@
     "createdAt": "Creado en",
     "updatedAt": "Actualizado en"
   },
-  "CreateCategoryDialog": {
-    "addCategory": "Agregar Categoría",
-    "formDescription": "Formulario para agregar una nueva categoría",
+  "CategoryFormDialog": {
+    "create": {
+      "title": "Agregar Categoría",
+      "description": "Formulario para agregar una nueva categoría",
+      "save": "Crear",
+      "saving": "Creando categoría...",
+      "savedTitle": "Categoría Creada",
+      "savedDescription": "La categoría \"{name}\" ha sido creada exitosamente.",
+      "error": "Error al crear la categoría. Por favor, inténtalo de nuevo."
+    },
+    "edit": {
+      "title": "Editar Categoría",
+      "description": "Formulario para editar una categoría existente",
+      "save": "Guardar Cambios",
+      "saving": "Guardando cambios...",
+      "savedTitle": "Categoría Actualizada",
+      "savedDescription": "La categoría \"{name}\" ha sido actualizada exitosamente.",
+      "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo."
+    },
     "name": "Nombre de la Categoría",
     "description": "Descripción",
     "placeholder": {
       "name": "Ingresa el nombre de la categoría",
       "description": "Ingresa la descripción de la categoría"
     },
-    "createdTitle": "Categoría Creada",
-    "createdDescription": "La categoría \"{name}\" ha sido creada exitosamente.",
-    "adding": "Creando categoría...",
-    "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
       "name": "El nombre debe tener entre 3 y 255 caracteres",
       "description": "La descripción debe tener al menos 10 caracteres"
     },
-    "error": "Error al crear la categoría. Por favor, inténtalo de nuevo.",
-    "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
-  },
-  "EditCategoryDialog": {
-    "editCategory": "Editar Categoría",
-    "editFormDescription": "Formulario para editar una categoría existente",
-    "name": "Nombre de la Categoría",
-    "description": "Descripción",
-    "placeholder": {
-      "name": "Ingresa el nombre de la categoría",
-      "description": "Ingresa la descripción de la categoría"
-    },
-    "updatedTitle": "Categoría Actualizada",
-    "updatedDescription": "La categoría \"{name}\" ha sido actualizada exitosamente.",
-    "editing": "Guardando cambios...",
-    "edit": "Guardar Cambios",
-    "cancel": "Cancelar",
-    "validation": {
-      "name": "El nombre debe tener entre 3 y 255 caracteres",
-      "description": "La descripción debe tener al menos 10 caracteres"
-    },
-    "error": "Error al actualizar la categoría. Por favor, inténtalo de nuevo.",
     "CategoryNotFoundError": "Categoría no encontrada. Puede haber sido eliminada.",
     "CategoryNameAlreadyExistsError": "Ya existe una categoría con este nombre."
   },
@@ -658,27 +639,11 @@
   "CreateUserDialog": {
     "addUser": "Agregar Usuario",
     "formDescription": "Formulario para agregar un nuevo usuario",
-    "name": "Nombre del Usuario",
-    "email": "Correo Electrónico",
-    "password": "Contraseña",
-    "role": "Rol",
-    "placeholder": {
-      "name": "Ingresa el nombre del usuario",
-      "email": "Ingresa el correo electrónico del usuario",
-      "password": "Ingresa la contraseña",
-      "role": "Selecciona el rol"
-    },
     "createdTitle": "Usuario Creado",
     "createdDescription": "El usuario \"{name}\" ha sido creado exitosamente.",
     "adding": "Creando usuario...",
     "add": "Crear",
     "cancel": "Cancelar",
-    "roles": {
-      "admin": "Administrador",
-      "employee": "Empleado",
-      "therapist": "Terapeuta",
-      "user": "Cliente"
-    },
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
@@ -692,28 +657,32 @@
       "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "No tienes permiso para crear usuarios."
     }
   },
-  "EditUserDialog": {
-    "editUser": "Editar Usuario",
-    "editFormDescription": "Formulario para editar un usuario existente",
+  "UserFormFields": {
     "name": "Nombre del Usuario",
     "email": "Correo Electrónico",
+    "password": "Contraseña",
     "role": "Rol",
     "placeholder": {
       "name": "Ingresa el nombre del usuario",
       "email": "Ingresa el correo electrónico del usuario",
+      "password": "Ingresa la contraseña",
       "role": "Selecciona el rol"
     },
-    "updatedTitle": "Usuario Actualizado",
-    "updatedDescription": "El usuario \"{name}\" ha sido actualizado exitosamente.",
-    "editing": "Guardando cambios...",
-    "edit": "Guardar Cambios",
-    "cancel": "Cancelar",
     "roles": {
       "admin": "Administrador",
       "employee": "Empleado",
       "therapist": "Terapeuta",
       "user": "Cliente"
-    },
+    }
+  },
+  "EditUserDialog": {
+    "editUser": "Editar Usuario",
+    "editFormDescription": "Formulario para editar un usuario existente",
+    "updatedTitle": "Usuario Actualizado",
+    "updatedDescription": "El usuario \"{name}\" ha sido actualizado exitosamente.",
+    "editing": "Guardando cambios...",
+    "edit": "Guardar Cambios",
+    "cancel": "Cancelar",
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
@@ -840,6 +809,13 @@
     "dismiss": "Entendido"
   },
   "CheckoutSuccess": {
+    "orderDetails": "Detalles del Pedido",
+    "viewOrder": "Ver Pedido",
+    "viewAllOrders": "Ver Todos los Pedidos",
+    "continueShopping": "Continuar Comprando",
+    "backToStore": "Volver a la Tienda"
+  },
+  "SuccessHeading": {
     "title": "¡Pago Completado!",
     "subtitle": "Gracias por tu compra. Tu pedido ha sido procesado con éxito.",
     "physicalTitle": "¡Pedido Confirmado!",
@@ -851,18 +827,15 @@
     "incompleteTitle": "Pago No Completado",
     "incompleteSubtitle": "El pago no se completó y no se te ha cobrado nada. Vuelve a hacer tu pedido desde la tienda.",
     "unverifiedTitle": "No Pudimos Confirmar tu Pedido",
-    "unverifiedSubtitle": "Es posible que tu pago se haya realizado. Revisa tus pedidos antes de volver a pagar.",
+    "unverifiedSubtitle": "Es posible que tu pago se haya realizado. Revisa tus pedidos antes de volver a pagar."
+  },
+  "OrderReceiptDetails": {
     "InsufficientStockError": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
-    "backToStore": "Volver a la Tienda",
-    "orderDetails": "Detalles del Pedido",
     "orderId": "ID del Pedido",
     "confirmationSent": "Se ha enviado una confirmación a tu correo electrónico.",
     "confirmationSending": "Estamos enviando la confirmación a tu correo electrónico.",
     "confirmationNotSent": "No pudimos confirmar el envío del correo con tu recibo. Puedes verlo en cualquier momento en «Ver Pedido».",
     "noOrderDetails": "No se encontraron detalles del pedido.",
-    "viewOrder": "Ver Pedido",
-    "viewAllOrders": "Ver Todos los Pedidos",
-    "continueShopping": "Continuar Comprando",
     "loadingDetails": "Cargando detalles del pedido...",
     "errorFetchingOrder": "Error al obtener los detalles del pedido",
     "tryViewOrders": "Intenta ver tus pedidos en la sección de tu cuenta.",

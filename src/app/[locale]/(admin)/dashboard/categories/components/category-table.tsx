@@ -21,8 +21,8 @@ import {
 import type { Category } from '@/features/categories/schema';
 import { formatDate } from '@/lib/format-date';
 
+import { CategoryFormDialog } from './category-form-dialog';
 import { DeleteCategoryDialog } from './delete-category-dialog';
-import { EditCategoryDialog } from './edit-category-dialog';
 
 interface CategoryTableProps {
   categories: Category[];
@@ -102,7 +102,7 @@ export function CategoryTable({
       </Table>
 
       {editingCategory && (
-        <EditCategoryDialog
+        <CategoryFormDialog
           category={editingCategory}
           open={!!editingCategory}
           onOpenChange={(open) => !open && setEditingCategory(null)}
