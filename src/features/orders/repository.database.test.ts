@@ -2,7 +2,9 @@ import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { User } from '@/features/auth/schema';
+import { paymentRepository } from '@/features/payments/repository';
 import { products } from '@/features/products/schema';
+import { refunds } from '@/features/refunds/schema';
 import { db } from '@/lib/drizzle';
 import {
   buildTestOrder,
@@ -58,6 +60,34 @@ const createPaidOrder = async (productId: string, quantity: number) => {
     .where(eq(orderItems.orderId, order.id));
   return { order, item };
 };
+
+const createRefundableOrder = async (quantity: number, totalCents: number) => {
+  const product = await createTestProduct({ stock: 10 });
+  const order = await createOrder({
+    totalCents,
+    items: [
+      buildTestOrderItem({
+        productId: product.id,
+        quantity,
+        priceCents: 1_999,
+      }),
+    ],
+  });
+  await paymentRepository.create({
+    orderId: order.id,
+    provider: 'STRIPE',
+    providerPaymentId: `pi_${order.id}`,
+    amountCents: totalCents,
+  });
+  const [item] = await db
+    .select()
+    .from(orderItems)
+    .where(eq(orderItems.orderId, order.id));
+  return { order, item };
+};
+
+const getRefunds = (orderId: string) =>
+  db.select().from(refunds).where(eq(refunds.orderId, orderId));
 
 const requestReturn = async (
   orderId: string,
@@ -310,5 +340,123 @@ describe('returns', () => {
     });
 
     expect(requestResult.outcome).toBe('quantity-exceeded');
+  });
+});
+
+describe('refunds', () => {
+  const approve = (id: string) =>
+    orderRepository.resolveReturnRequest({
+      id,
+      reviewerId: admin.id,
+      status: 'APPROVED',
+    });
+
+  test('approving the same return twice at once refunds it once', async () => {
+    const { order, item } = await createRefundableOrder(1, 2_119);
+    await orderRepository.executePaymentTransaction(order.id);
+    const { id } = await requestReturn(order.id, item.id, 1);
+
+    const approvals = await Promise.all([approve(id), approve(id)]);
+
+    const [refund, ...otherRefunds] = await getRefunds(order.id);
+    expect(otherRefunds).toEqual([]);
+    expect(refund).toMatchObject({
+      returnRequestId: id,
+      amountCents: 2_119,
+      status: 'PENDING',
+      attempt: 1,
+      providerRefundId: null,
+    });
+    expect(refund.paymentId).not.toBeNull();
+    expect(approvals.filter(Boolean)).toMatchObject([{ refundId: refund.id }]);
+  });
+
+  test('returning unit by unit refunds exactly what the customer paid', async () => {
+    const { order, item } = await createRefundableOrder(3, 6_357);
+    await orderRepository.executePaymentTransaction(order.id);
+
+    for (let unit = 0; unit < 3; unit += 1) {
+      const { id } = await requestReturn(order.id, item.id, 1);
+      const [requestedItem] = await orderRepository.findRequestedRefundItems([
+        id,
+      ]);
+      expect(requestedItem).toEqual({
+        returnRequestId: id,
+        orderTotalCents: 6_357,
+        priceCents: 1_999,
+        quantity: 3,
+        returnedUnits: unit,
+        requestedUnits: 1,
+      });
+      await approve(id);
+    }
+
+    const orderRefunds = await getRefunds(order.id);
+    expect(orderRefunds).toHaveLength(3);
+    expect(
+      orderRefunds.reduce((sum, { amountCents }) => sum + amountCents, 0),
+    ).toBe(6_357);
+  });
+
+  test('rejecting a return or approving an exchange refunds nothing', async () => {
+    const { order, item } = await createRefundableOrder(2, 4_238);
+    await orderRepository.executePaymentTransaction(order.id);
+    const rejected = await requestReturn(order.id, item.id, 1);
+    await orderRepository.resolveReturnRequest({
+      id: rejected.id,
+      reviewerId: admin.id,
+      status: 'REJECTED',
+    });
+    const exchange = await orderRepository.createReturnRequest({
+      orderId: order.id,
+      requesterId: customer.id,
+      type: 'EXCHANGE',
+      reason: 'I want another one',
+      items: [{ orderItemId: item.id, quantity: 1 }],
+    });
+    if (exchange.outcome !== 'created') throw new Error(exchange.outcome);
+
+    await expect(approve(exchange.returnRequest.id)).resolves.toMatchObject({
+      refundId: null,
+    });
+    expect(await getRefunds(order.id)).toEqual([]);
+  });
+
+  test('an order without a saved payment is refunded by hand', async () => {
+    const product = await createTestProduct();
+    const { order, item } = await createPaidOrder(product.id, 1);
+    const { id } = await requestReturn(order.id, item.id, 1);
+
+    await approve(id);
+
+    expect(await getRefunds(order.id)).toMatchObject([
+      { paymentId: null, amountCents: 2_650, status: 'PENDING' },
+    ]);
+  });
+
+  test('cancelling a payment without stock twice at once refunds it once', async () => {
+    const { order } = await createRefundableOrder(1, 2_119);
+    await orderRepository.recordPaymentWithoutStock(order.id);
+
+    const cancellations = await Promise.all([
+      orderRepository.cancelUnfulfilledPayment(order.id),
+      orderRepository.cancelUnfulfilledPayment(order.id),
+    ]);
+
+    expect(cancellations.filter(Boolean)).toHaveLength(1);
+    expect(await getStatus(order.id)).toBe('CANCELLED');
+    expect(await getRefunds(order.id)).toMatchObject([
+      { returnRequestId: null, amountCents: 2_119, status: 'PENDING' },
+    ]);
+  });
+
+  test('an order nobody paid is not refunded', async () => {
+    const { order } = await createRefundableOrder(1, 2_119);
+
+    await expect(
+      orderRepository.cancelUnfulfilledPayment(order.id),
+    ).resolves.toBeUndefined();
+    expect(await getStatus(order.id)).toBe('PENDING');
+    expect(await getRefunds(order.id)).toEqual([]);
   });
 });

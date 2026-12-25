@@ -22,6 +22,7 @@ import { Link, redirect } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
+import { OrderRefunds } from './components/order-refunds';
 import { RequestReturnButton } from './components/request-return-button';
 
 export const dynamic = 'force-dynamic';
@@ -79,7 +80,7 @@ export default async function OrderDetailPage({
   }
 
   const isGuestOrder = !!guestOrderId;
-  const { requests, returnableItems } = await orderService.getReturns(
+  const { requests, refunds, returnableItems } = await orderService.getReturns(
     order,
     locale,
   );
@@ -128,6 +129,7 @@ export default async function OrderDetailPage({
               />
             )}
             {requests.length > 0 && <ReturnRequestList requests={requests} />}
+            {refunds.length > 0 && <OrderRefunds refunds={refunds} />}
           </div>
         </div>
 

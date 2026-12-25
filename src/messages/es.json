@@ -789,7 +789,7 @@
     "OrderNotFoundError": "Pedido no encontrado. Puede haber sido eliminado.",
     "OrderStatusTransitionError": "Este pedido ya no se puede cambiar a ese estado. Actualizamos la tabla con su estado actual.",
     "InsufficientStockError": "No hay suficiente stock para este pedido. Agrega stock y luego márcalo como pagado.",
-    "paidWithoutStockWarning": "El cliente ya pagó este pedido, pero no hay stock suficiente. Agrega stock y márcalo como pagado, o devuelve el dinero en Stripe o PayPal y cancélalo."
+    "paidWithoutStockWarning": "El cliente ya pagó este pedido, pero no hay stock suficiente. Agrega stock y márcalo como pagado, o cancélalo para reembolsar el valor completo."
   },
   "OrdersPage": {
     "title": "Gestión de Pedidos"
@@ -1086,6 +1086,29 @@
     "ReturnRequestAlreadyExistsError": "Este pedido ya tiene una solicitud en espera de revisión.",
     "ReturnQuantityExceededError": "Pediste más unidades de las que quedan por devolver. Recarga la página para ver las disponibles."
   },
+  "RefundList": {
+    "title": "Reembolsos",
+    "provider": { "STRIPE": "Stripe", "PAYPAL": "PayPal" },
+    "refunded": "Reembolsado por {provider}",
+    "refundedByHand": "Reembolsado a mano",
+    "giveBackByHand": "No hay un pago con tarjeta o PayPal para reembolsar. Devuelve el dinero a mano y luego márcalo aquí.",
+    "processing": "{provider} está procesando el reembolso",
+    "unconfirmed": "{provider} todavía no confirma el reembolso",
+    "rejected": "{provider} rechazó el reembolso",
+    "reason": "Motivo: {reason}",
+    "retry": "Intentar de nuevo",
+    "checkStatus": "Consultar estado",
+    "markAsRefunded": "Ya devolví el dinero",
+    "completed": "El reembolso está completo.",
+    "error": "No se pudo actualizar el reembolso. Inténtalo de nuevo.",
+    "RefundNotFoundError": "Este reembolso ya no existe.",
+    "RefundActionNotAllowedError": "Este reembolso cambió mientras tanto. Cierra los detalles del pedido y ábrelos de nuevo."
+  },
+  "OrderRefunds": {
+    "title": "Reembolsos",
+    "sent": "Reembolso enviado. Tu banco puede tardar unos días en mostrarlo.",
+    "inProgress": "Estamos procesando este reembolso."
+  },
   "ReturnRequestList": {
     "title": "Devoluciones y cambios",
     "type": {
@@ -1244,6 +1267,12 @@
     },
     "units": "{quantity} ×",
     "reason": "Motivo: {reason}",
+    "approvalRefund": "Si la apruebas, estas unidades vuelven al inventario y el cliente recibe {amount} de vuelta. Los pagos con tarjeta y PayPal se reembolsan de inmediato.",
+    "refundSentToast": "Devolución aprobada. {amount} va de regreso al cliente.",
+    "refundByHandToast": "Devolución aprobada. Devuelve {amount} al cliente a mano y márcalo en los detalles del pedido.",
+    "refundFailedToast": "Devolución aprobada, pero el reembolso de {amount} no se completó. Inténtalo de nuevo desde los detalles del pedido.",
+    "refundByHand": "Devuelve {amount} a mano por el pedido #{id} y luego márcalo en los detalles del pedido.",
+    "unfinishedRefund": "El reembolso de {amount} del pedido #{id} no está completo. Abre los detalles del pedido para terminarlo.",
     "approvalEffect": {
       "RETURN": "Al aprobar, estas unidades vuelven al inventario.",
       "EXCHANGE": "Al aprobar, el inventario no cambia: entra una unidad y sale otra del mismo producto."

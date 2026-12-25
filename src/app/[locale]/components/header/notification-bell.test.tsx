@@ -50,7 +50,12 @@ vi.mock('@/i18n/navigation', () => ({
 }));
 
 vi.mock('sonner', () => ({
-  toast: { info: vi.fn(), success: vi.fn(), error: vi.fn() },
+  toast: {
+    info: vi.fn(),
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
+  },
 }));
 
 const appointmentNotification: AppointmentNotification = {
@@ -648,6 +653,98 @@ describe('NotificationBell', () => {
       expect(mockRouter.refresh).toHaveBeenCalledOnce();
     },
   );
+
+  test.each([
+    {
+      refund: { provider: 'STRIPE', status: 'SUCCEEDED', isSent: true },
+      kind: 'success' as const,
+      message: 'refundSentToast:$26.50',
+    },
+    {
+      refund: { provider: 'STRIPE', status: 'PENDING', isSent: true },
+      kind: 'success' as const,
+      message: 'refundSentToast:$26.50',
+    },
+    {
+      refund: { provider: 'PAYPAL', status: 'FAILED', isSent: false },
+      kind: 'warning' as const,
+      message: 'refundFailedToast:$26.50',
+    },
+    {
+      refund: { provider: 'STRIPE', status: 'PENDING', isSent: false },
+      kind: 'warning' as const,
+      message: 'refundFailedToast:$26.50',
+    },
+    {
+      refund: { provider: null, status: 'PENDING', isSent: false },
+      kind: 'info' as const,
+      message: 'refundByHandToast:$26.50',
+    },
+  ])(
+    'shows the money before approving and says what happened: $message',
+    async ({ refund, kind, message }) => {
+      signInAsStaff();
+      vi.stubGlobal(
+        'fetch',
+        vi
+          .fn()
+          .mockResolvedValueOnce(
+            Response.json([{ ...returnNotification, refundCents: 2650 }]),
+          )
+          .mockResolvedValueOnce(
+            Response.json({
+              id: 'return-1',
+              refund: { ...refund, amountCents: 2650 },
+            }),
+          )
+          .mockImplementation(async () => Response.json([])),
+      );
+      const user = userEvent.setup();
+      render(<NotificationBell />);
+      await user.click(screen.getByRole('button', { name: 'open' }));
+      expect(
+        await screen.findByText('approvalRefund:$26.50'),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'approve' }));
+
+      await waitFor(() => expect(toast[kind]).toHaveBeenCalledWith(message));
+    },
+  );
+
+  test.each([
+    { provider: 'STRIPE', text: 'unfinishedRefund:$26.50,order-1' },
+    { provider: null, text: 'refundByHand:$26.50,order-1' },
+  ])('keeps a refund to finish in sight: $text', async ({ provider, text }) => {
+    signInAsStaff();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        Response.json([
+          {
+            id: 'refund-1',
+            type: 'REFUND',
+            orderId: 'order-1',
+            amountCents: 2650,
+            status: 'PENDING',
+            provider,
+            createdAt: '2026-12-12T12:00:00.000Z',
+          },
+        ]),
+      ),
+    );
+    const user = userEvent.setup();
+    render(<NotificationBell />);
+
+    expect(await screen.findByText('1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'viewOrders' })).toHaveAttribute(
+      'href',
+      '/dashboard/orders',
+    );
+  });
 
   test('shows staff a payment that was received without stock', async () => {
     signInAsStaff();

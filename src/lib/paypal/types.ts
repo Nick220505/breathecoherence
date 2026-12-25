@@ -11,10 +11,28 @@ export interface PayPalOrderInput {
   customerZipCode: string;
 }
 
+export interface PayPalCapture {
+  id: string;
+  amountCents: number;
+}
+
+export interface PayPalRefundInput {
+  captureId: string;
+  amountCents: number;
+  refundId: string;
+  paypalRequestId: string;
+}
+
+export interface PayPalRefund {
+  id: string;
+  status: string;
+}
+
 export interface PayPalOrder {
   id: string;
   status: string;
   customId: string | undefined;
+  capture: PayPalCapture | undefined;
   payerEmail: string | undefined;
   payerName: string | undefined;
   payerAddress:

@@ -30,6 +30,7 @@ describe('Notifications API Route', () => {
         orderId: 'order-1',
         status: 'REQUESTED',
         reason: 'The item arrived damaged',
+        refundCents: 2650,
         createdAt: '2026-01-02T00:00:00.000Z',
         customerName: 'Customer',
         customerEmail: 'customer@example.com',

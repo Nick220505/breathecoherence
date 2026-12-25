@@ -16,6 +16,18 @@ export const orderSchema = z.object({
     .array(
       z.object({
         custom_id: z.string().min(1).optional(),
+        payments: z
+          .object({
+            captures: z
+              .array(
+                z.object({
+                  id: z.string().min(1),
+                  amount: z.object({ value: z.coerce.number().positive() }),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
       }),
     )
     .min(1),
@@ -35,7 +47,15 @@ export const orderSchema = z.object({
     .optional(),
 });
 
+export const refundSchema = z.object({
+  id: z.string().min(1),
+  status: z.string().min(1),
+});
+
 export const apiErrorResponseSchema = z.object({
   message: z.string().min(1).optional(),
   error_description: z.string().min(1).optional(),
+  details: z
+    .array(z.object({ description: z.string().min(1).optional() }))
+    .optional(),
 });

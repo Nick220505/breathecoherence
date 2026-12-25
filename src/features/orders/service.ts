@@ -10,6 +10,7 @@ import { appointmentService } from '@/features/appointments/service';
 import type { UserRole } from '@/features/auth/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
+import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
@@ -27,6 +28,7 @@ import {
 } from './errors';
 import { toDeliveryDetails, toShippingAddress } from './mappers';
 import { isPaidWithoutStock } from './payment-state';
+import { getRefundCents } from './refund-amount';
 import { orderRepository } from './repository';
 import type { Order, OrderItem } from './schema';
 import { getNextOrderStatuses } from './status-transitions';
@@ -45,6 +47,7 @@ import type {
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
+  ResolvedReturnRequest,
   ReturnRequestNotification,
   ReturnRequestWithCustomer,
   SalesReportRow,
@@ -129,19 +132,36 @@ export const orderService = {
       return notifications;
     }
 
-    const [returnRequests, unfulfilledPayments, lowStockProducts] =
-      await Promise.all([
-        orderRepository.findPendingReturnRequests(),
-        orderRepository.findUnfulfilledPayments(),
-        productService.getLowStock(locale),
-      ]);
+    const [
+      returnRequests,
+      unfulfilledPayments,
+      unfinishedRefunds,
+      lowStockProducts,
+    ] = await Promise.all([
+      orderRepository.findPendingReturnRequests(),
+      orderRepository.findUnfulfilledPayments(),
+      refundService.getUnfinished(),
+      productService.getLowStock(locale),
+    ]);
     const requestNotifications = await buildReturnRequestNotifications(
       returnRequests,
       locale,
     );
+    const requestsToReview = await addRefundAmounts(requestNotifications);
 
     const notifications: Notification[] = [
-      ...requestNotifications,
+      ...requestsToReview,
+      ...unfinishedRefunds.map(
+        ({ id, orderId, amountCents, provider, status, createdAt }) => ({
+          id,
+          type: 'REFUND' as const,
+          orderId,
+          amountCents,
+          provider,
+          status,
+          createdAt: createdAt.toISOString(),
+        }),
+      ),
       ...unfulfilledPayments.map((order) => ({
         id: order.id,
         type: 'UNFULFILLED_PAYMENT' as const,
@@ -192,20 +212,27 @@ export const orderService = {
     userId?: string,
   ): Promise<OrderDetails> {
     const order = await this.getLocalizedById(id, locale, userId);
-    const { requests } = await this.getReturns(order, locale);
-    return { ...order, returnRequests: requests };
+    const { requests, refunds } = await this.getReturns(order, locale);
+    return {
+      ...order,
+      returnRequests: requests,
+      refunds: userId
+        ? refunds.map((refund) => ({ ...refund, failureReason: null }))
+        : refunds,
+    };
   },
 
   async getReturns(
     { id: orderId, userId, status, items }: LocalizedOrder,
     locale: Locale,
   ): Promise<OrderReturns> {
-    const [returnRequests, returnedUnits] = await Promise.all([
+    const [returnRequests, returnedUnits, refunds] = await Promise.all([
       orderRepository.findReturnRequestsByOrder({
         orderId,
         requesterId: userId,
       }),
       orderRepository.findReturnedUnits(orderId),
+      refundService.getByOrder(orderId),
     ]);
     const requests = await addRequestedItems(returnRequests, locale);
 
@@ -225,7 +252,7 @@ export const orderService = {
           .filter((item) => item.availableQuantity > 0)
       : [];
 
-    return { requests, returnableItems };
+    return { requests, refunds, returnableItems };
   },
 
   async create(data: CreateOrderInput): Promise<Order> {
@@ -268,8 +295,18 @@ export const orderService = {
       return paidOrder;
     }
 
+    if (status === 'CANCELLED' && isPaidWithoutStock(order)) {
+      const cancelledPayment =
+        await orderRepository.cancelUnfulfilledPayment(id);
+      if (!cancelledPayment) throw new OrderStatusTransitionError();
+      if (cancelledPayment.refundId)
+        await refundService.send(cancelledPayment.refundId);
+      const cancelledOrder = await this.getById(id);
+      return cancelledOrder;
+    }
+
     const changedOrder =
-      status === 'CANCELLED' && order.paymentMethod === 'PHYSICAL'
+      status === 'CANCELLED'
         ? await orderRepository.cancelReservation(id)
         : await orderRepository.updateStatus({
             id,
@@ -328,13 +365,17 @@ export const orderService = {
     id: string,
     reviewerId: string,
     { status }: DecideReturnRequest,
-  ): Promise<OrderReturnRequest> {
-    const returnRequest = await orderRepository.resolveReturnRequest({
+  ): Promise<ResolvedReturnRequest> {
+    const reviewedRequest = await orderRepository.resolveReturnRequest({
       id,
       reviewerId,
       status,
     });
-    if (returnRequest) return returnRequest;
+    if (reviewedRequest) {
+      const { refundId, ...returnRequest } = reviewedRequest;
+      const refund = refundId ? await refundService.send(refundId) : null;
+      return { ...returnRequest, refund };
+    }
 
     const existingRequest = await orderRepository.findReturnRequestById(id);
     if (!existingRequest) throw new ReturnRequestNotFoundError();
@@ -484,8 +525,34 @@ const buildReturnRequestNotifications = async (
     orderId: request.orderId,
     status: request.status,
     reason: request.reason,
+    refundCents: null,
     createdAt: request.createdAt.toISOString(),
     customerName: request.customerName,
     customerEmail: request.customerEmail,
   }));
+};
+
+const addRefundAmounts = async (
+  requests: ReturnRequestNotification[],
+): Promise<ReturnRequestNotification[]> => {
+  const returnIds = requests
+    .filter(({ requestType }) => requestType === 'RETURN')
+    .map(({ id }) => id);
+  if (returnIds.length === 0) return requests;
+
+  const refundItems = await orderRepository.findRequestedRefundItems(returnIds);
+  const itemsByRequest = Map.groupBy(
+    refundItems,
+    ({ returnRequestId }) => returnRequestId,
+  );
+
+  return requests.map((request) => {
+    const items = itemsByRequest.get(request.id);
+    return items
+      ? {
+          ...request,
+          refundCents: getRefundCents(items[0].orderTotalCents, items),
+        }
+      : request;
+  });
 };

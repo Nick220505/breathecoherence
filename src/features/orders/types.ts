@@ -2,6 +2,7 @@ import type { Locale } from 'next-intl';
 
 import type { AppointmentNotification } from '@/features/appointments/types';
 import type { Product } from '@/features/products/schema';
+import type { OrderRefund } from '@/features/refunds/types';
 
 import type {
   Order,
@@ -148,10 +149,34 @@ export type ReturnableItem = OrderItemSelection & {
 
 export type OrderDetails = LocalizedOrder & {
   returnRequests: LocalizedReturnRequest[];
+  refunds: OrderRefund[];
 };
+
+export type RefundableItem = Pick<OrderItem, 'priceCents' | 'quantity'> & {
+  returnedUnits: number;
+  requestedUnits: number;
+};
+
+export type RequestedRefundItem = RefundableItem & {
+  returnRequestId: string;
+  orderTotalCents: number;
+};
+
+export type ReviewedReturnRequest = OrderReturnRequest & {
+  refundId: string | null;
+};
+
+export type ResolvedReturnRequest = OrderReturnRequest & {
+  refund: OrderRefund | null;
+};
+
+export interface CancelledPayment {
+  refundId: string | null;
+}
 
 export interface OrderReturns {
   requests: LocalizedReturnRequest[];
+  refunds: OrderRefund[];
   returnableItems: ReturnableItem[];
 }
 
@@ -177,6 +202,7 @@ export interface ReturnRequestNotification {
   items: RequestedItem[];
   status: ReturnRequestStatus;
   reason: string;
+  refundCents: number | null;
   createdAt: string;
   customerName: string | null;
   customerEmail: string;
@@ -200,6 +226,14 @@ export interface UnfulfilledPaymentNotification {
   customerEmail: string;
 }
 
+export type RefundNotification = Pick<
+  OrderRefund,
+  'id' | 'orderId' | 'amountCents' | 'provider' | 'status'
+> & {
+  type: 'REFUND';
+  createdAt: string;
+};
+
 export interface LowStockNotification {
   id: string;
   type: 'LOW_STOCK';
@@ -214,6 +248,7 @@ export type Notification =
   | ReturnRequestNotification
   | OrderNotification
   | UnfulfilledPaymentNotification
+  | RefundNotification
   | LowStockNotification
   | AppointmentNotification;
 

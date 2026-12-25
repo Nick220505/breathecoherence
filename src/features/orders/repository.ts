@@ -18,9 +18,12 @@ import {
 } from 'drizzle-orm';
 
 import { users } from '@/features/auth/schema';
+import { payments } from '@/features/payments/schema';
 import { products } from '@/features/products/schema';
+import { refunds, type Refund } from '@/features/refunds/schema';
 import { db } from '@/lib/drizzle';
 
+import { getRefundCents } from './refund-amount';
 import {
   orderItems,
   orders,
@@ -32,6 +35,7 @@ import {
   type ReturnRequestType,
 } from './schema';
 import type {
+  CancelledPayment,
   CreateOrderInput,
   CreateReturnRequestInput,
   CreateReturnRequestResult,
@@ -43,8 +47,10 @@ import type {
   OrderWithItemsAndProducts,
   OrderWithUser,
   PaymentTransactionResult,
+  RequestedRefundItem,
   ReturnRequestItem,
   ReturnRequestWithCustomer,
+  ReviewedReturnRequest,
   SalesReportRow,
   UnfulfilledPayment,
 } from './types';
@@ -149,6 +155,25 @@ const returnToStock = async (
       .set({ stock: sql`${products.stock} + ${quantity}` })
       .where(eq(products.id, productId));
   }
+};
+
+const createRefund = async (
+  tx: Transaction,
+  refund: Pick<Refund, 'orderId' | 'returnRequestId' | 'amountCents'>,
+): Promise<string | null> => {
+  if (refund.amountCents === 0) return null;
+
+  const [payment] = await tx
+    .select({ id: payments.id })
+    .from(payments)
+    .where(eq(payments.orderId, refund.orderId))
+    .orderBy(desc(payments.createdAt))
+    .limit(1);
+  const [createdRefund] = await tx
+    .insert(refunds)
+    .values({ ...refund, paymentId: payment?.id ?? null })
+    .returning({ id: refunds.id });
+  return createdRefund.id;
 };
 
 const orderDateInFlorida = sql<string>`to_char(${orders.createdAt} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
@@ -369,6 +394,37 @@ export const orderRepository = {
         ),
       )
       .orderBy(orderItems.createdAt, orderItems.id);
+  },
+
+  findRequestedRefundItems(
+    requestIds: string[],
+  ): Promise<RequestedRefundItem[]> {
+    const hasRequestedItems = sql`exists (select 1 from ${returnRequestItems} requested where requested.return_request_id = ${returnRequests.id})`;
+    const returnedUnits = sql`(select coalesce(sum(returned.quantity), 0) from ${returnRequestItems} returned inner join ${returnRequests} approved on returned.return_request_id = approved.id where returned.order_item_id = ${orderItems.id} and approved.type = 'RETURN' and approved.status = 'APPROVED')`;
+
+    return db
+      .select({
+        returnRequestId: returnRequests.id,
+        orderTotalCents: orders.totalCents,
+        priceCents: orderItems.priceCents,
+        quantity: orderItems.quantity,
+        returnedUnits: returnedUnits.mapWith(Number),
+        requestedUnits:
+          sql`case when ${hasRequestedItems} then coalesce(${returnRequestItems.quantity}, 0) else ${orderItems.quantity} end`.mapWith(
+            Number,
+          ),
+      })
+      .from(returnRequests)
+      .innerJoin(orders, eq(orders.id, returnRequestOrderId))
+      .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+      .leftJoin(
+        returnRequestItems,
+        and(
+          eq(returnRequestItems.returnRequestId, returnRequests.id),
+          eq(returnRequestItems.orderItemId, orderItems.id),
+        ),
+      )
+      .where(inArray(returnRequests.id, requestIds));
   },
 
   findReturnedUnits(orderId: string): Promise<Map<string, number>> {
@@ -617,6 +673,31 @@ export const orderRepository = {
     });
   },
 
+  cancelUnfulfilledPayment(id: string): Promise<CancelledPayment | undefined> {
+    return db.transaction(async (tx) => {
+      const [order] = await tx
+        .update(orders)
+        .set({ status: 'CANCELLED' })
+        .where(
+          and(
+            eq(orders.id, id),
+            eq(orders.status, 'PENDING'),
+            isNotNull(orders.paidWithoutStockAt),
+          ),
+        )
+        .returning();
+
+      if (!order) return undefined;
+
+      const refundId = await createRefund(tx, {
+        orderId: id,
+        returnRequestId: null,
+        amountCents: order.totalCents,
+      });
+      return { refundId };
+    });
+  },
+
   resolveReturnRequest({
     id,
     reviewerId,
@@ -625,7 +706,7 @@ export const orderRepository = {
     id: string;
     reviewerId: string;
     status: 'APPROVED' | 'REJECTED';
-  }): Promise<OrderReturnRequest | undefined> {
+  }): Promise<ReviewedReturnRequest | undefined> {
     return db.transaction(async (tx) => {
       const [request] = await tx
         .select()
@@ -637,6 +718,7 @@ export const orderRepository = {
         return undefined;
 
       const orderId = request.latestForOrderId;
+      let refundId: string | null = null;
 
       if (status === 'APPROVED') {
         const [order] = await tx
@@ -676,6 +758,19 @@ export const orderRepository = {
               quantity: Math.min(requestedQuantity, remainingQuantity),
             };
           });
+          refundId = await createRefund(tx, {
+            orderId,
+            returnRequestId: id,
+            amountCents: getRefundCents(
+              order.totalCents,
+              items.map((item, index) => ({
+                priceCents: item.priceCents,
+                quantity: item.quantity,
+                returnedUnits: returnedUnits.get(item.id) ?? 0,
+                requestedUnits: itemsToRestock[index].quantity,
+              })),
+            ),
+          });
           await returnToStock(
             tx,
             itemsToRestock.filter(({ quantity }) => quantity > 0),
@@ -703,7 +798,7 @@ export const orderRepository = {
         .where(eq(returnRequests.id, id))
         .returning(returnRequestColumns);
 
-      return updatedRequest;
+      return { ...updatedRequest, refundId };
     });
   },
 
