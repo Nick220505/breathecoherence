@@ -1,7 +1,15 @@
 'use client';
 
+import { SearchX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
 import type { LocalizedProduct } from '@/features/products/types';
@@ -44,18 +52,22 @@ export function StoreContent({
         </div>
       )}
       {products.length === 0 && (
-        <div
+        <Empty
           className={cn(
-            'flex min-h-[50vh] flex-col items-center justify-center space-y-4 text-center',
+            'min-h-[50vh]',
             showCustomBlend ? 'lg:col-span-2' : 'col-span-full',
           )}
         >
-          <div className="text-6xl">🔍</div>
-          <h2 className="text-muted-foreground text-2xl font-semibold">
-            {t('noProducts')}
-          </h2>
-          <p className="text-muted-foreground">{t('tryAdjusting')}</p>
-        </div>
+          <EmptyHeader>
+            <EmptyMedia>
+              <SearchX />
+            </EmptyMedia>
+            <EmptyTitle>
+              <h2>{t('noProducts')}</h2>
+            </EmptyTitle>
+            <EmptyDescription>{t('tryAdjusting')}</EmptyDescription>
+          </EmptyHeader>
+        </Empty>
       )}
       {products.map((product, index) => (
         <div
