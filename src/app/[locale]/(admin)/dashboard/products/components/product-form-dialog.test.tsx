@@ -1,7 +1,8 @@
 import { render, screen, cleanup, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi, afterEach, beforeEach } from 'vitest';
+import { describe, expect, test, vi, afterEach } from 'vitest';
 
+import type { Category } from '@/features/categories/schema';
 import { DEFAULT_MIN_STOCK } from '@/features/products/constants';
 import type { ProductWithCategory } from '@/features/products/types';
 
@@ -26,6 +27,15 @@ vi.mock('@/i18n/navigation', () => ({
 
 global.fetch = vi.fn();
 
+const candles: Category = {
+  id: 'cat1',
+  name: 'Candles',
+  description: 'Handmade candles.',
+  slug: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
 afterEach(() => {
   cleanup();
   vi.mocked(fetch).mockReset();
@@ -34,8 +44,7 @@ afterEach(() => {
 
 describe('ProductFormDialog for a new product', () => {
   test('explains every missing field and sends nothing', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(Response.json([]));
-    render(<ProductFormDialog open />);
+    render(<ProductFormDialog categories={[candles]} open />);
 
     await userEvent.click(screen.getByRole('button', { name: 'create.save' }));
 
@@ -51,26 +60,20 @@ describe('ProductFormDialog for a new product', () => {
       ).toBeInTheDocument();
     }
     expect(screen.queryByText('validation.minStock')).not.toBeInTheDocument();
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).not.toHaveBeenCalled();
   });
 
-  test('says that a category is needed when there is none', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(Response.json([]));
-    render(<ProductFormDialog open />);
+  test('says that a category is needed when there is none', () => {
+    render(<ProductFormDialog categories={[]} open />);
 
-    expect(await screen.findByText('noCategories')).toBeInTheDocument();
+    expect(screen.getByText('noCategories')).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'goToCategories' }),
     ).toHaveAttribute('href', '/dashboard/categories');
   });
 
-  test('does not ask for a category while there are some', async () => {
-    vi.mocked(fetch).mockResolvedValueOnce(
-      Response.json([{ id: 'cat-1', name: 'Candles' }]),
-    );
-    render(<ProductFormDialog open />);
-
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  test('does not ask for a category while there are some', () => {
+    render(<ProductFormDialog categories={[candles]} open />);
 
     expect(screen.queryByText('noCategories')).not.toBeInTheDocument();
   });
@@ -80,12 +83,16 @@ describe('ProductFormDialog for a new product', () => {
     Element.prototype.scrollIntoView = vi.fn();
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    vi.mocked(fetch)
-      .mockResolvedValueOnce(Response.json([{ id: 'cat-1', name: 'Candles' }]))
-      .mockResolvedValueOnce(
-        Response.json({ id: '1', name: 'Lavender candle' }, { status: 201 }),
-      );
-    render(<ProductFormDialog open onOpenChange={onOpenChange} />);
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({ id: '1', name: 'Lavender candle' }, { status: 201 }),
+    );
+    render(
+      <ProductFormDialog
+        categories={[candles]}
+        open
+        onOpenChange={onOpenChange}
+      />,
+    );
     await user.type(screen.getByLabelText('name'), 'Lavender candle');
     await user.type(
       screen.getByLabelText('description'),
@@ -99,12 +106,12 @@ describe('ProductFormDialog for a new product', () => {
     await user.click(screen.getByRole('button', { name: 'create.save' }));
 
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
-    const [url, request] = vi.mocked(fetch).mock.calls[1];
+    const [url, request] = vi.mocked(fetch).mock.calls[0];
     expect([url, request?.method]).toEqual(['/api/products?locale=en', 'POST']);
     expect(JSON.parse(String(request?.body))).toEqual({
       name: 'Lavender candle',
       description: 'A handmade lavender candle.',
-      categoryId: 'cat-1',
+      categoryId: 'cat1',
       priceCents: 1_234,
       stock: 5,
       minStock: DEFAULT_MIN_STOCK,
@@ -115,10 +122,6 @@ describe('ProductFormDialog for a new product', () => {
 });
 
 describe('ProductFormDialog for an existing product', () => {
-  beforeEach(() => {
-    vi.mocked(fetch).mockResolvedValueOnce(Response.json([]));
-  });
-
   const product: ProductWithCategory = {
     id: '1',
     name: 'Lavender candle',
@@ -129,14 +132,7 @@ describe('ProductFormDialog for an existing product', () => {
     isActive: true,
     imageUrl: null,
     categoryId: 'cat1',
-    category: {
-      id: 'cat1',
-      name: 'Candles',
-      description: 'Handmade candles.',
-      slug: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    },
+    category: candles,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -144,16 +140,23 @@ describe('ProductFormDialog for an existing product', () => {
   const saveProduct = async (response: Response) => {
     vi.mocked(fetch).mockResolvedValueOnce(response);
     await userEvent.click(screen.getByRole('button', { name: 'edit.save' }));
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
   };
 
   const getSentData = () => {
-    const [, request] = vi.mocked(fetch).mock.calls[1];
+    const [, request] = vi.mocked(fetch).mock.calls[0];
     return JSON.parse(String(request?.body));
   };
 
+  test('shows the category of the product without asking the server', () => {
+    render(<ProductFormDialog product={product} categories={[candles]} open />);
+
+    expect(screen.getByRole('combobox')).toHaveTextContent('Candles');
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   test('does not send the stock when it was not changed', async () => {
-    render(<ProductFormDialog product={product} open />);
+    render(<ProductFormDialog product={product} categories={[candles]} open />);
 
     await saveProduct(Response.json(product));
 
@@ -163,7 +166,7 @@ describe('ProductFormDialog for an existing product', () => {
   });
 
   test('sends the new stock with the stock that was on screen', async () => {
-    render(<ProductFormDialog product={product} open />);
+    render(<ProductFormDialog product={product} categories={[candles]} open />);
     await userEvent.clear(screen.getByLabelText('stock'));
     await userEvent.type(screen.getByLabelText('stock'), '20');
     await userEvent.clear(screen.getByLabelText('minStock'));
@@ -183,7 +186,13 @@ describe('ProductFormDialog for an existing product', () => {
   };
 
   test('does not send the photo when it was not changed', async () => {
-    render(<ProductFormDialog product={productWithPhoto} open />);
+    render(
+      <ProductFormDialog
+        product={productWithPhoto}
+        categories={[candles]}
+        open
+      />,
+    );
 
     await saveProduct(Response.json(productWithPhoto));
 
@@ -191,7 +200,13 @@ describe('ProductFormDialog for an existing product', () => {
   });
 
   test('sends an empty photo when it was removed', async () => {
-    render(<ProductFormDialog product={productWithPhoto} open />);
+    render(
+      <ProductFormDialog
+        product={productWithPhoto}
+        categories={[candles]}
+        open
+      />,
+    );
     await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
 
     await saveProduct(Response.json(product));
@@ -202,7 +217,12 @@ describe('ProductFormDialog for an existing product', () => {
   test('explains that the stock changed and refreshes the table', async () => {
     const onOpenChange = vi.fn();
     render(
-      <ProductFormDialog product={product} open onOpenChange={onOpenChange} />,
+      <ProductFormDialog
+        product={product}
+        categories={[candles]}
+        open
+        onOpenChange={onOpenChange}
+      />,
     );
 
     await saveProduct(
@@ -224,7 +244,12 @@ describe('ProductFormDialog for an existing product', () => {
     const onOpenChange = vi.fn();
     vi.mocked(fetch).mockResolvedValueOnce(Response.json(product));
     render(
-      <ProductFormDialog product={product} open onOpenChange={onOpenChange} />,
+      <ProductFormDialog
+        product={product}
+        categories={[candles]}
+        open
+        onOpenChange={onOpenChange}
+      />,
     );
 
     await user.click(screen.getByRole('button', { name: 'edit.save' }));

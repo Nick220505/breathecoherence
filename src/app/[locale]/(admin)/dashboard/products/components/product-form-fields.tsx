@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import {
   BellRing,
   Box,
@@ -10,9 +9,8 @@ import {
   Tags,
   TriangleAlert,
 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { Controller, useFormContext } from 'react-hook-form';
-import { toast } from 'sonner';
 
 import { TextField } from '@/components/text-field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -37,37 +35,18 @@ import { Link } from '@/i18n/navigation';
 import { ProductImageField } from './product-image-field';
 
 interface ProductFormFieldsProps {
+  categories: Category[];
   isReadingImage: boolean;
   onReadingImageChange: (isReadingImage: boolean) => void;
 }
 
 export function ProductFormFields({
+  categories,
   isReadingImage,
   onReadingImageChange,
 }: Readonly<ProductFormFieldsProps>) {
   const t = useTranslations('ProductFormFields');
-  const locale = useLocale();
   const form = useFormContext<ProductFormInput, unknown, ProductForm>();
-  const [categories, setCategories] = useState<Category[] | null>(null);
-
-  useEffect(() => {
-    const loadCategories = async () => {
-      try {
-        const response = await fetch(`/api/categories?locale=${locale}`);
-        if (!response.ok) {
-          toast.error(t('categoriesError'));
-          return;
-        }
-        const loadedCategories: Category[] = await response.json();
-        setCategories(loadedCategories);
-      } catch (error) {
-        console.error('Error loading categories:', error);
-        toast.error(t('categoriesError'));
-      }
-    };
-
-    void loadCategories();
-  }, [t, locale]);
 
   return (
     <>
@@ -105,7 +84,7 @@ export function ProductFormFields({
         )}
       />
 
-      {categories?.length === 0 && (
+      {categories.length === 0 && (
         <Alert>
           <TriangleAlert className="h-4 w-4" />
           <AlertDescription>
@@ -150,7 +129,7 @@ export function ProductFormFields({
                 <SelectContent>
                   <SelectGroup>
                     <SelectLabel>{t('categoriesLabel')}</SelectLabel>
-                    {categories?.map((category) => (
+                    {categories.map((category) => (
                       <SelectItem key={category.id} value={category.id}>
                         {category.name}
                       </SelectItem>
