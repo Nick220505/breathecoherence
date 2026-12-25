@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -33,7 +34,7 @@ import {
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
-interface SuspendUserDialogProps extends React.ComponentProps<typeof Dialog> {
+interface SuspendUserDialogProps extends ControlledDialogProps {
   user: UserSummary;
 }
 
@@ -123,10 +124,16 @@ export function SuspendUserDialog({
           <FormError message={form.formState.errors.root?.message} />
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline" type="button" disabled={isSubmitting}>
-                {t('cancel')}
-              </Button>
+            <DialogClose
+              render={
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={isSubmitting}
+                />
+              }
+            >
+              {t('cancel')}
             </DialogClose>
             <Button variant="destructive" type="submit" disabled={isSubmitting}>
               {isSubmitting && <Spinner />}

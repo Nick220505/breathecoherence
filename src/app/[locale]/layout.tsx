@@ -53,7 +53,7 @@ export default async function LocaleLayout({
     <html lang={locale} suppressHydrationWarning>
       <body className={inter.className}>
         <Providers>
-          <div className="bg-background text-foreground relative flex min-h-screen flex-col">
+          <div className="bg-background text-foreground relative isolate flex min-h-screen flex-col">
             <Header />
             <main className="flex-1 pt-16">{children}</main>
             <Footer currentYear={currentYear} />

@@ -78,9 +78,12 @@ describe('CheckoutPaymentMethod', () => {
   test('selects a payment method through its label', () => {
     render(<TestCheckoutPaymentMethod />);
 
-    fireEvent.click(screen.getByLabelText('paypal'));
+    fireEvent.click(screen.getByText('paypal'));
 
-    expect(onPaymentMethodChange).toHaveBeenCalledWith('paypal');
+    expect(onPaymentMethodChange).toHaveBeenCalledWith(
+      'paypal',
+      expect.anything(),
+    );
   });
 
   test('loads Stripe in the language of the site', () => {

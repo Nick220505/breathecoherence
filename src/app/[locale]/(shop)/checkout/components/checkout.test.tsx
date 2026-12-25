@@ -272,8 +272,8 @@ describe('Checkout card payment', () => {
     succeedWith('secret_1');
     renderFilledCheckout();
     await payWithCard();
-    fireEvent.click(screen.getByLabelText('paypal'));
-    fireEvent.click(screen.getByLabelText('cardPayment'));
+    fireEvent.click(screen.getByRole('radio', { name: 'paypal' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'cardPayment' }));
 
     mockFetch.mockResolvedValueOnce(new Response(null, { status: 204 }));
     await payWithCard();
@@ -386,7 +386,7 @@ describe('Checkout card payment', () => {
 describe('Checkout physical payment', () => {
   const placePhysicalOrder = async () => {
     renderFilledCheckout();
-    fireEvent.click(screen.getByLabelText('physicalPayment'));
+    fireEvent.click(screen.getByRole('radio', { name: 'physicalPayment' }));
     fireEvent.click(await screen.findByText('placePhysicalOrder'));
   };
 

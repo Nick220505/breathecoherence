@@ -68,10 +68,10 @@ describe('ShippingFormFields', () => {
   test('sends the state that the browser filled in', async () => {
     const user = userEvent.setup();
     const { container } = renderForm({ state: '' });
-    const nativeSelect = container.querySelector('select[name="state"]');
-    if (!nativeSelect) throw new Error('The native state list is missing');
+    const stateInput = container.querySelector('input[name="state"]');
+    if (!stateInput) throw new Error('The state input is missing');
 
-    fireEvent.change(nativeSelect, { target: { value: 'FL' } });
+    fireEvent.change(stateInput, { target: { value: 'FL' } });
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
     expect(mockSubmit).toHaveBeenCalledWith(

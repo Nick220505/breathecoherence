@@ -141,7 +141,7 @@ describe('EditUserDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'cancel' }));
 
-    expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+    expect(mockOnOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
   test('disables submit button while update is in progress', async () => {
