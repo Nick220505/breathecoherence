@@ -1,0 +1,23 @@
+# Product Photos and Catalog Cache
+
+Read this before changing this module, `src/features/categories`, `src/lib/blob.ts`, `src/lib/catalog-cache.ts` or the store pages. The general rules are in the `AGENTS.md` at the root of the repository. They apply here too.
+
+## Product Photos
+
+Photos are files in a public Vercel Blob store, and `products.image_url` stores only their URL. Never store or return an encoded image from the database.
+
+- **Blob client:** `src/lib/blob.ts` (the only place in `src` that calls `@vercel/blob`)
+- **Product rules:** `src/features/products/image-storage.ts` decodes, names and deletes the file of a photo. Only `productService` calls it.
+- **New photos:** the browser shrinks the photo (`read-product-image.ts`) and sends it encoded in `image`. In an update, a missing `image` keeps the saved photo and `null` removes it. The API never accepts a URL.
+- **Replaced photos:** every upload gets a new name, so the URL can be cached for a year. The earlier file is deleted after the product is saved, and the new one is deleted when saving fails.
+- **Display:** `getProductImage` falls back to the picture of the category. `next/image` serves only the photos of the staging and production stores, whose hosts are listed in `images.remotePatterns` in `next.config.ts`.
+
+## Catalog Cache
+
+The store reads names, texts, photos and prices from a saved catalog. The rules for prerendered pages are in the root `AGENTS.md`.
+
+- **Saved:** `productService.getActive`, `productService.getByCategory` and `categoryService.getAllCached` keep the catalog of each language under the tag in `src/lib/catalog-cache.ts`. Only the store and the header use them. The dashboard, the chat, the cart validation and the checkout always read the database.
+- **Never saved:** stock and whether a product is active. `getActive` reads both on every request and adds them to the saved catalog.
+- **Every change to a product or a category calls `expireCatalogCache()`** in its service method, after the data is saved, so the next visit shows it. A change made directly in the database appears within a day or with the next deployment.
+- **Order of reads:** read the saved catalog before awaiting `params` or `searchParams` (use `Promise.all`), so the copy made while building the page is reused.
+- **No session or request data in `'use cache'`**, and no `this`: write the cached function outside the service object.

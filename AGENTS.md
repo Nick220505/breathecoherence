@@ -21,6 +21,20 @@
 
 ---
 
+## Module Rules (MANDATORY)
+
+Some modules have their own `AGENTS.md` with rules that are not repeated here. Read the file before changing anything in its row, even when the change is in another folder:
+
+| File                              | Read it before changing                                                                   |
+| --------------------------------- | ----------------------------------------------------------------------------------------- |
+| `src/features/auth/AGENTS.md`     | Sign-in, sign-up, verification codes, sessions, roles, `src/auth.ts`, the `users` feature |
+| `src/features/payments/AGENTS.md` | Checkout, orders, returns, refunds, Stripe, PayPal and their webhooks                     |
+| `src/features/products/AGENTS.md` | Products, categories, product photos, the store pages and their saved catalog             |
+
+A rule that only matters to one of these areas goes in its file. Each of these files has a `CLAUDE.md` next to it that contains only `@AGENTS.md`.
+
+---
+
 ## Architecture Pattern (MANDATORY for all modules)
 
 Every feature follows this layered architecture. Every module has a `service.ts`; the other files are created only when the module's domain requires them - never as empty placeholders (see [Module File Sets](#module-file-sets)):
@@ -160,7 +174,7 @@ export function toShippingAddress({
 
 ### Request Flow (all modules follow this pattern)
 
-There are two entry points into the service layer. Server Components read data by calling services directly; Client Components read and mutate data by calling API routes. A Server Component MUST NOT `fetch` its own API routes. Authentication flows are the one exception: Client Components call Better Auth through `authClient` (see [Authentication with Better Auth](#authentication-with-better-auth)).
+There are two entry points into the service layer. Server Components read data by calling services directly; Client Components read and mutate data by calling API routes. A Server Component MUST NOT `fetch` its own API routes. Authentication flows are the one exception: Client Components call Better Auth through `authClient` (see `src/features/auth/AGENTS.md`).
 
 ```
 Server Component (page.tsx / layout.tsx)
@@ -496,10 +510,12 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 - **Toasts:** Use `sonner` for notifications
 - **Dialogs:** Use Radix UI Dialog from shadcn/ui
-- **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder
+- **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder. A page whose `components` folder holds a single main component does not need another folder inside it.
+- **Hooks of a component:** When loading data or sending requests makes a component hard to follow, move that part to a `use-*.ts` file next to it. A hook cannot call `useTranslations`: it returns the data and the error code, and the component chooses the text. `useCheckoutPayment` and `useOrderReceipt` show the pattern.
+- **Create and edit dialogs:** When both have the same fields, write one dialog that edits when it receives the entity and creates otherwise (`ProductFormDialog`, `CategoryFormDialog`). When their fields differ, keep two dialogs and share the common fields (`UserFormFields`).
 - **Component collocation:** Place components close to where they are used, in the `components` folder next to the page where they are used.
 - **One component per file:** Each component MUST be in its own file
-- **Helper functions:** Functions used by a component should be defined inside that component as arrow functions, not outside
+- **Helper functions:** A function that needs the props, state or texts of its component is an arrow function inside it. A pure function that more than one file needs is exported once and imported, never copied: from `src/features/[module]` when it belongs to a module, or from `src/lib` when it is general. Before writing one, look for it there: `formatHour` and the calendar functions are in `src/features/appointments/dates.ts`, `formatCalendarDate`, `formatWeekday` and `formatDate` in `src/lib/format-date.ts`, and the money functions in `src/lib/money.ts`.
 - **No inline type imports:** Never use `import('module').Type` as an inline type reference. Always import the type statically at the top of the file using `import type { ... } from 'module'`
 - **Export named types from `validators.ts`:** Never write `z.infer<typeof schema>` inline inside a component. Instead, rely on the named inferred type co-located with the schema in `features/[module]/validators.ts` and import it in the form component.
 
@@ -836,23 +852,6 @@ export async function DELETE(
 
 ---
 
-## Authentication with Better Auth
-
-- **Server config:** `src/auth.ts` (the only place that calls `betterAuth`). The base URL is resolved per request from `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (no `BETTER_AUTH_URL` env var); add a host there when the app is served from a new domain. It uses the Drizzle adapter (`usePlural: true`), email/password with required email verification, the `emailOTP` plugin (6-digit codes for email verification, password reset and email change), the `admin` plugin with `USER` / `EMPLOYEE` / `ADMIN` roles, database-backed rate limiting, and `nextCookies()` as the last plugin.
-- **Client:** `src/lib/auth-client.ts` exports `authClient`. Client Components call it directly for sign-in, sign-up, sign-out, OTP flows, profile updates and admin user management (`authClient.admin.*`), and read the session with `authClient.useSession()`. There is no session provider.
-- **Server session:** Server Components and API routes call `authService.getSession()` from `src/features/auth/service.ts`. It is cached per request with React `cache()`. Never call `auth.api.getSession` anywhere else. Do not enable Better Auth's `session.cookieCache`: a role change or a deleted user must take effect on the next request. In the browser, `SessionRefresher` reads the session again on every navigation.
-- **Roles and permissions:** `src/features/auth/permissions.ts` defines the access control roles. The `role` column is a typed `additionalFields` entry, so `session.user.role` is a `UserRole`.
-- **Tables:** `users`, `sessions`, `accounts` (passwords live in the `credential` account), `verifications` and `rate_limits` live in `src/features/auth/schema.ts`. That file is generated by the Better Auth CLI; after changing plugins or auth fields, regenerate it from a temporary config that mirrors `src/auth.ts` without `server-only` imports (`npx auth@latest generate --config <temporary-config> --output src/features/auth/schema.ts`), re-add the co-located base types, then run `npm run db:generate`.
-- **Legacy passwords:** Accounts migrated from NextAuth keep their bcrypt hashes. `password.verify` in `src/auth.ts` checks bcrypt hashes and Better Auth's scrypt hashes. New and changed passwords are always hashed with scrypt.
-- **Hooks:** Business rules that guard Better Auth endpoints go in `hooks.before` in `src/auth.ts` and throw `APIError` with the error class name as `code` (e.g. `UserHasOrdersError` on `/admin/remove-user`). The checks themselves live in `userService`.
-- **Role changes:** `databaseHooks.user.update.before` passes every role change to `userService.changeRole`, and the library never writes the role itself. `userRepository.changeRole` locks the administrator and the person, applies `getRoleChangeResult` (`src/features/users/role-changes.ts`) and saves the role in one transaction. Customers and therapists with upcoming appointments keep their role. Bookings lock the same rows, so never change a role or book an appointment outside those transactions.
-- **Pending registrations:** Anyone can register an email that is not confirmed yet, and the last registration replaces the earlier one. The signed `pending_registration` cookie marks the browser that typed the password of a pending account, on sign-up and on a sign-in that still needs the code. When a correct code arrives from any other browser, `beforeEmailVerification` deletes the password before confirming the account: the person gets a session and creates a new password with "Forgot password". Sign-up sets the cookie for confirmed emails too, so the answer never reveals them. Asking to change to an email that only has a pending registration deletes that registration.
-- **Required emails:** Registration messages and verification codes for unconfirmed accounts are sent before the response with `sendRequiredEmail`. When one fails, `hooks.after` answers with `EmailNotSentError`. Password reset codes, email change codes and verification codes for confirmed accounts are sent after the response and never report a failure, because that would reveal which emails have an account.
-- **Tests:** `src/auth.database.test.ts` sends real requests to `auth.handler` on a local database. Every change to the hooks in `src/auth.ts` needs a test there.
-- **API docs:** Better Auth endpoints are documented by its OpenAPI plugin at `/api/auth/reference`.
-
----
-
 ## AI Chatbot Integration
 
 The platform includes an AI chatbot powered by Google Gemini:
@@ -878,60 +877,10 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 
 ---
 
-## Payment Integration
+## Prerendering
 
-Stripe and PayPal integration for payment processing:
+`cacheComponents` is on: Next.js prerenders every page and leaves only the parts that need the request for later. The saved catalog of the store has its own rules in `src/features/products/AGENTS.md`.
 
-- **Stripe client:** `src/lib/stripe.ts` (the only place that instantiates Stripe)
-- **Checkout service:** `src/features/checkout/service.ts` (cart validation, pending order creation, payment intent creation)
-- **Order creation:** every order starts as `PENDING` and stores its payment method, delivery details and notes. Card and PayPal orders leave stock when their payment is confirmed. Orders paid at a physical location reserve their items when they are created, and staff mark them paid or cancel them. `paymentMethod` and the delivery details are `null` for orders created before they were stored.
-- **Reservations:** an order paid at a physical location is held until `reservedUntil`, `RESERVATION_DAYS` after it was created and shown to the customer. `orderService.cancelExpiredReservations` runs once a day and cancels the unpaid ones after that day. Orders without `reservedUntil` are from before it existed and only staff cancel them.
-- **Order status changes:** `getNextOrderStatuses` in `src/features/orders/status-transitions.ts` is the single definition of the statuses staff can choose. The service and the staff dialog both use it. `RETURNED` is only set by approving the return of the last units of an order.
-- **Returns and exchanges:** a request has a type and its chosen units in `return_request_items`. A request without lines is from before they were stored and covers the whole order. Only an approved return restores stock. An order has one open request at a time: `return_requests.order_id` is unique and points to the order only from its latest request, and older requests keep the order in `superseded_order_id`.
-- **Payment state:** `src/features/orders/payment-state.ts` tells apart a pending card or PayPal order that was never paid from one whose payment arrived without stock (`paidWithoutStockAt`). Use `OrderStateBadge` wherever the state of an order is shown.
-- **Stock of a cart:** `getProductUnits` in `src/features/products/cart-lines.ts` adds up the units of each product across single products, bases and blends. The cart and `productService.validateCartItems` both use it.
-- **Returns in staff screens:** `OrderReturnNotes` marks orders with returned units, approved exchanges or an open request, and `orderService.getDetailsById` adds the requests to the order details.
-- **Total seen by the customer:** every payment method sends `totalCents`, and `checkoutService` answers `CheckoutTotalChangedError` (409) before creating the order when it is not the current total.
-- **Card payments:** the card form is shown from the start with the total of the cart, without a payment intent. The pending order and its payment intent are created when the customer clicks "Pay Now", after Stripe accepts what was typed. A declined card keeps both, so the next attempt first saves the latest details with `PUT /api/orders/[id]/shipping` and then charges the same payment intent, which can only be paid once. A cart that changed gets a new order.
-- **Confirmation emails:** use the details stored on the order and fall back to the Stripe metadata or PayPal payer for orders without them. The webhook and the success page both send the card email. `confirmationEmailSentAt` and the idempotency key keep it to one email, and the success page mentions it only when it was sent. When staff mark as paid an order whose payment arrived without stock, `orderService.updateStatus` sends the email that was missing, in the language stored for the customer. `orderService.sendMissingConfirmations` runs twice a day and sends the ones that failed in the last days.
-- **Payments:** `payments` stores every confirmed card payment and PayPal capture, before the order is confirmed, because a refund needs the id of the provider. Orders paid at a physical location, and online orders paid before the table existed, have no row and are refunded by hand.
-- **Refunds:** `src/features/refunds/service.ts`. Approving a return, or cancelling an order that was paid without stock, creates the refund in the same transaction and then sends it. `getRefundCents` in `src/features/orders/refund-amount.ts` gives back the share of the order total that belongs to the returned units, tax included, and successive returns add up to exactly the total.
-- **Refund attempts:** only a definite rejection or a failure reported by the provider turns a refund into `FAILED`. When the answer is unknown it stays `PENDING`, and retrying repeats the same attempt with the same idempotency key, so it can never pay twice. Retrying a `FAILED` refund starts a new attempt. Staff finish refunds from the order details with `PATCH /api/refunds/[id]`, and the notification bell lists them until they do. A refund can be marked as given back by hand only when the provider can no longer send it.
-- **Stripe events:** the webhook needs `payment_intent.succeeded`, `payment_intent.payment_failed`, `refund.updated` and `refund.failed`.
-- **Payment service:** `src/features/payments/service.ts` (payment details, card confirmation, PayPal capture, webhook verification and event handling)
-- **Card confirmation:** the webhook and the success page (`POST /api/payments/[id]/confirm`) both confirm a paid order, whichever arrives first. `GET /api/payments/[id]` only reads.
-- **Checkout totals:** `src/features/checkout/pricing.ts` (shared by server and client)
-- **Webhook route:** `src/app/api/stripe/webhooks/route.ts`
-- **Payment intent route:** `src/app/api/stripe/create-payment-intent/route.ts`
-- **PayPal client:** `src/lib/paypal/index.ts` is the only place that calls the PayPal REST API. It is a small `fetch` client with its own `constants`, `errors`, `types` and `validators`. It is an external-API client, so it lives in `lib/`, not `features/`.
-- **PayPal checkout:** `checkoutService.createPayPalPayment` creates the pending order and the PayPal order.
-- **PayPal capture:** `paymentService.capturePayPalOrder` verifies ownership through `customId`, refuses to capture an order that is no longer pending, captures with an idempotency key, then calls `orderService.confirmOnlinePayment`. `PayPalPaymentButton` offers another attempt only when the server confirms that nothing was captured. After any other failure it hides the buttons, because the customer may already have been charged.
-- **PayPal routes:** `/api/paypal/create-order` and `/api/paypal/capture`. Both require a session.
-- **PayPal webhook:** `/api/paypal/webhooks` confirms a capture when the browser of the customer never came back, and records the refunds that change after they were sent. `paypal.isWebhookAuthentic` asks PayPal to verify the signature with the body exactly as it arrived, and then the order or refund is read again from PayPal. It needs `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED` and `PAYMENT.REFUND.FAILED`.
-- **PayPal UI:** `src/components/providers/paypal-provider.tsx` (JavaScript SDK v6, mounted only by the checkout page so other pages never load the PayPal script) and `src/app/[locale]/(shop)/checkout/components/paypal-payment-button.tsx`.
-- **PayPal env vars:** `NEXT_PUBLIC_PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_WEBHOOK_ID` and `PAYPAL_ENV`. `live` selects production; unset or any other value uses the sandbox. `src/lib/paypal/environment.ts` resolves it once for both the REST API and the browser SDK, so the client ID must belong to the same environment.
-
----
-
-## Product Photos
-
-Photos are files in a public Vercel Blob store, and `products.image_url` stores only their URL. Never store or return an encoded image from the database.
-
-- **Blob client:** `src/lib/blob.ts` (the only place in `src` that calls `@vercel/blob`)
-- **Product rules:** `src/features/products/image-storage.ts` decodes, names and deletes the file of a photo. Only `productService` calls it.
-- **New photos:** the browser shrinks the photo (`read-product-image.ts`) and sends it encoded in `image`. In an update, a missing `image` keeps the saved photo and `null` removes it. The API never accepts a URL.
-- **Replaced photos:** every upload gets a new name, so the URL can be cached for a year. The earlier file is deleted after the product is saved, and the new one is deleted when saving fails.
-- **Display:** `getProductImage` falls back to the picture of the category. `next/image` serves only the photos of the staging and production stores, whose hosts are listed in `images.remotePatterns` in `next.config.ts`.
-
-## Catalog Cache and Prerendering
-
-`cacheComponents` is on: Next.js prerenders every page and leaves only the parts that need the request for later. The store reads names, texts, photos and prices from a saved catalog.
-
-- **Saved:** `productService.getActive`, `productService.getByCategory` and `categoryService.getAllCached` keep the catalog of each language under the tag in `src/lib/catalog-cache.ts`. Only the store and the header use them. The dashboard, the chat, the cart validation and the checkout always read the database.
-- **Never saved:** stock and whether a product is active. `getActive` reads both on every request and adds them to the saved catalog.
-- **Every change to a product or a category calls `expireCatalogCache()`** in its service method, after the data is saved, so the next visit shows it. A change made directly in the database appears within a day or with the next deployment.
-- **Order of reads:** read the saved catalog before awaiting `params` or `searchParams` (use `Promise.all`), so the copy made while building the page is reused.
-- **No session or request data in `'use cache'`**, and no `this`: write the cached function outside the service object.
 - **Values that change on their own** (`new Date()`, `Math.random()`, `crypto.randomUUID()`) stop the build when a prerendered component uses them. Use the index as the key of a skeleton, and a cached function such as `getCurrentYear` for a date.
 - **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout that waits for the session exports `instant = false`.
 - **`GET` route handlers** without a `request` read before the `try` start with `await connection()`, so the build does not run them.
