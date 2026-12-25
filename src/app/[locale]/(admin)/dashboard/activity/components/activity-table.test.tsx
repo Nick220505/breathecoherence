@@ -71,6 +71,18 @@ describe('ActivityTable', () => {
       },
       cells: ['Ana', 'Role', 'Camila', '-', 'Admin'],
     },
+    {
+      entry: {
+        action: 'USER_DELETED',
+        entityName: 'Camila',
+        previousValue: 'THERAPIST',
+      },
+      cells: ['Ana', 'Account deleted', 'Camila', 'Therapist', '-'],
+    },
+    {
+      entry: { action: 'USER_DELETED', previousValue: 'USER' },
+      cells: ['Ana', 'Account deleted', 'Account #abcdefgh', 'Customer', '-'],
+    },
   ])('describes $cells', ({ entry, cells }) => {
     renderTable([buildEntry(entry)]);
 

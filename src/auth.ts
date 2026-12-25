@@ -90,7 +90,6 @@ const NEW_PASSWORD_PATHS = [
   '/reset-password',
   '/email-otp/reset-password',
   '/admin/create-user',
-  '/admin/set-user-password',
 ];
 const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
@@ -299,6 +298,20 @@ export const auth = betterAuth({
           });
           await protectUser(() => userService.changeRole(roleChange, adminId));
           return { data: { role: undefined } };
+        },
+      },
+      delete: {
+        after: async ({ id, name, role }, ctx) => {
+          const adminId = ctx?.context.session?.user.id;
+          if (!adminId || ctx.path !== '/admin/remove-user') return;
+
+          await activityService.record({
+            action: 'USER_DELETED',
+            staffId: adminId,
+            entityId: id,
+            entityName: role === 'USER' ? undefined : name,
+            previousValue: setUserRoleSchema.shape.role.parse(role),
+          });
         },
       },
     },

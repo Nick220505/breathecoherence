@@ -365,6 +365,72 @@ describe('administration', () => {
     expect(await findUser(user.id)).toMatchObject({ role: 'ADMIN' });
   });
 
+  test('administrators cannot sign in as another person or choose their password', async () => {
+    const { user: admin, send } = await signInAsAdmin();
+    const { user: employee, send: sendAsEmployee } = await signInAs('EMPLOYEE');
+
+    const answers = await Promise.all([
+      send('/admin/impersonate-user', { userId: employee.id }),
+      send('/admin/set-user-password', {
+        userId: employee.id,
+        newPassword: 'another-password',
+      }),
+      send('/admin/ban-user', { userId: employee.id }),
+      send('/admin/list-user-sessions', { userId: employee.id }),
+      send('/admin/revoke-user-sessions', { userId: employee.id }),
+      send('/admin/list-users'),
+    ]);
+
+    expect(answers.map(({ status }) => status)).toEqual([
+      403, 403, 403, 403, 403, 403,
+    ]);
+    const { answer: adminSession } = await send('/get-session');
+    expect(adminSession.user.id).toBe(admin.id);
+    const { answer: employeeSession } = await sendAsEmployee('/get-session');
+    expect(employeeSession.user.id).toBe(employee.id);
+    const { status } = await openBrowser()('/sign-in/email', {
+      email: employee.email,
+      password: PASSWORD,
+    });
+    expect(status).toBe(200);
+  });
+
+  test.each([
+    { role: 'THERAPIST', entityName: 'Test Person' },
+    { role: 'USER', entityName: null },
+  ] as const)(
+    'records who deleted an account with the role $role',
+    async ({ role, entityName }) => {
+      const { user, send } = await signInAsAdmin();
+      const person = await createTestUser(role);
+
+      const { status } = await send('/admin/remove-user', {
+        userId: person.id,
+      });
+
+      expect(status).toBe(200);
+      expect(await findUser(person.id)).toBeUndefined();
+      expect(await db.select().from(activityLogs)).toEqual([
+        expect.objectContaining({
+          action: 'USER_DELETED',
+          staffId: user.id,
+          staffName: user.name,
+          entityId: person.id,
+          entityName,
+          previousValue: role,
+          newValue: null,
+        }),
+      ]);
+    },
+  );
+
+  test('a registration that replaces another one is not activity of the staff', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    await openBrowser()('/sign-up/email', registration);
+
+    expect(await db.select().from(activityLogs)).toEqual([]);
+  });
+
   test('a customer with orders cannot be deleted', async () => {
     const { send } = await signInAsAdmin();
     const customer = await createTestUser('USER');

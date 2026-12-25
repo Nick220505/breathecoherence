@@ -632,7 +632,7 @@
   },
   "ActivityPage": {
     "title": "Activity",
-    "description": "Changes your team made to orders, refunds, products and roles."
+    "description": "Changes your team made to orders, refunds, products and accounts."
   },
   "ActivityLoading": {
     "title": "Activity"
@@ -645,7 +645,8 @@
     "item": "Item",
     "before": "Before",
     "after": "After",
-    "order": "Order #{orderId}",
+    "order": "Order #{shortId}",
+    "account": "Account #{shortId}",
     "units": "{count, plural, one {# unit} other {# units}}",
     "actions": {
       "ORDER_STATUS_CHANGED": "Order status",
@@ -656,7 +657,8 @@
       "PRODUCT_PRICE_CHANGED": "Price",
       "PRODUCT_STOCK_CHANGED": "Stock",
       "PRODUCT_DELETED": "Product deleted",
-      "USER_ROLE_CHANGED": "Role"
+      "USER_ROLE_CHANGED": "Role",
+      "USER_DELETED": "Account deleted"
     },
     "values": {
       "PENDING": "Pending",
