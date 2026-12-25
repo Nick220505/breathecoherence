@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { CalendarDays, CalendarX } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import {
   Card,
   CardContent,
@@ -83,9 +83,12 @@ export function CustomerAppointments({
               <EmptyDescription>{t('empty')}</EmptyDescription>
             </EmptyHeader>
             <EmptyContent>
-              <Button variant="outline" asChild>
-                <Link href="/therapeutic-appointments">{t('book')}</Link>
-              </Button>
+              <Link
+                href="/therapeutic-appointments"
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('book')}
+              </Link>
             </EmptyContent>
           </Empty>
         ) : (

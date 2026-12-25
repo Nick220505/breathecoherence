@@ -27,11 +27,11 @@ export function Header() {
           </div>
         </div>
 
-        <div className="flex items-center space-x-4">
+        <div className="flex items-center gap-4 md:pr-4">
           <CartButton />
           <NotificationBell />
 
-          <div className="hidden items-center space-x-4 sm:flex">
+          <div className="hidden items-center gap-4 sm:flex">
             <Suspense fallback={<LanguageToggleLoading />}>
               <LanguageToggle />
             </Suspense>

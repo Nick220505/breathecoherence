@@ -131,8 +131,16 @@ export function ProductFormFields({
                 {t('category')}
               </FieldLabel>
               <Select
+                items={categories?.map(({ id, name }) => ({
+                  value: id,
+                  label: name,
+                }))}
                 name={field.name}
-                value={field.value}
+                value={
+                  categories?.some(({ id }) => id === field.value)
+                    ? field.value
+                    : null
+                }
                 onValueChange={field.onChange}
               >
                 <SelectTrigger

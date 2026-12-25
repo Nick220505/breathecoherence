@@ -18,7 +18,7 @@ test('a customer reserves an order and pays in person', async ({
   await expect(page.getByText('$23.32')).toBeVisible();
   await fillAddress(page);
   await page.getByLabel('Order Notes').fill('Ring the bell');
-  await page.getByLabel('Pay at physical location').click();
+  await page.getByRole('radio', { name: 'Pay at physical location' }).click();
   await page.getByRole('button', { name: 'Place Order' }).click();
 
   await expect(
@@ -75,7 +75,7 @@ test('a declined card can be replaced', async ({ page, customer }) => {
 test('a customer pays with PayPal', async ({ page, customer }) => {
   expect(customer.role).toBe('USER');
   await goToCheckoutWith(page, seedOfLife.id);
-  await page.getByLabel('PayPal').click();
+  await page.getByRole('radio', { name: 'PayPal' }).click();
   await expect(
     page.getByText('Please complete the form to proceed with payment'),
   ).toBeVisible();
@@ -93,7 +93,7 @@ test('the form explains what is missing', async ({ page, customer }) => {
   await goToCheckoutWith(page, seedOfLife.id);
   await page.getByLabel('Email *').fill('not-an-email');
   await page.getByLabel('Zip Code *').fill('1');
-  await page.getByLabel('Pay at physical location').click();
+  await page.getByRole('radio', { name: 'Pay at physical location' }).click();
   await page.getByRole('button', { name: 'Place Order' }).click();
 
   await expect(
@@ -110,7 +110,7 @@ test('a visitor signs in before paying and keeps the cart', async ({
   await goToCheckoutWith(page, seedOfLife.id);
   await expect(page.getByText('Sign in to buy')).toBeVisible();
   await fillAddress(page);
-  await page.getByLabel('Pay at physical location').click();
+  await page.getByRole('radio', { name: 'Pay at physical location' }).click();
   await page.getByRole('button', { name: 'Place Order' }).click();
   await expect(
     page.getByText('Please sign in to your account to place your order.'),
@@ -135,7 +135,7 @@ test('a customer with three open reservations cannot make another', async ({
     });
   await goToCheckoutWith(page, seedOfLife.id);
   await fillAddress(page);
-  await page.getByLabel('Pay at physical location').click();
+  await page.getByRole('radio', { name: 'Pay at physical location' }).click();
   await page.getByRole('button', { name: 'Place Order' }).click();
   await expect(
     page.getByText(/You already have 3 orders waiting for payment/),
@@ -157,7 +157,9 @@ test('the last unit is sold only once', async ({
   for (const window of [page, otherPage]) {
     await goToCheckoutWith(window, product.id);
     await fillAddress(window);
-    await window.getByLabel('Pay at physical location').click();
+    await window
+      .getByRole('radio', { name: 'Pay at physical location' })
+      .click();
   }
   await page.getByRole('button', { name: 'Place Order' }).click();
   await expect(

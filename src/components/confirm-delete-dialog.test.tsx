@@ -55,7 +55,7 @@ test('starts on the cancel button and ignores a click outside', async () => {
   );
 
   const cancel = screen.getByRole('button', { name: 'cancel' });
-  expect(cancel).toHaveFocus();
+  await waitFor(() => expect(cancel).toHaveFocus());
 
   await user.pointer({
     keys: '[MouseLeft]',
@@ -64,7 +64,10 @@ test('starts on the cancel button and ignores a click outside', async () => {
   expect(onOpenChange).not.toHaveBeenCalled();
 
   await user.click(cancel);
-  expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+  expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(
+    false,
+    expect.anything(),
+  );
 });
 
 test('returns to the button that opened it', async () => {

@@ -83,41 +83,45 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
               <TableCell className="text-right">
                 <div className="flex items-center justify-end gap-2">
                   <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        size="icon"
-                        aria-label={t('editTooltip')}
-                        onClick={() => setEditingUser(user)}
-                      >
-                        <Edit className="h-4 w-4" />
-                      </Button>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          size="icon"
+                          aria-label={t('editTooltip')}
+                          onClick={() => setEditingUser(user)}
+                        />
+                      }
+                    >
+                      <Edit className="h-4 w-4" />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('editTooltip')}</p>
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        aria-label={
-                          user.banned
-                            ? t('reactivateTooltip')
-                            : t('suspendTooltip')
-                        }
-                        onClick={() =>
-                          user.banned
-                            ? setReactivatingUser(user)
-                            : setSuspendingUser(user)
-                        }
-                      >
-                        {user.banned ? (
-                          <UserCheck className="h-4 w-4" />
-                        ) : (
-                          <UserX className="h-4 w-4" />
-                        )}
-                      </Button>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          aria-label={
+                            user.banned
+                              ? t('reactivateTooltip')
+                              : t('suspendTooltip')
+                          }
+                          onClick={() =>
+                            user.banned
+                              ? setReactivatingUser(user)
+                              : setSuspendingUser(user)
+                          }
+                        />
+                      }
+                    >
+                      {user.banned ? (
+                        <UserCheck className="h-4 w-4" />
+                      ) : (
+                        <UserX className="h-4 w-4" />
+                      )}
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>
@@ -128,15 +132,17 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                     </TooltipContent>
                   </Tooltip>
                   <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="destructive"
-                        size="icon"
-                        aria-label={t('deleteTooltip')}
-                        onClick={() => setDeletingUser(user)}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          variant="destructive"
+                          size="icon"
+                          aria-label={t('deleteTooltip')}
+                          onClick={() => setDeletingUser(user)}
+                        />
+                      }
+                    >
+                      <Trash2 className="h-4 w-4" />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('deleteTooltip')}</p>

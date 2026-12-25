@@ -1,10 +1,11 @@
 import { Check } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import type { LowStockNotification } from '@/features/notifications/types';
 import { Link } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 
 interface LowStockNoticeProps {
   notification: LowStockNotification;
@@ -36,11 +37,13 @@ export function LowStockNotice({
         </p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" size="sm" asChild>
-          <Link href="/dashboard/products" onClick={onNavigate}>
-            {t('viewProducts')}
-          </Link>
-        </Button>
+        <Link
+          href="/dashboard/products"
+          onClick={onNavigate}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
+          {t('viewProducts')}
+        </Link>
         <Button
           variant="outline"
           size="icon"

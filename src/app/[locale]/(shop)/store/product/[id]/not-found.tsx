@@ -1,8 +1,9 @@
 import { ArrowLeft, PackageX } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 export default async function ProductNotFound() {
   const t = await getTranslations('ProductNotFound');
@@ -26,16 +27,16 @@ export default async function ProductNotFound() {
           </div>
 
           <div className="enter-rise animation-delay-500">
-            <Button
-              variant="brand"
-              asChild
-              className="transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"
+            <Link
+              href="/store"
+              className={cn(
+                buttonVariants({ variant: 'brand' }),
+                'transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl',
+              )}
             >
-              <Link href="/store">
-                <ArrowLeft />
-                {t('backToStore')}
-              </Link>
-            </Button>
+              <ArrowLeft />
+              {t('backToStore')}
+            </Link>
           </div>
         </div>
       </div>

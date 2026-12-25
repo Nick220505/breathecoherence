@@ -13,7 +13,7 @@
 - **Email:** Resend
 - **AI:** Google Gemini (via AI SDK)
 - **Translations:** DeepL + next-intl
-- **UI:** shadcn/ui (New York style) + Tailwind CSS v4 + Radix UI
+- **UI:** shadcn/ui on Base UI (`@base-ui/react`), with the New York look + Tailwind CSS v4
 - **Forms:** React Hook Form + Zod validation (see [UI Components](#ui-components))
 - **i18n:** next-intl (English + other languages)
 - **Product photos:** Vercel Blob
@@ -286,7 +286,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Server Components:** Default for all pages unless client interactivity needed
 - **Client Components:** Mark with `'use client'` directive at top
 - **React Compiler:** `reactCompiler` is on, so React already remembers values and functions between renders in the browser. Write plain functions and values, without `useMemo`, `useCallback` or `memo`. The files that shadcn generates in `src/components/ui` keep theirs. The compiler skips a component that has `finally` or `throw` inside a `try`: it still works, only without that help. The component tests run without the compiler, so check forms and lists in the browser with a production build. A child that receives `form` as a prop or from `useFormContext` reads `errors`, `isValid` or `isSubmitting` with `useFormState({ control })`, never from `form.formState`, because the compiler keeps the first value it read.
-- **Links and menus:** A link that looks like a button is `<Button asChild><Link /></Button>`, never a button inside a link. The trigger of a menu or dialog is the button itself, so it announces whether it is open.
+- **Links and menus:** A link that looks like a button is `<Link className={cn(buttonVariants({ variant, size }))}>` (`cn` removes the classes that `size` replaces), never a `Button` that renders a link, because Base UI announces it as a button, and never a button inside a link. A link inside a menu is `<DropdownMenuLinkItem render={<Link />}>`. A trigger or a close button takes its look with `render={<Button />}`; there is no `asChild`. Base UI adds hidden elements next to an open trigger, so the container of a trigger leaves its space with `gap-*`, never with `space-x-*` or `space-y-*`. The trigger of a menu or dialog is the button itself, so it announces whether it is open.
 - **Form errors:** Mark the field with `aria-invalid` and connect its message with `aria-describedby` (`TextField` already does it). An error that does not belong to a field has `role="alert"`.
 - **Server-only code:** Add `import 'server-only'` at top of repository.ts and service.ts. It MUST be the side-effect import form `import 'server-only';`, never the bare string statement `'server-only';`. The bare string is just an inert expression statement — it does NOT load the `server-only` package and provides ZERO protection.
 
@@ -487,7 +487,7 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 ### UI Components
 
-- **shadcn/ui:** Use components from `@/components/ui`. They are our own code, with our own changes (the `brand` button, translated close labels, `Field` spacing). To add or update one, look at it first with `npx shadcn@latest add <component> --diff` and bring over only what is needed, importing `cn` from `@/lib/utils`. Never run `shadcn apply` or `shadcn add --overwrite`: they replace those changes. Stay on Radix and the `new-york` style.
+- **shadcn/ui:** Use components from `@/components/ui`. They are our own code, with our own changes (the `brand` button, translated close labels, `Field` spacing). To add or update one, look at it first with `npx shadcn@latest add <component> --diff` and bring over only what is needed, importing `cn` from `@/lib/utils`. Never run `shadcn apply` or `shadcn add --overwrite`: they replace those changes. The components use Base UI with the classes of the old `new-york` style, so bring over the behavior of a new version and keep our classes. Do not add Radix.
 - **Icons next to text:** Leave the space to the container, never to the icon: no `mr-2` on it. `Button` already sets the size and the space of its icons, so inside one write just `<Plus />`. Anywhere else, put `gap-2` on the container and `size-4` on the icon.
 - **Loading spinners:** Use `<Spinner />` from `@/components/ui/spinner`, never an icon with `animate-spin`. It is silent for screen readers because the text next to it already says what is happening. When there is no visible text, add `role="status"` and a translated `aria-label`. Change its size with `size-*`, not with `h-*` and `w-*`. Do not give it a margin (`mr-2`): `Button` already leaves a gap between its children, and any other container uses `gap-2`.
 - **Loading texts:** the spinner already shows that something is in progress, so the text next to it does not end in three dots: `Saving`, not `Saving...`. A button or a message that says it is working always shows a `Spinner`. Three dots are only for text that is cut and for the hint of an empty field, like the one of the chat.
@@ -529,7 +529,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 - **Shared form pieces:** `FormError` shows the error of the whole form (`form.formState.errors.root?.message`), `TextField` is a field with its label and message, and `CodeInput` asks for the 6-digit code. They are in `src/components`. The sign-in pages use `AuthCard` from `src/app/[locale]/(auth)/components` for the logo and the frame.
 - **Toasts:** Use `sonner` for notifications
-- **Dialogs:** Use Radix UI Dialog from shadcn/ui. A question that cannot be undone uses `AlertDialog`, which a click outside does not close
+- **Dialogs:** Use `Dialog` from `@/components/ui/dialog`. A question that cannot be undone uses `AlertDialog`, which a click outside does not close
+- **Selects:** Give `Select` an `items` list of `{ value, label }` and build its options from the same list. Without it, the closed select shows the value and not its label. An empty `value` is `null`, never `''`: with an empty text, Base UI sends `null` to the form when the options change. A closed list stays hidden in the page, so a browser test that opens another list first waits until the `listbox` is hidden.
 - **Charts:** Recharts inside `ChartContainer`, with `ChartTooltipContent` and `ChartLegendContent` from `@/components/ui/chart`. Use `var(--primary)` for one series and the `--chart-*` colors for several
 - **Component organization:** Use `index.tsx` pattern - main component in `index.tsx`, child components in the same folder. A page whose `components` folder holds a single main component does not need another folder inside it.
 - **Hooks of a component:** When loading data or sending requests makes a component hard to follow, move that part to a `use-*.ts` file next to it. A hook cannot call `useTranslations`: it returns the data and the error code, and the component chooses the text. `useCheckoutPayment` and `useOrderReceipt` show the pattern.

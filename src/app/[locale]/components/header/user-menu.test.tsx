@@ -129,7 +129,9 @@ describe('UserMenu', () => {
 
     await user.click(menuButton);
 
-    expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    await waitFor(() =>
+      expect(menuButton).toHaveAttribute('aria-expanded', 'true'),
+    );
   });
 
   test('loads the home page again after signing out', async () => {

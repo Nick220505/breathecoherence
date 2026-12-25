@@ -1,10 +1,11 @@
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import type { RefundNotification } from '@/features/notifications/types';
 import { Link } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 interface RefundNoticeProps {
   notification: RefundNotification;
@@ -32,11 +33,13 @@ export function RefundNotice({
           {formatDate(notification.createdAt, locale)}
         </p>
       </div>
-      <Button variant="outline" size="sm" asChild>
-        <Link href="/dashboard/orders" onClick={onNavigate}>
-          {t('viewOrders')}
-        </Link>
-      </Button>
+      <Link
+        href="/dashboard/orders"
+        onClick={onNavigate}
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+      >
+        {t('viewOrders')}
+      </Link>
     </>
   );
 }
