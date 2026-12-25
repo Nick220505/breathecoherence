@@ -445,6 +445,7 @@ Every variable read in `src` is documented in `README.md` and listed with its pu
 - **Dynamic routes:** Use the `@pathParams` tag (not `@param`) for routes with `[id]` or other dynamic segments
 - **Status codes:** Prefix the response type with its status code when it is not 200 (`@response 201:Product` for creation, `@response 204` for no content)
 - **Public endpoints:** State that the endpoint is public in its `@description`
+- **Handwritten schemas:** `next-openapi-gen` cannot read the columns of a Drizzle table. It also leaves out a type that another type uses in `Pick` or `Omit` before a route returns it, and it describes `Category` with the fields of `categorySchema` because of the name. Write such a type in `docs/openapi-schemas.json`, which replaces the generated one. `docs/openapi.test.ts` fails when it differs from its table or when `public/openapi.json` has a reference without a definition.
 - **Build integration:** OpenAPI spec is automatically generated during build (`npm run build`) to `public/openapi.json`
 - **Documentation UI:** Access the interactive API documentation at `/api-docs` (Scalar UI)
 - **Example:** See [Standard API Route Pattern](#standard-api-route-pattern) below. In the codebase, `src/app/api/categories/route.ts` and `src/app/api/categories/[id]/route.ts` follow the documentation pattern.
