@@ -48,7 +48,7 @@ export function ShippingFormFields({
             name="name"
             label={t('name')}
             icon={FileText}
-            autoComplete="name"
+            autoComplete="shipping name"
             placeholder={t('placeholder.name')}
           />
           <TextField
@@ -57,7 +57,7 @@ export function ShippingFormFields({
             type="email"
             label={t('email')}
             icon={Mail}
-            autoComplete="email"
+            autoComplete="shipping email"
             placeholder={t('placeholder.email')}
           />
           <TextField
