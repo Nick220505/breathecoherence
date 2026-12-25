@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -28,11 +28,11 @@ import type { ErrorResponse } from '@/lib/types';
 
 import { CalendarGrid } from '../calendar-grid';
 import { CalendarNavigation } from '../calendar-navigation';
+import { usePolledWeek } from '../use-polled-week';
 import { AgendaSlot } from './agenda-slot';
 import { AgendaToolbar } from './agenda-toolbar';
 import { AppointmentDetailsDialog } from './appointment-details-dialog';
 import { ScheduleBlockDialog } from './schedule-block-dialog';
-import { useAgenda } from './use-agenda';
 
 interface TherapistAgendaProps {
   therapistId: string;
@@ -46,6 +46,35 @@ interface SelectedSlot {
   hour: number;
   isBlocked: boolean;
 }
+
+interface AgendaWeek {
+  appointments: TherapistAppointmentDetails[];
+  slots: ScheduledAppointmentSlot[];
+}
+
+const loadAgendaWeek = async (
+  weekStart: string,
+  signal: AbortSignal,
+): Promise<AgendaWeek> => {
+  const [appointmentsResponse, slotsResponse] = await Promise.all([
+    fetch(
+      `/api/therapeutic-appointments/therapist-details?weekStart=${weekStart}`,
+      { cache: 'no-store', signal },
+    ),
+    fetch(`/api/therapeutic-appointments/availability?weekStart=${weekStart}`, {
+      cache: 'no-store',
+      signal,
+    }),
+  ]);
+  if (!appointmentsResponse.ok || !slotsResponse.ok)
+    throw new Error('Failed to refresh the therapist agenda');
+
+  const appointments: TherapistAppointmentDetails[] =
+    await appointmentsResponse.json();
+  const slots: ScheduledAppointmentSlot[] = await slotsResponse.json();
+
+  return { appointments, slots };
+};
 
 export function TherapistAgenda({
   therapistId,
@@ -63,12 +92,19 @@ export function TherapistAgenda({
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
   const weekStart = getWeekStart(selectedDate);
 
-  const { appointments, slots, isLoading, isOutdated, refresh } = useAgenda({
+  const { week, isLoading, hasError, refresh } = usePolledWeek({
     weekStart,
     initialWeekStart: getWeekStart(initialDate),
-    initialSlots,
-    initialAppointments,
+    initialWeek: { appointments: initialAppointments, slots: initialSlots },
+    intervalMilliseconds: 10_000,
+    loadWeek: loadAgendaWeek,
   });
+  const { appointments, slots } = week;
+
+  useEffect(() => {
+    window.addEventListener('appointments:refresh', refresh);
+    return () => window.removeEventListener('appointments:refresh', refresh);
+  }, [refresh]);
 
   const isDayView = view === 'DAY';
   const navigationDays = isDayView ? 1 : 7;
@@ -150,7 +186,7 @@ export function TherapistAgenda({
         <CardDescription>{t('description')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isOutdated && (
+        {hasError && (
           <p className="text-destructive text-sm" role="alert">
             {t('loadError')}
           </p>
