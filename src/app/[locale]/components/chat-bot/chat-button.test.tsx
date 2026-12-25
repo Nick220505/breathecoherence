@@ -7,18 +7,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({
-      children,
-      onClick,
-    }: {
-      children: React.ReactNode;
-      onClick?: () => void;
-    }) => <div onClick={onClick}>{children}</div>,
-  },
-}));
-
 vi.mock('lucide-react', () => ({
   MessageCircle: () => <div data-testid="message-circle-icon">Icon</div>,
 }));

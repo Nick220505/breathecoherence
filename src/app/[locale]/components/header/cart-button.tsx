@@ -1,12 +1,20 @@
 'use client';
 
 import { ShoppingCart } from 'lucide-react';
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
+import {
+  Empty,
+  EmptyContent,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty';
 import {
   Sheet,
   SheetContent,
@@ -25,10 +33,7 @@ export function CartButton() {
   const router = useRouter();
   const t = useTranslations('CartButton');
   const locale = useLocale();
-  const { cart, isCartOpen, setIsCartOpen, getTotalPrice, getTotalItems } =
-    useCart();
-
-  const totalItems = getTotalItems();
+  const { cart, isCartOpen, setIsCartOpen, total, totalItems } = useCart();
 
   const handleCheckout = () => {
     setIsCartOpen(false);
@@ -44,13 +49,9 @@ export function CartButton() {
           className="bg-background/50 hover:bg-background/80 relative duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90"
           aria-label={t('open', { count: totalItems })}
         >
-          <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            className="bg-primary text-primary-foreground absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs"
-          >
+          <span className="bg-primary text-primary-foreground motion-safe:animate-in motion-safe:zoom-in-0 absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs">
             {totalItems}
-          </motion.span>
+          </span>
           <ShoppingCart className="h-5 w-5" />
         </Button>
       </SheetTrigger>
@@ -66,65 +67,54 @@ export function CartButton() {
         <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
           <div className="flex-1 space-y-4 overflow-y-auto">
             <CartChangesNotice />
-            <LayoutGroup>
-              <AnimatePresence mode="popLayout">
-                {cart.length === 0 ? (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    className="flex h-full flex-col items-center justify-center space-y-4 text-center"
+            {cart.length === 0 ? (
+              <Empty className="enter-zoom h-full">
+                <EmptyHeader>
+                  <EmptyMedia>
+                    <ShoppingCart />
+                  </EmptyMedia>
+                  <EmptyTitle>{t('empty')}</EmptyTitle>
+                </EmptyHeader>
+                <EmptyContent>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setIsCartOpen(false);
+                      router.push('/store');
+                    }}
                   >
-                    <motion.div
-                      initial={{ scale: 0 }}
-                      animate={{ scale: 1 }}
-                      transition={{ type: 'spring', bounce: 0.5 }}
+                    {t('browse')}
+                  </Button>
+                </EmptyContent>
+              </Empty>
+            ) : (
+              <div>
+                <AnimatePresence initial={false}>
+                  {cart.map((item) => (
+                    <m.div
+                      key={getCartLineId(item)}
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="overflow-hidden"
                     >
-                      <ShoppingCart className="text-muted-foreground/50 h-12 w-12" />
-                    </motion.div>
-                    <p className="text-muted-foreground text-lg">
-                      {t('empty')}
-                    </p>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setIsCartOpen(false);
-                        router.push('/store');
-                      }}
-                      className="mt-4"
-                    >
-                      {t('browse')}
-                    </Button>
-                  </motion.div>
-                ) : (
-                  <motion.div layout className="space-y-4">
-                    {cart.map((item) => (
-                      <motion.div
-                        key={getCartLineId(item)}
-                        initial={{ opacity: 0, x: 20, scale: 0.95 }}
-                        animate={{ opacity: 1, x: 0, scale: 1 }}
-                        exit={{ opacity: 0, x: 20, scale: 0.95 }}
-                        layout
-                      >
+                      <div className="pb-4">
                         <CartLine item={item} />
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </LayoutGroup>
+                      </div>
+                    </m.div>
+                  ))}
+                </AnimatePresence>
+              </div>
+            )}
           </div>
 
           {cart.length > 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mt-4 space-y-4 border-t pt-4"
-            >
+            <div className="enter-rise mt-4 space-y-4 border-t pt-4">
               <div>
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{t('subtotal')}</span>
                   <span className="text-lg font-bold">
-                    {formatMoney(getTotalPrice(), locale)}
+                    {formatMoney(total, locale)}
                   </span>
                 </div>
                 <p className="text-muted-foreground text-sm">
@@ -138,7 +128,7 @@ export function CartButton() {
               >
                 {t('checkout')}
               </Button>
-            </motion.div>
+            </div>
           )}
         </div>
       </SheetContent>

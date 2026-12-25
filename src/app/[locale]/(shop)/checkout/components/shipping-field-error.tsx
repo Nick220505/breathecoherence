@@ -1,5 +1,4 @@
 import { AlertCircle } from 'lucide-react';
-import { motion } from 'motion/react';
 
 interface ShippingFieldErrorProps {
   id: string;
@@ -13,14 +12,12 @@ export function ShippingFieldError({
   if (!message) return null;
 
   return (
-    <motion.p
+    <p
       id={id}
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex items-center gap-1 text-sm text-red-500"
+      className="enter-from-top text-destructive flex items-center gap-1 text-sm"
     >
       <AlertCircle className="h-4 w-4" />
       {message}
-    </motion.p>
+    </p>
   );
 }

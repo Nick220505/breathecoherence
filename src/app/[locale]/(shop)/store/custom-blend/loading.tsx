@@ -10,7 +10,7 @@ export default async function CustomBlendLoading() {
       <Spinner
         role="status"
         aria-label={t('loading')}
-        className="text-primary size-12"
+        className="text-brand size-12"
       />
     </div>
   );

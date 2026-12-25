@@ -197,6 +197,27 @@
       "when": 1798166281744,
       "tag": "0027_activity_log",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798176332536,
+      "tag": "0028_deleted_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798176907348,
+      "tag": "0029_suspended_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798179188505,
+      "tag": "0030_ambiguous_weapon_omega",
+      "breakpoints": true
     }
   ]
 }

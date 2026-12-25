@@ -93,7 +93,7 @@ export function ProductImageField({
               <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border-2 border-dashed">
                 {isReadingImage && (
                   <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-xs">
-                    <Spinner className="text-primary size-6" />
+                    <Spinner className="text-brand size-6" />
                   </div>
                 )}
                 {field.value ? (

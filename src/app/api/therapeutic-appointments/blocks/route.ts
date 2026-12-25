@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { ScheduleBlockNotAllowedError } from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
 import { updateScheduleBlocksSchema } from '@/features/appointments/validators';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
@@ -26,7 +27,7 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    if (session.user.role !== 'THERAPIST') {
+    if (!hasPermission(session.user.role, { schedule: ['manage'] })) {
       return NextResponse.json<ErrorResponse>(
         { error: 'Therapist access required' },
         { status: 403 },
