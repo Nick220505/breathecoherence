@@ -1,11 +1,12 @@
 import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import type { RecommendedProduct } from '@/features/chat/types';
 import { getProductImage } from '@/features/products/product-image';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 interface ProductRecommendationProps {
   product: RecommendedProduct;
@@ -45,18 +46,15 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
           )}
         </div>
       </div>
-      <Button
-        asChild
-        size="sm"
-        variant="outline"
-        className="border-brand-500/30 hover:bg-brand-500/10 h-auto w-18 shrink-0 px-2 py-2 text-center text-xs leading-tight whitespace-normal"
+      <Link
+        href={{ pathname: '/store/product/[id]', params: { id: product.id } }}
+        className={cn(
+          buttonVariants({ size: 'sm', variant: 'outline' }),
+          'border-brand-500/30 hover:bg-brand-500/10 h-auto w-18 shrink-0 px-2 py-2 text-center text-xs leading-tight whitespace-normal',
+        )}
       >
-        <Link
-          href={{ pathname: '/store/product/[id]', params: { id: product.id } }}
-        >
-          {t('viewDetails')}
-        </Link>
-      </Button>
+        {t('viewDetails')}
+      </Link>
     </div>
   );
 }

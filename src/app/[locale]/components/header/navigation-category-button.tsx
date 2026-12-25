@@ -3,7 +3,7 @@
 import { useSearchParams } from 'next/navigation';
 import type { Locale } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import {
   getCategoryHref,
   getCategoryParam,
@@ -26,20 +26,18 @@ export function NavigationCategoryButton({
   const active = searchParams.get(getCategoryParam(locale)) === categoryKey;
 
   return (
-    <Button
-      variant="ghost"
+    <Link
+      href={getCategoryHref(locale, categoryKey)}
+      aria-current={active ? 'page' : undefined}
       className={cn(
-        'hover:bg-primary/10 flex w-full items-center justify-start gap-2 transition-colors duration-300 md:w-auto',
-        active && 'bg-primary/10 font-semibold',
+        buttonVariants({ variant: 'ghost' }),
+        cn(
+          'hover:bg-primary/10 flex w-full items-center justify-start gap-2 transition-colors duration-300 md:w-auto',
+          active && 'bg-primary/10 font-semibold',
+        ),
       )}
-      asChild
     >
-      <Link
-        href={getCategoryHref(locale, categoryKey)}
-        aria-current={active ? 'page' : undefined}
-      >
-        {categoryName}
-      </Link>
-    </Button>
+      {categoryName}
+    </Link>
   );
 }

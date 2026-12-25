@@ -119,8 +119,6 @@ describe('ProductDetails', () => {
   );
 
   test('adds a flower essence with the chosen base', async () => {
-    Element.prototype.hasPointerCapture = vi.fn(() => false);
-    Element.prototype.scrollIntoView = vi.fn();
     const user = userEvent.setup({ pointerEventsCheck: 0 });
     render(
       <ProductDetails

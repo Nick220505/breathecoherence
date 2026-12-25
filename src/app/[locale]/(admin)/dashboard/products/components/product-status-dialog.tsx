@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,7 +20,7 @@ import type { ProductWithCategory } from '@/features/products/types';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface ProductStatusDialogProps extends React.ComponentProps<typeof Dialog> {
+interface ProductStatusDialogProps extends ControlledDialogProps {
   product: ProductWithCategory;
 }
 
@@ -77,8 +78,8 @@ export function ProductStatusDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">{t('cancel')}</Button>
+          <DialogClose render={<Button variant="outline" />}>
+            {t('cancel')}
           </DialogClose>
           <Button
             variant={product.isActive ? 'destructive' : 'default'}

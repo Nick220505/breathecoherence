@@ -1,11 +1,12 @@
 import { useLocale, useTranslations } from 'next-intl';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { formatHour } from '@/features/appointments/dates';
 import type { AppointmentNotification } from '@/features/appointments/types';
 import { Link } from '@/i18n/navigation';
 import { formatCalendarDate, formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 import { AppointmentNoticeText } from './appointment-notice-text';
 
@@ -67,18 +68,17 @@ export function AppointmentNotice({
             </p>
           )}
       </div>
-      <Button variant="outline" size="sm" asChild>
-        <Link
-          href={
-            isCustomer
-              ? { pathname: '/account', hash: 'appointments' }
-              : '/therapeutic-appointments'
-          }
-          onClick={onNavigate}
-        >
-          {t('viewAppointments')}
-        </Link>
-      </Button>
+      <Link
+        href={
+          isCustomer
+            ? { pathname: '/account', hash: 'appointments' }
+            : '/therapeutic-appointments'
+        }
+        onClick={onNavigate}
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+      >
+        {t('viewAppointments')}
+      </Link>
     </>
   );
 }

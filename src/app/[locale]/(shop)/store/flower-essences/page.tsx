@@ -2,11 +2,12 @@ import type { Metadata } from 'next';
 import { useLocale, useTranslations } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { getCategoryHref } from '@/features/categories/category-link';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
 import { getPageAlternates } from '@/lib/site-metadata';
+import { cn } from '@/lib/utils';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -66,16 +67,15 @@ export default function FlowerEssencesPage() {
 
           <div className="flex flex-col items-center space-y-6 pt-8">
             <div className="via-brand-500/20 h-px w-full max-w-xs bg-linear-to-r from-transparent to-transparent" />
-            <Button
-              variant="brand"
-              size="lg"
-              className="h-auto px-8 py-6 text-lg shadow-lg"
-              asChild
+            <Link
+              href={getCategoryHref(locale, FLOWER_ESSENCE_SLUG)}
+              className={cn(
+                buttonVariants({ variant: 'brand', size: 'lg' }),
+                'h-auto px-8 py-6 text-lg shadow-lg',
+              )}
             >
-              <Link href={getCategoryHref(locale, FLOWER_ESSENCE_SLUG)}>
-                {t('cta')}
-              </Link>
-            </Button>
+              {t('cta')}
+            </Link>
           </div>
         </div>
       </div>

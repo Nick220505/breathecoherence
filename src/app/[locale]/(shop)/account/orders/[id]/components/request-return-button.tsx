@@ -148,7 +148,7 @@ export function RequestReturnButton({
                     {t('type.label')}
                   </FieldLegend>
                   <RadioGroup
-                    ref={field.ref}
+                    inputRef={field.ref}
                     name={field.name}
                     value={field.value}
                     onValueChange={field.onChange}
@@ -258,10 +258,8 @@ export function RequestReturnButton({
             <FormError message={form.formState.errors.root?.message} />
 
             <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline" type="button">
-                  {t('cancel')}
-                </Button>
+              <DialogClose render={<Button variant="outline" type="button" />}>
+                {t('cancel')}
               </DialogClose>
               <Button type="submit" disabled={isPending}>
                 {isPending && <Spinner />}

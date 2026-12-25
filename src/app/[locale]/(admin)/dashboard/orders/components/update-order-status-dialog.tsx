@@ -7,6 +7,7 @@ import { useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -41,9 +42,7 @@ import {
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface UpdateOrderStatusDialogProps extends React.ComponentProps<
-  typeof Dialog
-> {
+interface UpdateOrderStatusDialogProps extends ControlledDialogProps {
   order: OrderWithUser;
 }
 
@@ -115,7 +114,10 @@ export function UpdateOrderStatusDialog({
   };
 
   const paymentWarning = getPaymentWarning();
-  const nextStatuses = getNextOrderStatuses(order);
+  const nextStatuses = getNextOrderStatuses(order).map((status) => ({
+    value: status,
+    label: t(`status.${status.toLowerCase()}`),
+  }));
   const hasReturns =
     order.returnedUnits > 0 ||
     order.exchangedUnits > 0 ||
@@ -156,8 +158,9 @@ export function UpdateOrderStatusDialog({
                     {t('statusLabel')}
                   </FieldLabel>
                   <Select
+                    items={nextStatuses}
                     name={field.name}
-                    value={field.value ?? ''}
+                    value={field.value ?? null}
                     onValueChange={field.onChange}
                     disabled={nextStatuses.length === 0}
                   >
@@ -173,9 +176,9 @@ export function UpdateOrderStatusDialog({
                       <SelectValue placeholder={t('statusPlaceholder')} />
                     </SelectTrigger>
                     <SelectContent>
-                      {nextStatuses.map((status) => (
-                        <SelectItem key={status} value={status}>
-                          {t(`status.${status.toLowerCase()}`)}
+                      {nextStatuses.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -191,10 +194,16 @@ export function UpdateOrderStatusDialog({
             <FormError message={form.formState.errors.root?.message} />
 
             <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline" type="button" disabled={isPending}>
-                  {t('cancel')}
-                </Button>
+              <DialogClose
+                render={
+                  <Button
+                    variant="outline"
+                    type="button"
+                    disabled={isPending}
+                  />
+                }
+              >
+                {t('cancel')}
               </DialogClose>
               <Button type="submit" disabled={isPending || !selectedStatus}>
                 {isPending ? (

@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import type { ReportFilter } from '@/features/dashboard/validators';
 import messages from '@/messages/es.json';
@@ -34,11 +34,6 @@ const submitDates = async (from: string, to: string) => {
   await user.type(screen.getByLabelText('Hasta'), to);
   await user.click(screen.getByRole('button', { name: 'Ver reporte' }));
 };
-
-beforeEach(() => {
-  Element.prototype.hasPointerCapture = vi.fn(() => false);
-  Element.prototype.scrollIntoView = vi.fn();
-});
 
 afterEach(() => {
   cleanup();

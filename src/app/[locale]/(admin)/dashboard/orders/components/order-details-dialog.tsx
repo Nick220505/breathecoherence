@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { OrderItemName } from '@/components/order-item-name';
 import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { ReturnRequestList } from '@/components/return-request-list';
@@ -19,7 +20,7 @@ import { formatCalendarDate } from '@/lib/format-date';
 
 import { RefundList } from './refund-list';
 
-interface OrderDetailsDialogProps extends React.ComponentProps<typeof Dialog> {
+interface OrderDetailsDialogProps extends ControlledDialogProps {
   orderId: string;
 }
 

@@ -5,14 +5,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
-import type { AlertDialog } from '@/components/ui/alert-dialog';
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import type { Category } from '@/features/categories/schema';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface DeleteCategoryDialogProps extends React.ComponentProps<
-  typeof AlertDialog
-> {
+interface DeleteCategoryDialogProps extends ControlledDialogProps {
   category: Category;
 }
 

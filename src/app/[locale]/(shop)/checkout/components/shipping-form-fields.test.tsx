@@ -50,8 +50,8 @@ describe('ShippingFormFields', () => {
   });
 
   test.each([
-    ['name', 'name'],
-    ['email', 'email'],
+    ['name', 'shipping name'],
+    ['email', 'shipping email'],
     ['address', 'shipping street-address'],
     ['city', 'shipping address-level2'],
     ['state', 'shipping address-level1'],
@@ -65,17 +65,22 @@ describe('ShippingFormFields', () => {
     );
   });
 
-  test('sends the state that the browser filled in', async () => {
+  test.each([
+    ['FL', 'FL'],
+    ['Florida', 'FL'],
+    ['DC', 'DC'],
+    ['District of Columbia', 'DC'],
+  ])('sends the state when the browser fills in %s', async (text, state) => {
     const user = userEvent.setup();
     const { container } = renderForm({ state: '' });
-    const nativeSelect = container.querySelector('select[name="state"]');
-    if (!nativeSelect) throw new Error('The native state list is missing');
+    const stateInput = container.querySelector('input[name="state"]');
+    if (!stateInput) throw new Error('The state input is missing');
 
-    fireEvent.change(nativeSelect, { target: { value: 'FL' } });
+    fireEvent.change(stateInput, { target: { value: text } });
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
     expect(mockSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ state: 'FL' }),
+      expect.objectContaining({ state }),
       expect.anything(),
     );
   });

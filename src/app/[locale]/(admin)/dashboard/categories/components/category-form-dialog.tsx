@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
 import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
@@ -30,7 +31,7 @@ import {
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface CategoryFormDialogProps extends React.ComponentProps<typeof Dialog> {
+interface CategoryFormDialogProps extends ControlledDialogProps {
   category?: Category;
 }
 
@@ -146,10 +147,8 @@ export function CategoryFormDialog({
           </div>
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline" type="button">
-                {t('cancel')}
-              </Button>
+            <DialogClose render={<Button variant="outline" type="button" />}>
+              {t('cancel')}
             </DialogClose>
             <Button type="submit" disabled={isPending}>
               {isPending ? (
