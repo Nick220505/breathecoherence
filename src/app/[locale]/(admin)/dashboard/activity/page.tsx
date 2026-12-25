@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { activityService } from '@/features/activity/service';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 import { pageNumberSchema } from '@/lib/pagination';
@@ -33,7 +34,7 @@ export default async function ActivityPage({
   const session = await authService.getSession();
   const locale = await getLocale();
 
-  if (session?.user?.role !== 'ADMIN') {
+  if (!hasPermission(session?.user.role, { activity: ['view'] })) {
     return redirect({ href: '/dashboard', locale });
   }
 

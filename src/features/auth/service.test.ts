@@ -24,6 +24,10 @@ describe('authService.getSession', () => {
     expect(await getSessionOf(null)).toBeNull();
   });
 
+  test('answers null to a suspended person whose session is still open', async () => {
+    expect(await getSessionOf({ role: 'EMPLOYEE', banned: true })).toBeNull();
+  });
+
   test.each([false, null])(
     'an administrator without two-step sign-in (%s) has the access of a customer',
     async (twoFactorEnabled) => {
