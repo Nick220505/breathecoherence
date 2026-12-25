@@ -4,7 +4,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { OrderItemName } from '@/components/order-item-name';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import type { ReturnRequestNotification } from '@/features/notifications/types';
 import type { ResolvedReturnRequest } from '@/features/orders/types';
@@ -12,6 +12,7 @@ import type { DecideReturnRequest } from '@/features/orders/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 interface ReturnRequestNoticeProps {
   notification: ReturnRequestNotification;
@@ -153,17 +154,16 @@ export function ReturnRequestNotice({
           </Button>
         </div>
       ) : (
-        <Button variant="outline" size="sm" asChild>
-          <Link
-            href={{
-              pathname: '/account/orders/[id]',
-              params: { id: notification.orderId },
-            }}
-            onClick={onNavigate}
-          >
-            {t('viewOrder')}
-          </Link>
-        </Button>
+        <Link
+          href={{
+            pathname: '/account/orders/[id]',
+            params: { id: notification.orderId },
+          }}
+          onClick={onNavigate}
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
+        >
+          {t('viewOrder')}
+        </Link>
       )}
     </>
   );

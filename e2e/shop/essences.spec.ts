@@ -21,6 +21,7 @@ const addBlend = async (page: Page, names: string[]) => {
   for (const [index, name] of names.entries()) {
     await page.getByRole('combobox', { name: `Essence ${index + 1}` }).click();
     await page.getByRole('option', { name, exact: true }).click();
+    await expect(page.getByRole('listbox')).toBeHidden();
   }
   await page.getByRole('button', { name: 'Add Custom Blend to Cart' }).click();
 };
@@ -37,7 +38,7 @@ test('a customer orders a blend and an essence', async ({ page, customer }) => {
 
   await page.goto('/en/checkout');
   await fillAddress(page);
-  await page.getByLabel('Pay at physical location').click();
+  await page.getByRole('radio', { name: 'Pay at physical location' }).click();
   await page.getByRole('button', { name: 'Place Order' }).click();
   await page.getByRole('link', { name: 'View Order' }).click();
   await expect(page.getByText(/Beech, Centaury/).first()).toBeVisible();

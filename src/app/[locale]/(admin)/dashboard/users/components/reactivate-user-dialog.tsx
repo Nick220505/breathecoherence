@@ -4,6 +4,7 @@ import { useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,9 +20,7 @@ import type { UserSummary } from '@/features/users/types';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
-interface ReactivateUserDialogProps extends React.ComponentProps<
-  typeof Dialog
-> {
+interface ReactivateUserDialogProps extends ControlledDialogProps {
   user: UserSummary;
 }
 
@@ -65,10 +64,10 @@ export function ReactivateUserDialog({
           <DialogDescription>{t('description')}</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={isPending}>
-              {t('cancel')}
-            </Button>
+          <DialogClose
+            render={<Button variant="outline" disabled={isPending} />}
+          >
+            {t('cancel')}
           </DialogClose>
           <Button
             disabled={isPending}

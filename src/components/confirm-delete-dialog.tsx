@@ -1,6 +1,7 @@
-import { useRef, useTransition } from 'react';
+import { useTransition } from 'react';
 import { useTranslations } from 'next-intl';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -13,9 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 
-interface ConfirmDeleteDialogProps extends React.ComponentProps<
-  typeof AlertDialog
-> {
+interface ConfirmDeleteDialogProps extends ControlledDialogProps {
   title: string;
   description: string;
   onConfirm: () => Promise<void>;
@@ -29,21 +28,10 @@ export function ConfirmDeleteDialog({
 }: Readonly<ConfirmDeleteDialogProps>) {
   const t = useTranslations('ConfirmDeleteDialog');
   const [isPending, startTransition] = useTransition();
-  const openerRef = useRef<Element>(null);
 
   return (
     <AlertDialog {...props}>
-      <AlertDialogContent
-        onOpenAutoFocus={() => {
-          openerRef.current = document.activeElement;
-        }}
-        onCloseAutoFocus={(event) => {
-          if (openerRef.current instanceof HTMLElement) {
-            event.preventDefault();
-            openerRef.current.focus();
-          }
-        }}
-      >
+      <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

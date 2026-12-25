@@ -9,7 +9,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
@@ -31,6 +31,7 @@ import {
 } from '@/features/products/validators';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 const NO_ESSENCE = 'none';
 
@@ -67,6 +68,15 @@ export function CustomBlendForm({
     const product = flowerEssences.find(({ id }) => id === essence.id);
     return !product || product.stock === 0 || canAddToCart(product);
   });
+  const baseOptions = [
+    { value: 'brandy', label: t('base.brandy') },
+    { value: 'water', label: t('base.water') },
+  ];
+  const essenceOptions = flowerEssences.map(({ id, name, stock }) => ({
+    value: id,
+    label: stock === 0 ? t('essence.outOfStock', { name }) : name,
+    isOutOfStock: stock === 0,
+  }));
   const hasEnoughEssences =
     flowerEssences.filter((essence) => essence.stock > 0).length >= 2;
 
@@ -152,13 +162,15 @@ export function CustomBlendForm({
             </div>
 
             <div className="mb-12">
-              <Button
-                variant="outline"
-                className="border-brand-500/20 hover:bg-brand-500/5 w-full"
-                asChild
+              <Link
+                href="/store/flower-essences"
+                className={cn(
+                  buttonVariants({ variant: 'outline' }),
+                  'border-brand-500/20 hover:bg-brand-500/5 w-full',
+                )}
               >
-                <Link href="/store/flower-essences">{t('learnMore')}</Link>
-              </Button>
+                {t('learnMore')}
+              </Link>
             </div>
 
             <div className="border-brand-500/10 space-y-6 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
@@ -172,12 +184,13 @@ export function CustomBlendForm({
                       <span className="text-destructive">*</span>
                     </FieldLabel>
                     <Select
-                      onValueChange={(value: string) => {
+                      items={baseOptions}
+                      onValueChange={(value) => {
                         if (value === 'brandy' || value === 'water') {
                           field.onChange(value);
                         }
                       }}
-                      value={field.value}
+                      value={field.value || null}
                     >
                       <SelectTrigger
                         ref={field.ref}
@@ -187,11 +200,12 @@ export function CustomBlendForm({
                       >
                         <SelectValue placeholder={t('base.placeholder')} />
                       </SelectTrigger>
-                      <SelectContent className="max-h-[200px] overflow-y-auto">
-                        <SelectItem value="brandy">
-                          {t('base.brandy')}
-                        </SelectItem>
-                        <SelectItem value="water">{t('base.water')}</SelectItem>
+                      <SelectContent className="max-h-[200px]">
+                        {baseOptions.map(({ value, label }) => (
+                          <SelectItem key={value} value={value}>
+                            {label}
+                          </SelectItem>
+                        ))}
                       </SelectContent>
                     </Select>
                   </Field>
@@ -216,10 +230,13 @@ export function CustomBlendForm({
                           )}
                         </FieldLabel>
                         <Select
-                          onValueChange={(value: string) =>
-                            field.onChange(value === NO_ESSENCE ? '' : value)
+                          items={essenceOptions}
+                          onValueChange={(value) =>
+                            field.onChange(
+                              !value || value === NO_ESSENCE ? '' : value,
+                            )
                           }
-                          value={field.value}
+                          value={field.value || null}
                         >
                           <SelectTrigger
                             ref={field.ref}
@@ -233,32 +250,28 @@ export function CustomBlendForm({
                               }
                             />
                           </SelectTrigger>
-                          <SelectContent className="max-h-[200px] overflow-y-auto">
+                          <SelectContent className="max-h-[200px]">
                             {index >= 2 && field.value !== '' && (
                               <SelectItem value={NO_ESSENCE}>
                                 {t('skipOption')}
                               </SelectItem>
                             )}
-                            {flowerEssences.map((product) => (
-                              <SelectItem
-                                key={product.id}
-                                value={product.id}
-                                disabled={
-                                  product.stock === 0 ||
-                                  ((blendValues.essenceIds?.includes(
-                                    product.id,
-                                  ) ??
-                                    false) &&
-                                    field.value !== product.id)
-                                }
-                              >
-                                {product.stock === 0
-                                  ? t('essence.outOfStock', {
-                                      name: product.name,
-                                    })
-                                  : product.name}
-                              </SelectItem>
-                            ))}
+                            {essenceOptions.map(
+                              ({ value, label, isOutOfStock }) => (
+                                <SelectItem
+                                  key={value}
+                                  value={value}
+                                  disabled={
+                                    isOutOfStock ||
+                                    ((blendValues.essenceIds?.includes(value) ??
+                                      false) &&
+                                      field.value !== value)
+                                  }
+                                >
+                                  {label}
+                                </SelectItem>
+                              ),
+                            )}
                           </SelectContent>
                         </Select>
                       </Field>

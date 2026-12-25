@@ -87,21 +87,23 @@ export function NotificationBell() {
 
   return (
     <Sheet open={isOpen} onOpenChange={changeOpen}>
-      <SheetTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="relative"
-          aria-label={t('open')}
-          title={t('open')}
-        >
-          <Bell className="h-5 w-5" />
-          {pendingCount > 0 && (
-            <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]">
-              {pendingCount > 9 ? '9+' : pendingCount}
-            </span>
-          )}
-        </Button>
+      <SheetTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative"
+            aria-label={t('open')}
+            title={t('open')}
+          />
+        }
+      >
+        <Bell className="h-5 w-5" />
+        {pendingCount > 0 && (
+          <span className="bg-destructive text-destructive-foreground absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px]">
+            {pendingCount > 9 ? '9+' : pendingCount}
+          </span>
+        )}
       </SheetTrigger>
       <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader className="border-b px-5 pb-4">

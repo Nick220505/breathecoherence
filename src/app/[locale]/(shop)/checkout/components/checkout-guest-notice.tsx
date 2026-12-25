@@ -2,8 +2,9 @@ import { LogIn } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 export function CheckoutGuestNotice() {
   const t = useTranslations('CheckoutGuestNotice');
@@ -15,12 +16,15 @@ export function CheckoutGuestNotice() {
       <AlertDescription>
         <p>{t('description')}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          <Button size="sm" asChild>
-            <Link href="/login">{t('signIn')}</Link>
-          </Button>
-          <Button size="sm" variant="outline" asChild>
-            <Link href="/register">{t('createAccount')}</Link>
-          </Button>
+          <Link href="/login" className={cn(buttonVariants({ size: 'sm' }))}>
+            {t('signIn')}
+          </Link>
+          <Link
+            href="/register"
+            className={cn(buttonVariants({ size: 'sm', variant: 'outline' }))}
+          >
+            {t('createAccount')}
+          </Link>
         </div>
       </AlertDescription>
     </Alert>
