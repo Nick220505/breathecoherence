@@ -52,11 +52,9 @@ export async function RecentActivityChart() {
                     className={cn(
                       'flex h-8 w-8 items-center justify-center rounded-full',
                       {
-                        order:
-                          'bg-orange-100 text-orange-600 dark:bg-orange-900/20',
+                        order: 'bg-warning text-warning-foreground',
                         user: 'bg-brand-100 text-brand-600 dark:bg-brand-900/20',
-                      }[activity.type] ??
-                        'bg-gray-100 text-gray-600 dark:bg-gray-900/20',
+                      }[activity.type] ?? 'bg-muted text-muted-foreground',
                     )}
                   >
                     {{

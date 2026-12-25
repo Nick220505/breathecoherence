@@ -4,12 +4,14 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
-import type { Dialog } from '@/components/ui/dialog';
+import type { AlertDialog } from '@/components/ui/alert-dialog';
 import type { ProductWithCategory } from '@/features/products/types';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface DeleteProductDialogProps extends React.ComponentProps<typeof Dialog> {
+interface DeleteProductDialogProps extends React.ComponentProps<
+  typeof AlertDialog
+> {
   product: ProductWithCategory;
 }
 

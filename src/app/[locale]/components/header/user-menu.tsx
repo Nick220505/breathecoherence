@@ -1,7 +1,6 @@
 'use client';
 
 import { CircleUserRound, LogOut, Package, User } from 'lucide-react';
-import { AnimatePresence } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -60,58 +59,56 @@ export function UserMenu() {
         align="end"
         className="bg-background/95 w-56 backdrop-blur-lg"
       >
-        <AnimatePresence>
-          {session?.user ? (
-            <>
-              <DropdownMenuItem asChild>
-                <Link
-                  href={{ pathname: '/account' }}
-                  className="flex items-center gap-2"
-                >
-                  <User className="h-4 w-4" />
-                  <span className="font-medium">{t('account')}</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link
-                  href={{ pathname: '/account/orders' }}
-                  className="flex items-center gap-2"
-                >
-                  <Package className="h-4 w-4" />
-                  {t('orders')}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => void handleSignOut()}
-                className="flex items-center gap-2 text-red-500 hover:text-red-600 focus:text-red-600"
+        {session?.user ? (
+          <>
+            <DropdownMenuItem asChild>
+              <Link
+                href={{ pathname: '/account' }}
+                className="flex items-center gap-2"
               >
-                <LogOut className="h-4 w-4" />
-                {t('signout')}
-              </DropdownMenuItem>
-            </>
-          ) : (
-            <>
-              <DropdownMenuItem asChild>
-                <Link
-                  href={{ pathname: '/login' }}
-                  className="flex items-center gap-2"
-                >
-                  <User className="h-4 w-4" />
-                  {t('login')}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link
-                  href={{ pathname: '/register' }}
-                  className="flex items-center gap-2"
-                >
-                  <User className="h-4 w-4" />
-                  {t('register')}
-                </Link>
-              </DropdownMenuItem>
-            </>
-          )}
-        </AnimatePresence>
+                <User className="h-4 w-4" />
+                <span className="font-medium">{t('account')}</span>
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href={{ pathname: '/account/orders' }}
+                className="flex items-center gap-2"
+              >
+                <Package className="h-4 w-4" />
+                {t('orders')}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => void handleSignOut()}
+            >
+              <LogOut className="h-4 w-4" />
+              {t('signout')}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuItem asChild>
+              <Link
+                href={{ pathname: '/login' }}
+                className="flex items-center gap-2"
+              >
+                <User className="h-4 w-4" />
+                {t('login')}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link
+                href={{ pathname: '/register' }}
+                className="flex items-center gap-2"
+              >
+                <User className="h-4 w-4" />
+                {t('register')}
+              </Link>
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getTranslations, getLocale } from 'next-intl/server';
 
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 
@@ -30,7 +31,7 @@ export default async function DashboardPage() {
   const locale = await getLocale();
   const session = await authService.getSession();
 
-  if (session?.user?.role !== 'ADMIN' && session?.user?.role !== 'EMPLOYEE') {
+  if (!hasPermission(session?.user.role, { dashboard: ['view'] })) {
     return redirect({ href: '/', locale });
   }
 

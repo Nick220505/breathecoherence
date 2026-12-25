@@ -39,6 +39,7 @@ const nextConfig: NextConfig = {
       ],
     },
   ],
+  reactCompiler: true,
   cacheComponents: true,
   partialPrefetching: false,
   htmlLimitedBots: new RegExp(`${HTML_LIMITED_BOT_UA_RE.source}|Googlebot`),

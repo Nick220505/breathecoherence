@@ -3,8 +3,8 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { HeroSection } from './hero-section';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) => key,
 }));
 
 vi.mock('@/i18n/navigation', () => ({
@@ -19,34 +19,25 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-vi.mock('motion/react', () => ({
-  stagger: () => 0,
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-    h1: ({ children }: { children: React.ReactNode }) => <h1>{children}</h1>,
-    p: ({ children }: { children: React.ReactNode }) => <p>{children}</p>,
-  },
-}));
-
 afterEach(() => {
   cleanup();
 });
 
 describe('HeroSection', () => {
-  test('renders hero section with title', () => {
-    render(<HeroSection />);
+  test('renders hero section with title', async () => {
+    render(await HeroSection());
 
     expect(screen.getByText('title')).toBeInTheDocument();
   });
 
-  test('renders hero section with subtitle', () => {
-    render(<HeroSection />);
+  test('renders hero section with subtitle', async () => {
+    render(await HeroSection());
 
     expect(screen.getByText('subtitle')).toBeInTheDocument();
   });
 
-  test('renders CTA button', () => {
-    render(<HeroSection />);
+  test('renders CTA button', async () => {
+    render(await HeroSection());
 
     const button = screen.getByRole('link');
     expect(button).toBeInTheDocument();

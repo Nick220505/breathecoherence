@@ -106,9 +106,9 @@ export function CustomBlendForm({
       <div className="container mx-auto px-4 py-12">
         <Link
           href="/store"
-          className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
+          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="size-4" />
           {t('backToStore')}
         </Link>
 
@@ -129,23 +129,23 @@ export function CustomBlendForm({
 
           <div className="space-y-8">
             <div className="space-y-4">
-              <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
-                <Sparkles className="mr-2 h-4 w-4" />
+              <div className="bg-primary/10 text-brand inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium">
+                <Sparkles className="size-4" />
                 {t('subtitle')}
               </div>
               <h1 className="text-brand-gradient text-4xl font-bold md:text-5xl">
                 {t('title')}
               </h1>
-              <p className="text-primary text-3xl font-bold">
+              <p className="text-brand text-3xl font-bold">
                 {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
               </p>
             </div>
 
             <div className="prose prose-gray dark:prose-invert max-w-none">
-              <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
+              <p className="text-muted-foreground text-lg leading-relaxed">
                 {t('description')}
               </p>
-              <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
+              <p className="text-muted-foreground text-lg leading-relaxed">
                 {t('whatsappHelp')}
               </p>
             </div>
@@ -164,10 +164,10 @@ export function CustomBlendForm({
               <div className="space-y-2">
                 <label
                   htmlFor={`${fieldId}-base`}
-                  className="text-sm font-medium text-gray-900 dark:text-gray-100"
+                  className="text-foreground text-sm font-medium"
                 >
                   {t('base.label')}
-                  <span className="ml-1 text-red-500">*</span>
+                  <span className="text-destructive ml-1">*</span>
                 </label>
                 <Controller
                   control={form.control}
@@ -200,11 +200,11 @@ export function CustomBlendForm({
                   <div key={index} className="space-y-2">
                     <label
                       htmlFor={`${fieldId}-essence-${index}`}
-                      className="text-sm font-medium text-gray-900 dark:text-gray-100"
+                      className="text-foreground text-sm font-medium"
                     >
                       {t('essence.label', { number: index + 1 })}
                       {index < 2 && (
-                        <span className="ml-1 text-red-500">*</span>
+                        <span className="text-destructive ml-1">*</span>
                       )}
                     </label>
                     <Controller
@@ -267,7 +267,7 @@ export function CustomBlendForm({
                 <AlertCircle />
                 <AlertDescription className="text-foreground">
                   <p>{t('notEnoughEssences')}</p>
-                  <Link href="/store" className="text-primary underline">
+                  <Link href="/store" className="text-brand underline">
                     {t('backToStore')}
                   </Link>
                 </AlertDescription>

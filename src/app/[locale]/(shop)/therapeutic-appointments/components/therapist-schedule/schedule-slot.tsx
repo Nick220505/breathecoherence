@@ -40,7 +40,7 @@ export function ScheduleSlot({
         aria-label={`${t(`days.${getDayOfWeek(date)}`)} ${hour}:00, ${t('available')}`}
         disabled={isDisabled}
         onClick={onSelect}
-        className={`${cellClassName} bg-green-500/80 text-white hover:bg-green-600 disabled:cursor-not-allowed disabled:opacity-50`}
+        className={`${cellClassName} bg-success text-success-foreground hover:bg-success/70 disabled:cursor-not-allowed disabled:opacity-50`}
       >
         {t('available')}
       </button>
@@ -50,7 +50,7 @@ export function ScheduleSlot({
   return (
     <div
       className={`${cellClassName} ${
-        isAvailable ? 'bg-green-500/80 text-white' : 'bg-background'
+        isAvailable ? 'bg-success text-success-foreground' : 'bg-background'
       }`}
     >
       {isAvailable ? t('available') : t('unavailable')}

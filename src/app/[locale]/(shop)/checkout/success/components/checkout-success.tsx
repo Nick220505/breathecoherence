@@ -3,7 +3,6 @@
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
 import { ChevronRight, Package } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { useCart } from '@/components/providers/cart-provider';
@@ -63,17 +62,13 @@ export function CheckoutSuccess() {
 
   return (
     <div className="container mx-auto px-4 py-12">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="mx-auto max-w-3xl"
-      >
+      <div className="enter-rise mx-auto max-w-3xl">
         <SuccessHeading result={getResult()} />
 
         {!isPaymentIncomplete && (
           <Card className="bg-card/50 mb-8 overflow-hidden p-6 text-center shadow-lg backdrop-blur-lg">
-            <div className="mb-4 flex items-center justify-center">
-              <Package className="mr-2 h-5 w-5 text-green-500" />
+            <div className="mb-4 flex items-center justify-center gap-2">
+              <Package className="text-success-foreground size-5" />
               <h2 className="text-xl font-semibold">{t('orderDetails')}</h2>
             </div>
 
@@ -101,7 +96,7 @@ export function CheckoutSuccess() {
                       }}
                     >
                       {t('viewOrder')}
-                      <ChevronRight className="ml-1 h-4 w-4" />
+                      <ChevronRight />
                     </Link>
                   </Button>
                 )}
@@ -119,7 +114,7 @@ export function CheckoutSuccess() {
             <Link href="/store">{t('backToStore')}</Link>
           </Button>
         </div>
-      </motion.div>
+      </div>
     </div>
   );
 }

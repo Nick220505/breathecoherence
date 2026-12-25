@@ -94,7 +94,7 @@ export function TwoStepSignIn({
   return (
     <div className="space-y-4">
       {isRequired && (
-        <p className="rounded-md bg-amber-500/10 p-3 text-sm text-amber-800 dark:text-amber-300">
+        <p className="bg-warning text-warning-foreground rounded-md p-3 text-sm">
           {t('required')}
         </p>
       )}

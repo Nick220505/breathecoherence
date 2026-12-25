@@ -98,7 +98,7 @@ export function StripePaymentForm({
     <form onSubmit={(event) => void handleSubmit(event)} className="space-y-6">
       <PaymentElement />
       {error && (
-        <p role="alert" className="text-sm text-red-500">
+        <p role="alert" className="text-destructive text-sm">
           {error}
         </p>
       )}

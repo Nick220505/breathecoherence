@@ -86,7 +86,7 @@ export function WeeklyScheduleForm({
       <CardContent>
         <form className="space-y-4" onSubmit={saveSchedule}>
           {!hasSavedSchedule && (
-            <p className="rounded-md border border-amber-500/50 bg-amber-500/10 px-4 py-3 text-sm">
+            <p className="border-warning-foreground/30 bg-warning text-warning-foreground rounded-md border px-4 py-3 text-sm">
               {t('notSavedYet')}
             </p>
           )}
@@ -127,7 +127,7 @@ export function WeeklyScheduleForm({
                         }
                         className={`border-b border-l p-3 text-center text-sm transition-colors ${
                           isAvailable
-                            ? 'bg-green-500/80 text-white'
+                            ? 'bg-success text-success-foreground'
                             : 'bg-background hover:bg-muted'
                         }`}
                       >

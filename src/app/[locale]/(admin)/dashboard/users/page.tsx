@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { userService } from '@/features/users/service';
 import { redirect } from '@/i18n/navigation';
@@ -28,7 +29,7 @@ export default async function UsersPage({
   const session = await authService.getSession();
   const locale = await getLocale();
 
-  if (session?.user?.role !== 'ADMIN') {
+  if (!hasPermission(session?.user.role, { user: ['update'] })) {
     return redirect({ href: '/dashboard', locale });
   }
 

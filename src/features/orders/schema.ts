@@ -65,6 +65,7 @@ export const orders = pgTable(
   (table) => [
     check('total_cents_non_negative', sql`${table.totalCents} >= 0`),
     index('orders_user_id_idx').on(table.userId),
+    index('orders_created_at_id_idx').on(table.createdAt, table.id),
   ],
 );
 

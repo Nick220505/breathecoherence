@@ -44,7 +44,7 @@ export function LowStockNotice({
         <Button
           variant="outline"
           size="icon"
-          className="text-green-600 hover:text-green-700"
+          className="text-success-foreground hover:text-success-foreground"
           aria-label={t('resolveLowStock')}
           title={t('resolveLowStock')}
           onClick={() => onDismiss(notification)}
