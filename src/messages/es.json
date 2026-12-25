@@ -632,7 +632,7 @@
   },
   "ActivityPage": {
     "title": "Actividad",
-    "description": "Cambios que hizo tu equipo en pedidos, reembolsos, productos y roles."
+    "description": "Cambios que hizo tu equipo en pedidos, reembolsos, productos y cuentas."
   },
   "ActivityLoading": {
     "title": "Actividad"
@@ -645,7 +645,8 @@
     "item": "Elemento",
     "before": "Antes",
     "after": "Después",
-    "order": "Pedido #{orderId}",
+    "order": "Pedido #{shortId}",
+    "account": "Cuenta #{shortId}",
     "units": "{count, plural, one {# unidad} other {# unidades}}",
     "actions": {
       "ORDER_STATUS_CHANGED": "Estado del pedido",
@@ -656,7 +657,8 @@
       "PRODUCT_PRICE_CHANGED": "Precio",
       "PRODUCT_STOCK_CHANGED": "Existencias",
       "PRODUCT_DELETED": "Producto eliminado",
-      "USER_ROLE_CHANGED": "Rol"
+      "USER_ROLE_CHANGED": "Rol",
+      "USER_DELETED": "Cuenta eliminada"
     },
     "values": {
       "PENDING": "Pendiente",
