@@ -72,7 +72,7 @@ export type ProductStockInfo = Pick<
   categorySlug: string | null;
 };
 
-export type ProductStock = Pick<Product, 'id' | 'stock'>;
+export type LiveProduct = Pick<Product, 'id' | 'stock' | 'priceCents'>;
 
 export type ProductName = Pick<Product, 'id' | 'name'>;
 

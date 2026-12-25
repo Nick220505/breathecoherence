@@ -9,9 +9,9 @@ import { db } from '@/lib/drizzle';
 import { products, type Product, type ProductInsert } from './schema';
 import type {
   CatalogProductWithCategory,
+  LiveProduct,
   ProductFilters,
   ProductName,
-  ProductStock,
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
@@ -51,9 +51,13 @@ export const productRepository = {
       .orderBy(desc(products.createdAt));
   },
 
-  findActiveStock(): Promise<ProductStock[]> {
+  findLive(): Promise<LiveProduct[]> {
     return db
-      .select({ id: products.id, stock: products.stock })
+      .select({
+        id: products.id,
+        stock: products.stock,
+        priceCents: products.priceCents,
+      })
       .from(products)
       .where(eq(products.isActive, true));
   },
