@@ -9,7 +9,7 @@ const projectRoot = path.resolve(import.meta.dirname, '..');
 const sourceDirectory = path.join(projectRoot, 'src');
 const environmentVariablePattern = /process\.env\.([A-Z0-9_]+)/g;
 const ignoredVariableNames = new Set(['NODE_ENV']);
-const optionalVariableNames = ['PAYPAL_ENV', 'VERCEL_ENV'];
+const optionalVariableNames = ['PAYPAL_ENV', 'TEST_DATABASE_URL', 'VERCEL_ENV'];
 
 interface PackageJson {
   dependencies: Record<string, string>;

@@ -177,12 +177,26 @@ These tests erase the database before every run. They only accept a local
 database whose name ends in `_test`. Set `TEST_DATABASE_URL` to use another port
 or password.
 
+The checkout is tested in a real browser (`e2e/`). The command erases the same
+database, adds a product and two customers, builds the app and starts it:
+
+```bash
+npx playwright install chromium
+npm run test:browser
+```
+
+They send no emails. The card payment only runs with the Stripe test keys in
+`.env`. In GitHub, save them as the secrets `STRIPE_TEST_PUBLISHABLE_KEY` and
+`STRIPE_TEST_SECRET_KEY`. Without them the card payment is skipped, and a live
+key stops the tests.
+
 ### Continuous Integration
 
 `.github/workflows/ci.yml` runs on every pull request and on every push to
-`development` and `main`: lint, format, types, the test suite, the database tests
-and the production build. It also fails when a schema change has no migration. It
-uses placeholder keys, so it never reaches a real service.
+`development` and `main`: lint, format, types, the test suite, the database tests,
+the production build and the checkout tests. It also fails when a schema change
+has no migration. It uses placeholder keys, except for the Stripe test keys of
+the card payment.
 
 ## Project Structure
 
@@ -217,6 +231,7 @@ breathecoherence/
 - `npm run format` - Format the repository with Prettier
 - `npm run test` - Run Vitest tests (`npm test -- run --coverage` for coverage)
 - `npm run test:database` - Run the repository tests against a local PostgreSQL database
+- `npm run test:browser` - Run the checkout tests in a real browser
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio

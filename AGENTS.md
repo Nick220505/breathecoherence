@@ -276,7 +276,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Exports:** Use named exports, NOT default exports. The only exceptions are files where Next.js or a tool requires a default export:
   - Next.js special files: `page.tsx`, `layout.tsx`, `template.tsx`, `default.tsx`, `loading.tsx`, `error.tsx`, `global-error.tsx`, `not-found.tsx`, `global-not-found.tsx`, and metadata files such as `sitemap.ts`, `robots.ts`, `opengraph-image.tsx`
-  - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `vitest.database.config.ts`, `openapi-gen.config.ts`)
+  - `src/proxy.ts`, `src/i18n/request.ts`, and root config files (`next.config.ts`, `eslint.config.ts`, `drizzle.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `vitest.database.config.ts`, `playwright.config.ts`, `openapi-gen.config.ts`)
   - Every other file, including every component in a `components/` folder, uses named exports. Route handlers use the named HTTP-method exports (`GET`, `POST`, ...).
 - **Imports:** Group imports in this order, with a blank line between groups, and within each group, imports are sorted alphabetically by module path (both enforced by the `import-x/order` ESLint rule; shadcn-generated files under `src/components/ui` are exempt):
   1. Side-effect imports (`import 'server-only';`) and Node.js built-ins (`node:fs`, `node:path`)
@@ -376,6 +376,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
 - **Database tests:** A repository method that opens a transaction, takes a row lock or depends on a unique constraint MUST have a test in `repository.database.test.ts` that runs it concurrently. Run them with `npm run test:database` on a local database (never Neon: they erase every table). Shared helpers live in `src/test/database/`.
+- **Browser tests:** `e2e/checkout.spec.ts` buys a product in a real browser (`npm run test:browser`, which prepares a local database, builds the app and starts it). Keep it to the few paths that must never break, like paying. Test everything else with Vitest. Find elements by role, label or text, as a customer does. The first action on a page goes inside `expect(...).toPass()`, because it may come before the page responds. When a text of the checkout changes, change it there too.
 - **Repository pattern:** Pass complete data objects to repository methods, rather than separate parameters
 - **Insert conflicts:** For inserts that can violate a unique constraint, use `.onConflictDoNothing({ target: ... }).returning()` and let the repository resolve to `undefined`; the service layer maps that to its domain error (e.g. `ProductNameAlreadyExistsError`). Uniqueness checks before an update use a `findByName`-style lookup and compare ids.
 - **Optional query params pattern:** When a repository method accepts a query/filter object whose fields are all optional, put the default `= {}` on the destructured parameter in the **repository** signature — not in the service.
