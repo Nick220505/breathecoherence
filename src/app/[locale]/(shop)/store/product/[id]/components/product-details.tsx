@@ -3,7 +3,6 @@
 import Image from 'next/image';
 import { useId, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { useCart } from '@/components/providers/cart-provider';
@@ -25,18 +24,6 @@ import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
 import { AddToCartButton } from './add-to-cart-button';
-
-const fadeInUp = {
-  initial: { opacity: 0, y: 20 },
-  animate: { opacity: 1, y: 0 },
-  transition: { duration: 0.5 },
-};
-
-const fadeIn = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  transition: { duration: 0.5 },
-};
 
 interface ProductDetailsProps {
   product: LocalizedProduct;
@@ -71,11 +58,7 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   return (
     <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
       <div className="container mx-auto px-4 py-12">
-        <motion.div
-          initial={{ opacity: 0, x: -20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.5 }}
-        >
+        <div className="enter-from-left">
           <Link
             href="/store"
             className="mb-8 inline-flex items-center text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
@@ -83,15 +66,10 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t('backToStore')}
           </Link>
-        </motion.div>
+        </div>
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-          <motion.div
-            className="lg:sticky lg:top-8"
-            variants={fadeIn}
-            initial="initial"
-            animate="animate"
-          >
+          <div className="lg:sticky lg:top-8">
             <div className="group relative aspect-square overflow-hidden rounded-2xl border-2 border-dashed">
               {product.imageUrl ? (
                 <Image
@@ -120,72 +98,39 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               )}
               <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            className="space-y-8"
-            variants={fadeInUp}
-            initial="initial"
-            animate="animate"
-          >
+          <div className="space-y-8">
             <div className="space-y-4">
               {product.category && (
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: 0.2 }}
-                >
+                <div className="enter-rise animation-delay-200">
                   <div className="bg-primary/10 text-primary inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
                     {product.category.name}
                   </div>
-                </motion.div>
+                </div>
               )}
-              <motion.h1
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="text-brand-gradient py-1 text-4xl leading-tight font-bold md:text-5xl md:leading-tight"
-              >
+              <h1 className="enter-rise animation-delay-300 text-brand-gradient py-1 text-4xl leading-tight font-bold md:text-5xl md:leading-tight">
                 {product.name}
-              </motion.h1>
-              <motion.p
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4 }}
-                className="text-primary text-3xl font-bold"
-              >
+              </h1>
+              <p className="enter-rise animation-delay-400 text-primary text-3xl font-bold">
                 {formatMoney(product.priceCents, locale)}
-              </motion.p>
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.45 }}
-              >
+              </p>
+              <div className="enter-rise animation-delay-450">
                 <StockStatusBadge
                   stock={product.stock}
                   minStock={product.minStock}
                 />
-              </motion.div>
+              </div>
             </div>
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 }}
-              className="prose prose-gray dark:prose-invert max-w-none"
-            >
+            <div className="enter-rise animation-delay-500 prose prose-gray dark:prose-invert max-w-none">
               <p className="text-lg leading-relaxed text-gray-600 dark:text-gray-300">
                 {product.description}
               </p>
-            </motion.div>
+            </div>
 
             {isFlowerEssence && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.6 }}
-                className="border-brand-500/10 space-y-4 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5"
-              >
+              <div className="enter-rise animation-delay-600 border-brand-500/10 space-y-4 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
                 <div className="space-y-2">
                   <label
                     htmlFor={baseId}
@@ -210,15 +155,10 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                     </SelectContent>
                   </Select>
                 </div>
-              </motion.div>
+              </div>
             )}
 
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-              className="space-y-3"
-            >
+            <div className="enter-rise animation-delay-700 space-y-3">
               {addToCartError && (
                 <div className="rounded-lg bg-red-50 p-3 text-sm text-red-800 dark:bg-red-900/20 dark:text-red-400">
                   {addToCartError}
@@ -232,8 +172,8 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
                 disabled={isFlowerEssence && !selectedBase}
                 className="w-full transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl disabled:from-gray-400 disabled:to-gray-500 disabled:hover:scale-100"
               />
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

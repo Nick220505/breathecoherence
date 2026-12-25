@@ -123,6 +123,23 @@
   @apply from-brand-600 to-brand-accent-600 dark:from-brand-400 dark:to-brand-accent-400 bg-linear-to-r bg-clip-text text-transparent;
 }
 
+/*
+  Entrances of the public pages. They are plain CSS so that the content is
+  visible before the scripts load, and they do nothing for people who prefer
+  reduced motion.
+*/
+@utility enter-rise {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-5 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
+@utility enter-from-left {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-left-5 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
+@utility enter-zoom {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
 @utility animation-delay-2000 {
   animation-delay: 2s;
 }
