@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 
 import { productService } from '@/features/products/service';
+import type { LocalizedProduct } from '@/features/products/types';
 import { getOpenGraph, getPageAlternates } from '@/lib/site-metadata';
 
 import { ProductDetails } from './components/product-details';
@@ -21,7 +22,10 @@ export async function generateMetadata({
     productService.getActiveCached(locale),
     params,
   ]);
-  const product = products.find((activeProduct) => activeProduct.id === id);
+  const isRequested = (product: LocalizedProduct) => product.id === id;
+  const product =
+    products.find(isRequested) ??
+    (await productService.getActive(locale)).find(isRequested);
   if (!product) return {};
 
   return {

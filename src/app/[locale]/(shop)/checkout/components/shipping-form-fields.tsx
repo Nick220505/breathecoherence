@@ -3,7 +3,7 @@
 import { useId } from 'react';
 import { FileText, Home, Mail, Map, MapPin, MapPinIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Controller, type UseFormReturn } from 'react-hook-form';
+import { Controller, type UseFormReturn, useFormState } from 'react-hook-form';
 
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,11 +28,8 @@ export function ShippingFormFields({
 }: Readonly<ShippingFormFieldsProps>) {
   const t = useTranslations('ShippingFormFields');
   const formId = useId();
-  const {
-    control,
-    register,
-    formState: { errors },
-  } = form;
+  const { control, register } = form;
+  const { errors } = useFormState({ control });
 
   return (
     <div className="space-y-6">

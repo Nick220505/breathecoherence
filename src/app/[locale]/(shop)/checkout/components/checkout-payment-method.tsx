@@ -5,7 +5,7 @@ import { Elements } from '@stripe/react-stripe-js';
 import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
 import { hasLocale, useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
-import { UseFormReturn } from 'react-hook-form';
+import { type UseFormReturn, useFormState } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -52,10 +52,8 @@ export function CheckoutPaymentMethod({
   const [stripePromise] = useState(() => loadLocalizedStripe(stripeLocale));
   const { resolvedTheme } = useTheme();
   const id = useId();
-  const {
-    getValues,
-    formState: { isValid, isSubmitting },
-  } = form;
+  const { control, getValues } = form;
+  const { isValid, isSubmitting } = useFormState({ control });
 
   return (
     <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
