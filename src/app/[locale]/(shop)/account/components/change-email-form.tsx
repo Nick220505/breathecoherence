@@ -112,7 +112,7 @@ export function ChangeEmailForm({
         <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
           {isPending ? (
             <>
-              <Spinner className="mr-2" />
+              <Spinner />
               {t('sending')}
             </>
           ) : (

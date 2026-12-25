@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import type { CustomerAppointment } from '@/features/appointments/types';
 
 import { useAppointmentChange } from './use-appointment-change';
@@ -73,6 +74,7 @@ export function CancelAppointmentDialog({
             disabled={isSaving}
             onClick={() => void confirmCancel()}
           >
+            {isSaving && <Spinner />}
             {isSaving ? t('saving') : t('confirmCancel')}
           </Button>
         </DialogFooter>

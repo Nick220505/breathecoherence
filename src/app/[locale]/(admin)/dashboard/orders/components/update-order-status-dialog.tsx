@@ -194,7 +194,7 @@ export function UpdateOrderStatusDialog({
                 <Button type="submit" disabled={isPending || !selectedStatus}>
                   {isPending ? (
                     <>
-                      <Spinner className="mr-2" />
+                      <Spinner />
                       {t('updating')}
                     </>
                   ) : (

@@ -15,6 +15,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Spinner } from '@/components/ui/spinner';
 import type {
   CheckoutConfirmation,
   PayPalOrderResponse,
@@ -160,7 +161,8 @@ export function PayPalPaymentButton({
     isLoadingEligibility
   ) {
     return (
-      <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
+      <div className="text-muted-foreground flex min-h-[100px] items-center justify-center gap-2">
+        <Spinner />
         {t('loading')}
       </div>
     );

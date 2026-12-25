@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Spinner } from '@/components/ui/spinner';
 import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
 import { RESERVATION_DAYS } from '@/features/orders/constants';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
@@ -133,6 +134,7 @@ export function CheckoutPaymentMethod({
             disabled={isSubmitting}
             onClick={() => void onPlacePhysicalOrder()}
           >
+            {isSubmitting && <Spinner />}
             {isSubmitting ? t('placingPhysicalOrder') : t('placePhysicalOrder')}
           </Button>
         </div>

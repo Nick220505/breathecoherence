@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 
 import { OrderItemName } from '@/components/order-item-name';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import type { ReturnRequestNotification } from '@/features/notifications/types';
 import type { ResolvedReturnRequest } from '@/features/orders/types';
 import type { DecideReturnRequest } from '@/features/orders/validators';
@@ -138,7 +139,7 @@ export function ReturnRequestNotice({
             disabled={isPending}
             onClick={() => handleDecision('APPROVED')}
           >
-            <Check className="h-4 w-4" />
+            {isPending ? <Spinner /> : <Check className="h-4 w-4" />}
             {isPending ? t('processing') : t('approve')}
           </Button>
           <Button

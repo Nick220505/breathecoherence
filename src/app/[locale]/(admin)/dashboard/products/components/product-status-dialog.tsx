@@ -83,7 +83,7 @@ export function ProductStatusDialog({
             disabled={isPending}
             onClick={handleConfirm}
           >
-            {isPending && <Spinner className="mr-2" />}
+            {isPending && <Spinner />}
             {t(`${action}.confirm`)}
           </Button>
         </DialogFooter>

@@ -158,7 +158,7 @@ export function ProductFormDialog({
               <Button type="submit" disabled={isPending || isReadingImage}>
                 {isPending ? (
                   <>
-                    <Spinner className="mr-2" />
+                    <Spinner />
                     {t(`${mode}.saving`)}
                   </>
                 ) : (

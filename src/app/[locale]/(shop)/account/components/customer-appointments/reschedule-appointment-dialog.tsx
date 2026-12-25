@@ -24,6 +24,7 @@ import {
   NativeSelect,
   NativeSelectOption,
 } from '@/components/ui/native-select';
+import { Spinner } from '@/components/ui/spinner';
 import {
   formatHour,
   getCurrentDateInFlorida,
@@ -170,7 +171,8 @@ export function RescheduleAppointmentDialog({
                     ))}
                   </NativeSelect>
                   {isLoading && (
-                    <FieldDescription>
+                    <FieldDescription className="flex items-center gap-2">
+                      <Spinner />
                       {t('loadingAvailability')}
                     </FieldDescription>
                   )}
@@ -203,6 +205,7 @@ export function RescheduleAppointmentDialog({
                 isSaving || isLoading || isUnavailable || !hasAvailableHour
               }
             >
+              {isSaving && <Spinner />}
               {isSaving ? t('saving') : t('confirmReschedule')}
             </Button>
           </DialogFooter>

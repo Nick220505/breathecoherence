@@ -10,6 +10,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import type { UseFormReturn } from 'react-hook-form';
 
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
 import type { Checkout } from '@/features/orders/validators';
 import { getPathname, useRouter } from '@/i18n/navigation';
 
@@ -102,6 +103,7 @@ export function StripePaymentForm({
         </p>
       )}
       <Button type="submit" disabled={!stripe || isLoading} className="w-full">
+        {isLoading && <Spinner />}
         {isLoading ? t('processing') : t('payNow')}
       </Button>
     </form>

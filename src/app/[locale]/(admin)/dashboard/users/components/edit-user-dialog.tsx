@@ -119,7 +119,7 @@ export function EditUserDialog({
               <Button type="submit" disabled={isPending}>
                 {isPending ? (
                   <>
-                    <Spinner className="mr-2" />
+                    <Spinner />
                     {t('editing')}
                   </>
                 ) : (

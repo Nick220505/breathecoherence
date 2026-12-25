@@ -16,7 +16,7 @@
   },
   "RegisterForm": {
     "submit": "Create Account",
-    "creating": "Creating Account...",
+    "creating": "Creating Account",
     "name": "Name",
     "email": "Email",
     "password": "Password",
@@ -48,7 +48,7 @@
   },
   "LoginForm": {
     "submit": "Sign In",
-    "loading": "Signing In...",
+    "loading": "Signing In",
     "email": "Email",
     "password": "Password",
     "noAccount": "Don't have an account?",
@@ -78,7 +78,7 @@
     "useBackup": "Use a backup code",
     "useApp": "Use the app",
     "submit": "Continue",
-    "loading": "Checking...",
+    "loading": "Checking",
     "cancel": "Back",
     "codeRequired": "Enter the code.",
     "error": "We could not check the code. Please try again.",
@@ -95,7 +95,7 @@
     "description": "Enter the code sent to",
     "error": "Verification failed. Please try again.",
     "submit": "Verify Email",
-    "loading": "Verifying...",
+    "loading": "Verifying",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
       "codeLength": "Verification code must be 6 digits"
@@ -121,7 +121,7 @@
       "email": "Enter your email"
     },
     "submit": "Send Reset Code",
-    "loading": "Sending...",
+    "loading": "Sending",
     "error": "We could not send the reset code. Please try again.",
     "rememberPassword": "Remember your password?",
     "login": "Sign in",
@@ -143,7 +143,7 @@
       "confirmPassword": "Confirm your new password"
     },
     "submit": "Reset Password",
-    "loading": "Resetting...",
+    "loading": "Resetting",
     "success": "Your password was reset. You can now sign in.",
     "error": "We could not reset your password. Please try again.",
     "requestNewCode": "Request a new code",
@@ -201,7 +201,7 @@
   },
   "AddToCartButton": {
     "addToCart": "Add to Cart",
-    "addingToCart": "Adding to cart...",
+    "addingToCart": "Adding to cart",
     "outOfStock": "Out of stock",
     "maxQuantityReached": "Maximum quantity reached"
   },
@@ -264,7 +264,7 @@
   },
   "ConfirmDeleteDialog": {
     "cancel": "Cancel",
-    "deleting": "Deleting...",
+    "deleting": "Deleting",
     "confirmDelete": "Delete"
   },
   "DeleteCategoryDialog": {
@@ -281,7 +281,7 @@
       "title": "Add Product",
       "description": "Form to add a new product",
       "save": "Create",
-      "saving": "Creating product...",
+      "saving": "Creating product",
       "savedTitle": "Product Created",
       "savedDescription": "The product \"{name}\" has been created successfully.",
       "error": "Failed to create product. Please try again."
@@ -290,7 +290,7 @@
       "title": "Edit Product",
       "description": "Form to edit an existing product",
       "save": "Save Changes",
-      "saving": "Saving changes...",
+      "saving": "Saving changes",
       "savedTitle": "Product Updated",
       "savedDescription": "The product \"{name}\" has been updated successfully.",
       "error": "Failed to update product. Please try again."
@@ -333,7 +333,7 @@
     "image": "Product Image",
     "preview": "Image preview",
     "chooseFile": "Choose File",
-    "readingImage": "Processing image...",
+    "readingImage": "Processing image",
     "removeImage": "Remove Image",
     "help": "PNG, JPEG or WebP, up to {maxMegabytes} MB.",
     "invalidType": "This format is not allowed. Choose a PNG, JPEG or WebP image.",
@@ -538,7 +538,7 @@
     "physicalPayment": "Pay at physical location",
     "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location. We hold it for {days} days.",
     "placePhysicalOrder": "Place Order",
-    "placingPhysicalOrder": "Placing order..."
+    "placingPhysicalOrder": "Placing order"
   },
   "ChatBot": {
     "welcome": "Welcome to the Breathe Coherence assistant! 👋\n\nI can help you with:\n\n**Products**\n- Sacred Geometry products and Bach Flower Remedies\n- Product information, prices, and recommendations\n\n**Therapeutic appointments**\n- How to book and check open time slots in the appointment calendar\n- Appointments cost $50 USD and are paid in cash at the appointment\n\n**Physical location**\n- Customer service hours: 7:00–18:00 Eastern Time (Florida)\n\nHow can I help you today?",
@@ -567,7 +567,7 @@
     "outOfStock": "Out of stock"
   },
   "TypingIndicator": {
-    "typing": "Typing..."
+    "typing": "Typing"
   },
   "CategoriesPage": {
     "title": "Category Management"
@@ -596,7 +596,7 @@
       "title": "Add Category",
       "description": "Form to add a new category",
       "save": "Create",
-      "saving": "Creating category...",
+      "saving": "Creating category",
       "savedTitle": "Category Created",
       "savedDescription": "The category \"{name}\" has been created successfully.",
       "error": "Failed to create category. Please try again."
@@ -605,7 +605,7 @@
       "title": "Edit Category",
       "description": "Form to edit an existing category",
       "save": "Save Changes",
-      "saving": "Saving changes...",
+      "saving": "Saving changes",
       "savedTitle": "Category Updated",
       "savedDescription": "The category \"{name}\" has been updated successfully.",
       "error": "Failed to update category. Please try again."
@@ -709,7 +709,7 @@
     "formDescription": "Form to add a new user",
     "createdTitle": "User Created",
     "createdDescription": "The user \"{name}\" has been created successfully.",
-    "adding": "Creating user...",
+    "adding": "Creating user",
     "add": "Create",
     "cancel": "Cancel",
     "validation": {
@@ -749,7 +749,7 @@
     "editFormDescription": "Form to edit an existing user",
     "updatedTitle": "User Updated",
     "updatedDescription": "The user \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
+    "editing": "Saving changes",
     "edit": "Save Changes",
     "cancel": "Cancel",
     "validation": {
@@ -817,7 +817,7 @@
     },
     "cancel": "Cancel",
     "update": "Update Status",
-    "updating": "Updating...",
+    "updating": "Updating",
     "updatedTitle": "Order Status Updated",
     "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
@@ -902,7 +902,7 @@
     "confirmationSending": "We are sending the confirmation to your email.",
     "confirmationNotSent": "We could not confirm that the email with your receipt was sent. You can see it at any time in \"View Order\".",
     "noOrderDetails": "No order details found.",
-    "loadingDetails": "Loading order details...",
+    "loadingDetails": "Loading order details",
     "errorFetchingOrder": "Error fetching order details",
     "tryViewOrders": "Try viewing your orders in the account section.",
     "subtotal": "Subtotal",
@@ -911,7 +911,7 @@
     "status": "Status"
   },
   "CheckoutSuccessPage": {
-    "loading": "Loading...",
+    "loading": "Loading",
     "title": "Order Confirmation"
   },
   "CTASection": {
@@ -945,7 +945,7 @@
       "outOfStock": "{name} (Out of stock)"
     },
     "addToCart": "Add Custom Blend to Cart",
-    "addingToCart": "Adding to cart...",
+    "addingToCart": "Adding to cart",
     "selectOption": "Select an essence",
     "skipOption": "None (optional)",
     "backToStore": "Back to Store",
@@ -1024,7 +1024,7 @@
     "confirmDescription": "Review your appointment with {therapistName}.",
     "cashAppointmentFee": "Appointment fee: {price} USD",
     "cashPaymentOnly": "Pay in cash at the appointment. No online payment is needed.",
-    "confirming": "Confirming...",
+    "confirming": "Confirming",
     "confirm": "Confirm appointment",
     "cancel": "Cancel",
     "bookingConfirmed": "Your appointment has been confirmed.",
@@ -1069,7 +1069,7 @@
       "5": "Friday"
     },
     "save": "Save weekly hours",
-    "saving": "Saving...",
+    "saving": "Saving",
     "saved": "Weekly hours saved.",
     "saveError": "Could not save your weekly hours. Please try again."
   },
@@ -1125,7 +1125,7 @@
     "reasonPlaceholder": "Describe the issue or reason for your request",
     "cancel": "Cancel",
     "submit": "Send request",
-    "submitting": "Sending...",
+    "submitting": "Sending",
     "requestedTitle": "Request sent",
     "error": "Could not send the request. Please try again.",
     "validation": {
@@ -1210,7 +1210,7 @@
   },
   "PayPalPaymentButton": {
     "completeForm": "Please complete the form to proceed with payment",
-    "loading": "Loading PayPal...",
+    "loading": "Loading PayPal",
     "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
     "error": {
       "paymentFailed": "Your PayPal payment could not be processed. Please try again.",
@@ -1354,7 +1354,7 @@
     },
     "approve": "Approve",
     "reject": "Decline",
-    "processing": "Processing...",
+    "processing": "Processing",
     "viewOrder": "View order",
     "approvedToast": "Return approved. The units are back in the inventory.",
     "exchangeApprovedToast": "Exchange approved. The inventory did not change.",
@@ -1386,7 +1386,7 @@
     "keepAppointment": "Keep appointment",
     "confirmCancel": "Confirm cancellation",
     "slotUnavailable": "That time is no longer available. Choose another time.",
-    "saving": "Saving...",
+    "saving": "Saving",
     "cancelled": "Appointment cancelled.",
     "changeError": "Could not update the appointment. Please try again."
   },
@@ -1398,12 +1398,12 @@
     "chooseTime": "Choose a time",
     "invalidDate": "Select a valid appointment date.",
     "noAvailableTimes": "No available times for this date.",
-    "loadingAvailability": "Checking availability...",
+    "loadingAvailability": "Checking availability",
     "availabilityError": "Could not check availability. Try again.",
     "slotUnavailable": "That time is no longer available. Choose another time.",
     "confirmReschedule": "Confirm new time",
     "close": "Close",
-    "saving": "Saving...",
+    "saving": "Saving",
     "rescheduled": "Appointment rescheduled.",
     "changeError": "Could not update the appointment. Please try again."
   },
@@ -1432,7 +1432,7 @@
   "AccountForm": {
     "name": "Name",
     "save": "Save changes",
-    "saving": "Saving...",
+    "saving": "Saving",
     "success": "Your account was updated successfully.",
     "error": "We could not update your account. Please try again.",
     "validation": {
@@ -1443,7 +1443,7 @@
     "email": "New email",
     "description": "We'll send a confirmation code to the new address.",
     "submit": "Send code",
-    "sending": "Sending...",
+    "sending": "Sending",
     "error": "We could not start the email change. Please try again.",
     "validation": {
       "emailInvalid": "Enter a valid email address.",
@@ -1458,7 +1458,7 @@
     "code": "Confirmation code",
     "description": "If the address is available, we sent a code to {newEmail}. If it does not arrive, check that it is spelled correctly or use another one.",
     "submit": "Confirm email",
-    "confirming": "Confirming...",
+    "confirming": "Confirming",
     "cancel": "Cancel",
     "success": "Your email address was updated.",
     "error": "We could not update your email. Please try again.",
@@ -1477,7 +1477,7 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "submit": "Update password",
-    "saving": "Updating...",
+    "saving": "Updating",
     "success": "Your password was updated.",
     "error": "We could not update your password. Please try again.",
     "validation": {
@@ -1510,7 +1510,7 @@
   "CurrentPasswordForm": {
     "password": "Current password",
     "submit": "Continue",
-    "loading": "Checking...",
+    "loading": "Checking",
     "cancel": "Cancel",
     "passwordRequired": "Enter your password.",
     "error": "We could not complete the change. Please try again.",
@@ -1524,7 +1524,7 @@
     "manual": "If you cannot scan it, enter this key in the app:",
     "code": "Code shown by the app",
     "submit": "Turn on",
-    "loading": "Checking...",
+    "loading": "Checking",
     "cancel": "Cancel",
     "codeRequired": "Enter the code.",
     "error": "We could not check the code. Please try again.",
@@ -1542,7 +1542,7 @@
   },
   "StripePaymentForm": {
     "payNow": "Pay Now",
-    "processing": "Processing...",
+    "processing": "Processing",
     "error": {
       "unknown": "An unknown error occurred",
       "unexpected": "An unexpected error occurred"
@@ -1649,7 +1649,7 @@
   "OrderDetailsDialog": {
     "title": "Order Details",
     "description": "Order #{orderId}",
-    "loading": "Loading order details...",
+    "loading": "Loading order details",
     "error": "Failed to load the order details. Please try again.",
     "products": "Products",
     "units": "{quantity} ×",

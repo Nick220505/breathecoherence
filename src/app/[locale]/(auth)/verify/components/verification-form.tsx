@@ -190,7 +190,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                 >
                   {isPending ? (
                     <>
-                      <Spinner className="mr-2" />
+                      <Spinner />
                       {t('loading')}
                     </>
                   ) : (
