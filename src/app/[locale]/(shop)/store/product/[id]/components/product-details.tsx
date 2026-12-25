@@ -36,7 +36,6 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const { addToCart, canAddToCart } = useCart();
   const [selectedBase, setSelectedBase] = useState<CustomBlendBase>();
   const baseId = useId();
-  const [isAdding, setIsAdding] = useState(false);
   const [addToCartError, setAddToCartError] = useState<string>('');
 
   const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
@@ -44,16 +43,8 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const canAddMore = canAddToCart(product);
 
   const handleAddToCart = () => {
-    setIsAdding(true);
-    setAddToCartError('');
-
-    try {
-      if (!addToCart({ ...product, base: selectedBase })) {
-        setAddToCartError(t('outOfStock'));
-      }
-    } finally {
-      setIsAdding(false);
-    }
+    const isAdded = addToCart({ ...product, base: selectedBase });
+    setAddToCartError(isAdded ? '' : t('outOfStock'));
   };
 
   return (
@@ -163,7 +154,6 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               <FormError message={addToCartError} />
               <AddToCartButton
                 onClick={handleAddToCart}
-                isAdding={isAdding}
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
                 disabled={isFlowerEssence && !selectedBase}

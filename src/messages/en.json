@@ -202,7 +202,6 @@
   },
   "AddToCartButton": {
     "addToCart": "Add to Cart",
-    "addingToCart": "Adding to cart",
     "outOfStock": "Out of stock",
     "maxQuantityReached": "Maximum quantity reached"
   },

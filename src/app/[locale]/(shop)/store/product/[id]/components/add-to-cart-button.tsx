@@ -2,10 +2,8 @@ import { ShoppingCart } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { Spinner } from '@/components/ui/spinner';
 
 interface AddToCartButtonProps {
-  isAdding: boolean;
   isOutOfStock: boolean;
   canAddMore: boolean;
   onClick: () => void;
@@ -14,7 +12,6 @@ interface AddToCartButtonProps {
 }
 
 export function AddToCartButton({
-  isAdding,
   isOutOfStock,
   canAddMore,
   onClick,
@@ -23,7 +20,7 @@ export function AddToCartButton({
 }: Readonly<AddToCartButtonProps>) {
   const t = useTranslations('AddToCartButton');
 
-  const isButtonDisabled = disabled || isAdding || isOutOfStock || !canAddMore;
+  const isButtonDisabled = disabled || isOutOfStock || !canAddMore;
 
   return (
     <Button
@@ -33,12 +30,7 @@ export function AddToCartButton({
       className={className}
       size="lg"
     >
-      {isAdding ? (
-        <>
-          <Spinner />
-          {t('addingToCart')}
-        </>
-      ) : isOutOfStock ? (
+      {isOutOfStock ? (
         t('outOfStock')
       ) : !canAddMore ? (
         t('maxQuantityReached')
