@@ -4,7 +4,6 @@ import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   AlertCircle,
-  Loader2,
   Lock,
   Mail,
   Shield,
@@ -41,6 +40,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import { createUserSchema, type CreateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -235,7 +235,7 @@ export function CreateUserDialog({
               <Button type="submit" disabled={isPending}>
                 {isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Spinner className="mr-2" />
                     {t('adding')}
                   </>
                 ) : (

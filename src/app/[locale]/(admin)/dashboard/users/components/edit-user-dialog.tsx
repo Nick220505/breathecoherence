@@ -2,13 +2,7 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertCircle,
-  Loader2,
-  Mail,
-  Shield,
-  User as UserIcon,
-} from 'lucide-react';
+import { AlertCircle, Mail, Shield, User as UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -40,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import type { UserSummary } from '@/features/users/types';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/navigation';
@@ -214,7 +209,7 @@ export function EditUserDialog({
               <Button type="submit" disabled={isPending}>
                 {isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Spinner className="mr-2" />
                     {t('editing')}
                   </>
                 ) : (

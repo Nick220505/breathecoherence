@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useId } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Sparkles } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
@@ -17,6 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import {
   CUSTOM_BLEND_CART_ID_PREFIX,
   CUSTOM_BLEND_IMAGE_PATH,
@@ -289,7 +290,7 @@ export function CustomBlendForm({
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Spinner className="mr-2" />
                   {t('addingToCart')}
                 </>
               ) : (

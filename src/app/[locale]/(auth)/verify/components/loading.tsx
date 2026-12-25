@@ -1,25 +1,16 @@
-'use client';
+import { getTranslations } from 'next-intl/server';
 
-import { motion, type Variants } from 'motion/react';
+import { Spinner } from '@/components/ui/spinner';
 
-const spinnerVariants: Variants = {
-  animate: {
-    rotate: 360,
-    transition: {
-      duration: 1,
-      ease: [0, 0, 1, 1],
-      repeat: Infinity,
-    },
-  },
-};
+export async function VerificationLoading() {
+  const t = await getTranslations('VerificationLoading');
 
-export function VerificationLoading() {
   return (
     <div className="flex min-h-screen items-center justify-center">
-      <motion.div
-        variants={spinnerVariants}
-        animate="animate"
-        className="border-brand-500/20 border-t-brand-500 h-20 w-20 rounded-full border-4"
+      <Spinner
+        role="status"
+        aria-label={t('loading')}
+        className="text-brand-500 size-20"
       />
     </div>
   );

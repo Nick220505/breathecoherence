@@ -2,7 +2,6 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
@@ -23,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
 import {
   FIRST_REPORT_DATE,
   REPORT_PERIODS,
@@ -146,7 +146,7 @@ export function ReportPeriodForm({
           disabled={isPending}
           className="w-full sm:mt-[22px] sm:w-auto"
         >
-          {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+          {isPending && <Spinner />}
           {t('submit')}
         </Button>
       </form>

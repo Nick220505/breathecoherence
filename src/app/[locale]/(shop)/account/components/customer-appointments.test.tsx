@@ -262,4 +262,40 @@ describe('CustomerAppointments', () => {
       screen.getByRole('button', { name: 'confirmReschedule' }),
     ).toBeDisabled();
   });
+
+  test('connects the date error to the date field', async () => {
+    const user = userEvent.setup();
+    const fetchMock = vi
+      .fn()
+      .mockImplementation(async (_url: string, options?: RequestInit) =>
+        options?.method === 'PATCH'
+          ? Response.json(
+              {
+                error: 'Appointment slot is unavailable',
+                errorCode: 'AppointmentSlotUnavailableError',
+              },
+              { status: 409 },
+            )
+          : Response.json(slots),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+    renderCustomerAppointments();
+
+    await user.click(screen.getByRole('button', { name: 'reschedule' }));
+    const dateField = screen.getByLabelText('date');
+    fireEvent.change(dateField, { target: { value: newAppointmentDate } });
+    await screen.findByRole('option', { name: '10:00' });
+    await user.selectOptions(screen.getByLabelText('time'), '10:00');
+    await user.click(screen.getByRole('button', { name: 'confirmReschedule' }));
+    await waitFor(() =>
+      expect(toast.error).toHaveBeenCalledWith('slotUnavailable'),
+    );
+    expect(dateField).not.toHaveAccessibleDescription();
+
+    fireEvent.change(dateField, { target: { value: '' } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('invalidDate');
+    expect(dateField).toBeInvalid();
+    expect(dateField).toHaveAccessibleDescription('invalidDate');
+  });
 });

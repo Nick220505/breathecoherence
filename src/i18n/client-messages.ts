@@ -10,6 +10,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'CategoriesPage',
   'CheckoutPage',
   'CheckoutSuccessPage',
+  'CustomBlendLoading',
   'CustomBlendPage',
   'DashboardLayout',
   'DashboardPage',
@@ -43,6 +44,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'UsersLoading',
   'UsersPage',
   'VerificationEmail',
+  'VerificationLoading',
   'VerifyPage',
 ];
 

@@ -1,7 +1,6 @@
 'use client';
 
 import { useTransition } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -15,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import type { UserSummary } from '@/features/users/types';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -79,7 +79,7 @@ export function DeleteUserDialog({
           >
             {isPending ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Spinner className="mr-2" />
                 {t('deleting')}
               </>
             ) : (

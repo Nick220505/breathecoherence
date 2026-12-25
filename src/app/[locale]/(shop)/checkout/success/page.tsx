@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { Loader2 } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+
+import { Spinner } from '@/components/ui/spinner';
 
 import { CheckoutSuccess } from './components/checkout-success';
 
@@ -21,7 +22,7 @@ export default async function CheckoutSuccessPage() {
           role="status"
           className="text-muted-foreground flex min-h-[60vh] items-center justify-center gap-2"
         >
-          <Loader2 className="h-5 w-5 animate-spin" />
+          <Spinner className="size-5" />
           {t('loading')}
         </div>
       }

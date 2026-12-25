@@ -1,22 +1,25 @@
-import { render, cleanup } from '@testing-library/react';
-import { describe, expect, test, afterEach } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { VerificationLoading } from './loading';
+
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) => key,
+}));
 
 afterEach(() => {
   cleanup();
 });
 
 describe('VerificationLoading', () => {
-  test('renders loading spinner', () => {
-    const { container } = render(<VerificationLoading />);
+  test('announces that the page is loading', async () => {
+    render(await VerificationLoading());
 
-    const spinner = container.querySelector('div > div');
-    expect(spinner).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'loading' })).toBeInTheDocument();
   });
 
-  test('renders centered container', () => {
-    const { container } = render(<VerificationLoading />);
+  test('renders centered container', async () => {
+    const { container } = render(await VerificationLoading());
 
     const div = container.querySelector('div');
     expect(div).toHaveClass(

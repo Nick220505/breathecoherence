@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, KeyRound, Loader2, Lock, Shield } from 'lucide-react';
+import { AlertCircle, KeyRound, Lock, Shield } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -23,6 +23,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from '@/components/ui/input-otp';
+import { Spinner } from '@/components/ui/spinner';
 import {
   resetPasswordSchema,
   type ResetPassword,
@@ -197,7 +198,7 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         >
           {isPending ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Spinner className="mr-2" />
               {t('loading')}
             </>
           ) : (
