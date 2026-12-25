@@ -106,9 +106,9 @@ export function CustomBlendForm({
       <div className="container mx-auto px-4 py-12">
         <Link
           href="/store"
-          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center transition-colors"
+          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
+          <ArrowLeft className="size-4" />
           {t('backToStore')}
         </Link>
 
@@ -129,8 +129,8 @@ export function CustomBlendForm({
 
           <div className="space-y-8">
             <div className="space-y-4">
-              <div className="bg-primary/10 text-brand inline-flex items-center rounded-full px-3 py-1 text-sm font-medium">
-                <Sparkles className="mr-2 h-4 w-4" />
+              <div className="bg-primary/10 text-brand inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium">
+                <Sparkles className="size-4" />
                 {t('subtitle')}
               </div>
               <h1 className="text-brand-gradient text-4xl font-bold md:text-5xl">

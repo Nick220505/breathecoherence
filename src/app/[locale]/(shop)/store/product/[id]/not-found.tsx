@@ -32,7 +32,7 @@ export default async function ProductNotFound() {
               className="transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"
             >
               <Link href="/store">
-                <ArrowLeft className="mr-2 h-4 w-4" />
+                <ArrowLeft />
                 {t('backToStore')}
               </Link>
             </Button>

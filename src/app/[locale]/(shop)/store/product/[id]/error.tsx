@@ -52,7 +52,7 @@ export default function ProductError({
               variant="brand"
               className="transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl"
             >
-              <RefreshCw className="mr-2 h-4 w-4" />
+              <RefreshCw />
               {t('tryAgain')}
             </Button>
 
@@ -62,7 +62,7 @@ export default function ProductError({
               className="border-brand-200 hover:text-brand-700 dark:border-brand-900/50 dark:hover:text-brand-400 bg-white/50 backdrop-blur-sm transition-all duration-300 hover:bg-white/80 dark:bg-black/50 dark:hover:bg-black/80"
             >
               <Link href="/store">
-                <ArrowLeft className="mr-2 h-4 w-4" />
+                <ArrowLeft />
                 {t('backToStore')}
               </Link>
             </Button>
