@@ -581,17 +581,17 @@ describe('Auth API Route', () => {
       },
     );
 
-    test('administrators cannot delete their own account', async () => {
+    test.each([
+      ['/admin/remove-user', 'YOU_CANNOT_REMOVE_YOURSELF'],
+      ['/admin/ban-user', 'YOU_CANNOT_BAN_YOURSELF'],
+    ])('%s does not accept your own account', async (path, code) => {
       const { user, cookie } = await signInAs('ADMIN');
 
-      const response = await post(
-        '/admin/remove-user',
-        { userId: user.id },
-        { cookie },
-      );
+      const response = await post(path, { userId: user.id }, { cookie });
 
-      expect(await getErrorCode(response)).toBe('YOU_CANNOT_REMOVE_YOURSELF');
+      expect(await getErrorCode(response)).toBe(code);
       expect(getUser(user.email)).toMatchObject({ role: 'ADMIN' });
+      expect(getUser(user.email).banned).not.toBe(true);
     });
 
     test('lets administrators edit their own name and take the role from another one', async () => {

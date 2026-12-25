@@ -37,6 +37,8 @@ describe('EditUserDialog', () => {
     name: 'John Doe',
     email: 'john@example.com',
     role: 'USER',
+    banned: false,
+    banReason: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };

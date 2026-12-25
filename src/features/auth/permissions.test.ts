@@ -19,7 +19,7 @@ describe('permissions', () => {
       'user:create': ['ADMIN'],
       'user:list': [],
       'user:set-role': ['ADMIN'],
-      'user:ban': [],
+      'user:ban': ['ADMIN'],
       'user:impersonate': [],
       'user:impersonate-admins': [],
       'user:delete': ['ADMIN'],

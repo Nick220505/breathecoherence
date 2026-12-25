@@ -204,6 +204,13 @@
       "when": 1798176332536,
       "tag": "0028_deleted_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1798176907348,
+      "tag": "0029_suspended_accounts",
+      "breakpoints": true
     }
   ]
 }
