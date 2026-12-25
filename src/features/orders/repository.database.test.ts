@@ -612,6 +612,62 @@ describe('refunds', () => {
 });
 
 describe('reading orders', () => {
+  test.each([
+    {
+      change: 'no clock change',
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+      firstMoment: '2026-01-01T05:00:00.000Z',
+      lastMoment: '2026-02-01T04:59:59.999Z',
+    },
+    {
+      change: 'the clocks going forward',
+      startDate: '2026-03-08',
+      endDate: '2026-03-08',
+      firstMoment: '2026-03-08T05:00:00.000Z',
+      lastMoment: '2026-03-09T03:59:59.999Z',
+    },
+    {
+      change: 'the clocks going back',
+      startDate: '2026-11-01',
+      endDate: '2026-11-01',
+      firstMoment: '2026-11-01T04:00:00.000Z',
+      lastMoment: '2026-11-02T04:59:59.999Z',
+    },
+  ])(
+    'the sales report covers whole days in Florida with $change',
+    async ({ startDate, endDate, firstMoment, lastMoment }) => {
+      const first = new Date(firstMoment);
+      const last = new Date(lastMoment);
+      const moments = [
+        new Date(first.getTime() - 1),
+        first,
+        last,
+        new Date(last.getTime() + 1),
+      ];
+      const created = [];
+      for (const createdAt of moments) {
+        const order = await createOrder({ items: [buildTestOrderItem()] });
+        await db
+          .update(orders)
+          .set({ createdAt, status: 'PAID' })
+          .where(eq(orders.id, order.id));
+        created.push(order.id);
+      }
+
+      const rows = await orderRepository.findSalesReportRows({
+        startDate,
+        endDate,
+      });
+
+      const [, firstOrderId, lastOrderId] = created;
+      expect(rows.map(({ orderId, date }) => ({ orderId, date }))).toEqual([
+        { orderId: lastOrderId, date: endDate },
+        { orderId: firstOrderId, date: startDate },
+      ]);
+    },
+  );
+
   test('each order appears on exactly one page, even when they share a date', async () => {
     const created = [];
     for (let count = 0; count < 5; count += 1)
