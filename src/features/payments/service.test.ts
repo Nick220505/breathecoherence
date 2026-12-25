@@ -12,6 +12,7 @@ import { InsufficientStockError } from '@/features/products/errors';
 import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
   StripeWebhookSecretMissingError,
@@ -663,7 +664,9 @@ describe('paymentService.processWebhook', () => {
 const buildPayPalOrder = (overrides: Record<string, unknown> = {}) => ({
   id: 'paypal-order-1',
   status: 'APPROVED',
-  customId: 'order-1',
+  orderId: 'order-1',
+  amountCents: 2125,
+  currency: 'USD',
   payerEmail: 'john@example.com',
   payerName: 'John Doe',
   payerAddress: {
@@ -894,7 +897,7 @@ describe('paymentService.capturePayPalOrder', () => {
 
   test('throws when the PayPal order is not linked to an order', async () => {
     mockPayPalGetOrder.mockResolvedValue(
-      buildPayPalOrder({ customId: undefined }),
+      buildPayPalOrder({ orderId: undefined }),
     );
 
     await expect(
@@ -908,6 +911,37 @@ describe('paymentService.capturePayPalOrder', () => {
       ),
     ).rejects.toThrow(PaymentOrderNotFoundError);
     expect(orderService.getById).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['a lower amount', { amountCents: 1 }],
+    ['a higher amount', { amountCents: 2126 }],
+    ['another currency', { currency: 'MXN' }],
+    ['no amount', { amountCents: undefined }],
+    [
+      'a lower amount already captured',
+      { amountCents: 1, status: 'COMPLETED' },
+    ],
+  ])('does not confirm a payment with %s', async (_name, overrides) => {
+    mockPayPalGetOrder.mockResolvedValue(buildPayPalOrder(overrides));
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    await expect(
+      paymentService.capturePayPalOrder(
+        'paypal-order-1',
+        { id: 'user-1', role: 'USER' },
+        'es',
+      ),
+    ).rejects.toThrow(PaymentAmountMismatchError);
+    expect(mockPayPalCaptureOrder).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      expect.stringContaining('manual review required'),
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 
   test('denies a non-admin who does not own the order', async () => {

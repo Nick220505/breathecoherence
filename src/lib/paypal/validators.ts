@@ -16,6 +16,12 @@ export const orderSchema = z.object({
     .array(
       z.object({
         custom_id: z.string().min(1).optional(),
+        amount: z
+          .object({
+            currency_code: z.string().min(1),
+            value: z.string().regex(/^\d+(\.\d+)?$/),
+          })
+          .optional(),
       }),
     )
     .min(1),

@@ -18,12 +18,14 @@ import type {
 import { InsufficientStockError } from '@/features/products/errors';
 import { resolveLocale } from '@/lib/locale';
 import { paypal } from '@/lib/paypal';
+import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import type { PayPalOrder } from '@/lib/paypal/types';
 import { stripe } from '@/lib/stripe';
 
 import {
   InvalidWebhookSignatureError,
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
   StripeWebhookSecretMissingError,
@@ -82,11 +84,21 @@ export const paymentService = {
     locale: Locale,
   ): Promise<CheckoutConfirmation> {
     const paypalOrder = await paypal.getOrder(paypalOrderId);
-    if (!paypalOrder.customId) throw new PaymentOrderNotFoundError();
+    if (!paypalOrder.orderId) throw new PaymentOrderNotFoundError();
 
-    const order = await orderService.getById(paypalOrder.customId);
+    const order = await orderService.getById(paypalOrder.orderId);
     if (role !== 'ADMIN' && order.userId !== requesterId)
       throw new PaymentAccessDeniedError();
+
+    const isExactAmount =
+      paypalOrder.currency === PAYPAL_CURRENCY &&
+      paypalOrder.amountCents === order.totalCents;
+    if (!isExactAmount) {
+      console.error(
+        `PayPal order ${paypalOrder.id} (${paypalOrder.status}) does not match the total of order ${order.id}; manual review required.`,
+      );
+      throw new PaymentAmountMismatchError();
+    }
 
     if (paypalOrder.status !== 'COMPLETED') {
       if (paypalOrder.status !== 'APPROVED' || order.status !== 'PENDING')

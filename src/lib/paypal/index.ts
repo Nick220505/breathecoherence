@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { centsToDecimalString } from '@/lib/money';
+import { centsToDecimalString, toCents } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
@@ -9,6 +9,7 @@ import {
 } from './constants';
 import { PAYPAL_API_BASE } from './environment';
 import { PayPalApiError } from './errors';
+import { buildOrderReference, readOrderReference } from './order-reference';
 import type { PayPalOrder, PayPalOrderInput } from './types';
 import {
   accessTokenSchema,
@@ -97,7 +98,7 @@ const paypalRequest = async ({
   paypalRequestId,
 }: {
   path: string;
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PATCH';
   body: string;
   paypalRequestId?: string;
 }): Promise<unknown> => {
@@ -112,7 +113,7 @@ const paypalRequest = async ({
         'Content-Type': 'application/json',
         ...(paypalRequestId ? { 'PayPal-Request-Id': paypalRequestId } : {}),
       },
-      body: method === 'POST' ? body : undefined,
+      body: method === 'GET' ? undefined : body,
     });
   } catch (error) {
     throw new PayPalApiError(
@@ -186,10 +187,15 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
         }
       : undefined;
 
+  const [purchaseUnit] = order.purchase_units;
   const parsedOrder: PayPalOrder = {
     id: order.id,
     status: order.status,
-    customId: order.purchase_units[0]?.custom_id,
+    orderId: readOrderReference(purchaseUnit.custom_id, order.id),
+    amountCents: purchaseUnit.amount
+      ? toCents(Number(purchaseUnit.amount.value))
+      : undefined,
+    currency: purchaseUnit.amount?.currency_code,
     payerEmail: payer?.email_address,
     payerName: payer?.name?.given_name ?? payer?.email_address,
     payerAddress: payerAddressComplete,
@@ -209,6 +215,18 @@ export const paypal = {
     if (!success) {
       throw new PayPalApiError('Unexpected PayPal create order response shape');
     }
+
+    await paypalRequest({
+      path: `/v2/checkout/orders/${order.id}`,
+      method: 'PATCH',
+      body: JSON.stringify([
+        {
+          op: 'replace',
+          path: "/purchase_units/@reference_id=='default'/custom_id",
+          value: buildOrderReference(input.orderId, order.id),
+        },
+      ]),
+    });
     return order.id;
   },
 

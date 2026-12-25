@@ -26,6 +26,13 @@ export class StripeWebhookSecretMissingError extends Error {
   }
 }
 
+export class PaymentAmountMismatchError extends Error {
+  constructor() {
+    super('The payment does not match the order total');
+    this.name = 'PaymentAmountMismatchError';
+  }
+}
+
 export class PayPalCaptureFailedError extends Error {
   constructor() {
     super('Failed to capture the PayPal payment');

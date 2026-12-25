@@ -14,7 +14,10 @@ export interface PayPalOrderInput {
 export interface PayPalOrder {
   id: string;
   status: string;
-  customId: string | undefined;
+  /** Our order id, only when our server created this PayPal order. */
+  orderId: string | undefined;
+  amountCents: number | undefined;
+  currency: string | undefined;
   payerEmail: string | undefined;
   payerName: string | undefined;
   payerAddress:
