@@ -24,6 +24,12 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
+const mockTheme = vi.hoisted(() => vi.fn((): string | undefined => 'light'));
+
+vi.mock('next-themes', () => ({
+  useTheme: () => ({ resolvedTheme: mockTheme() }),
+}));
+
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
 
 vi.mock('@stripe/react-stripe-js', () => ({
@@ -96,8 +102,25 @@ describe('CheckoutPaymentMethod', () => {
       amount: 2119,
       currency: 'usd',
       locale: 'en',
+      appearance: { theme: 'stripe' },
     });
   });
+
+  test.each([
+    { siteTheme: 'dark', formTheme: 'night' },
+    { siteTheme: 'light', formTheme: 'stripe' },
+    { siteTheme: undefined, formTheme: 'stripe' },
+  ])(
+    'draws the card form as $formTheme when the site is $siteTheme',
+    ({ siteTheme, formTheme }) => {
+      mockTheme.mockReturnValue(siteTheme);
+      render(<TestCheckoutPaymentMethod />);
+
+      expect(
+        JSON.parse(screen.getByTestId('elements').dataset.options ?? ''),
+      ).toMatchObject({ appearance: { theme: formTheme } });
+    },
+  );
 
   test('leaves the paypal global free for the PayPal SDK', () => {
     render(<TestCheckoutPaymentMethod />);
