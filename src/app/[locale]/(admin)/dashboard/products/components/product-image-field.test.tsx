@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { Form } from '@/components/ui/form';
 import type {
   ProductForm,
   ProductFormInput,
@@ -32,12 +31,12 @@ const ImageForm = () => {
   const [isReadingImage, setIsReadingImage] = useState(false);
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <ProductImageField
         isReadingImage={isReadingImage}
         onReadingImageChange={setIsReadingImage}
       />
-    </Form>
+    </FormProvider>
   );
 };
 

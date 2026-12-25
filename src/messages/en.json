@@ -93,6 +93,7 @@
   "VerificationForm": {
     "title": "Verify your email",
     "description": "Enter the code sent to",
+    "code": "Verification code",
     "error": "Verification failed. Please try again.",
     "submit": "Verify Email",
     "loading": "Verifying",

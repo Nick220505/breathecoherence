@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { render, screen, cleanup } from '@testing-library/react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
-import { Form } from '@/components/ui/form';
 import {
   chatMessageFormSchema,
   type ChatMessageForm,
@@ -33,9 +32,9 @@ const ChatInputHarness = ({
   });
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <ChatInput onSubmit={onSubmit} disabled={disabled} />
-    </Form>
+    </FormProvider>
   );
 };
 

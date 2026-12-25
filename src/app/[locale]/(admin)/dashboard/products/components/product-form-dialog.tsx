@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useLocale, useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form-error';
@@ -17,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Form } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
 import {
   DEFAULT_MIN_STOCK,
@@ -138,7 +137,7 @@ export function ProductFormDialog({
             {t(`${mode}.description`)}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
+        <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)} noValidate>
             <div className="space-y-6">
               <ProductFormFields
@@ -167,7 +166,7 @@ export function ProductFormDialog({
               </Button>
             </DialogFooter>
           </form>
-        </Form>
+        </FormProvider>
       </DialogContent>
     </Dialog>
   );

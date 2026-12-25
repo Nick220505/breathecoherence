@@ -3,29 +3,25 @@ import userEvent from '@testing-library/user-event';
 import { useForm } from 'react-hook-form';
 import { afterEach, expect, test } from 'vitest';
 
-import { Form } from '@/components/ui/form';
-
 import { PasswordField } from './password-field';
 
 const SampleForm = () => {
   const form = useForm({ defaultValues: { password: '' } });
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(() =>
-          form.setError('password', { message: 'Too short' }),
-        )}
-      >
-        <PasswordField
-          control={form.control}
-          name="password"
-          label="New password"
-          autoComplete="new-password"
-        />
-        <button type="submit">Save</button>
-      </form>
-    </Form>
+    <form
+      onSubmit={form.handleSubmit(() =>
+        form.setError('password', { message: 'Too short' }),
+      )}
+    >
+      <PasswordField
+        control={form.control}
+        name="password"
+        label="New password"
+        autoComplete="new-password"
+      />
+      <button type="submit">Save</button>
+    </form>
   );
 };
 

@@ -7,17 +7,8 @@ import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
 import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import {
   changeEmailSchema,
@@ -82,44 +73,30 @@ export function ChangeEmailForm({
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="newEmail"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <AtSign className="h-4 w-4" />
-                {t('email')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="email"
-                  autoComplete="email"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormDescription>{t('description')}</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <TextField
+        control={form.control}
+        name="newEmail"
+        label={t('email')}
+        icon={AtSign}
+        type="email"
+        autoComplete="email"
+        disabled={isPending}
+        description={t('description')}
+      />
 
-        <FormError message={form.formState.errors.root?.message} />
+      <FormError message={form.formState.errors.root?.message} />
 
-        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? (
-            <>
-              <Spinner />
-              {t('sending')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-      </form>
-    </Form>
+      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('sending')}
+          </>
+        ) : (
+          t('submit')
+        )}
+      </Button>
+    </form>
   );
 }

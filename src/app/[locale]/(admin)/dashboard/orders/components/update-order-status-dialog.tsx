@@ -4,7 +4,7 @@ import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { AlertCircle, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form-error';
@@ -19,14 +19,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -135,76 +128,85 @@ export function UpdateOrderStatusDialog({
             {t('description', { id: order.id })}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(handleSubmit)}>
-            <div className="space-y-4">
-              {paymentWarning && (
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{paymentWarning}</AlertDescription>
-                </Alert>
-              )}
-              {order.status === 'PAID' && hasReturns && (
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>{t('returnsWarning')}</AlertDescription>
-                </Alert>
-              )}
 
-              <FormField
-                control={form.control}
-                name="status"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Package className="h-4 w-4" />
-                      {t('statusLabel')}
-                    </FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      value={field.value ?? ''}
-                      disabled={nextStatuses.length === 0}
+        <form onSubmit={form.handleSubmit(handleSubmit)}>
+          <div className="space-y-4">
+            {paymentWarning && (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{paymentWarning}</AlertDescription>
+              </Alert>
+            )}
+            {order.status === 'PAID' && hasReturns && (
+              <Alert>
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{t('returnsWarning')}</AlertDescription>
+              </Alert>
+            )}
+
+            <Controller
+              control={form.control}
+              name="status"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="order-status">
+                    <Package className="size-4" />
+                    {t('statusLabel')}
+                  </FieldLabel>
+                  <Select
+                    name={field.name}
+                    value={field.value ?? ''}
+                    onValueChange={field.onChange}
+                    disabled={nextStatuses.length === 0}
+                  >
+                    <SelectTrigger
+                      id="order-status"
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? 'order-status-error' : undefined
+                      }
                     >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('statusPlaceholder')} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {nextStatuses.map((status) => (
-                          <SelectItem key={status} value={status}>
-                            {t(`status.${status.toLowerCase()}`)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+                      <SelectValue placeholder={t('statusPlaceholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {nextStatuses.map((status) => (
+                        <SelectItem key={status} value={status}>
+                          {t(`status.${status.toLowerCase()}`)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError
+                    id="order-status-error"
+                    errors={[fieldState.error]}
+                  />
+                </Field>
+              )}
+            />
 
-              <FormError message={form.formState.errors.root?.message} />
+            <FormError message={form.formState.errors.root?.message} />
 
-              <DialogFooter>
-                <DialogClose asChild>
-                  <Button variant="outline" type="button" disabled={isPending}>
-                    {t('cancel')}
-                  </Button>
-                </DialogClose>
-                <Button type="submit" disabled={isPending || !selectedStatus}>
-                  {isPending ? (
-                    <>
-                      <Spinner />
-                      {t('updating')}
-                    </>
-                  ) : (
-                    t('update')
-                  )}
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button variant="outline" type="button" disabled={isPending}>
+                  {t('cancel')}
                 </Button>
-              </DialogFooter>
-            </div>
-          </form>
-        </Form>
+              </DialogClose>
+              <Button type="submit" disabled={isPending || !selectedStatus}>
+                {isPending ? (
+                  <>
+                    <Spinner />
+                    {t('updating')}
+                  </>
+                ) : (
+                  t('update')
+                )}
+              </Button>
+            </DialogFooter>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );

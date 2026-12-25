@@ -4,21 +4,14 @@ import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { KeyRound, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { CodeInput } from '@/components/code-input';
 import { FormError } from '@/components/form-error';
 import { PasswordField } from '@/components/password-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
+import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import {
   resetPasswordSchema,
@@ -87,82 +80,89 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
   };
 
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        onChange={() => form.clearErrors('root')}
-        className="space-y-6"
-      >
-        <p className="text-muted-foreground text-center text-sm">
-          {t('codeSentTo')}{' '}
-          <span className="text-foreground font-bold">{email}</span>
-        </p>
+    <form
+      onSubmit={form.handleSubmit(handleSubmit)}
+      onChange={() => form.clearErrors('root')}
+      className="space-y-6"
+    >
+      <p className="text-muted-foreground text-center text-sm">
+        {t('codeSentTo')}{' '}
+        <span className="text-foreground font-bold">{email}</span>
+      </p>
 
-        <input type="hidden" {...form.register('email')} />
+      <input type="hidden" {...form.register('email')} />
 
-        <FormField
-          control={form.control}
-          name="code"
-          render={({ field }) => (
-            <FormItem className="flex flex-col items-center justify-center">
-              <FormLabel className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4" />
-                {t('code')}
-              </FormLabel>
-              <FormControl>
-                <CodeInput {...field} disabled={isPending} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <PasswordField
-          control={form.control}
-          name="password"
-          label={t('password')}
-          autoComplete="new-password"
-          placeholder={t('placeholder.password')}
-          disabled={isPending}
-        />
-
-        <PasswordField
-          control={form.control}
-          name="confirmPassword"
-          label={t('confirmPassword')}
-          autoComplete="new-password"
-          icon={Shield}
-          placeholder={t('placeholder.confirmPassword')}
-          disabled={isPending}
-        />
-
-        <FormError message={form.formState.errors.root?.message} />
-
-        <Button
-          variant="brand"
-          type="submit"
-          disabled={isPending}
-          className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
-        >
-          {isPending ? (
-            <>
-              <Spinner />
-              {t('loading')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-
-        <div className="text-muted-foreground text-center text-sm">
-          <Link
-            href="/forgot-password"
-            className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
+      <Controller
+        control={form.control}
+        name="code"
+        render={({ field, fieldState }) => (
+          <Field
+            data-invalid={fieldState.invalid}
+            className="items-center [&>*]:w-auto"
           >
-            {t('requestNewCode')}
-          </Link>
-        </div>
-      </form>
-    </Form>
+            <FieldLabel htmlFor="reset-code">
+              <KeyRound className="size-4" />
+              {t('code')}
+            </FieldLabel>
+            <CodeInput
+              {...field}
+              id="reset-code"
+              disabled={isPending}
+              aria-invalid={fieldState.invalid}
+              aria-describedby={
+                fieldState.invalid ? 'reset-code-error' : undefined
+              }
+            />
+            <FieldError id="reset-code-error" errors={[fieldState.error]} />
+          </Field>
+        )}
+      />
+
+      <PasswordField
+        control={form.control}
+        name="password"
+        label={t('password')}
+        autoComplete="new-password"
+        placeholder={t('placeholder.password')}
+        disabled={isPending}
+      />
+
+      <PasswordField
+        control={form.control}
+        name="confirmPassword"
+        label={t('confirmPassword')}
+        autoComplete="new-password"
+        icon={Shield}
+        placeholder={t('placeholder.confirmPassword')}
+        disabled={isPending}
+      />
+
+      <FormError message={form.formState.errors.root?.message} />
+
+      <Button
+        variant="brand"
+        type="submit"
+        disabled={isPending}
+        className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
+      >
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('loading')}
+          </>
+        ) : (
+          t('submit')
+        )}
+      </Button>
+
+      <div className="text-muted-foreground text-center text-sm">
+        <Link
+          href="/forgot-password"
+          className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
+        >
+          {t('requestNewCode')}
+        </Link>
+      </div>
+    </form>
   );
 }

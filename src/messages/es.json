@@ -93,6 +93,7 @@
   "VerificationForm": {
     "title": "Verifica tu correo electrónico",
     "description": "Ingresa el código enviado a",
+    "code": "Código de verificación",
     "error": "La verificación falló. Por favor, inténtalo de nuevo.",
     "submit": "Verificar Correo",
     "loading": "Verificando",

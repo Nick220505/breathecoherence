@@ -3,7 +3,7 @@
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
 import { FormError } from '@/components/form-error';
@@ -17,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Form } from '@/components/ui/form';
 import { Spinner } from '@/components/ui/spinner';
 import type { UserSummary } from '@/features/users/types';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
@@ -95,7 +94,7 @@ export function EditUserDialog({
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
-        <Form {...form}>
+        <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('editUser')}</DialogTitle>
@@ -128,7 +127,7 @@ export function EditUserDialog({
               </Button>
             </DialogFooter>
           </form>
-        </Form>
+        </FormProvider>
       </DialogContent>
     </Dialog>
   );

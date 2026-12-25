@@ -5,6 +5,7 @@ import { FileText, Home, Mail, Map, MapPin, MapPinIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 
+import { TextField } from '@/components/text-field';
 import {
   Field,
   FieldError,
@@ -20,8 +21,6 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { Checkout } from '@/features/orders/validators';
-
-import { ShippingTextField } from './shipping-text-field';
 
 interface ShippingFormFieldsProps {
   form: UseFormReturn<Checkout>;
@@ -43,7 +42,7 @@ export function ShippingFormFields({
 
       <FieldGroup className="gap-6">
         <FieldGroup>
-          <ShippingTextField
+          <TextField
             control={control}
             name="name"
             label={t('name')}
@@ -51,7 +50,7 @@ export function ShippingFormFields({
             autoComplete="name"
             placeholder={t('placeholder.name')}
           />
-          <ShippingTextField
+          <TextField
             control={control}
             name="email"
             type="email"
@@ -60,7 +59,7 @@ export function ShippingFormFields({
             autoComplete="email"
             placeholder={t('placeholder.email')}
           />
-          <ShippingTextField
+          <TextField
             control={control}
             name="address"
             label={t('address')}
@@ -70,7 +69,7 @@ export function ShippingFormFields({
           />
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <ShippingTextField
+            <TextField
               control={control}
               name="city"
               label={t('city')}
@@ -164,7 +163,7 @@ export function ShippingFormFields({
                 </Field>
               )}
             />
-            <ShippingTextField
+            <TextField
               control={control}
               name="postalCode"
               label={t('zipCode')}

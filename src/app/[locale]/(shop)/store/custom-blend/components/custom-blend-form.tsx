@@ -10,6 +10,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Field, FieldLabel } from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -161,18 +162,15 @@ export function CustomBlendForm({
             </div>
 
             <div className="border-brand-500/10 space-y-6 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
-              <div className="space-y-2">
-                <label
-                  htmlFor={`${fieldId}-base`}
-                  className="text-foreground text-sm font-medium"
-                >
-                  {t('base.label')}
-                  <span className="text-destructive ml-1">*</span>
-                </label>
-                <Controller
-                  control={form.control}
-                  name="base"
-                  render={({ field }) => (
+              <Controller
+                control={form.control}
+                name="base"
+                render={({ field }) => (
+                  <Field>
+                    <FieldLabel htmlFor={`${fieldId}-base`} className="gap-1">
+                      {t('base.label')}
+                      <span className="text-destructive">*</span>
+                    </FieldLabel>
                     <Select
                       onValueChange={(value: string) => {
                         if (value === 'brandy' || value === 'water') {
@@ -181,7 +179,12 @@ export function CustomBlendForm({
                       }}
                       value={field.value}
                     >
-                      <SelectTrigger id={`${fieldId}-base`} className="w-full">
+                      <SelectTrigger
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        id={`${fieldId}-base`}
+                        className="w-full"
+                      >
                         <SelectValue placeholder={t('base.placeholder')} />
                       </SelectTrigger>
                       <SelectContent className="max-h-[200px] overflow-y-auto">
@@ -191,26 +194,27 @@ export function CustomBlendForm({
                         <SelectItem value="water">{t('base.water')}</SelectItem>
                       </SelectContent>
                     </Select>
-                  )}
-                />
-              </div>
+                  </Field>
+                )}
+              />
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {Array.from({ length: 7 }).map((_, index) => (
-                  <div key={index} className="space-y-2">
-                    <label
-                      htmlFor={`${fieldId}-essence-${index}`}
-                      className="text-foreground text-sm font-medium"
-                    >
-                      {t('essence.label', { number: index + 1 })}
-                      {index < 2 && (
-                        <span className="text-destructive ml-1">*</span>
-                      )}
-                    </label>
-                    <Controller
-                      control={form.control}
-                      name={`essenceIds.${index}`}
-                      render={({ field }) => (
+                  <Controller
+                    key={index}
+                    control={form.control}
+                    name={`essenceIds.${index}`}
+                    render={({ field }) => (
+                      <Field>
+                        <FieldLabel
+                          htmlFor={`${fieldId}-essence-${index}`}
+                          className="gap-1"
+                        >
+                          {t('essence.label', { number: index + 1 })}
+                          {index < 2 && (
+                            <span className="text-destructive">*</span>
+                          )}
+                        </FieldLabel>
                         <Select
                           onValueChange={(value: string) =>
                             field.onChange(value === NO_ESSENCE ? '' : value)
@@ -218,6 +222,8 @@ export function CustomBlendForm({
                           value={field.value}
                         >
                           <SelectTrigger
+                            ref={field.ref}
+                            onBlur={field.onBlur}
                             id={`${fieldId}-essence-${index}`}
                             className="w-full"
                           >
@@ -255,9 +261,9 @@ export function CustomBlendForm({
                             ))}
                           </SelectContent>
                         </Select>
-                      )}
-                    />
-                  </div>
+                      </Field>
+                    )}
+                  />
                 ))}
               </div>
             </div>
