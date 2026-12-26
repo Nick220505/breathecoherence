@@ -15,6 +15,9 @@ export const ORDERS_QUESTION = 'what do you know about my orders';
 export const VALID_PAYPAL_SIGNATURE = 'signed-by-paypal';
 /** A refund that somebody made in the dashboard of PayPal, for $21.20. */
 export const DASHBOARD_REFUND_PREFIX = 'made-in-the-dashboard';
+/** Stripe Tax answers these ZIP codes with an error. */
+export const UNKNOWN_ZIP_CODE = '00000';
+export const TAX_OUTAGE_ZIP_CODE = '34999';
 export const REJECTED_REFUND_MARK = 'rejected-refund';
 export const PENDING_REFUND_MARK = 'pending-refund';
 

@@ -46,6 +46,9 @@ export const orders = pgTable(
     status: orderStatusEnum('status').notNull().default('PENDING'),
     paymentMethod: paymentMethodEnum('payment_method'),
     totalCents: integer('total_cents').notNull(),
+    stateTaxCents: integer('state_tax_cents'),
+    countyTaxCents: integer('county_tax_cents'),
+    taxCounty: text('tax_county'),
     customerName: text('customer_name'),
     customerEmail: text('customer_email'),
     shippingAddress: text('shipping_address'),
@@ -90,6 +93,7 @@ export const orderItems = pgTable(
     base: essenceBaseEnum('base'),
     quantity: integer('quantity').notNull(),
     priceCents: integer('price_cents').notNull(),
+    taxCents: integer('tax_cents'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
     updatedAt: timestamp('updated_at')
       .notNull()

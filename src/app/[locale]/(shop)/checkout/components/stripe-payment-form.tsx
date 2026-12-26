@@ -16,6 +16,7 @@ import { getPathname, useRouter } from '@/i18n/navigation';
 
 interface StripePaymentFormProps {
   form: UseFormReturn<Checkout>;
+  isTotalReady: boolean;
   error: string | null;
   onErrorChange: (error: string | null) => void;
   onPreparePayment: () => Promise<string | null>;
@@ -23,6 +24,7 @@ interface StripePaymentFormProps {
 
 export function StripePaymentForm({
   form,
+  isTotalReady,
   error,
   onErrorChange,
   onPreparePayment,
@@ -100,7 +102,11 @@ export function StripePaymentForm({
           {error}
         </p>
       )}
-      <Button type="submit" disabled={!stripe || isLoading} className="w-full">
+      <Button
+        type="submit"
+        disabled={!stripe || isLoading || !isTotalReady}
+        className="w-full"
+      >
         {isLoading && <Spinner />}
         {isLoading ? t('processing') : t('payNow')}
       </Button>

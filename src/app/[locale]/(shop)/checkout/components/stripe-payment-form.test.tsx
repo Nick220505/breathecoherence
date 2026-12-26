@@ -75,6 +75,7 @@ const TestPaymentForm = ({ details }: TestPaymentFormProps) => {
       <output>{form.formState.isValid ? 'valid' : 'invalid'}</output>
       <StripePaymentForm
         form={form}
+        isTotalReady
         error={error}
         onErrorChange={setError}
         onPreparePayment={mockPreparePayment}

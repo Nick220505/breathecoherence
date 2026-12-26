@@ -616,6 +616,7 @@ export const orderRepository = {
         base: orderItems.base,
         quantity: orderItems.quantity,
         priceCents: orderItems.priceCents,
+        taxCents: orderItems.taxCents,
         createdAt: orderItems.createdAt,
         updatedAt: orderItems.updatedAt,
         product: {
@@ -764,14 +765,16 @@ export const orderRepository = {
     id,
     userId,
     deliveryDetails,
+    taxCounty,
   }: {
     id: string;
     userId: string;
     deliveryDetails: DeliveryDetails;
+    taxCounty: string | null;
   }): Promise<Order | undefined> {
     const [updated] = await db
       .update(orders)
-      .set(deliveryDetails)
+      .set({ ...deliveryDetails, taxCounty })
       .where(
         and(
           eq(orders.id, id),

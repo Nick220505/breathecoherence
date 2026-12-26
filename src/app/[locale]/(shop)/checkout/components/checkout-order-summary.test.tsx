@@ -10,10 +10,11 @@ vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({ cart: [] }),
 }));
 
-const renderSummary = (taxCents: number | null) =>
+const renderSummary = (taxCents: number | null, isCalculatingTax = false) =>
   render(
     <NextIntlClientProvider locale="en" messages={messages}>
       <CheckoutOrderSummary
+        isCalculatingTax={isCalculatingTax}
         totals={{
           subtotalCents: 2200,
           taxCents,
@@ -32,6 +33,13 @@ describe('CheckoutOrderSummary', () => {
     expect(screen.getByText('Calculated with your address')).toBeVisible();
     expect(screen.getByText('Total before tax')).toBeVisible();
     expect(screen.queryByText('Total')).not.toBeInTheDocument();
+  });
+
+  test('says that the tax is being calculated', () => {
+    renderSummary(null, true);
+
+    expect(screen.getByText('Calculating')).toBeVisible();
+    expect(screen.getByText('Total before tax')).toBeVisible();
   });
 
   test('shows the tax and the total', () => {

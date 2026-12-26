@@ -67,7 +67,7 @@ src/
 A module includes only the files its domain requires, and a file with nothing to hold is omitted rather than created empty. `service.ts` is the only file every module has:
 
 - **`schema.ts`** - only when the module owns database tables. The `users` feature has none because Better Auth's `auth/schema.ts` owns the `users` table; `checkout` and `dashboard` own no tables at all.
-- **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `dashboard`) have none.
+- **`repository.ts`** - only when the module queries the database. `users` has one even though it doesn't own the table (Better Auth does); the modules that don't touch the database directly (`checkout`, `dashboard`, `taxes`) have none.
 - **`validators.ts`** - only when the module validates input of its own. `checkout` has none because the route that drives it validates with `orders/validators`; `translations` validates nothing.
 - **`types.ts`** - only when enriched/derived types exist. `categories` has one because the store needs `LocalizedCategory`, a category that keeps its default-language name next to the translated one.
 - **`errors.ts`** - only when the module throws error classes of its own. `translations` and `dashboard` have none.

@@ -25,6 +25,16 @@ export interface FakeRefund {
   metadata: Record<string, string>;
 }
 
+export interface FakeTaxLine {
+  reference: string;
+  amount_tax: number;
+  tax_breakdown: {
+    amount: number;
+    jurisdiction: { level: string; display_name: string };
+    taxability_reason: string;
+  }[];
+}
+
 export interface FakePayPalOrder {
   id: string;
   status: string;
@@ -48,6 +58,7 @@ export const state = {
   emails: new Array<SentEmail>(),
   paymentIntents: new Map<string, FakePaymentIntent>(),
   refunds: new Map<string, FakeRefund>(),
+  taxCalculations: new Map<string, FakeTaxLine[]>(),
   paypalOrders: new Map<string, FakePayPalOrder>(),
   paypalRefunds: new Map<string, FakePayPalRefund>(),
   photos: new Map<string, { content: ArrayBuffer; contentType: string }>(),

@@ -1,6 +1,7 @@
 import type { Order, OrderItem, OrderStatus } from '@/features/orders/schema';
 import type { CreateOrderInput } from '@/features/orders/types';
 import type { CartItemInput } from '@/features/products/types';
+import type { SalesTax } from '@/features/taxes/types';
 
 export interface CheckoutTotals {
   subtotalCents: number;
@@ -12,9 +13,17 @@ export interface CheckoutTotalsInput {
   subtotalCents: number;
   isStorePickup: boolean;
   shippingState: string;
+  floridaDeliveryTaxCents: number | null;
 }
 
-export type CheckoutOrderInput = Omit<CreateOrderInput, 'items'> & {
+export interface TaxQuote {
+  taxCents: number;
+}
+
+export type CheckoutOrderInput = Omit<
+  CreateOrderInput,
+  'items' | keyof SalesTax
+> & {
   items: CartItemInput[];
 };
 

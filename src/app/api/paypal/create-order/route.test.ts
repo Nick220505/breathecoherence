@@ -11,6 +11,10 @@ import {
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 
 import { POST } from './route';
 
@@ -240,6 +244,8 @@ describe('PayPal Create Order API Route', () => {
   test.each([
     [new CheckoutTotalChangedError(), 409],
     [new ProductBaseRequiredError(), 400],
+    [new TaxAddressNotFoundError(), 400],
+    [new TaxCalculationFailedError(), 502],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createPayPalPayment).mockRejectedValue(error);
 

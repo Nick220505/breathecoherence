@@ -101,6 +101,7 @@ BLOB_READ_WRITE_TOKEN="your_vercel_blob_read_write_token"
 
 Notes:
 
+- Stripe Tax calculates the sales tax of the orders shipped within Florida. In the Stripe dashboard, add the address of the business and a registration for Florida under Tax, once for the test account and once for the live one. Without them, those orders cannot be paid.
 - `STRIPE_WEBHOOK_SECRET` is required for the `/api/stripe/webhooks` endpoint. The endpoint needs the events `payment_intent.succeeded`, `payment_intent.payment_failed`, `refund.created`, `refund.updated`, `refund.failed` and `charge.dispute.created`.
 - `CRON_SECRET` protects the jobs listed in `vercel.json`. Vercel sends it as a bearer token, and without it none of them runs:
   - `/api/cron/appointment-reminders` emails customers about their appointments. It runs in the morning and in the afternoon, so the second run covers what was booked during the day and what could not be sent before.

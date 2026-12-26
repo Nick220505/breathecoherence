@@ -218,6 +218,13 @@
       "when": 1798179188505,
       "tag": "0030_ambiguous_weapon_omega",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798244399261,
+      "tag": "0031_order_sales_tax",
+      "breakpoints": true
     }
   ]
 }

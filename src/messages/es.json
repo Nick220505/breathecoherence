@@ -491,6 +491,9 @@
     "deliveryDetailsError": "No pudimos guardar tus detalles de entrega, por lo que no se realizó ningún cargo a tu tarjeta. Inténtalo de nuevo.",
     "OrderAlreadyProcessedError": "Este pedido ya fue procesado. Revisa tus pedidos antes de pagar de nuevo.",
     "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido.",
+    "taxError": "No pudimos calcular el impuesto de ventas, así que no se te cobró nada. Inténtalo de nuevo en un momento.",
+    "TaxCalculationFailedError": "No pudimos calcular el impuesto de ventas, así que no se te cobró nada. Inténtalo de nuevo en un momento.",
+    "TaxAddressNotFoundError": "No encontramos esta dirección, así que no podemos calcular el impuesto de ventas. Revisa la calle, la ciudad y el código ZIP.",
     "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
     "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
     "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
@@ -526,11 +529,13 @@
     "subtotal": "Subtotal",
     "tax": "Impuesto de ventas",
     "taxPending": "Según tu dirección",
+    "calculatingTax": "Calculando",
     "totalBeforeTax": "Total antes de impuestos",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Método de Pago",
+    "retryTax": "Intentar de nuevo",
     "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
     "physicalPayment": "Pago en punto físico",
@@ -1265,6 +1270,8 @@
       "signInRequired": "Inicia sesión en tu cuenta para realizar tu pedido."
     },
     "createError": {
+      "TaxCalculationFailedError": "No pudimos calcular el impuesto de ventas, así que no se te cobró nada. Inténtalo de nuevo en un momento.",
+      "TaxAddressNotFoundError": "No encontramos esta dirección, así que no podemos calcular el impuesto de ventas. Revisa la calle, la ciudad y el código ZIP.",
       "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
       "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
       "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
