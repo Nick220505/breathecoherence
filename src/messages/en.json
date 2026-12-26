@@ -1235,8 +1235,6 @@
   "OrderHistoryPage": {
     "title": "Order History",
     "subtitle": "View and track your orders",
-    "guestOrderTitle": "Your Order",
-    "guestOrderSubtitle": "View details of your recent purchase",
     "noOrdersTitle": "No Orders Yet",
     "noOrdersMessage": "You haven't placed any orders yet. Start shopping to see your orders here.",
     "browseProducts": "Browse Products",

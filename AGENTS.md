@@ -871,7 +871,7 @@ export async function DELETE(
 
 - **Development:** `npm run dev`
 - **Build:** `npm run build`
-- **Type check:** `npm run type-check`
+- **Type check:** `npm run type-check`. It writes the types of the routes and checks everything with TypeScript 7. `next build` does not check types (`ignoreBuildErrors`), because it would use the slower TypeScript 6: `npm run build` and the `buildCommand` of `vercel.json` run this command first, and stop when it fails. Never build for production without it.
 - **Tests:** `npm test`
 - **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`

@@ -224,7 +224,7 @@ breathecoherence/
 ## Available Scripts
 
 - `npm run dev` - Start the development server
-- `npm run build` - Build the production app
+- `npm run build` - Check the types and build the production app
 - `npm run start` - Start the production server
 - `npm run type-check` - Run TypeScript without emitting files
 - `npm run lint` - Run ESLint

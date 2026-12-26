@@ -1235,8 +1235,6 @@
   "OrderHistoryPage": {
     "title": "Historial de Pedidos",
     "subtitle": "Ver y rastrear tus pedidos",
-    "guestOrderTitle": "Tu Pedido",
-    "guestOrderSubtitle": "Ver detalles de tu compra reciente",
     "noOrdersTitle": "Aún Sin Pedidos",
     "noOrdersMessage": "Aún no has realizado pedidos. Comienza a comprar para verlos aquí.",
     "browseProducts": "Explorar Productos",
