@@ -36,10 +36,9 @@ interface AppointmentAction {
 }
 
 export function CustomerAppointments({
-  appointments: initialAppointments,
+  appointments,
 }: Readonly<CustomerAppointmentsProps>) {
   const t = useTranslations('CustomerAppointments');
-  const [appointments, setAppointments] = useState(initialAppointments);
   const [selectedAction, setSelectedAction] =
     useState<AppointmentAction | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -55,27 +54,6 @@ export function CustomerAppointments({
   };
 
   const closeDialog = () => setIsDialogOpen(false);
-
-  const removeAppointment = (cancelledAppointment: CustomerAppointment) => {
-    setAppointments((currentAppointments) =>
-      currentAppointments.filter(({ id }) => id !== cancelledAppointment.id),
-    );
-    closeDialog();
-  };
-
-  const replaceAppointment = (
-    previousAppointment: CustomerAppointment,
-    newAppointment: CustomerAppointment,
-  ) => {
-    setAppointments((currentAppointments) =>
-      currentAppointments.map((appointment) =>
-        appointment.id === previousAppointment.id
-          ? newAppointment
-          : appointment,
-      ),
-    );
-    closeDialog();
-  };
 
   return (
     <Card>
@@ -130,7 +108,6 @@ export function CustomerAppointments({
           appointment={selectedAction.appointment}
           isOpen={isDialogOpen}
           onClose={closeDialog}
-          onCancelled={() => removeAppointment(selectedAction.appointment)}
         />
       )}
       {selectedAction?.action === 'reschedule' && (
@@ -139,9 +116,6 @@ export function CustomerAppointments({
           appointment={selectedAction.appointment}
           isOpen={isDialogOpen}
           onClose={closeDialog}
-          onRescheduled={(newAppointment) =>
-            replaceAppointment(selectedAction.appointment, newAppointment)
-          }
         />
       )}
     </Card>

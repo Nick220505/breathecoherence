@@ -79,12 +79,14 @@ export function CreateUserDialog({
           return;
         }
 
-        form.reset();
         toast.success(t('createdTitle'), {
           description: t('createdDescription', { name }),
         });
-        onOpenChange?.(false);
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+          form.reset();
+        });
       } catch {
         form.setError('root', { message: t('error') });
       }

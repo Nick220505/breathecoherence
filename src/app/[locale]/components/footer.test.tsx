@@ -3,8 +3,8 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 
 import { Footer } from './footer';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
+vi.mock('next-intl/server', () => ({
+  getTranslations: async () => (key: string) => key,
 }));
 
 vi.mock('@/i18n/navigation', () => ({
@@ -26,8 +26,8 @@ afterEach(() => {
 });
 
 describe('Footer', () => {
-  test('renders footer with copyright', () => {
-    render(<Footer currentYear={2027} />);
+  test('renders footer with copyright', async () => {
+    render(await Footer({ currentYear: 2027 }));
 
     expect(
       screen.getByText((content) =>
@@ -36,15 +36,15 @@ describe('Footer', () => {
     ).toBeInTheDocument();
   });
 
-  test('renders navigation links', () => {
-    render(<Footer currentYear={2027} />);
+  test('renders navigation links', async () => {
+    render(await Footer({ currentYear: 2027 }));
 
     expect(screen.getByText('nav.sacredGeometry')).toBeInTheDocument();
     expect(screen.getByText('nav.flowerEssences')).toBeInTheDocument();
   });
 
-  test('links to the categories by a value that survives a rename', () => {
-    render(<Footer currentYear={2027} />);
+  test('links to the categories by a value that survives a rename', async () => {
+    render(await Footer({ currentYear: 2027 }));
 
     expect(
       screen.getByText('nav.sacredGeometry').closest('a')?.getAttribute('href'),
@@ -54,8 +54,8 @@ describe('Footer', () => {
     ).toContain('flower-essence');
   });
 
-  test('renders logo link', () => {
-    render(<Footer currentYear={2027} />);
+  test('renders logo link', async () => {
+    render(await Footer({ currentYear: 2027 }));
 
     const logo = screen.getByTestId('mock-image');
     expect(logo).toBeInTheDocument();

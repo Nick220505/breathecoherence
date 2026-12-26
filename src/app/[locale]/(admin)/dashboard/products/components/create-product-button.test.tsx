@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('CreateProductButton', () => {
   test('renders button with correct text', () => {
-    render(<CreateProductButton />);
+    render(<CreateProductButton categories={[]} />);
 
     const button = screen.getByRole('button', { name: 'addProduct' });
     expect(button).toBeInTheDocument();
@@ -37,7 +37,7 @@ describe('CreateProductButton', () => {
 
   test('opens dialog when button is clicked', async () => {
     const user = userEvent.setup();
-    render(<CreateProductButton />);
+    render(<CreateProductButton categories={[]} />);
 
     const button = screen.getByRole('button', { name: 'addProduct' });
     await user.click(button);
@@ -49,7 +49,7 @@ describe('CreateProductButton', () => {
 
   test('closes dialog when onOpenChange is called', async () => {
     const user = userEvent.setup();
-    render(<CreateProductButton />);
+    render(<CreateProductButton categories={[]} />);
 
     const button = screen.getByRole('button', { name: 'addProduct' });
     await user.click(button);

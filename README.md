@@ -207,13 +207,13 @@ breathecoherence/
 │   ├── app/                     # App Router pages, route groups, and API routes
 │   ├── auth.ts                  # Better Auth server configuration
 │   ├── components/              # Shared UI and email components
+│   │   └── providers/           # Theme, translation, and PayPal providers
 │   ├── drizzle/
 │   │   └── migrations/          # Generated Drizzle migrations
 │   ├── features/                # Feature-based schemas, repositories, services, validators
 │   ├── i18n/                    # Locale routing and request config
 │   ├── lib/                     # Core integrations (Drizzle, email, Gemini, translations)
 │   ├── messages/                # Translation files
-│   ├── providers/               # Theme, cart, and PayPal providers
 │   └── proxy.ts                 # Locale routing and login redirect
 ├── drizzle.config.ts            # Drizzle Kit configuration
 ├── package.json

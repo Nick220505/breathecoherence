@@ -84,8 +84,10 @@ export function EditUserDialog({
         toast.success(t('updatedTitle'), {
           description: t('updatedDescription', { name: values.name }),
         });
-        onOpenChange?.(false);
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+        });
       } catch {
         form.setError('root', { message: t('error') });
       }

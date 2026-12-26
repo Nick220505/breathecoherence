@@ -7,7 +7,6 @@ import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
-import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import {
@@ -15,6 +14,7 @@ import {
   MAX_RESERVED_UNITS,
 } from '@/features/orders/constants';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
+import { useCart } from '@/features/products/use-cart';
 import { authClient } from '@/lib/auth-client';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';

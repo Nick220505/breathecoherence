@@ -6,7 +6,7 @@ import messages from '@/messages/en.json';
 
 import { CheckoutOrderSummary } from './checkout-order-summary';
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({ cart: [] }),
 }));
 

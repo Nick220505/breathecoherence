@@ -4,8 +4,6 @@ import { ThemeProvider } from 'next-themes';
 
 import { getSharedMessages } from '@/i18n/client-messages';
 
-import { CartProvider } from './cart-provider';
-
 interface ProvidersProps {
   children: React.ReactNode;
 }
@@ -16,7 +14,7 @@ export async function Providers({ children }: ProvidersProps) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <NextIntlClientProvider messages={getSharedMessages(messages)}>
-        <CartProvider>{children}</CartProvider>
+        {children}
       </NextIntlClientProvider>
     </ThemeProvider>
   );

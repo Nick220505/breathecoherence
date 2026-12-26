@@ -6,7 +6,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { FormError } from '@/components/form-error';
-import { useCart } from '@/components/providers/cart-provider';
 import { StockStatusBadge } from '@/components/stock-status-badge';
 import {
   Select,
@@ -17,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { LocalizedProduct } from '@/features/products/types';
+import { useCart } from '@/features/products/use-cart';
 import {
   type CustomBlendBase,
   customBlendBaseEnum,
@@ -36,7 +36,6 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   const { addToCart, canAddToCart } = useCart();
   const [selectedBase, setSelectedBase] = useState<CustomBlendBase>();
   const baseId = useId();
-  const [isAdding, setIsAdding] = useState(false);
   const [addToCartError, setAddToCartError] = useState<string>('');
 
   const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
@@ -48,16 +47,8 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
   ];
 
   const handleAddToCart = () => {
-    setIsAdding(true);
-    setAddToCartError('');
-
-    try {
-      if (!addToCart({ ...product, base: selectedBase })) {
-        setAddToCartError(t('outOfStock'));
-      }
-    } finally {
-      setIsAdding(false);
-    }
+    const isAdded = addToCart({ ...product, base: selectedBase });
+    setAddToCartError(isAdded ? '' : t('outOfStock'));
   };
 
   return (
@@ -171,7 +162,6 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               <FormError message={addToCartError} />
               <AddToCartButton
                 onClick={handleAddToCart}
-                isAdding={isAdding}
                 isOutOfStock={isOutOfStock}
                 canAddMore={canAddMore}
                 disabled={isFlowerEssence && !selectedBase}

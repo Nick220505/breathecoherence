@@ -195,6 +195,35 @@ describe('TherapistSchedule', () => {
     );
   });
 
+  test('keeps a new booking when a poll that started before it answers late', async () => {
+    const user = userEvent.setup();
+    const latePoll = Promise.withResolvers<Response>();
+    fetchMock.mockImplementation((_url: string, options?: RequestInit) =>
+      options?.method === 'POST'
+        ? Promise.resolve(
+            Response.json({
+              appointmentDate: initialWeekStart,
+              hour: 9,
+              priceCents: 5_000,
+              status: 'BOOKED',
+            }),
+          )
+        : new Promise<Response>(() => undefined),
+    );
+    fetchMock.mockReturnValueOnce(latePoll.promise);
+    renderSchedule({ isBookable: true });
+
+    await user.click(
+      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+    );
+    await user.click(screen.getByRole('button', { name: 'confirm' }));
+    expect(await screen.findByText('occupied')).toBeInTheDocument();
+
+    await act(async () => latePoll.resolve(Response.json(slots)));
+
+    expect(screen.getByText('occupied')).toBeInTheDocument();
+  });
+
   test('shows the current state when another customer took the hour first', async () => {
     const user = userEvent.setup();
     fetchMock.mockImplementation(

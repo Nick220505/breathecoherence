@@ -56,8 +56,10 @@ export function ProductStatusDialog({
         toast.success(t(`${action}.doneTitle`), {
           description: t(`${action}.doneDescription`, { name: product.name }),
         });
-        onOpenChange?.(false);
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+        });
         window.dispatchEvent(new Event('notifications:refresh'));
       } catch (error) {
         console.error('Error updating the product status:', error);

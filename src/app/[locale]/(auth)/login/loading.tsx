@@ -1,13 +1,11 @@
-'use client';
-
-import { useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
 import { Spinner } from '@/components/ui/spinner';
 
 import { AuthCard } from '../components/auth-card';
 
-export default function LoginLoading() {
-  const t = useTranslations('LoginLoading');
+export default async function LoginLoading() {
+  const t = await getTranslations('LoginLoading');
 
   return (
     <AuthCard>

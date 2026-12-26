@@ -1,6 +1,4 @@
-'use client';
-
-import { useLocale, useTranslations } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import {
   Table,
@@ -18,11 +16,11 @@ interface MonthlyTotalsTableProps {
   rows: MonthlyReportTotals[];
 }
 
-export function MonthlyTotalsTable({
+export async function MonthlyTotalsTable({
   rows,
 }: Readonly<MonthlyTotalsTableProps>) {
-  const locale = useLocale();
-  const t = useTranslations('MonthlyTotalsTable');
+  const locale = await getLocale();
+  const t = await getTranslations('MonthlyTotalsTable');
 
   return (
     <Table aria-label={t('tableLabel')} className="tabular-nums">

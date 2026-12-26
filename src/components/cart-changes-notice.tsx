@@ -4,9 +4,9 @@ import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderItemName } from '@/components/order-item-name';
-import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/features/products/use-cart';
 import type { CartChange } from '@/features/products/validators';
 import { formatMoney } from '@/lib/money';
 

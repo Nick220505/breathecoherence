@@ -5,6 +5,7 @@ import {
   createTherapist,
   nextMonday,
   openNextWeek,
+  showNextWeek,
 } from '../support/appointments';
 import { createAppointment, createUser } from '../support/database';
 import { waitForEmail } from '../support/services';
@@ -54,6 +55,40 @@ test('a customer books, moves and cancels an appointment', async ({
   await expect(page.getByText('Appointment cancelled.')).toBeVisible();
   await expect(
     page.getByText('You do not have any upcoming appointments.'),
+  ).toBeVisible();
+});
+
+test('a customer returns to the account and sees the new appointment', async ({
+  page,
+  customer,
+}) => {
+  const therapist = await createTherapist([9]);
+  await page.goto('/en/account');
+  await expect(page.getByText(`Welcome back, ${customer.name}`)).toBeVisible();
+  await expect(
+    page.getByText('You do not have any upcoming appointments.'),
+  ).toBeVisible();
+
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Therapeutic Appointments' })
+    .click();
+  await expect(page).toHaveURL('/en/therapeutic-appointments');
+  const calendar = await showNextWeek(page, therapist.name);
+  await calendar
+    .getByRole('button', { name: 'Monday 9:00, Available' })
+    .click();
+  await page.getByRole('button', { name: 'Confirm appointment' }).click();
+  await expect(
+    page.getByText('Your appointment has been confirmed.'),
+  ).toBeVisible();
+
+  await page.getByRole('button', { name: 'Open user menu' }).click();
+  await page.getByRole('menuitem', { name: 'My account' }).click();
+  await expect(page).toHaveURL('/en/account');
+  await expect(page.getByText('1 upcoming appointment')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: therapist.name }),
   ).toBeVisible();
 });
 

@@ -1,18 +1,6 @@
-'use client';
+import { useSyncExternalStore } from 'react';
 
-import {
-  createContext,
-  use,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
-import { type Locale, useLocale } from 'next-intl';
-
-import {
-  getCartLineId,
-  getRemainingUnits,
-} from '@/features/products/cart-lines';
+import { getCartLineId, getRemainingUnits } from './cart-lines';
 import {
   completeCheckout,
   dismissCartChanges,
@@ -21,47 +9,17 @@ import {
   refreshCart,
   subscribeToCart,
   updateCartItems,
-} from '@/features/products/cart-store';
-import type { CartItem, CartProduct } from '@/features/products/types';
-import type { CartChange } from '@/features/products/validators';
+} from './cart-store';
+import type { CartProduct } from './types';
 
-interface CartContextType {
-  cart: CartItem[];
-  cartChanges: CartChange[];
-  isCartReady: boolean;
-  total: number;
-  totalItems: number;
-  isCartOpen: boolean;
-  setIsCartOpen: (open: boolean) => void;
-  addToCart: (product: CartProduct) => boolean;
-  removeFromCart: (lineId: string) => void;
-  completeCheckout: (checkoutId: string) => void;
-  dismissCartChanges: () => void;
-  refreshCart: (locale: Locale) => Promise<void>;
-  updateQuantity: (lineId: string, quantity: number) => boolean;
-  canAddToCart: (product: CartProduct, additionalQuantity?: number) => boolean;
-}
-
-const CartContext = createContext<CartContextType | undefined>(undefined);
-
-interface CartProviderProps {
-  children: React.ReactNode;
-}
-
-export function CartProvider({ children }: CartProviderProps) {
-  const locale = useLocale();
+export function useCart() {
   const storedCart = useSyncExternalStore(
     subscribeToCart,
     getCart,
     getServerCart,
   );
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const { items: cart, changes: cartChanges } = storedCart;
   const isCartReady = storedCart !== getServerCart();
-
-  useEffect(() => {
-    void refreshCart(locale);
-  }, [locale]);
 
   const canAddToCart = (product: CartProduct, additionalQuantity = 1) =>
     getRemainingUnits(product, cart) >= additionalQuantity;
@@ -107,14 +65,12 @@ export function CartProvider({ children }: CartProviderProps) {
   );
   const totalItems = cart.reduce((sum, item) => sum + (item.quantity ?? 0), 0);
 
-  const contextValue: CartContextType = {
+  return {
     cart,
     cartChanges,
     isCartReady,
     total,
     totalItems,
-    isCartOpen,
-    setIsCartOpen,
     addToCart,
     removeFromCart,
     completeCheckout,
@@ -123,12 +79,4 @@ export function CartProvider({ children }: CartProviderProps) {
     updateQuantity,
     canAddToCart,
   };
-
-  return <CartContext value={contextValue}>{children}</CartContext>;
-}
-
-export function useCart() {
-  const context = use(CartContext);
-  if (!context) throw new Error('useCart must be used within a CartProvider');
-  return context;
 }

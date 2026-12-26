@@ -28,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import type { Category } from '@/features/categories/schema';
 import { getProductImage } from '@/features/products/product-image';
 import type { LocalizedProduct } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
@@ -39,6 +40,7 @@ import { ProductStatusDialog } from './product-status-dialog';
 
 interface ProductTableProps {
   products: LocalizedProduct[];
+  categories: Category[];
   canChangeStatus: boolean;
   canDelete: boolean;
 }
@@ -47,6 +49,7 @@ type StockSortDirection = 'ascending' | 'descending';
 
 export function ProductTable({
   products,
+  categories,
   canChangeStatus,
   canDelete,
 }: Readonly<ProductTableProps>) {
@@ -247,6 +250,7 @@ export function ProductTable({
       {editingProduct && (
         <ProductFormDialog
           product={editingProduct}
+          categories={categories}
           open={!!editingProduct}
           onOpenChange={(open) => !open && setEditingProduct(null)}
         />

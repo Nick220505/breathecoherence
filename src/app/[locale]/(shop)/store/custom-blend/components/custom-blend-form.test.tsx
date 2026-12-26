@@ -19,7 +19,7 @@ const { mockAddToCart, mockCanAddToCart } = vi.hoisted(() => ({
   mockCanAddToCart: vi.fn(),
 }));
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({
     addToCart: mockAddToCart,
     canAddToCart: mockCanAddToCart,

@@ -1,5 +1,6 @@
 'use client';
 
+import { startTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
@@ -39,8 +40,10 @@ export function DeleteUserDialog({
       toast.success(t('deletedTitle'), {
         description: t('deletedDescription', { name: user.name }),
       });
-      onOpenChange?.(false);
-      router.refresh();
+      startTransition(() => {
+        router.refresh();
+        onOpenChange?.(false);
+      });
     } catch {
       toast.error(t('error'));
     }

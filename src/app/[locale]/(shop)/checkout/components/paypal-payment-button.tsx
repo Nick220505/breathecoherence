@@ -13,7 +13,6 @@ import {
 import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import type {
@@ -21,6 +20,7 @@ import type {
   PayPalOrderResponse,
 } from '@/features/checkout/types';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
+import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import type { ErrorResponse } from '@/lib/types';
