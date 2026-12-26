@@ -7,6 +7,8 @@ export const SERVER_ONLY_NAMESPACES = [
   'ActivityPage',
   'AppointmentEmail',
   'AppointmentsCard',
+  'AppointmentsContent',
+  'AppointmentsLoading',
   'CTASection',
   'CategoriesCard',
   'CategoriesLoading',
