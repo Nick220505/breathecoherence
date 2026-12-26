@@ -37,8 +37,10 @@ export function getPageAlternates(
   };
 }
 
-export function getOpenGraph(
-  imageUrl: string = SITE_LOGO_PATH,
-): Metadata['openGraph'] {
-  return { type: 'website', siteName: COMPANY_NAME, images: [imageUrl] };
+export function getOpenGraph(imageUrl?: string | null): Metadata['openGraph'] {
+  return {
+    type: 'website',
+    siteName: COMPANY_NAME,
+    ...(imageUrl && { images: [imageUrl] }),
+  };
 }

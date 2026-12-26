@@ -1,160 +1,103 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, test, vi, afterEach } from 'vitest';
+import { use } from 'react';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+
+import type { LocalizedProduct } from '@/features/products/types';
 
 import { ProductDetails } from './product-details';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-  useLocale: () => 'en',
+const { stockQuery } = vi.hoisted(() => ({
+  stockQuery: { current: Promise.resolve() },
 }));
 
-const mockAddToCart = vi.hoisted(() => vi.fn(() => true));
-
-vi.mock('@/features/products/use-cart', () => ({
-  useCart: () => ({
-    addToCart: mockAddToCart,
-    canAddToCart: () => true,
-  }),
+vi.mock('next-intl/server', () => ({
+  getTranslations: () => Promise.resolve((key: string) => key),
 }));
-
-vi.mock('./add-to-cart-button', () => ({
-  AddToCartButton: ({ onClick }: { onClick: () => void }) => (
-    <button onClick={onClick}>Add to Cart</button>
+vi.mock('next/image', () => ({
+  default: ({ alt }: { alt: string }) => <p>photo of {alt}</p>,
+}));
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
   ),
 }));
-
-vi.mock('@/components/stock-status-badge', () => ({
-  StockStatusBadge: () => <div data-testid="stock-badge">In Stock</div>,
+vi.mock('./live-price', () => ({
+  LivePrice: ({ productId }: { productId: string }) => {
+    use(stockQuery.current);
+    return <p>price of {productId}</p>;
+  },
+}));
+vi.mock('./live-purchase', () => ({
+  LivePurchase: ({ productId }: { productId: string }) => {
+    use(stockQuery.current);
+    return <button>buy {productId}</button>;
+  },
 }));
 
-vi.mock('next/image', () => ({
-  default: () => <div data-testid="next-image" />,
-}));
+const product: LocalizedProduct = {
+  id: 'p1',
+  name: 'Seed of Life',
+  description: 'A resin figure.',
+  priceCents: 2200,
+  stock: 12,
+  minStock: 5,
+  isActive: true,
+  imageUrl: null,
+  categoryId: 'category-1',
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
+  category: null,
+};
 
-vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
-}));
+const createCategory = (slug: string) => ({
+  id: 'category-1',
+  name: 'Esencia floral',
+  defaultName: 'Flower Essence',
+  description: '',
+  slug,
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
+});
+
+const countSkeletons = (container: HTMLElement) =>
+  container.querySelectorAll('[data-slot="skeleton"]').length;
 
 describe('ProductDetails', () => {
-  afterEach(() => {
-    cleanup();
+  beforeEach(() => {
+    stockQuery.current = new Promise(() => {});
   });
 
-  test('renders product details', () => {
-    const product = {
-      id: '1',
-      name: 'Test Product',
-      description: 'Test description',
-      categoryId: 'cat1',
-      priceCents: 1_000,
-      stock: 5,
-      minStock: 5,
-      isActive: true,
-      imageUrl: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      category: {
-        id: 'cat1',
-        name: 'Category',
-        defaultName: 'Category',
-        description: '',
-        slug: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    };
-    render(<ProductDetails product={product} />);
-    expect(screen.getByText('Test Product')).toBeInTheDocument();
-    expect(screen.getByText('$10.00')).toBeInTheDocument();
+  afterEach(cleanup);
+
+  test('shows the saved product while the price and the stock are loading', async () => {
+    const { container } = render(
+      await ProductDetails({
+        product: { ...product, imageUrl: 'https://photos.example.com/p.webp' },
+      }),
+    );
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Seed of Life' }),
+    ).toBeVisible();
+    expect(screen.getByText('A resin figure.')).toBeVisible();
+    expect(screen.getByText('photo of Seed of Life')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'backToStore' })).toHaveAttribute(
+      'href',
+      '/store',
+    );
+    expect(screen.queryByText('$22.00')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(countSkeletons(container)).toBe(3);
   });
 
-  test.each([
-    {
-      name: 'Geometría sagrada',
-      slug: 'sacred-geometry',
-      asksForBase: false,
-    },
-    {
-      name: 'Esencia floral',
-      slug: 'flower-essence',
-      asksForBase: true,
-    },
-    { name: 'Velas', slug: null, asksForBase: false },
-  ])(
-    'shows the category $name and offers a base only for flower essences',
-    ({ name, slug, asksForBase }) => {
-      render(
-        <ProductDetails
-          product={{
-            id: '1',
-            name: 'Producto',
-            description: '',
-            categoryId: 'cat1',
-            priceCents: 1_000,
-            stock: 5,
-            minStock: 5,
-            isActive: true,
-            imageUrl: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-            category: {
-              id: 'cat1',
-              name,
-              defaultName: 'Any name',
-              description: '',
-              slug,
-              createdAt: new Date(),
-              updatedAt: new Date(),
-            },
-          }}
-        />,
-      );
-
-      expect(screen.getByText(name)).toBeInTheDocument();
-      expect(screen.queryAllByText('base.label')).toHaveLength(
-        asksForBase ? 1 : 0,
-      );
-    },
-  );
-
-  test('adds a flower essence with the chosen base', async () => {
-    const user = userEvent.setup({ pointerEventsCheck: 0 });
-    render(
-      <ProductDetails
-        product={{
-          id: 'olive',
-          name: 'Olivo',
-          description: '',
-          categoryId: 'cat1',
-          priceCents: 1_000,
-          stock: 5,
-          minStock: 0,
-          isActive: true,
-          imageUrl: null,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          category: {
-            id: 'cat1',
-            name: 'Esencia floral',
-            defaultName: 'Flower Essence',
-            description: '',
-            slug: 'flower-essence',
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          },
-        }}
-      />,
+  test('leaves the space of the base for a flower essence', async () => {
+    const { container } = render(
+      await ProductDetails({
+        product: { ...product, category: createCategory('flower-essence') },
+      }),
     );
 
-    await user.click(screen.getByRole('combobox', { name: /base.label/ }));
-    await user.click(await screen.findByRole('option', { name: 'base.water' }));
-    await user.click(screen.getByRole('button', { name: 'Add to Cart' }));
-
-    await waitFor(() =>
-      expect(mockAddToCart).toHaveBeenCalledWith(
-        expect.objectContaining({ id: 'olive', name: 'Olivo', base: 'water' }),
-      ),
-    );
+    expect(screen.getByText('Esencia floral')).toBeVisible();
+    expect(countSkeletons(container)).toBe(4);
   });
 });

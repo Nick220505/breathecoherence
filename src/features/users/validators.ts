@@ -6,6 +6,7 @@ import { routing } from '@/i18n/routing';
 const MAX_SUSPENSION_REASON_LENGTH = 200;
 
 const roleSchema = z.enum(userRoles);
+export const localeSchema = z.enum(routing.locales);
 
 export const createUserSchema = z.object({
   name: z.string().trim().min(1),
@@ -60,9 +61,3 @@ export const updateProfileSchema = z.object({
 });
 
 export type UpdateProfile = z.infer<typeof updateProfileSchema>;
-
-export const updateLocaleSchema = z.object({
-  locale: z.enum(routing.locales),
-});
-
-export type UpdateLocale = z.infer<typeof updateLocaleSchema>;

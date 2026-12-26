@@ -17,7 +17,8 @@ Photos are files in a public Vercel Blob store, and `products.image_url` stores 
 The store reads names, texts, photos and prices from a saved catalog. The rules for prerendered pages are in the root `AGENTS.md`.
 
 - **Saved:** `productService.getActive`, `productService.getByCategory` and `categoryService.getAllCached` keep the catalog of each language under the tag in `src/lib/catalog-cache.ts`. Only the store and the header use them. The dashboard, the chat, the cart validation and the checkout always read the database.
-- **Never saved:** stock and whether a product is active. `getActive` reads both on every request and adds them to the saved catalog.
+- **Never saved:** stock and whether a product is active. `getActive` reads both on every request and adds them to the saved catalog. Several components of the same page can call it: they share one query.
+- **Product page:** it is built ahead of time for every active product, with the photo, the name and the text of the saved catalog. The price, the stock and the cart button come from `getLiveProduct`, inside `<Suspense>`, so an old price is never shown. A product that the saved catalog does not have yet is read live. The build needs at least one active product.
 - **Outdated copies:** Next.js can keep a page with the earlier catalog when a product changes while the page is being built. `getActive` also reads the prices on every request, and reads the whole catalog again when a product is missing or its price is different.
 - **Every change to a product or a category calls `expireCatalogCache()`** in its service method, after the data is saved, so the next visit shows it. A change made directly in the database appears within a day or with the next deployment.
 - **Order of reads:** read the saved catalog before awaiting `params` or `searchParams` (use `Promise.all`), so the copy made while building the page is reused.

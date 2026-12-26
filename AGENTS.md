@@ -327,6 +327,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   }
   ```
 
+- **Props of pages and dynamic routes:** Use the types that Next.js writes from the folders, `PageProps<'/[locale]/store/product/[id]'>` and `RouteContext<'/api/products/[id]'>`. They need no import, and route groups like `(shop)` are left out of the address. A value of `searchParams` can be repeated in the address, so it can be a list: check that it is a text before using it, and never decode it again. `npm run type-check` writes these types first.
 - **Async/await:** Always use async/await, never raw promises
 - **Assign variables before returning:** In API routes and service methods, assign `await` results to variables before returning them. This improves debugging, readability, error handling, and maintainability.
 - **No IIFE for async initialization:** Never use immediately-invoked function expressions `(async () => { ... })()` to wrap async calls inside pages or components. Declare a `let` variable and use a plain `try/catch` block instead.
@@ -456,7 +457,7 @@ Every variable read in `src` is documented in `README.md` and listed with its pu
 - **Usage:** Import `useTranslations` from `next-intl` in components
 - **No prop drilling translations:** Each component must call `useTranslations` directly. Never pass translation objects or strings as props from parent to child.
 - **Namespace matches the component name:** The namespace passed to `useTranslations` / `getTranslations` MUST be the exact name of the component that calls it (`OrderStatusTooltip` uses `useTranslations('OrderStatusTooltip')`; a page component such as `AccountPage` uses `getTranslations('AccountPage')`). Never borrow a parent's or sibling's namespace. If two components need the same string, each gets its own key under its own namespace.
-- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, appointment emails use the language stored in `users.locale` (updated on every sign-in, on every appointment change, and by `LocaleSaver` in the header when a signed-in person opens the site or changes the language), and the Stripe webhook uses the `locale` saved in the payment intent metadata.
+- **Emails:** Templates in `src/components/email-templates/` are async functions that take a `locale` prop and translate with `getTranslations({ locale, namespace })`. The explicit locale is required because route handlers send them, outside a localized page. Each template file also exports the async function that builds its translated subject. Better Auth codes use the `x-locale` header that `authClient` adds to every request, order routes use `getRequestLocale(request)`, appointment emails use the language stored in `users.locale` (updated on every sign-in, on every appointment change, and by `LocaleSaver` in the header when a signed-in person uses the site in another language), and the Stripe webhook uses the `locale` saved in the payment intent metadata.
 - **Locale type:** `src/global.ts` registers the locales from `src/i18n/routing.ts` with next-intl, so `Locale` from `next-intl` is `'en' | 'es'`. Use it for parameters and props that need one of those locales, never a hand-written union.
 - **Locale routing:** All pages under `/[locale]/` directory
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
@@ -794,7 +795,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
     const { id } = await params;
@@ -826,7 +827,7 @@ export async function GET(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
     const session = await authService.getSession();
@@ -871,7 +872,7 @@ export async function DELETE(
 
 - **Development:** `npm run dev`
 - **Build:** `npm run build`
-- **Type check:** `npm run type-check`
+- **Type check:** `npm run type-check`. It writes the types of the routes and checks everything with TypeScript 7. `next build` does not check types (`ignoreBuildErrors`), because it would use the slower TypeScript 6: `npm run build` and the `buildCommand` of `vercel.json` run this command first, and stop when it fails. Never build for production without it.
 - **Tests:** `npm test`
 - **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`
@@ -924,11 +925,12 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 `cacheComponents` is on: Next.js prerenders every page and leaves only the parts that need the request for later. The saved catalog of the store has its own rules in `src/features/products/AGENTS.md`.
 
 - **Values that change on their own** (`new Date()`, `Math.random()`, `crypto.randomUUID()`) stop the build when a prerendered component uses them. Use the index as the key of a skeleton, and a cached function such as `getCurrentYear` for a date.
-- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout that waits for the session exports `instant = false`.
+- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout checks the session in a component inside `<Suspense>`, so the page answers right away.
 - **`GET` route handlers** without a `request` read before the `try` start with `await connection()`, so the build does not run them.
 - **`partialPrefetching` stays off:** with it, Next.js renders every visited page twice, which doubled the page size and the queries.
 - **Pages stay mounted after leaving them:** React hides the last pages instead of removing them, so their state survives. Routes with forms, payments or personal data have a `template.tsx` with `ResetOnLeave`, which clears that state. Signing out loads the home page again to discard them all. Create ids with `useId`, because a hidden page can have the same one.
 - **Titles and addresses for search engines:** a public page exports `generateMetadata` with `getPageAlternates` from `src/lib/site-metadata.ts`, and its address goes in `src/app/sitemap.ts`. Private pages set `robots: { index: false }` in their layout. Read `getActiveCached` there first, not `getActive`, so the page keeps a single stock query. `next.config.ts` adds Googlebot to `htmlLimitedBots`, because Google ignores the canonical and language links that Next.js streams into the body. Only the production deployment allows search engines (`src/app/robots.ts`).
+- **Image of a shared link:** `src/app/[locale]/opengraph-image.tsx` draws one for each language during the build, and every page uses it. A page with its own photo, like the one of a product, passes it to `getOpenGraph`. Without a photo, `getOpenGraph` leaves `images` out, so the page keeps the drawn one. Styles there are written inline, because `ImageResponse` cannot read the stylesheet.
 - **Texts sent to the browser:** `src/i18n/client-messages.ts` lists the namespaces that stay on the server and the ones that only the dashboard receives. `src/i18n/client-messages.test.ts` fails and names what to add or remove when a component changes place.
 - **Private routes:** `src/proxy.ts` sends visitors without a session cookie to the login page before rendering. The cookie is not verified there, so every private layout, page and route handler still checks the session.
 

@@ -17,13 +17,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-interface OrdersPageProps {
-  searchParams: Promise<{ page?: string | string[] }>;
-}
-
 export default async function OrdersPage({
   searchParams,
-}: Readonly<OrdersPageProps>) {
+}: PageProps<'/[locale]/dashboard/orders'>) {
   const locale = await getLocale();
   const session = await authService.getSession();
 

@@ -26,11 +26,6 @@ import { formatMoney } from '@/lib/money';
 import { OrderRefunds } from './components/order-refunds';
 import { RequestReturnButton } from './components/request-return-button';
 
-interface OrderDetailPageProps {
-  params: Promise<{ id: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('OrderDetailPage');
 
@@ -39,16 +34,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function OrderDetailPage({
   params,
-  searchParams,
-}: Readonly<OrderDetailPageProps>) {
+}: PageProps<'/[locale]/account/orders/[id]'>) {
   const { id: orderId } = await params;
   const locale = await getLocale();
-  const resolvedSearchParams = await searchParams;
-  const guestOrderId =
-    typeof resolvedSearchParams.guestId === 'string'
-      ? resolvedSearchParams.guestId
-      : undefined;
-
   const t = await getTranslations('OrderDetailPage');
   const session = await authService.getSession();
 
@@ -84,7 +72,6 @@ export default async function OrderDetailPage({
     throw error;
   }
 
-  const isGuestOrder = !!guestOrderId;
   const { requests, refunds, returnableItems } = await orderService.getReturns(
     order,
     locale,
@@ -95,10 +82,7 @@ export default async function OrderDetailPage({
     <div className="container mx-auto px-4 py-8 md:py-12">
       <div className="mx-auto max-w-4xl">
         <Link
-          href={{
-            pathname: '/account/orders',
-            query: isGuestOrder ? { guestId: guestOrderId } : undefined,
-          }}
+          href="/account/orders"
           className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
         >
           <ArrowLeft className="size-4" />

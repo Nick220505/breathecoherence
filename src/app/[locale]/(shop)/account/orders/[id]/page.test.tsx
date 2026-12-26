@@ -22,22 +22,8 @@ vi.mock('next-intl/server', () => ({
     ),
 }));
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({
-    href,
-    children,
-  }: {
-    href: string | { pathname: string; query?: { guestId: string } };
-    children: React.ReactNode;
-  }) => (
-    <a
-      href={
-        typeof href === 'string'
-          ? href
-          : `${href.pathname}?${new URLSearchParams({ ...href.query })}`
-      }
-    >
-      {children}
-    </a>
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
   ),
   redirect: mockRedirect,
   useRouter: () => ({ refresh: vi.fn() }),
@@ -101,11 +87,9 @@ const noReturns: OrderReturns = {
 const openPage = async ({
   overrides = {},
   returns = {},
-  searchParams = {},
 }: {
   overrides?: Partial<LocalizedOrder>;
   returns?: Partial<OrderReturns>;
-  searchParams?: { guestId?: string };
 } = {}) => {
   vi.mocked(orderService.getLocalizedById).mockResolvedValue({
     ...order,
@@ -118,8 +102,8 @@ const openPage = async ({
   render(
     <NextIntlClientProvider locale="en" messages={en}>
       {await OrderDetailPage({
-        params: Promise.resolve({ id: order.id }),
-        searchParams: Promise.resolve(searchParams),
+        params: Promise.resolve({ locale: 'en', id: order.id }),
+        searchParams: Promise.resolve({}),
       })}
     </NextIntlClientProvider>,
   );
@@ -309,12 +293,12 @@ describe('OrderDetailPage', () => {
     ).toContain('olive.webp');
   });
 
-  test('goes back to the list, with the guest order when there is one', async () => {
-    await openPage({ searchParams: { guestId: 'guest-1' } });
+  test('goes back to the list', async () => {
+    await openPage();
 
     expect(
       screen.getByRole('link', { name: 'Back to Orders' }),
-    ).toHaveAttribute('href', '/account/orders?guestId=guest-1');
+    ).toHaveAttribute('href', '/account/orders');
   });
 
   test('says that an order of another person was not found', async () => {
@@ -324,7 +308,10 @@ describe('OrderDetailPage', () => {
 
     render(
       await OrderDetailPage({
-        params: Promise.resolve({ id: 'order-of-another-person' }),
+        params: Promise.resolve({
+          locale: 'en',
+          id: 'order-of-another-person',
+        }),
         searchParams: Promise.resolve({}),
       }),
     );
@@ -345,7 +332,7 @@ describe('OrderDetailPage', () => {
 
     await expect(
       OrderDetailPage({
-        params: Promise.resolve({ id: order.id }),
+        params: Promise.resolve({ locale: 'en', id: order.id }),
         searchParams: Promise.resolve({}),
       }),
     ).rejects.toThrow('The database is not available');
@@ -356,7 +343,7 @@ describe('OrderDetailPage', () => {
 
     render(
       await OrderDetailPage({
-        params: Promise.resolve({ id: order.id }),
+        params: Promise.resolve({ locale: 'en', id: order.id }),
         searchParams: Promise.resolve({}),
       }),
     );

@@ -21,7 +21,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/payments/[id]'>,
 ) {
   try {
     const session = await authService.getSession();

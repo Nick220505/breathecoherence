@@ -108,6 +108,7 @@ Notes:
   - `/api/cron/order-confirmations` sends the order confirmations that failed, twice a day, for orders of the last 7 days.
   - `/api/cron/abandoned-orders` cancels, once a day, the card and PayPal orders that were not paid in 24 hours, together with their card payment in Stripe. It handles up to 100 orders each time.
   - `/api/cron/expired-reservations` cancels, once a day, the orders to be paid at the physical location that nobody collected in 7 days, and puts their items back in stock. Orders created before this rule have no deadline and are never cancelled by it.
+  - `/api/cron/expired-sessions` deletes, once a day, the sessions that ended, because Better Auth keeps the ones that nobody opens again with their IP address and browser.
 - `ALERT_EMAIL` receives an email when something fails on the server, such as a payment that could not be confirmed. The same error is sent at most once a day, and nothing is sent without this variable. `VERCEL_ENV`, which Vercel sets, tells the environments apart.
 - When the server starts, `src/lib/environment.ts` checks that every variable is set. A missing one is logged and sent to `ALERT_EMAIL`, but the app keeps working without that feature.
 - `PAYPAL_WEBHOOK_ID` is required for the `/api/paypal/webhooks` endpoint. In the PayPal developer dashboard, open the app of each environment, add a webhook with the URL of that endpoint and the events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED` and `CUSTOMER.DISPUTE.CREATED`, and copy the ID it gets.
@@ -224,7 +225,7 @@ breathecoherence/
 ## Available Scripts
 
 - `npm run dev` - Start the development server
-- `npm run build` - Build the production app
+- `npm run build` - Check the types and build the production app
 - `npm run start` - Start the production server
 - `npm run type-check` - Run TypeScript without emitting files
 - `npm run lint` - Run ESLint
@@ -235,6 +236,7 @@ breathecoherence/
 - `npm run test:database` - Run the repository tests against a local PostgreSQL database
 - `npm run test:browser` - Run the browser tests
 - `npm run test:browser:coverage` - Run the browser tests and check their coverage
+- `npm run auth:generate` - Generate the Better Auth tables from `src/auth.ts` (see `src/features/auth/AGENTS.md`)
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio

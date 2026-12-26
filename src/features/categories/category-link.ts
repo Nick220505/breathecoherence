@@ -8,8 +8,8 @@ const CATEGORY_PARAMS: Record<Locale, 'category' | 'categoria'> = {
 };
 
 export interface CategorySearchParams {
-  category?: string;
-  categoria?: string;
+  category?: string | string[];
+  categoria?: string | string[];
 }
 
 export function getCategoryParam(locale: Locale) {
@@ -32,10 +32,9 @@ export function getCategoryKey({
 
 export function findRequestedCategory(
   categories: LocalizedCategory[],
-  searchParams: CategorySearchParams | undefined,
+  { category, categoria }: CategorySearchParams,
 ): LocalizedCategory | undefined {
-  const requestedCategory =
-    searchParams?.category ?? searchParams?.categoria ?? '';
+  const [requestedCategory = ''] = [category ?? categoria].flat();
 
   return categories.find(({ name, defaultName, slug }) =>
     [name, defaultName, slug].some(

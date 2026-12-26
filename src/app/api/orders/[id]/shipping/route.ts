@@ -28,7 +28,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/orders/[id]/shipping'>,
 ) {
   try {
     const session = await authService.getSession();

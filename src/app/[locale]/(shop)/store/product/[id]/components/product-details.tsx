@@ -1,55 +1,24 @@
-'use client';
-
 import Image from 'next/image';
-import { useId, useState } from 'react';
+import { Suspense } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { getTranslations } from 'next-intl/server';
 
-import { FormError } from '@/components/form-error';
-import { StockStatusBadge } from '@/components/stock-status-badge';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { LocalizedProduct } from '@/features/products/types';
-import { useCart } from '@/features/products/use-cart';
-import {
-  type CustomBlendBase,
-  customBlendBaseEnum,
-} from '@/features/products/validators';
 import { Link } from '@/i18n/navigation';
-import { formatMoney } from '@/lib/money';
 
-import { AddToCartButton } from './add-to-cart-button';
+import { LivePrice } from './live-price';
+import { LivePurchase } from './live-purchase';
 
 interface ProductDetailsProps {
   product: LocalizedProduct;
 }
 
-export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
-  const t = useTranslations('ProductDetails');
-  const locale = useLocale();
-  const { addToCart, canAddToCart } = useCart();
-  const [selectedBase, setSelectedBase] = useState<CustomBlendBase>();
-  const baseId = useId();
-  const [addToCartError, setAddToCartError] = useState<string>('');
-
-  const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
-  const isOutOfStock = product.stock === 0;
-  const canAddMore = canAddToCart(product);
-  const baseOptions = [
-    { value: 'brandy', label: t('base.brandy') },
-    { value: 'water', label: t('base.water') },
-  ];
-
-  const handleAddToCart = () => {
-    const isAdded = addToCart({ ...product, base: selectedBase });
-    setAddToCartError(isAdded ? '' : t('outOfStock'));
-  };
+export async function ProductDetails({
+  product,
+}: Readonly<ProductDetailsProps>) {
+  const t = await getTranslations('ProductDetails');
 
   return (
     <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
@@ -108,14 +77,17 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               <h1 className="enter-rise animation-delay-300 text-brand-gradient py-1 text-4xl leading-tight font-bold md:text-5xl md:leading-tight">
                 {product.name}
               </h1>
-              <p className="enter-rise animation-delay-400 text-brand text-3xl font-bold">
-                {formatMoney(product.priceCents, locale)}
-              </p>
-              <div className="enter-rise animation-delay-450">
-                <StockStatusBadge
-                  stock={product.stock}
-                  minStock={product.minStock}
-                />
+              <div className="enter-rise animation-delay-400 space-y-4">
+                <Suspense
+                  fallback={
+                    <>
+                      <Skeleton className="h-9 w-28" />
+                      <Skeleton className="h-6 w-20" />
+                    </>
+                  }
+                >
+                  <LivePrice productId={product.id} />
+                </Suspense>
               </div>
             </div>
 
@@ -125,48 +97,19 @@ export function ProductDetails({ product }: Readonly<ProductDetailsProps>) {
               </p>
             </div>
 
-            {isFlowerEssence && (
-              <div className="enter-rise animation-delay-600 border-brand-500/10 space-y-4 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
-                <div>
-                  <label
-                    htmlFor={baseId}
-                    className="text-foreground text-sm font-medium"
-                  >
-                    {t('base.label')}
-                    <span className="text-destructive ml-1">*</span>
-                  </label>
-                  <Select
-                    items={baseOptions}
-                    onValueChange={(value) => {
-                      const { data } = customBlendBaseEnum.safeParse(value);
-                      if (data) setSelectedBase(data);
-                    }}
-                    value={selectedBase ?? null}
-                  >
-                    <SelectTrigger id={baseId} className="w-full">
-                      <SelectValue placeholder={t('selectOption')} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {baseOptions.map(({ value, label }) => (
-                        <SelectItem key={value} value={value}>
-                          {label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-            )}
-
-            <div className="enter-rise animation-delay-700 space-y-3">
-              <FormError message={addToCartError} />
-              <AddToCartButton
-                onClick={handleAddToCart}
-                isOutOfStock={isOutOfStock}
-                canAddMore={canAddMore}
-                disabled={isFlowerEssence && !selectedBase}
-                className="w-full transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl disabled:hover:scale-100"
-              />
+            <div className="enter-rise animation-delay-600 space-y-8">
+              <Suspense
+                fallback={
+                  <>
+                    {product.category?.slug === FLOWER_ESSENCE_SLUG && (
+                      <Skeleton className="h-28 w-full rounded-xl" />
+                    )}
+                    <Skeleton className="h-9 w-full" />
+                  </>
+                }
+              >
+                <LivePurchase productId={product.id} />
+              </Suspense>
             </div>
           </div>
         </div>

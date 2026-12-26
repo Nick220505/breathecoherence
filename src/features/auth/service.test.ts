@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { auth } from '@/auth';
 
+const { mockDeleteExpiredSessions } = vi.hoisted(() => ({
+  mockDeleteExpiredSessions: vi.fn(),
+}));
+
 vi.mock('server-only', () => ({}));
+vi.mock('./repository', () => ({
+  authRepository: { deleteExpiredSessions: mockDeleteExpiredSessions },
+}));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('@/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
 
@@ -48,5 +55,14 @@ describe('authService.getSession', () => {
 
     expect(session?.user.role).toBe(user.role);
     expect(session?.isTwoStepSetupPending).toBe(false);
+  });
+});
+
+test('authService.deleteExpiredSessions answers how many it deleted', async () => {
+  mockDeleteExpiredSessions.mockResolvedValue(3);
+  const { authService } = await import('./service');
+
+  expect(await authService.deleteExpiredSessions()).toEqual({
+    deletedSessions: 3,
   });
 });
