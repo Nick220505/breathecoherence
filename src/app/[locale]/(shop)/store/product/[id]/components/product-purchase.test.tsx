@@ -68,7 +68,7 @@ describe('ProductPurchase', () => {
       />,
     );
 
-    expect(screen.queryAllByText('base.label')).toHaveLength(
+    expect(screen.queryAllByRole('radiogroup', { name: 'label' })).toHaveLength(
       asksForBase ? 1 : 0,
     );
   });
@@ -102,8 +102,12 @@ describe('ProductPurchase', () => {
       />,
     );
 
-    await user.click(screen.getByRole('combobox', { name: /base.label/ }));
-    await user.click(await screen.findByRole('option', { name: 'base.water' }));
+    await user.click(screen.getByRole('button', { name: 'Add to Cart' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('baseRequired');
+    expect(mockAddToCart).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('radio', { name: /water\.name/ }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Add to Cart' }));
 
     await waitFor(() =>

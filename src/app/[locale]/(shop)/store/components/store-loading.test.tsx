@@ -25,7 +25,7 @@ describe('StoreLoading', () => {
     );
 
     expect(
-      container.querySelectorAll('[data-slot="card"]').length,
+      container.querySelectorAll('[data-slot="product-skeleton"]').length,
     ).toBeGreaterThan(0);
     expect(
       screen.queryByText(en.StoreContent.noProducts),

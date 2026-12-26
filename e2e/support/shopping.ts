@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 export const address = {
   name: 'Carla Customer',
@@ -44,4 +44,9 @@ export async function goToCheckoutWith(
   await expect(
     page.getByRole('heading', { name: 'Payment Method' }),
   ).toBeVisible();
+}
+
+/** The amounts of the open order summary: a phone also shows the total above it. */
+export function getAmount(page: Page, amount: string): Locator {
+  return page.getByRole('definition').filter({ hasText: amount });
 }

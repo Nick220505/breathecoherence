@@ -6,7 +6,7 @@ import en from '@/messages/en.json';
 
 import LocaleLayout, { generateMetadata, generateStaticParams } from './layout';
 
-vi.mock('next/font/google', () => ({ Inter: () => ({ className: 'inter' }) }));
+vi.mock('@/lib/fonts', () => ({ fontClassName: 'fonts' }));
 
 vi.mock('next-intl/server', () => ({
   getLocale: () => Promise.resolve('es'),
@@ -41,7 +41,7 @@ describe('LocaleLayout', () => {
     });
 
     expect(document.documentElement).toHaveAttribute('lang', 'es');
-    expect(document.body).toHaveClass('inter');
+    expect(document.body).toHaveClass('fonts');
     expect(screen.getByRole('banner')).toHaveTextContent('Menu');
     expect(
       within(screen.getByRole('main')).getByRole('heading', { name: 'Store' }),

@@ -17,11 +17,21 @@ export function StockStatusBadge({
       return <Badge variant="destructive">{t('outOfStock')}</Badge>;
     case 'LOW_STOCK':
       return (
-        <Badge variant="secondary">
+        <Badge
+          variant="outline"
+          className="bg-warning text-warning-foreground dark:bg-card border-transparent"
+        >
           {t('lowStockWithCount', { count: stock })}
         </Badge>
       );
     case 'IN_STOCK':
-      return <Badge>{t('inStockWithCount', { count: stock })}</Badge>;
+      return (
+        <Badge
+          variant="outline"
+          className="bg-success text-success-foreground border-transparent"
+        >
+          {t('inStockWithCount', { count: stock })}
+        </Badge>
+      );
   }
 }

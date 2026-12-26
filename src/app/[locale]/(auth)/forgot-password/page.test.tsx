@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { createTranslator } from 'next-intl';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import en from '@/messages/en.json';
@@ -27,7 +27,11 @@ afterEach(() => {
 
 describe('ForgotPasswordPage', () => {
   test('explains what the form is for', async () => {
-    render(await ForgotPasswordPage());
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        {await ForgotPasswordPage()}
+      </NextIntlClientProvider>,
+    );
 
     expect(screen.getByText('Forgot Password')).toBeVisible();
     expect(

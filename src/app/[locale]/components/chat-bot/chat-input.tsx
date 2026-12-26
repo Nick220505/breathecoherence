@@ -1,4 +1,4 @@
-import { Send } from 'lucide-react';
+import { SendHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useFormContext, useWatch } from 'react-hook-form';
 
@@ -20,7 +20,7 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
   const isNearLimit = remaining <= 100;
 
   return (
-    <div className="enter-rise animation-delay-300 bg-background/95 border-t p-4 backdrop-blur-lg">
+    <div className="border-t p-3">
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         className="flex flex-col gap-2"
@@ -36,28 +36,25 @@ export function ChatInput({ onSubmit, disabled }: ChatInputProps) {
                 disabled={disabled}
                 maxLength={MAX_MESSAGE_LENGTH}
                 aria-invalid={fieldState.invalid}
-                className="bg-background/50 border-brand-500/20 focus:border-brand-500 rounded-xl text-sm"
+                aria-label={t('placeholder')}
+                className="rounded-full px-4"
               />
             )}
           />
           <Button
-            variant="brand"
             type="submit"
             aria-label={t('send')}
             disabled={disabled}
-            className="hover:shadow-brand-500/20 rounded-xl px-4 shadow-lg transition-all duration-300"
+            size="icon"
+            className="size-11"
           >
-            <Send className="h-4 w-4" />
+            <SendHorizontal />
           </Button>
         </div>
-        {message.length > 0 && (
-          <span
-            className={`text-xs transition-colors ${
-              isNearLimit ? 'text-warning-foreground' : 'text-muted-foreground'
-            }`}
-          >
+        {isNearLimit && (
+          <p className="text-warning-foreground px-4 text-xs">
             {t('charactersRemaining', { remaining })}
-          </span>
+          </p>
         )}
       </form>
     </div>

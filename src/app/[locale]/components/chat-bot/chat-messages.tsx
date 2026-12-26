@@ -12,14 +12,20 @@ import {
 import type { Message } from '@/features/chat/types';
 
 import { ChatMessage } from './chat-message';
+import { ChatSuggestions } from './chat-suggestions';
 import { TypingIndicator } from './typing-indicator';
 
 interface ChatMessagesProps {
   messages: Message[];
   isTyping: boolean;
+  onSuggestionSelect: (message: string) => void;
 }
 
-export function ChatMessages({ messages, isTyping }: ChatMessagesProps) {
+export function ChatMessages({
+  messages,
+  isTyping,
+  onSuggestionSelect,
+}: ChatMessagesProps) {
   const t = useTranslations('ChatMessages');
   const hasQuestions = messages.some(({ role }) => role === 'user');
 
@@ -28,10 +34,7 @@ export function ChatMessages({ messages, isTyping }: ChatMessagesProps) {
       defaultScrollPosition={hasQuestions ? 'last-anchor' : 'start'}
     >
       <MessageScroller className="flex-1">
-        <MessageScrollerViewport
-          aria-label={t('label')}
-          className="scrollbar-thumb-brand-600 scrollbar-track-transparent"
-        >
+        <MessageScrollerViewport aria-label={t('label')}>
           <MessageScrollerContent className="p-4">
             {messages.map((message) => (
               <MessageScrollerItem
@@ -42,6 +45,11 @@ export function ChatMessages({ messages, isTyping }: ChatMessagesProps) {
                 <ChatMessage message={message} />
               </MessageScrollerItem>
             ))}
+            {!hasQuestions && (
+              <MessageScrollerItem>
+                <ChatSuggestions onSelect={onSuggestionSelect} />
+              </MessageScrollerItem>
+            )}
             {isTyping && (
               <MessageScrollerItem>
                 <TypingIndicator />

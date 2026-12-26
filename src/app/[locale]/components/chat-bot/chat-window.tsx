@@ -39,10 +39,10 @@ export function ChatWindow({
   return (
     <div
       ref={windowRef}
-      className="enter-zoom leave-zoom fixed right-4 bottom-4 z-50"
+      className="enter-zoom leave-zoom fixed right-4 bottom-4 z-50 sm:right-6 sm:bottom-6"
     >
       <FormProvider {...form}>
-        <Card className="bg-background/95 border-brand-500/20 flex h-[600px] max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border py-0 shadow-2xl backdrop-blur-lg sm:w-[400px]">
+        <Card className="h-160 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] gap-0 py-0 shadow-2xl sm:w-100">
           <ChatHeader
             onClose={handleClose}
             onNewConversation={onNewConversation}
@@ -51,6 +51,7 @@ export function ChatWindow({
             key={conversationId}
             messages={messages}
             isTyping={isTyping}
+            onSuggestionSelect={(message) => void onSubmit({ message })}
           />
           <ChatInput onSubmit={onSubmit} disabled={isTyping} />
         </Card>

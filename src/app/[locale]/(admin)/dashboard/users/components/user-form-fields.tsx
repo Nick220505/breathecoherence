@@ -1,4 +1,3 @@
-import { Mail, Shield, User as UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useFormContext } from 'react-hook-form';
 
@@ -30,7 +29,6 @@ export function UserFormFields() {
         control={form.control}
         name="name"
         label={t('name')}
-        icon={UserIcon}
         placeholder={t('placeholder.name')}
       />
 
@@ -38,7 +36,6 @@ export function UserFormFields() {
         control={form.control}
         name="email"
         label={t('email')}
-        icon={Mail}
         type="email"
         placeholder={t('placeholder.email')}
       />
@@ -48,10 +45,7 @@ export function UserFormFields() {
         name="role"
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
-            <FieldLabel htmlFor="user-role">
-              <Shield className="size-4" />
-              {t('role')}
-            </FieldLabel>
+            <FieldLabel htmlFor="user-role">{t('role')}</FieldLabel>
             <Select
               items={roles}
               name={field.name}

@@ -2,12 +2,15 @@ import { Suspense } from 'react';
 import { AlertCircle } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { Skeleton } from '@/components/ui/skeleton';
 import { getCategoryKey } from '@/features/categories/category-link';
 import { categoryService } from '@/features/categories/service';
 import { Link } from '@/i18n/navigation';
 
 import { AdminDashboardLink } from './admin-dashboard-link';
 import { NavigationCategoryButton } from './navigation-category-button';
+import { NavigationLink } from './navigation-link';
+import { getNavigationLinkClassName } from './navigation-styles';
 
 export async function NavigationItems() {
   const locale = await getLocale();
@@ -15,42 +18,45 @@ export async function NavigationItems() {
 
   const categories = await categoryService.getAllCached(locale);
 
-  if (!categories) {
-    return (
-      <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-4">
-        <div className="border-warning-foreground/30 bg-warning text-warning-foreground flex items-center gap-2 rounded-md border px-3 py-1 text-sm">
-          <AlertCircle className="h-4 w-4" />
-          <span>{t('error.loadCategories')}</span>
-        </div>
-        <AdminDashboardLink />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-4">
-      {categories.map((category) => (
-        <Suspense
-          key={category.id}
-          fallback={
-            <div className="bg-muted h-8 w-20 animate-pulse rounded-md" />
-          }
-        >
-          <NavigationCategoryButton
-            categoryKey={getCategoryKey(category)}
-            categoryName={category.name}
-            locale={locale}
-          />
-        </Suspense>
-      ))}
-
-      <Link
-        href={{ pathname: '/therapeutic-appointments' }}
-        className="hover:bg-muted flex items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition-colors lg:whitespace-nowrap"
+    <nav
+      aria-label={t('label')}
+      className="flex flex-col gap-1 lg:flex-row lg:items-center"
+    >
+      {categories ? (
+        categories.map((category) => (
+          <Suspense
+            key={category.id}
+            fallback={<Skeleton className="h-9 w-28" />}
+          >
+            <NavigationCategoryButton
+              categoryKey={getCategoryKey(category)}
+              categoryName={category.name}
+              locale={locale}
+            />
+          </Suspense>
+        ))
+      ) : (
+        <p className="text-warning-foreground flex items-center gap-2 px-3 py-2 text-sm">
+          <AlertCircle className="size-4" />
+          {t('error.loadCategories')}
+        </p>
+      )}
+      <Suspense
+        fallback={
+          <Link
+            href="/therapeutic-appointments"
+            className={getNavigationLinkClassName()}
+          >
+            {t('appointments')}
+          </Link>
+        }
       >
-        {t('appointments')}
-      </Link>
-      <AdminDashboardLink />
-    </div>
+        <NavigationLink href="/therapeutic-appointments">
+          {t('appointments')}
+        </NavigationLink>
+        <AdminDashboardLink />
+      </Suspense>
+    </nav>
   );
 }

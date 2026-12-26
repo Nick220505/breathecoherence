@@ -1,23 +1,15 @@
 'use client';
 
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 
+import { BaseChoice } from '@/components/base-choice';
 import { FormError } from '@/components/form-error';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
+import { showCartToast } from '@/features/products/cart-toast';
 import type { LocalizedProduct } from '@/features/products/types';
 import { useCart } from '@/features/products/use-cart';
-import {
-  type CustomBlendBase,
-  customBlendBaseEnum,
-} from '@/features/products/validators';
+import type { CustomBlendBase } from '@/features/products/validators';
 
 import { AddToCartButton } from './add-to-cart-button';
 
@@ -28,64 +20,53 @@ interface ProductPurchaseProps {
 export function ProductPurchase({ product }: Readonly<ProductPurchaseProps>) {
   const t = useTranslations('ProductPurchase');
   const { addToCart, canAddToCart } = useCart();
-  const [selectedBase, setSelectedBase] = useState<CustomBlendBase>();
-  const baseId = useId();
-  const [addToCartError, setAddToCartError] = useState<string>('');
+  const [selectedBase, setSelectedBase] = useState<CustomBlendBase | null>(
+    null,
+  );
+  const [addToCartError, setAddToCartError] = useState('');
 
   const isFlowerEssence = product.category?.slug === FLOWER_ESSENCE_SLUG;
-  const baseOptions = [
-    { value: 'brandy', label: t('base.brandy') },
-    { value: 'water', label: t('base.water') },
-  ];
+  const isOutOfStock = product.stock === 0;
 
   const handleAddToCart = () => {
-    const isAdded = addToCart({ ...product, base: selectedBase });
+    if (isFlowerEssence && !selectedBase) {
+      setAddToCartError(t('baseRequired'));
+      return;
+    }
+
+    const isAdded = addToCart({ ...product, base: selectedBase ?? undefined });
     setAddToCartError(isAdded ? '' : t('outOfStock'));
+    if (isAdded)
+      showCartToast({
+        message: t('added', { name: product.name }),
+        viewCartLabel: t('viewCart'),
+      });
   };
 
   return (
-    <>
-      {isFlowerEssence && (
-        <div className="border-brand-500/10 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
-          <label
-            htmlFor={baseId}
-            className="text-foreground text-sm font-medium"
-          >
-            {t('base.label')}
-            <span className="text-destructive ml-1">*</span>
-          </label>
-          <Select
-            items={baseOptions}
-            onValueChange={(value) => {
-              const { data } = customBlendBaseEnum.safeParse(value);
-              if (data) setSelectedBase(data);
-            }}
-            value={selectedBase ?? null}
-          >
-            <SelectTrigger id={baseId} className="w-full">
-              <SelectValue placeholder={t('selectOption')} />
-            </SelectTrigger>
-            <SelectContent>
-              {baseOptions.map(({ value, label }) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+    <div className="space-y-7">
+      {isFlowerEssence && !isOutOfStock && (
+        <BaseChoice
+          value={selectedBase}
+          onChange={(base) => {
+            setSelectedBase(base);
+            setAddToCartError('');
+          }}
+        />
       )}
 
       <div className="space-y-3">
         <FormError message={addToCartError} />
         <AddToCartButton
           onClick={handleAddToCart}
-          isOutOfStock={product.stock === 0}
+          isOutOfStock={isOutOfStock}
           canAddMore={canAddToCart(product)}
-          disabled={isFlowerEssence && !selectedBase}
-          className="w-full transform shadow-lg transition-all duration-300 hover:scale-105 hover:shadow-xl disabled:hover:scale-100"
+          className="w-full"
         />
+        <p className="text-muted-foreground text-center text-sm">
+          {t('taxAtCheckout')}
+        </p>
       </div>
-    </>
+    </div>
   );
 }

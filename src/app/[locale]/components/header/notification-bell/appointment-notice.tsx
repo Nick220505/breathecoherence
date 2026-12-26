@@ -38,7 +38,7 @@ export function AppointmentNotice({
           )}
         </p>
         {isCustomer && notification.priceCents !== null && (
-          <p className="border-primary bg-primary/10 text-brand mt-2 rounded-md border-2 px-3 py-2 text-sm font-bold">
+          <p className="bg-primary/10 text-brand mt-2 rounded-lg px-3 py-2 text-sm font-semibold">
             {t('appointmentCashPayment', {
               price: formatMoney(notification.priceCents, locale),
             })}

@@ -22,21 +22,21 @@ export function TablePagination({
 
   const previousContent = (
     <>
-      <ChevronLeft className="h-4 w-4" />
+      <ChevronLeft />
       {t('previous')}
     </>
   );
   const nextContent = (
     <>
       {t('next')}
-      <ChevronRight className="h-4 w-4" />
+      <ChevronRight />
     </>
   );
 
   return (
     <nav
       aria-label={t('label')}
-      className="flex items-center justify-between gap-4 pt-4"
+      className="flex items-center justify-between gap-4 border-t px-3 pt-3 pb-1"
     >
       {page > 1 ? (
         <Link

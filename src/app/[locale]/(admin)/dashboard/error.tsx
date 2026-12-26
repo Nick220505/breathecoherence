@@ -22,18 +22,16 @@ export default function DashboardError({
   const t = useTranslations('DashboardError');
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <Card className="border-destructive">
-        <CardHeader>
-          <CardTitle>{t('title')}</CardTitle>
-          <CardDescription>{t('description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button onClick={retry} variant="outline">
-            {t('tryAgain')}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+    <Card className="border-destructive">
+      <CardHeader>
+        <CardTitle>{t('title')}</CardTitle>
+        <CardDescription>{t('description')}</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <Button onClick={retry} variant="outline">
+          {t('tryAgain')}
+        </Button>
+      </CardContent>
+    </Card>
   );
 }

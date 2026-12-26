@@ -1,9 +1,23 @@
 {
   "Footer": {
+    "description": "Sacred geometry, flower essences and therapeutic appointments.",
     "rights": "All rights reserved.",
-    "nav": {
-      "sacredGeometry": "Sacred Geometry",
-      "flowerEssences": "Flower Essences"
+    "shop": {
+      "title": "Shop",
+      "all": "All products",
+      "sacredGeometry": "Sacred geometry",
+      "flowerEssences": "Flower essences",
+      "customBlend": "Custom blend"
+    },
+    "discover": {
+      "title": "Discover",
+      "aboutEssences": "About flower essences",
+      "appointments": "Appointments"
+    },
+    "account": {
+      "title": "Your account",
+      "profile": "My account",
+      "orders": "My orders"
     }
   },
   "RegisterPage": {
@@ -23,12 +37,6 @@
     "confirmPassword": "Confirm Password",
     "haveAccount": "Already have an account?",
     "login": "Sign in",
-    "placeholder": {
-      "name": "Enter your full name",
-      "email": "Enter your email",
-      "password": "Enter your password",
-      "confirmPassword": "Confirm your password"
-    },
     "error": "Registration failed. Please try again.",
     "validation": {
       "nameRequired": "Name is required",
@@ -53,10 +61,6 @@
     "password": "Password",
     "noAccount": "Don't have an account?",
     "register": "Sign up",
-    "placeholder": {
-      "email": "Enter your email",
-      "password": "Enter your password"
-    },
     "error": "Sign in failed. Please try again.",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
@@ -119,9 +123,6 @@
   },
   "ForgotPasswordForm": {
     "email": "Email",
-    "placeholder": {
-      "email": "Enter your email"
-    },
     "submit": "Send Reset Code",
     "loading": "Sending",
     "error": "We could not send the reset code. Please try again.",
@@ -141,10 +142,6 @@
     "code": "Reset code",
     "password": "New Password",
     "confirmPassword": "Confirm New Password",
-    "placeholder": {
-      "password": "Enter your new password",
-      "confirmPassword": "Confirm your new password"
-    },
     "submit": "Reset Password",
     "loading": "Resetting",
     "success": "Your password was reset. You can now sign in.",
@@ -189,13 +186,27 @@
     }
   },
   "StoreHeader": {
-    "title": "Our Products",
-    "categoryTitle": "{name} Collection",
-    "subtitle": "Discover our curated collection of sacred geometric forms and healing flower essences, designed to enhance your spiritual and emotional well-being."
+    "title": "Store",
+    "categoryTitle": "{name}",
+    "subtitle": "Sacred geometry figures and flower essences, with live availability.",
+    "categories": "Product categories",
+    "all": "All"
   },
   "StoreContent": {
+    "search": "Search by name or use",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "results": "Products",
+    "sort": {
+      "label": "Sort by",
+      "recommended": "Recommended",
+      "priceAscending": "Price: low to high",
+      "priceDescending": "Price: high to low",
+      "name": "Name"
+    },
     "noProducts": "No products found",
-    "tryAdjusting": "Try adjusting your filters or check back later for new items."
+    "checkLater": "There is nothing here yet. Check back later.",
+    "tryAnotherSearch": "Try another word, or see everything again.",
+    "clearSearch": "Clear search"
   },
   "StockStatusBadge": {
     "outOfStock": "Out of stock",
@@ -208,14 +219,12 @@
     "maxQuantityReached": "Maximum quantity reached"
   },
   "CustomBlendCard": {
-    "title": "Create Your Custom Blend",
-    "subtitle": "Personalized Flower Essence",
-    "description": "Design your own unique blend of flower essences tailored to your specific needs. Select from our curated collection to create a personalized remedy that resonates with your journey.",
-    "cta": "Create Your Blend",
-    "imageAlt": "Custom blend bottle with flowers"
+    "title": "Create your own blend",
+    "description": "From two to seven essences in one bottle, in brandy or water.",
+    "cta": "Start blending"
   },
   "ProductCard": {
-    "viewDetails": "View Details"
+    "price": "Price:"
   },
   "ProductsPage": {
     "title": "Product Management"
@@ -224,17 +233,7 @@
     "addProduct": "Add Product"
   },
   "ProductsLoading": {
-    "title": "Product Management",
-    "addProduct": "Add Product",
-    "image": "Image",
-    "name": "Name",
-    "category": "Category",
-    "price": "Price",
-    "stock": "Stock",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At",
-    "actions": "Actions",
-    "minStock": "Minimum stock"
+    "title": "Product Management"
   },
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Delete Product",
@@ -365,7 +364,7 @@
     "backToStore": "Back to Store"
   },
   "FlowerEssencesPage": {
-    "title": "Understanding Flower Essences",
+    "title": "Understanding flower essences",
     "introduction": "Flower essences are natural preparations extracted from specific flowers in their natural habitat, carefully crafted to maintain their purity and energy. These essences are known for their ability to harmonize and balance our energetic body, acting as vibration and liquid consciousness.",
     "energy": {
       "title": "Energy & Vibration",
@@ -376,8 +375,9 @@
       "description": "Flower essences work in a subtle but profound way, facilitating connection with our emotions and fostering greater understanding and inner clarity. When using them, the harmonization of the body's energy centers is promoted, which can result in an overall improvement in emotional and mental state."
     },
     "benefits": "The use of flower essences is a natural and conscious way to work with our internal energies, allowing the flower's vibration to interweave with our own frequency, and guiding us towards a state of greater peace and balance.",
-    "cta": "Explore Our Flower Essences",
-    "metadataDescription": "Learn what flower essences are, how they are prepared and how people use them."
+    "cta": "See our flower essences",
+    "metadataDescription": "Learn what flower essences are, how they are prepared and how people use them.",
+    "store": "Store"
   },
   "DashboardPage": {
     "title": "Dashboard",
@@ -469,13 +469,8 @@
     "noSales": "No sales in this period"
   },
   "AppointmentsCard": {
-    "upcoming": "Upcoming appointments (from today)",
+    "upcoming": "Upcoming appointments",
     "currentMonth": "Appointments this month"
-  },
-  "DashboardFrame": {
-    "openNavigation": "Open navigation menu",
-    "navigationTitle": "Navigation Menu",
-    "navigationDescription": "Admin panel navigation links"
   },
   "ProductsCard": {
     "productsLabel": "Products"
@@ -494,7 +489,7 @@
     "metadataDescription": "Complete your purchase securely with card, PayPal, or pay at our physical location."
   },
   "Checkout": {
-    "title": "Secure Checkout",
+    "title": "Checkout",
     "physicalOrderError": "We could not create your order. Please try again.",
     "cardPaymentError": "We could not start your card payment, so you were not charged. Please try again or choose another payment method.",
     "deliveryDetailsError": "We could not save your delivery details, so your card was not charged. Please try again.",
@@ -531,7 +526,7 @@
     "continueShopping": "Continue Shopping"
   },
   "CheckoutLoading": {
-    "title": "Secure Checkout"
+    "title": "Checkout"
   },
   "CheckoutOrderSummary": {
     "orderSummary": "Order Summary",
@@ -540,7 +535,10 @@
     "taxPending": "Calculated with your address",
     "calculatingTax": "Calculating",
     "totalBeforeTax": "Total before tax",
-    "total": "Total"
+    "total": "Total",
+    "quantity": "Quantity: {quantity}",
+    "showOrder": "Show order",
+    "hideOrder": "Hide order"
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Payment Method",
@@ -548,15 +546,17 @@
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
     "physicalPayment": "Pay at physical location",
-    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location. We hold it for {days} days.",
     "placePhysicalOrder": "Place Order",
-    "placingPhysicalOrder": "Placing order"
+    "placingPhysicalOrder": "Placing order",
+    "cardDescription": "Pay now with a debit or credit card.",
+    "paypalDescription": "Pay from your PayPal account.",
+    "physicalDescription": "Reserve now and pay when you collect it. We hold it for {days} days."
   },
   "ChatBot": {
     "loadError": "We could not open the chat. Check your connection and try again."
   },
   "Chat": {
-    "welcome": "Welcome to the Breathe Coherence assistant! 👋\n\nI can help you with:\n\n**Products**\n- Sacred Geometry products and Bach Flower Remedies\n- Product information, prices, and recommendations\n\n**Therapeutic appointments**\n- How to book and check open time slots in the appointment calendar\n- Appointments cost $50 USD and are paid in cash at the appointment\n\n**Physical location**\n- Customer service hours: 7:00–18:00 Eastern Time (Florida)\n\nHow can I help you today?",
+    "welcome": "Welcome to the Breathe Coherence assistant!\n\nI can help you choose a product, find open appointment hours or check an order. What are you looking for?",
     "error": "We could not answer your message. Check your connection and try again.",
     "ChatProcessingError": "The assistant is temporarily unavailable. Please try again shortly.",
     "ChatVisitorLimitError": "You have sent many messages in a short time. Please try again in an hour.",
@@ -604,11 +604,7 @@
     "deleteTooltip": "Delete category"
   },
   "CategoriesLoading": {
-    "title": "Category Management",
-    "name": "Name",
-    "description": "Description",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At"
+    "title": "Category Management"
   },
   "CategoryFormDialog": {
     "create": {
@@ -721,14 +717,7 @@
     }
   },
   "UsersLoading": {
-    "title": "User Management",
-    "addUser": "Add User",
-    "name": "Name",
-    "email": "Email",
-    "role": "Role",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At",
-    "actions": "Actions"
+    "title": "User Management"
   },
   "CreateUserDialog": {
     "addUser": "Add User",
@@ -886,14 +875,7 @@
     "title": "Order Management"
   },
   "OrdersLoading": {
-    "title": "Order Management",
-    "customerEmail": "Customer Email",
-    "total": "Total",
-    "status": "Status",
-    "createdAt": "Created At",
-    "actions": "Actions",
-    "paymentMethod": "Payment Method",
-    "itemCount": "Units"
+    "title": "Order Management"
   },
   "AdminDashboardLink": {
     "dashboard": "Dashboard"
@@ -918,7 +900,8 @@
     "base": {
       "brandy": "Brandy",
       "water": "Water"
-    }
+    },
+    "unitPrice": "{price} each"
   },
   "CartChangesNotice": {
     "title": "Your cart changed",
@@ -934,7 +917,6 @@
     "orderDetails": "Order Details",
     "viewOrder": "View Order",
     "viewAllOrders": "View All Orders",
-    "continueShopping": "Continue Shopping",
     "backToStore": "Back to Store"
   },
   "SuccessHeading": {
@@ -970,12 +952,6 @@
     "loading": "Loading",
     "title": "Order Confirmation"
   },
-  "CTASection": {
-    "title": "Ready to Begin Your Journey?",
-    "description": "Join us in exploring the intersection of sacred geometry and natural healing.",
-    "shop": "Shop Now",
-    "signin": "Sign In"
-  },
   "DashboardError": {
     "title": "Something went wrong!",
     "tryAgain": "Try again",
@@ -985,53 +961,35 @@
     "loading": "Loading"
   },
   "CustomBlendForm": {
-    "title": "Create Your Custom Blend",
-    "subtitle": "Custom Flower Essence",
-    "description": "Design your own unique blend of up to 7 flower essences. Choose at least 2 essences to get started.",
+    "figureHint": "Your essences will appear here.",
+    "selected": "{count} of {max} essences",
+    "essences": {
+      "title": "Pick your essences",
+      "description": "At least two, up to seven."
+    },
+    "search": "Search by name or use",
+    "noResults": "No essence matches your search.",
     "whatsappHelp": "Need help choosing your essences? Contact us on WhatsApp for a personalized consultation.",
-    "learnMore": "Learn More About Flower Essences",
     "base": {
-      "label": "Choose Your Base",
       "brandy": "Brandy",
-      "water": "Water",
-      "placeholder": "Select a base"
+      "water": "Water"
     },
-    "essence": {
-      "label": "Essence {number}",
-      "outOfStock": "{name} (Out of stock)"
-    },
-    "addToCart": "Add Custom Blend to Cart",
-    "addingToCart": "Adding to cart",
-    "selectOption": "Select an essence",
-    "skipOption": "None (optional)",
+    "addToCart": "Add blend to cart",
     "backToStore": "Back to Store",
-    "imageAlt": "Custom blend bottle with flowers",
     "cart": {
       "name": "Custom Blend ({essences})",
       "description": "Base: {base}, Essences: {essences}"
     },
     "notEnoughEssences": "There are not enough essences in stock to create a blend right now. Please try again later.",
-    "allUnitsInCart": "Your cart already has all the available units of one of these essences."
-  },
-  "FeaturesSection": {
-    "title": "Why Choose Us",
-    "geometry": {
-      "title": "Sacred Geometry",
-      "description": "Handcrafted geometric forms that embody universal patterns of creation."
-    },
-    "essences": {
-      "title": "Flower Essences",
-      "description": "Pure natural essences that promote emotional and spiritual well-being."
-    },
-    "harmony": {
-      "title": "Holistic Harmony",
-      "description": "The perfect blend of form and essence for complete spiritual alignment."
-    }
+    "allUnitsInCart": "Your cart already has all the available units of one of these essences.",
+    "added": "{name} is in your cart",
+    "viewCart": "View cart"
   },
   "HeroSection": {
-    "title": "Sacred Geometry & Healing Essences",
-    "subtitle": "Discover the perfect harmony between sacred geometric forms and the healing power of flower essences.",
-    "cta": "Explore Our Collection"
+    "title": "Sacred geometry and flower essences",
+    "subtitle": "Shapes to look at slowly, essences you can blend your own way, and one-hour appointments with a therapist.",
+    "shop": "Shop the collection",
+    "book": "Book an appointment"
   },
   "VerificationLoading": {
     "loading": "Loading"
@@ -1042,10 +1000,11 @@
     "open": "Open menu"
   },
   "NavigationItems": {
-    "appointments": "Therapeutic Appointments",
+    "appointments": "Appointments",
     "error": {
       "loadCategories": "Categories unavailable"
-    }
+    },
+    "label": "Main navigation"
   },
   "TherapeuticAppointmentsPage": {
     "title": "Therapeutic Appointments",
@@ -1064,20 +1023,7 @@
   "TherapistSchedule": {
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
-    "timezone": "Appointment times use Eastern Time (Florida).",
     "availabilityError": "Could not refresh availability. Booking is temporarily disabled."
-  },
-  "ScheduleSlot": {
-    "days": {
-      "1": "Monday",
-      "2": "Tuesday",
-      "3": "Wednesday",
-      "4": "Thursday",
-      "5": "Friday"
-    },
-    "available": "Available",
-    "unavailable": "Unavailable",
-    "occupied": "Occupied"
   },
   "BookingDialog": {
     "confirmTitle": "Confirm your appointment",
@@ -1119,7 +1065,7 @@
   },
   "WeeklyScheduleForm": {
     "title": "My weekly hours",
-    "description": "Mark the hours you work every week, from Monday to Friday between 7:00 and 17:00. Appointments that are already booked do not change.",
+    "description": "Mark the hours you work every week, from Monday to Friday between 7:00 and 17:00. Select a day to change all its hours. Appointments that are already booked do not change.",
     "notSavedYet": "You have not published your hours yet. Review them and save so customers can book with you.",
     "days": {
       "1": "Monday",
@@ -1166,7 +1112,8 @@
     "notes": "Order Notes",
     "paymentIncomplete": "We have not registered any payment for this order. If you have just paid, wait a few minutes and reload the page. If you did not finish the purchase, you were not charged for this order.",
     "reservedUntil": "Your items are reserved until {date}. Pay when you collect them at our physical location. After that day, the order is cancelled automatically.",
-    "paidWithoutStock": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you."
+    "paidWithoutStock": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
+    "orders": "Orders"
   },
   "RequestReturnButton": {
     "request": "Request a return or exchange",
@@ -1237,10 +1184,7 @@
     "units": "{quantity} ×"
   },
   "OrderDetailLoading": {
-    "backToOrders": "Back to Orders",
-    "title": "Order Details",
-    "quantity": "Quantity",
-    "total": "Total"
+    "title": "Order Details"
   },
   "OrderHistoryPage": {
     "title": "Order History",
@@ -1248,23 +1192,12 @@
     "noOrdersTitle": "No Orders Yet",
     "noOrdersMessage": "You haven't placed any orders yet. Start shopping to see your orders here.",
     "browseProducts": "Browse Products",
-    "orderId": "Order ID",
-    "date": "Date",
-    "status": "Status",
-    "total": "Total",
-    "actions": "Actions",
     "viewDetails": "View Details",
-    "paymentMethod": "Payment Method"
+    "itemCount": "{count, plural, one {# item} other {# items}}"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
-    "subtitle": "View and track your orders",
-    "orderId": "Order ID",
-    "date": "Date",
-    "paymentMethod": "Payment Method",
-    "status": "Status",
-    "total": "Total",
-    "actions": "Actions"
+    "subtitle": "View and track your orders"
   },
   "PayPalPaymentButton": {
     "completeForm": "Please complete the form to proceed with payment",
@@ -1290,20 +1223,13 @@
     "loading": "Loading"
   },
   "ProductDetails": {
-    "backToStore": "Back to Store"
-  },
-  "ProductPurchase": {
-    "selectOption": "Select an option",
-    "base": {
-      "label": "Base",
-      "brandy": "Brandy",
-      "water": "Water"
-    },
-    "outOfStock": "Out of stock"
+    "learnMore": "New to essences? <link>Read what they are</link>.",
+    "createBlend": "Want to combine several? <link>Create your own blend</link>.",
+    "illustration": "Illustration, not a photo of the product."
   },
   "ShippingFormFields": {
     "shippingInfo": "Shipping Information",
-    "orderNotes": "Order Notes",
+    "orderNotes": "Order Notes (optional)",
     "name": "Full Name *",
     "email": "Email *",
     "address": "Address *",
@@ -1311,14 +1237,9 @@
     "city": "City *",
     "zipCode": "Zip Code *",
     "placeholder": {
-      "name": "Enter your full name",
-      "email": "Enter your email address",
-      "address": "Enter your shipping address",
-      "state": "Select a State",
-      "city": "Enter your city",
-      "zipCode": "Enter the ZIP code",
-      "orderNotes": "Notes about your order, e.g. special notes for delivery"
-    }
+      "state": "Select a State"
+    },
+    "requiredHint": "Fields marked with * are required."
   },
   "SidebarNav": {
     "dashboard": "Dashboard",
@@ -1327,10 +1248,8 @@
     "orders": "Orders",
     "reports": "Reports",
     "users": "Users",
-    "activity": "Activity"
-  },
-  "SidebarHeader": {
-    "panel": "Dashboard"
+    "activity": "Activity",
+    "label": "Dashboard navigation"
   },
   "UserMenu": {
     "signout": "Sign Out",
@@ -1432,7 +1351,6 @@
   "CustomerAppointments": {
     "title": "My appointments",
     "description": "Manage your upcoming therapeutic appointments.",
-    "appointmentCount": "{count, plural, one {# upcoming appointment} other {# upcoming appointments}}",
     "empty": "You do not have any upcoming appointments.",
     "book": "Book an appointment"
   },
@@ -1471,15 +1389,6 @@
     "title": "My account",
     "welcome": "Welcome back, {name}",
     "description": "Manage your appointments, personal details, and account security in one place.",
-    "quickLinks": "Account sections",
-    "appointmentsLink": "Appointments",
-    "appointmentsHint": "View or change upcoming visits",
-    "profileLink": "Personal details",
-    "profileHint": "Keep your profile up to date",
-    "emailLink": "Email address",
-    "emailHint": "Manage your sign-in email",
-    "securityLink": "Password & security",
-    "securityHint": "Keep your account protected",
     "profileTitle": "Personal details",
     "profileDescription": "Update the name associated with your account.",
     "emailTitle": "Email address",
@@ -1490,8 +1399,7 @@
     "twoStepDescription": "Besides your password, sign in with a code from an app on your phone."
   },
   "AccountLoading": {
-    "title": "My account",
-    "description": "Manage your appointments, personal details, and account security in one place."
+    "title": "My account"
   },
   "AccountForm": {
     "name": "Name",
@@ -1661,16 +1569,6 @@
     "title": "Order Status",
     "noOrders": "There are no orders yet."
   },
-  "OrderStatusPieChart": {
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "shipped": "Shipped",
-      "returned": "Returned",
-      "cancelled": "Cancelled"
-    },
-    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Product Stock",
     "inStock": "In Stock",
@@ -1734,7 +1632,8 @@
   },
   "LocaleLayout": {
     "title": "Breathe Coherence - Sacred Geometry and Flower Essences Shop",
-    "description": "Discover our collection of sacred geometry objects and healing flower essences."
+    "description": "Discover our collection of sacred geometry objects and healing flower essences.",
+    "skipToContent": "Skip to content"
   },
   "OpenGraphImage": {
     "title": "Sacred Geometry & Healing Essences",
@@ -1882,9 +1781,122 @@
   },
   "CustomBlendPage": {
     "title": "Custom Flower Essence Blend",
-    "description": "Design your own blend of 2 to 7 flower essences and choose its base."
+    "description": "Design your own blend of 2 to 7 flower essences and choose its base.",
+    "store": "Store",
+    "heading": "Create your own blend",
+    "introduction": "Choose the base and from two to seven essences. Each essence lights one circle of the figure.",
+    "learnMore": "About flower essences"
   },
   "VerifyPage": {
     "title": "Verify Your Email"
+  },
+  "BreathingFigure": {
+    "breatheIn": "Breathe in",
+    "breatheOut": "Breathe out",
+    "pause": "Pause the breathing animation",
+    "play": "Play the breathing animation"
+  },
+  "CollectionsSection": {
+    "title": "What you can find here",
+    "geometry": {
+      "title": "Sacred geometry",
+      "description": "Figures built from circles and straight lines, for your home or your practice."
+    },
+    "essences": {
+      "title": "Flower essences",
+      "description": "Single essences in a brandy or water base."
+    },
+    "appointments": {
+      "title": "Appointments",
+      "description": "One hour with a therapist, on the day that suits you."
+    }
+  },
+  "FeaturedProducts": {
+    "title": "From the store",
+    "viewAll": "View all"
+  },
+  "CustomBlendSection": {
+    "title": "Seven circles, seven essences",
+    "description": "Make a flower essence that is only yours. Combine from two to seven essences in one bottle for {price}.",
+    "imageAlt": "Violet flower",
+    "steps": {
+      "base": {
+        "title": "Choose the base",
+        "description": "Brandy or water."
+      },
+      "essences": {
+        "title": "Pick your essences",
+        "description": "From two to seven. Read what each one is for as you choose."
+      },
+      "order": {
+        "title": "Add it to your cart",
+        "description": "Order it alone or with other products."
+      }
+    },
+    "cta": "Create your blend",
+    "learnMore": "Learn about flower essences"
+  },
+  "AppointmentsSection": {
+    "title": "An hour for you",
+    "description": "Choose a therapist, pick one of the open hours and confirm. You can change or cancel the appointment from your account.",
+    "cta": "See open hours",
+    "length": "One hour, one to one",
+    "schedule": "Monday to Friday, {opening} to {closing} (Florida time)",
+    "price": "{price}, paid in cash at the appointment"
+  },
+  "Breadcrumbs": {
+    "label": "Breadcrumb"
+  },
+  "BaseChoice": {
+    "label": "Choose the base",
+    "brandy": {
+      "name": "Brandy",
+      "description": "Contains alcohol"
+    },
+    "water": {
+      "name": "Water",
+      "description": "Without alcohol"
+    }
+  },
+  "ProductPage": {
+    "store": "Store"
+  },
+  "RelatedProducts": {
+    "title": "You may also like"
+  },
+  "EssenceOption": {
+    "outOfStock": "{name} (Out of stock)",
+    "soldOut": "Out of stock"
+  },
+  "AccountNavigation": {
+    "label": "Account sections",
+    "settings": "Settings",
+    "orders": "Orders"
+  },
+  "ScheduleDay": {
+    "available": "Available",
+    "noOpenHours": "No open hours",
+    "openHours": "Open hours on {weekday}"
+  },
+  "AppointmentFacts": {
+    "length": "One hour, one to one",
+    "price": "{price}, paid in cash at the appointment",
+    "timeZone": "Eastern Time (Florida)"
+  },
+  "ProductPurchase": {
+    "outOfStock": "Out of stock",
+    "baseRequired": "Choose brandy or water before you add it to the cart.",
+    "taxAtCheckout": "Tax is calculated at checkout.",
+    "added": "{name} is in your cart",
+    "viewCart": "View cart"
+  },
+  "AuthCard": {
+    "tagline": "Sacred geometry, flower essences and therapeutic appointments."
+  },
+  "ChatSuggestions": {
+    "label": "Suggested questions",
+    "essences": "Which flower essences do you have?",
+    "blend": "How do I create my own blend?",
+    "appointments": "How do I book an appointment?"
   }
 }

@@ -1,17 +1,17 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import {
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
-  Edit,
+  Pencil,
   Power,
   PowerOff,
   Trash2,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { ProductImage } from '@/components/product-image';
 import { StockStatusBadge } from '@/components/stock-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -28,8 +28,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
-import { getProductImage } from '@/features/products/product-image';
 import type { LocalizedProduct } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
@@ -91,8 +91,7 @@ export function ProductTable({
                 {t('stock')}
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
+                  size="icon-sm"
                   onClick={toggleStockSort}
                   aria-label={t('sortStock')}
                   title={t('sortStock')}
@@ -130,15 +129,13 @@ export function ProductTable({
             return (
               <TableRow key={product.id}>
                 <TableCell>
-                  <div className="relative h-16 w-16">
-                    <Image
-                      src={getProductImage(product)}
-                      alt={product.name}
-                      fill
-                      className="rounded-lg object-cover"
-                      sizes="64px"
-                    />
-                  </div>
+                  <ProductImage
+                    productId={product.id}
+                    imageUrl={product.imageUrl}
+                    isEssence={product.category?.slug === FLOWER_ESSENCE_SLUG}
+                    sizes="48px"
+                    className="size-12 rounded-lg"
+                  />
                 </TableCell>
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-2">
@@ -148,15 +145,9 @@ export function ProductTable({
                     )}
                   </div>
                 </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">
-                    {product.category?.name || 'N/A'}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="font-semibold">
-                    {formatMoney(product.priceCents, locale)}
-                  </Badge>
+                <TableCell>{product.category?.name ?? '-'}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatMoney(product.priceCents, locale)}
                 </TableCell>
                 <TableCell>
                   <StockStatusBadge
@@ -172,18 +163,19 @@ export function ProductTable({
                   {formatDate(product.updatedAt, locale)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1">
                     <Tooltip>
                       <TooltipTrigger
                         render={
                           <Button
-                            size="icon"
+                            variant="ghost"
+                            size="icon-sm"
                             onClick={() => setEditingProduct(product)}
                             aria-label={t('editTooltip')}
                           />
                         }
                       >
-                        <Edit className="h-4 w-4" />
+                        <Pencil />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('editTooltip')}</p>
@@ -194,8 +186,8 @@ export function ProductTable({
                         <TooltipTrigger
                           render={
                             <Button
-                              variant="outline"
-                              size="icon"
+                              variant="ghost"
+                              size="icon-sm"
                               onClick={() => setStatusProduct(product)}
                               aria-label={
                                 product.isActive
@@ -205,11 +197,7 @@ export function ProductTable({
                             />
                           }
                         >
-                          {product.isActive ? (
-                            <PowerOff className="h-4 w-4" />
-                          ) : (
-                            <Power className="h-4 w-4" />
-                          )}
+                          {product.isActive ? <PowerOff /> : <Power />}
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>
@@ -225,14 +213,15 @@ export function ProductTable({
                         <TooltipTrigger
                           render={
                             <Button
-                              variant="destructive"
-                              size="icon"
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-destructive"
                               onClick={() => setDeletingProduct(product)}
                               aria-label={t('deleteTooltip')}
                             />
                           }
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Trash2 />
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>{t('deleteTooltip')}</p>

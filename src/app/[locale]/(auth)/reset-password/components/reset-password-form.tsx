@@ -2,7 +2,6 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { KeyRound, Lock, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -95,9 +94,9 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
       onChange={() => form.clearErrors('root')}
       className="space-y-6"
     >
-      <p className="text-muted-foreground text-center text-sm">
+      <p className="text-muted-foreground text-sm">
         {t('codeSentTo')}{' '}
-        <span className="text-foreground font-bold">{email}</span>
+        <span className="text-foreground font-medium">{email}</span>
       </p>
 
       <input type="hidden" {...form.register('email')} />
@@ -106,14 +105,8 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         control={form.control}
         name="code"
         render={({ field, fieldState }) => (
-          <Field
-            data-invalid={fieldState.invalid}
-            className="items-center [&>*]:w-auto"
-          >
-            <FieldLabel htmlFor="reset-code">
-              <KeyRound className="size-4" />
-              {t('code')}
-            </FieldLabel>
+          <Field data-invalid={fieldState.invalid}>
+            <FieldLabel htmlFor="reset-code">{t('code')}</FieldLabel>
             <CodeInput
               {...field}
               id="reset-code"
@@ -133,10 +126,8 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         name="password"
         deps={['confirmPassword']}
         label={t('password')}
-        icon={Lock}
         type="password"
         autoComplete="new-password"
-        placeholder={t('placeholder.password')}
         disabled={isPending}
       />
 
@@ -146,19 +137,12 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         label={t('confirmPassword')}
         type="password"
         autoComplete="new-password"
-        icon={Shield}
-        placeholder={t('placeholder.confirmPassword')}
         disabled={isPending}
       />
 
       <FormError message={form.formState.errors.root?.message} />
 
-      <Button
-        variant="brand"
-        type="submit"
-        disabled={isPending}
-        className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
-      >
+      <Button type="submit" disabled={isPending} size="lg" className="w-full">
         {isPending ? (
           <>
             <Spinner />
@@ -169,10 +153,10 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         )}
       </Button>
 
-      <div className="text-muted-foreground text-center text-sm">
+      <div className="text-muted-foreground text-sm">
         <Link
           href="/forgot-password"
-          className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
+          className="text-brand rounded-sm font-medium underline-offset-4 hover:underline"
         >
           {t('requestNewCode')}
         </Link>

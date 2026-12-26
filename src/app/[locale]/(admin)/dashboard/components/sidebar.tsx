@@ -1,15 +1,9 @@
-import { SidebarHeader } from './sidebar-header';
 import { SidebarNav } from './sidebar-nav';
 
 export function Sidebar() {
   return (
-    <div className="bg-muted/40 hidden border-r md:fixed md:top-16 md:left-0 md:block md:h-[calc(100vh-4rem)] md:w-[220px] lg:w-[280px]">
-      <div className="flex h-full max-h-screen flex-col gap-2">
-        <SidebarHeader />
-        <div className="flex-1">
-          <SidebarNav />
-        </div>
-      </div>
+    <div className="bg-background sticky top-16 z-20 shrink-0 max-md:border-b md:h-[calc(100dvh-4rem)] md:w-56 md:overflow-y-auto md:border-r lg:w-64">
+      <SidebarNav />
     </div>
   );
 }

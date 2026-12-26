@@ -24,6 +24,7 @@ import {
   type UpdateSchedule,
 } from '@/features/appointments/validators';
 import { useRouter } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
 interface WeeklyScheduleFormProps {
   schedule: ScheduleSlot[];
@@ -57,6 +58,21 @@ export function WeeklyScheduleForm({
   const { isDirty, isSubmitting } = form.formState;
   const slots = useWatch({ control: form.control, name: 'slots' });
 
+  const toggleDay = (day: number) => {
+    const isWholeDayAvailable = slots.every(
+      (slot) => slot.dayOfWeek !== day || slot.isAvailable,
+    );
+    form.setValue(
+      'slots',
+      slots.map((slot) =>
+        slot.dayOfWeek === day
+          ? { ...slot, isAvailable: !isWholeDayAvailable }
+          : slot,
+      ),
+      { shouldDirty: true },
+    );
+  };
+
   const saveSchedule = form.handleSubmit(async (updatedSchedule) => {
     try {
       const response = await fetch('/api/therapeutic-appointments/schedule', {
@@ -86,24 +102,27 @@ export function WeeklyScheduleForm({
       <CardContent>
         <form className="space-y-4" onSubmit={saveSchedule}>
           {!hasSavedSchedule && (
-            <p className="border-warning-foreground/30 bg-warning text-warning-foreground rounded-md border px-4 py-3 text-sm">
+            <p className="bg-warning text-warning-foreground rounded-lg px-4 py-3 text-sm">
               {t('notSavedYet')}
             </p>
           )}
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="relative overflow-x-auto rounded-2xl border">
             <div className="grid min-w-[720px] grid-cols-6">
-              <div className="bg-muted border-b p-3" />
+              <div />
               {WORKING_DAYS.map((day) => (
-                <div
-                  key={day}
-                  className="bg-muted border-b border-l p-3 text-center font-medium"
-                >
-                  {t(`days.${day}`)}
+                <div key={day} className="border-l p-1">
+                  <Button
+                    variant="ghost"
+                    className="w-full"
+                    onClick={() => toggleDay(day)}
+                  >
+                    {t(`days.${day}`)}
+                  </Button>
                 </div>
               ))}
               {WORKING_HOURS.map((hour) => (
                 <div key={hour} className="contents">
-                  <div className="bg-muted border-b p-3 text-center text-sm font-medium">
+                  <div className="text-muted-foreground flex items-center justify-center border-t p-2 text-sm tabular-nums">
                     {formatHour(hour)}
                   </div>
                   {WORKING_DAYS.map((day) => {
@@ -113,26 +132,31 @@ export function WeeklyScheduleForm({
                     const { isAvailable } = slots[slotIndex];
 
                     return (
-                      <button
+                      <div
                         key={`${day}-${hour}`}
-                        type="button"
-                        aria-label={`${t(`days.${day}`)} ${hour}:00`}
-                        aria-pressed={isAvailable}
-                        onClick={() =>
-                          form.setValue(
-                            `slots.${slotIndex}.isAvailable`,
-                            !isAvailable,
-                            { shouldDirty: true },
-                          )
-                        }
-                        className={`border-b border-l p-3 text-center text-sm transition-colors ${
-                          isAvailable
-                            ? 'bg-success text-success-foreground'
-                            : 'bg-background hover:bg-muted'
-                        }`}
+                        className="grid border-t border-l p-1"
                       >
-                        {isAvailable && <Check className="mx-auto h-4 w-4" />}
-                      </button>
+                        <button
+                          type="button"
+                          aria-label={`${t(`days.${day}`)} ${hour}:00`}
+                          aria-pressed={isAvailable}
+                          onClick={() =>
+                            form.setValue(
+                              `slots.${slotIndex}.isAvailable`,
+                              !isAvailable,
+                              { shouldDirty: true },
+                            )
+                          }
+                          className={cn(
+                            'focus-visible:ring-ring/50 flex h-10 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-[3px]',
+                            isAvailable
+                              ? 'bg-success text-success-foreground hover:bg-success/70'
+                              : 'bg-muted/50 hover:bg-muted',
+                          )}
+                        >
+                          {isAvailable && <Check className="size-4" />}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>

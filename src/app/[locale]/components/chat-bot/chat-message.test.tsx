@@ -61,6 +61,7 @@ describe('ChatMessage', () => {
           name: 'Product 1',
           priceCents: 10_000,
           stock: 5,
+          imageUrl: null,
           category: null,
         },
       ],

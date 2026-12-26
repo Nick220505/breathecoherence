@@ -1,11 +1,10 @@
-import { Activity, ShoppingCart, User } from 'lucide-react';
+import { ShoppingCart, User } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderStateBadge } from '@/components/order-state-badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { dashboardService } from '@/features/dashboard/service';
 import { formatMoney } from '@/lib/money';
-import { cn } from '@/lib/utils';
 
 export async function RecentActivityChart() {
   const t = await getTranslations('RecentActivityChart');
@@ -31,51 +30,43 @@ export async function RecentActivityChart() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-base font-medium">{t('title')}</CardTitle>
-        <Activity className="text-muted-foreground h-4 w-4" />
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('title')}</h2>
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          {activityData.length === 0 ? (
-            <div className="py-8 text-center">
-              <p className="text-muted-foreground text-sm">{t('noActivity')}</p>
-            </div>
-          ) : (
-            <div className="max-h-80 space-y-3 overflow-y-auto">
-              {activityData.map((activity, index) => (
-                <div
+        {activityData.length === 0 ? (
+          <p className="text-muted-foreground py-8 text-center text-sm">
+            {t('noActivity')}
+          </p>
+        ) : (
+          <ul className="-my-3 divide-y">
+            {activityData.map((activity, index) => {
+              const Icon = activity.type === 'order' ? ShoppingCart : User;
+
+              return (
+                <li
                   key={`${activity.type}-${activity.id}-${index}`}
-                  className="bg-muted/50 flex items-start space-x-3 rounded-lg p-3"
+                  className="flex items-start gap-3 py-3 text-sm"
                 >
-                  <div
-                    className={cn(
-                      'flex h-8 w-8 items-center justify-center rounded-full',
-                      {
-                        order: 'bg-warning text-warning-foreground',
-                        user: 'bg-brand-100 text-brand-600 dark:bg-brand-900/20',
-                      }[activity.type] ?? 'bg-muted text-muted-foreground',
-                    )}
-                  >
-                    {{
-                      order: <ShoppingCart className="h-4 w-4" />,
-                      user: <User className="h-4 w-4" />,
-                    }[activity.type] ?? <Activity className="h-4 w-4" />}
+                  <div className="bg-secondary text-secondary-foreground flex size-8 shrink-0 items-center justify-center rounded-full">
+                    <Icon className="size-4" />
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex items-center justify-between">
-                      <p className="text-sm font-medium">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-medium">
                         {activity.type === 'order'
                           ? t('newOrder')
                           : t('newUser')}
                       </p>
-                      <p className="text-muted-foreground text-xs">
+                      <p className="text-muted-foreground shrink-0 text-xs">
                         {formatTimeAgo(activity.createdAt)}
                       </p>
                     </div>
 
-                    <p className="text-muted-foreground truncate text-sm">
+                    <p className="text-muted-foreground truncate">
                       {activity.type === 'user'
                         ? t('userJoined', { email: activity.actorEmail ?? '' })
                         : activity.actorEmail
@@ -83,22 +74,22 @@ export async function RecentActivityChart() {
                           : t('guestOrder')}
                     </p>
 
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       {activity.order && (
                         <OrderStateBadge order={activity.order} />
                       )}
                       {activity.amountCents && (
-                        <p className="text-sm font-medium">
+                        <p className="font-medium tabular-nums">
                           {formatMoney(activity.amountCents, locale)}
                         </p>
                       )}
                     </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </CardContent>
     </Card>
   );

@@ -46,8 +46,9 @@ describe('CheckoutOrderSummary', () => {
     renderSummary(165);
 
     expect(screen.getByText('$1.65')).toBeVisible();
-    expect(screen.getByText('$23.65')).toBeVisible();
-    expect(screen.getByText('Total')).toBeVisible();
+    expect(screen.getByText('Total').nextElementSibling).toHaveTextContent(
+      '$23.65',
+    );
   });
 
   test('shows an order without tax', () => {

@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 
-import { expect, test } from '../fixtures';
+import { expect, test, waitForReact } from '../fixtures';
 import { getAuthenticatorCode } from '../support/authenticator';
 import { createUser } from '../support/database';
 import { PASSWORD } from '../support/users';
@@ -25,6 +25,7 @@ test('an administrator turns on the second step before using the dashboard', asy
   await expect(
     page.getByText(/^Set it up to open the dashboard/),
   ).toBeVisible();
+  await waitForReact(page);
 
   await page.getByRole('button', { name: 'Set up' }).click();
   const section = page.getByRole('main');

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { ClipboardList, Edit } from 'lucide-react';
+import { ClipboardList, Pencil } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderStateBadge } from '@/components/order-state-badge';
@@ -73,7 +73,9 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                   #{order.id.slice(0, 8)}
                 </p>
               </TableCell>
-              <TableCell>{formatMoney(order.totalCents, locale)}</TableCell>
+              <TableCell className="tabular-nums">
+                {formatMoney(order.totalCents, locale)}
+              </TableCell>
               <TableCell>
                 <PaymentMethodLabel paymentMethod={order.paymentMethod} />
               </TableCell>
@@ -84,19 +86,19 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
               <TableCell>{order.itemCount}</TableCell>
               <TableCell>{formatDate(order.createdAt, locale)}</TableCell>
               <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-1">
                   <Tooltip>
                     <TooltipTrigger
                       render={
                         <Button
-                          size="icon"
-                          variant="outline"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={t('detailsTooltip')}
                           onClick={() => setViewingOrderId(order.id)}
                         />
                       }
                     >
-                      <ClipboardList className="h-4 w-4" />
+                      <ClipboardList />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('detailsTooltip')}</p>
@@ -106,14 +108,15 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                     <TooltipTrigger
                       render={
                         <Button
-                          size="icon"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={t('editTooltip')}
                           disabled={getNextOrderStatuses(order).length === 0}
                           onClick={() => setUpdatingOrderId(order.id)}
                         />
                       }
                     >
-                      <Edit className="h-4 w-4" />
+                      <Pencil />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('editTooltip')}</p>

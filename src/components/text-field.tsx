@@ -1,5 +1,4 @@
 import { useId } from 'react';
-import type { LucideIcon } from 'lucide-react';
 import {
   type Control,
   Controller,
@@ -26,7 +25,6 @@ interface TextFieldProps<
   name: FieldPath<Values>;
   deps?: FieldPath<Values>[];
   label: string;
-  icon?: LucideIcon;
   description?: string;
 }
 
@@ -38,7 +36,6 @@ export function TextField<
   name,
   deps,
   label,
-  icon: Icon,
   description,
   ...inputProps
 }: Readonly<TextFieldProps<Values, SubmittedValues>>) {
@@ -53,10 +50,7 @@ export function TextField<
       rules={{ deps }}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor={id}>
-            {Icon && <Icon className="size-4" />}
-            {label}
-          </FieldLabel>
+          <FieldLabel htmlFor={id}>{label}</FieldLabel>
           <Input
             {...field}
             {...inputProps}

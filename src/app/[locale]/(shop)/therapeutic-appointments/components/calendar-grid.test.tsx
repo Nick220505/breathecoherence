@@ -42,8 +42,8 @@ describe('CalendarGrid', () => {
   });
 
   test.each([
-    { locale: 'en' as const, weekday: 'Monday', date: 'January 4, 2027' },
-    { locale: 'es' as const, weekday: 'lunes', date: '4 de enero de 2027' },
+    { locale: 'en' as const, weekday: 'Monday', date: 'Jan 4' },
+    { locale: 'es' as const, weekday: 'lunes', date: '4 ene' },
   ])('names the day in $locale', ({ locale, weekday, date }) => {
     renderGrid(['2027-01-04'], false, locale);
 

@@ -104,6 +104,7 @@ export function StripePaymentForm({
       )}
       <Button
         type="submit"
+        size="lg"
         disabled={!stripe || isLoading || !isTotalReady}
         className="w-full"
       >

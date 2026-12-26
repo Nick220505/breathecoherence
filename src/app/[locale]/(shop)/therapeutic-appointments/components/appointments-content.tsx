@@ -18,6 +18,7 @@ import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { Link } from '@/i18n/navigation';
 
+import { AppointmentFacts } from './appointment-facts';
 import { TherapistAgenda } from './therapist-agenda';
 import { TherapistSchedule } from './therapist-schedule';
 import { WeeklyScheduleForm } from './weekly-schedule-form';
@@ -50,12 +51,15 @@ export async function AppointmentsContent() {
   );
 
   return (
-    <>
-      <p className="text-muted-foreground">
-        {therapistId ? t('therapistDescription') : t('description')}
-      </p>
+    <div className="space-y-10">
+      <div className="space-y-5">
+        <p className="text-muted-foreground max-w-2xl text-pretty">
+          {therapistId ? t('therapistDescription') : t('description')}
+        </p>
+        {!therapistId && <AppointmentFacts />}
+      </div>
       {!session && bookableSchedules.length > 0 && (
-        <p className="border-primary/30 bg-primary/5 rounded-lg border px-4 py-3 text-sm">
+        <p className="bg-primary/5 rounded-2xl px-5 py-4">
           {t.rich('signInToBook', {
             link: (chunks) => (
               <Link
@@ -90,20 +94,18 @@ export async function AppointmentsContent() {
         </Empty>
       )}
       {bookableSchedules.map((schedule) => (
-        <section key={schedule.therapistId} className="space-y-4">
-          <h2 className="text-xl font-semibold">{schedule.therapistName}</h2>
-          <TherapistSchedule
-            therapistId={schedule.therapistId}
-            therapistName={schedule.therapistName}
-            isBookable={customer !== null}
-            customerName={customer?.name ?? null}
-            customerEmail={customer?.email ?? null}
-            initialWeekStart={weekStart}
-            lastBookableDate={getLastBookableDate()}
-            initialSlots={slots}
-          />
-        </section>
+        <TherapistSchedule
+          key={schedule.therapistId}
+          therapistId={schedule.therapistId}
+          therapistName={schedule.therapistName}
+          isBookable={customer !== null}
+          customerName={customer?.name ?? null}
+          customerEmail={customer?.email ?? null}
+          initialWeekStart={weekStart}
+          lastBookableDate={getLastBookableDate()}
+          initialSlots={slots}
+        />
       ))}
-    </>
+    </div>
   );
 }

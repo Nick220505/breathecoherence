@@ -1,28 +1,22 @@
 'use client';
 
-import Image from 'next/image';
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, ArrowLeft, Sparkles } from 'lucide-react';
+import { AlertCircle, Search } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 
+import { BaseChoice } from '@/components/base-choice';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button, buttonVariants } from '@/components/ui/button';
-import { Field, FieldLabel } from '@/components/ui/field';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Spinner } from '@/components/ui/spinner';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { showCartToast } from '@/features/products/cart-toast';
 import {
   CUSTOM_BLEND_CART_ID_PREFIX,
   CUSTOM_BLEND_IMAGE_PATH,
   CUSTOM_BLEND_PRICE_CENTS,
 } from '@/features/products/constants';
+import { matchesSearch } from '@/features/products/search';
 import type { ProductWithCategory } from '@/features/products/types';
 import { useCart } from '@/features/products/use-cart';
 import {
@@ -31,9 +25,16 @@ import {
 } from '@/features/products/validators';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
-import { cn } from '@/lib/utils';
 
-const NO_ESSENCE = 'none';
+import { BlendFigure } from './blend-figure';
+import { EssenceOption } from './essence-option';
+
+const MAX_ESSENCES = 7;
+const MIN_ESSENCES = 2;
+const EMPTY_BLEND: CustomBlendFormValues = {
+  base: '',
+  essenceIds: Array.from({ length: MAX_ESSENCES }, () => ''),
+};
 
 interface CustomBlendFormProps {
   flowerEssences: ProductWithCategory[];
@@ -44,56 +45,64 @@ export function CustomBlendForm({
 }: Readonly<CustomBlendFormProps>) {
   const t = useTranslations('CustomBlendForm');
   const locale = useLocale();
+  const essencesId = useId();
+  const searchId = useId();
   const { addToCart, canAddToCart } = useCart();
-  const fieldId = useId();
+  const [search, setSearch] = useState('');
 
   const form = useForm<CustomBlendFormValues>({
     resolver: zodResolver(customBlendFormSchema),
-    mode: 'onChange',
-    defaultValues: {
-      base: '',
-      essenceIds: Array(7).fill(''),
-    },
+    defaultValues: EMPTY_BLEND,
   });
 
-  const blendValues = useWatch({ control: form.control });
-  const isSelectionComplete =
-    customBlendFormSchema.safeParse(blendValues).success;
-  const { isSubmitting } = form.formState;
-
-  const selectedEssences = flowerEssences
-    .filter((essence) => blendValues.essenceIds?.includes(essence.id))
-    .map(({ id, name, stock }) => ({ id, name, stock }));
-  const hasRemainingUnits = selectedEssences.every((essence) => {
-    const product = flowerEssences.find(({ id }) => id === essence.id);
-    return !product || product.stock === 0 || canAddToCart(product);
+  const [base, blendEssenceIds] = useWatch({
+    control: form.control,
+    name: ['base', 'essenceIds'],
   });
-  const baseOptions = [
-    { value: 'brandy', label: t('base.brandy') },
-    { value: 'water', label: t('base.water') },
-  ];
-  const essenceOptions = flowerEssences.map(({ id, name, stock }) => ({
-    value: id,
-    label: stock === 0 ? t('essence.outOfStock', { name }) : name,
-    isOutOfStock: stock === 0,
-  }));
+  const essenceIds = blendEssenceIds.filter((essenceId) => essenceId !== '');
+  const isSelectionComplete = customBlendFormSchema.safeParse({
+    base,
+    essenceIds: blendEssenceIds,
+  }).success;
+
+  const selectedEssences = essenceIds.flatMap((essenceId) =>
+    flowerEssences.filter((essence) => essence.id === essenceId),
+  );
+  const visibleEssences = flowerEssences.filter((essence) =>
+    matchesSearch(essence, search),
+  );
+  const hasRemainingUnits = selectedEssences.every(
+    (essence) => essence.stock === 0 || canAddToCart(essence),
+  );
   const hasEnoughEssences =
-    flowerEssences.filter((essence) => essence.stock > 0).length >= 2;
+    flowerEssences.filter((essence) => essence.stock > 0).length >=
+    MIN_ESSENCES;
 
-  const handleAddToCart = async (values: CustomBlendFormValues) => {
+  const toggleEssence = (essenceId: string) => {
+    const nextEssenceIds = essenceIds.includes(essenceId)
+      ? essenceIds.filter((selectedId) => selectedId !== essenceId)
+      : [...essenceIds, essenceId];
+
+    form.setValue(
+      'essenceIds',
+      EMPTY_BLEND.essenceIds.map((_, index) => nextEssenceIds[index] ?? ''),
+    );
+  };
+
+  const handleAddToCart = (values: CustomBlendFormValues) => {
     if (values.base === '') return;
 
-    const essenceIds = values.essenceIds.filter(
-      (essenceId) => essenceId !== '',
-    );
-    const essences = essenceIds.flatMap((essenceId) =>
-      selectedEssences.filter((essence) => essence.id === essenceId),
-    );
-    const essenceNames = essences.map((essence) => essence.name).join(', ');
+    const essences = selectedEssences.map(({ id, name, stock }) => ({
+      id,
+      name,
+      stock,
+    }));
+    const essenceNames = essences.map(({ name }) => name).join(', ');
+    const name = t('cart.name', { essences: essenceNames });
 
     addToCart({
       id: `${CUSTOM_BLEND_CART_ID_PREFIX}${crypto.randomUUID()}`,
-      name: t('cart.name', { essences: essenceNames }),
+      name,
       description: t('cart.description', {
         base: t(`base.${values.base}`),
         essences: essenceNames,
@@ -104,221 +113,132 @@ export function CustomBlendForm({
       imageUrl: CUSTOM_BLEND_IMAGE_PATH,
       createdAt: new Date(),
       updatedAt: new Date(),
-      customBlend: {
-        base: values.base,
-        essenceIds,
-        essences,
-      },
+      customBlend: { base: values.base, essenceIds, essences },
     });
+    showCartToast({
+      message: t('added', { name }),
+      viewCartLabel: t('viewCart'),
+    });
+    form.reset(EMPTY_BLEND);
+    setSearch('');
   };
 
   return (
-    <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
-      <div className="container mx-auto px-4 py-12">
-        <Link
-          href="/store"
-          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
-        >
-          <ArrowLeft className="size-4" />
-          {t('backToStore')}
-        </Link>
+    <form
+      onSubmit={form.handleSubmit(handleAddToCart)}
+      className="grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-14"
+    >
+      <div className="contents lg:sticky lg:top-24 lg:block lg:space-y-4 lg:self-start">
+        <div className="bg-brand-accent-900 text-brand-accent-50 flex flex-col items-center gap-4 rounded-3xl p-6">
+          <BlendFigure
+            base={base === '' ? null : base}
+            essenceIds={essenceIds}
+            className="w-full max-w-56 lg:max-w-80"
+          />
+          <p className="min-h-10 text-center text-sm text-balance">
+            {selectedEssences.length === 0
+              ? t('figureHint')
+              : selectedEssences.map(({ name }) => name).join(' · ')}
+          </p>
+        </div>
 
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-          <div className="lg:sticky lg:top-8">
-            <div className="group relative aspect-square overflow-hidden rounded-2xl">
-              <Image
-                src="/images/custom-blend.jpg"
-                alt={t('imageAlt')}
-                fill
-                className="transform object-cover transition-transform duration-500 group-hover:scale-105"
-                preload
-                sizes="(max-width: 768px) 100vw, 50vw"
-              />
-              <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-            </div>
+        <div className="bg-background/95 lg:bg-card sticky bottom-0 z-10 order-last -mx-4 space-y-3 border-t px-4 py-4 backdrop-blur-md max-lg:pr-24 sm:-mx-6 sm:pl-6 lg:static lg:mx-0 lg:rounded-2xl lg:border lg:p-5">
+          <div className="flex items-baseline justify-between gap-4">
+            <span className="text-sm">
+              {t('selected', { count: essenceIds.length, max: MAX_ESSENCES })}
+            </span>
+            <span className="font-heading text-2xl font-medium tabular-nums">
+              {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
+            </span>
           </div>
-
-          <div className="space-y-8">
-            <div className="space-y-4">
-              <div className="bg-primary/10 text-brand inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium">
-                <Sparkles className="size-4" />
-                {t('subtitle')}
-              </div>
-              <h1 className="text-brand-gradient text-4xl font-bold md:text-5xl">
-                {t('title')}
-              </h1>
-              <p className="text-brand text-3xl font-bold">
-                {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
-              </p>
-            </div>
-
-            <div className="prose prose-gray dark:prose-invert max-w-none">
-              <p className="text-muted-foreground text-lg leading-relaxed">
-                {t('description')}
-              </p>
-              <p className="text-muted-foreground text-lg leading-relaxed">
-                {t('whatsappHelp')}
-              </p>
-            </div>
-
-            <div className="mb-12">
-              <Link
-                href="/store/flower-essences"
-                className={cn(
-                  buttonVariants({ variant: 'outline' }),
-                  'border-brand-500/20 hover:bg-brand-500/5 w-full',
-                )}
-              >
-                {t('learnMore')}
-              </Link>
-            </div>
-
-            <div className="border-brand-500/10 space-y-6 rounded-xl border bg-white/5 p-6 backdrop-blur-xs dark:bg-white/5">
-              <Controller
-                control={form.control}
-                name="base"
-                render={({ field }) => (
-                  <Field>
-                    <FieldLabel htmlFor={`${fieldId}-base`} className="gap-1">
-                      {t('base.label')}
-                      <span className="text-destructive">*</span>
-                    </FieldLabel>
-                    <Select
-                      items={baseOptions}
-                      onValueChange={(value) => {
-                        if (value === 'brandy' || value === 'water') {
-                          field.onChange(value);
-                        }
-                      }}
-                      value={field.value || null}
-                    >
-                      <SelectTrigger
-                        ref={field.ref}
-                        onBlur={field.onBlur}
-                        id={`${fieldId}-base`}
-                        className="w-full"
-                      >
-                        <SelectValue placeholder={t('base.placeholder')} />
-                      </SelectTrigger>
-                      <SelectContent className="max-h-[200px]">
-                        {baseOptions.map(({ value, label }) => (
-                          <SelectItem key={value} value={value}>
-                            {label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </Field>
-                )}
-              />
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {Array.from({ length: 7 }).map((_, index) => (
-                  <Controller
-                    key={index}
-                    control={form.control}
-                    name={`essenceIds.${index}`}
-                    render={({ field }) => (
-                      <Field>
-                        <FieldLabel
-                          htmlFor={`${fieldId}-essence-${index}`}
-                          className="gap-1"
-                        >
-                          {t('essence.label', { number: index + 1 })}
-                          {index < 2 && (
-                            <span className="text-destructive">*</span>
-                          )}
-                        </FieldLabel>
-                        <Select
-                          items={essenceOptions}
-                          onValueChange={(value) =>
-                            field.onChange(
-                              !value || value === NO_ESSENCE ? '' : value,
-                            )
-                          }
-                          value={field.value || null}
-                        >
-                          <SelectTrigger
-                            ref={field.ref}
-                            onBlur={field.onBlur}
-                            id={`${fieldId}-essence-${index}`}
-                            className="w-full"
-                          >
-                            <SelectValue
-                              placeholder={
-                                index < 2 ? t('selectOption') : t('skipOption')
-                              }
-                            />
-                          </SelectTrigger>
-                          <SelectContent className="max-h-[200px]">
-                            {index >= 2 && field.value !== '' && (
-                              <SelectItem value={NO_ESSENCE}>
-                                {t('skipOption')}
-                              </SelectItem>
-                            )}
-                            {essenceOptions.map(
-                              ({ value, label, isOutOfStock }) => (
-                                <SelectItem
-                                  key={value}
-                                  value={value}
-                                  disabled={
-                                    isOutOfStock ||
-                                    ((blendValues.essenceIds?.includes(value) ??
-                                      false) &&
-                                      field.value !== value)
-                                  }
-                                >
-                                  {label}
-                                </SelectItem>
-                              ),
-                            )}
-                          </SelectContent>
-                        </Select>
-                      </Field>
-                    )}
-                  />
-                ))}
-              </div>
-            </div>
-
-            {!hasEnoughEssences && (
-              <Alert>
-                <AlertCircle />
-                <AlertDescription className="text-foreground">
-                  <p>{t('notEnoughEssences')}</p>
-                  <Link href="/store" className="text-brand underline">
-                    {t('backToStore')}
-                  </Link>
-                </AlertDescription>
-              </Alert>
-            )}
-            {!hasRemainingUnits && (
-              <p role="status" className="text-destructive text-sm">
-                {t('allUnitsInCart')}
-              </p>
-            )}
-
-            <Button
-              onClick={() => void form.handleSubmit(handleAddToCart)()}
-              variant="brand"
-              className="w-full shadow-lg transition-all duration-300 hover:shadow-xl"
-              size="lg"
-              disabled={
-                !isSelectionComplete || !hasRemainingUnits || isSubmitting
-              }
-            >
-              {isSubmitting ? (
-                <>
-                  <Spinner />
-                  {t('addingToCart')}
-                </>
-              ) : (
-                t('addToCart')
-              )}
-            </Button>
-          </div>
+          {!hasRemainingUnits && (
+            <p role="status" className="text-destructive text-sm">
+              {t('allUnitsInCart')}
+            </p>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={!isSelectionComplete || !hasRemainingUnits}
+          >
+            {t('addToCart')}
+          </Button>
         </div>
       </div>
-    </div>
+
+      <div className="space-y-10">
+        {!hasEnoughEssences && (
+          <Alert>
+            <AlertCircle />
+            <AlertDescription className="text-foreground">
+              <p>{t('notEnoughEssences')}</p>
+              <Link href="/store" className="text-brand underline">
+                {t('backToStore')}
+              </Link>
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <BaseChoice
+          value={base === '' ? null : base}
+          onChange={(selectedBase) => form.setValue('base', selectedBase)}
+        />
+
+        <section aria-labelledby={essencesId} className="space-y-4">
+          <div className="space-y-1">
+            <h2 id={essencesId} className="font-sans text-base font-medium">
+              {t('essences.title')}
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              {t('essences.description')}
+            </p>
+          </div>
+          <div className="relative">
+            <label htmlFor={searchId} className="sr-only">
+              {t('search')}
+            </label>
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+            <Input
+              id={searchId}
+              type="search"
+              value={search}
+              placeholder={t('search')}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.preventDefault();
+              }}
+              className="pl-10"
+            />
+          </div>
+          {visibleEssences.length === 0 && (
+            <p className="text-muted-foreground py-6 text-center text-sm">
+              {t('noResults')}
+            </p>
+          )}
+          <ul className="grid gap-3 xl:grid-cols-2">
+            {visibleEssences.map((essence) => {
+              const isSelected = essenceIds.includes(essence.id);
+
+              return (
+                <li key={essence.id}>
+                  <EssenceOption
+                    essence={essence}
+                    isSelected={isSelected}
+                    isDisabled={
+                      !isSelected &&
+                      (essence.stock === 0 ||
+                        essenceIds.length === MAX_ESSENCES)
+                    }
+                    onToggle={() => toggleEssence(essence.id)}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          <p className="text-muted-foreground text-sm">{t('whatsappHelp')}</p>
+        </section>
+      </div>
+    </form>
   );
 }

@@ -2,15 +2,12 @@
 
 import { useSearchParams } from 'next/navigation';
 import { useEffect } from 'react';
-import { ChevronRight, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { Card, CardContent } from '@/components/ui/card';
 import { useCart } from '@/features/products/use-cart';
 import { Link } from '@/i18n/navigation';
-import { cn } from '@/lib/utils';
 
 import { OrderReceiptDetails } from './order-receipt-details';
 import { SuccessHeading, type CheckoutResult } from './success-heading';
@@ -62,68 +59,48 @@ export function CheckoutSuccess() {
   };
 
   return (
-    <div className="container mx-auto px-4 py-12">
-      <div className="enter-rise mx-auto max-w-3xl">
-        <SuccessHeading result={getResult()} />
+    <div className="page-container max-w-2xl space-y-8 py-12 sm:py-16">
+      <SuccessHeading result={getResult()} />
 
-        {!isPaymentIncomplete && (
-          <Card className="bg-card/50 mb-8 overflow-hidden p-6 text-center shadow-lg backdrop-blur-lg">
-            <div className="mb-4 flex items-center justify-center gap-2">
-              <Package className="text-success-foreground size-5" />
-              <h2 className="text-xl font-semibold">{t('orderDetails')}</h2>
-            </div>
-
-            <Separator className="mb-6" />
-
-            <div className="space-y-4">
-              <OrderReceiptDetails
-                receipt={receipt}
-                failure={failure}
-                isLoading={isLoading}
-                isPaymentProcessing={isPaymentProcessing}
-                isConfirmationEmailPending={isConfirmationEmailPending}
-              />
-
-              <div className="flex flex-col items-center justify-center space-y-4 pt-4 sm:flex-row sm:space-y-0 sm:space-x-4">
-                {receipt && (
-                  <Link
-                    href={{
-                      pathname: '/account/orders/[id]',
-                      params: { id: receipt.orderId },
-                    }}
-                    className={cn(
-                      buttonVariants(),
-                      'from-brand-accent-600 to-brand-600 hover:from-brand-accent-700 hover:to-brand-700 w-full bg-linear-to-r sm:w-auto',
-                    )}
-                  >
-                    {t('viewOrder')}
-                    <ChevronRight />
-                  </Link>
-                )}
+      {!isPaymentIncomplete && (
+        <Card className="gap-5">
+          <h2 className="px-6 text-xl font-medium">{t('orderDetails')}</h2>
+          <CardContent className="space-y-6">
+            <OrderReceiptDetails
+              receipt={receipt}
+              failure={failure}
+              isLoading={isLoading}
+              isPaymentProcessing={isPaymentProcessing}
+              isConfirmationEmailPending={isConfirmationEmailPending}
+            />
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {receipt && (
                 <Link
-                  href="/account/orders"
-                  className={cn(
-                    buttonVariants({ variant: 'outline' }),
-                    'w-full sm:w-auto',
-                  )}
+                  href={{
+                    pathname: '/account/orders/[id]',
+                    params: { id: receipt.orderId },
+                  }}
+                  className={buttonVariants()}
                 >
-                  {t('viewAllOrders')}
+                  {t('viewOrder')}
                 </Link>
-              </div>
+              )}
+              <Link
+                href="/account/orders"
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('viewAllOrders')}
+              </Link>
             </div>
-          </Card>
-        )}
+          </CardContent>
+        </Card>
+      )}
 
-        <div className="text-center">
-          <p className="text-muted-foreground mb-4">{t('continueShopping')}</p>
-          <Link
-            href="/store"
-            className={buttonVariants({ variant: 'outline' })}
-          >
-            {t('backToStore')}
-          </Link>
-        </div>
-      </div>
+      <p className="text-center">
+        <Link href="/store" className={buttonVariants({ variant: 'link' })}>
+          {t('backToStore')}
+        </Link>
+      </p>
     </div>
   );
 }

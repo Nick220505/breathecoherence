@@ -6,11 +6,11 @@ export async function VerificationLoading() {
   const t = await getTranslations('VerificationLoading');
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex min-h-[calc(100dvh-4rem)] items-center justify-center">
       <Spinner
         role="status"
         aria-label={t('loading')}
-        className="text-brand-500 size-20"
+        className="text-brand size-12"
       />
     </div>
   );

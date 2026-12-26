@@ -12,26 +12,18 @@ vi.mock('next-intl/server', () => ({
       createTranslator({ locale: 'en', messages: en, namespace }),
     ),
 }));
-vi.mock('@/i18n/navigation', () => ({
-  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
 
 afterEach(() => {
   cleanup();
 });
 
 describe('OrderDetailLoading', () => {
-  test('has the title of the page and lets the customer go back meanwhile', async () => {
+  test('has the title of the page without claiming that the order is missing', async () => {
     render(await OrderDetailLoading());
 
     expect(
       screen.getByRole('heading', { level: 1, name: en.OrderDetailPage.title }),
     ).toBeVisible();
-    expect(
-      screen.getByRole('link', { name: en.OrderDetailPage.backToOrders }),
-    ).toHaveAttribute('href', '/account/orders');
     expect(
       screen.queryByText(en.OrderDetailPage.notFoundTitle),
     ).not.toBeInTheDocument();

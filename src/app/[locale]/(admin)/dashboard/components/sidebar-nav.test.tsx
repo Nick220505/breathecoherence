@@ -8,16 +8,8 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({
-    children,
-    href,
-    className,
-  }: {
-    children: React.ReactNode;
-    href: string;
-    className?: string;
-  }) => (
-    <a href={href} className={className}>
+  Link: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+    <a href={href} {...props}>
       {children}
     </a>
   ),
@@ -54,5 +46,16 @@ describe('SidebarNav', () => {
     render(<SidebarNav />);
 
     expect(screen.queryByText('users')).not.toBeInTheDocument();
+  });
+
+  test('marks only the page that is open', () => {
+    render(<SidebarNav />);
+
+    expect(
+      screen
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('aria-current') === 'page')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['dashboard']);
   });
 });

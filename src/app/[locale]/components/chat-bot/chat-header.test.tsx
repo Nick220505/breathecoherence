@@ -8,7 +8,6 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('lucide-react', () => ({
-  Bot: () => <div data-testid="bot-icon">Bot</div>,
   MessageSquarePlus: () => <div>New</div>,
   X: () => <div data-testid="x-icon">X</div>,
 }));
@@ -25,13 +24,6 @@ describe('ChatHeader', () => {
     expect(screen.getByText('title')).toBeInTheDocument();
   });
 
-  test('renders bot icon', () => {
-    const handleClose = vi.fn();
-    render(<ChatHeader onClose={handleClose} onNewConversation={vi.fn()} />);
-
-    expect(screen.getByTestId('bot-icon')).toBeInTheDocument();
-  });
-
   test('renders close button', () => {
     const handleClose = vi.fn();
     render(<ChatHeader onClose={handleClose} onNewConversation={vi.fn()} />);
@@ -43,7 +35,7 @@ describe('ChatHeader', () => {
     const handleClose = vi.fn();
     render(<ChatHeader onClose={handleClose} onNewConversation={vi.fn()} />);
 
-    const closeButton = screen.getByRole('button', { name: 'X' });
+    const closeButton = screen.getByRole('button', { name: 'close' });
     fireEvent.click(closeButton);
 
     expect(handleClose).toHaveBeenCalledTimes(1);

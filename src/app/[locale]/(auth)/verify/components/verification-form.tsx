@@ -1,6 +1,5 @@
 'use client';
 
-import Image from 'next/image';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslations } from 'next-intl';
@@ -10,17 +9,13 @@ import { toast } from 'sonner';
 import { CodeInput } from '@/components/code-input';
 import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { Field, FieldError } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { verifySchema, type Verify } from '@/features/auth/validators';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
+
+import { AuthCard } from '../../components/auth-card';
 
 const ERROR_FIELDS: Partial<Record<string, keyof Verify>> = {
   INVALID_OTP: 'code',
@@ -115,107 +110,69 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-[450px]">
-        <div className="enter-rise">
-          <Link
-            href="/"
-            className="text-muted-foreground hover:text-foreground mb-8 flex items-center justify-center gap-2 transition-colors"
-          >
-            <div className="relative h-16 w-48">
-              <Image
-                src="/images/BC-logo-transp-120.png"
-                alt="Breathe Coherence"
-                fill
-                sizes="(max-width: 192px) 100vw, 192px"
-                className="object-contain transition-all duration-300 dark:invert"
-                loading="eager"
-              />
-            </div>
-          </Link>
-        </div>
-
-        <div className="enter-rise border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg">
-          <CardHeader className="space-y-2 pb-6">
-            <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
-              {t('title')}
-            </CardTitle>
-            <CardDescription className="text-muted-foreground text-center">
-              {t('description')}{' '}
-              <span className="text-foreground font-bold">{email}</span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={form.handleSubmit(handleSubmit)}
-              className="space-y-6"
-            >
-              <input type="hidden" {...form.register('email')} />
-              <Controller
-                control={form.control}
-                name="code"
-                render={({ field, fieldState }) => (
-                  <Field
-                    data-invalid={fieldState.invalid}
-                    className="items-center [&>*]:w-auto"
-                  >
-                    <CodeInput
-                      {...field}
-                      aria-label={t('code')}
-                      onChange={(code) => {
-                        form.clearErrors('root');
-                        field.onChange(code);
-                      }}
-                      disabled={isPending}
-                      aria-invalid={fieldState.invalid}
-                      aria-describedby={
-                        fieldState.invalid
-                          ? 'verification-code-error'
-                          : undefined
-                      }
-                    />
-                    <FieldError
-                      id="verification-code-error"
-                      errors={[fieldState.error]}
-                    />
-                    <FormError message={form.formState.errors.root?.message} />
-                  </Field>
-                )}
-              />
-              <Button
-                variant="brand"
-                type="submit"
+    <AuthCard
+      title={t('title')}
+      description={
+        <>
+          {t('description')}{' '}
+          <span className="text-foreground font-medium wrap-anywhere">
+            {email}
+          </span>
+        </>
+      }
+    >
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <input type="hidden" {...form.register('email')} />
+        <Controller
+          control={form.control}
+          name="code"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <CodeInput
+                {...field}
+                aria-label={t('code')}
+                onChange={(code) => {
+                  form.clearErrors('root');
+                  field.onChange(code);
+                }}
                 disabled={isPending}
-                className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
-              >
-                {isPending ? (
-                  <>
-                    <Spinner />
-                    {t('loading')}
-                  </>
-                ) : (
-                  t('submit')
-                )}
-              </Button>
-              <p className="text-muted-foreground text-center text-sm">
-                {t('noCode')}{' '}
-                <Button
-                  type="button"
-                  variant="link"
-                  disabled={isPending}
-                  onClick={handleResend}
-                  className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 h-auto p-0 font-medium"
-                >
-                  {t('resend')}
-                </Button>
-              </p>
-              <p className="text-muted-foreground text-center text-sm">
-                {t('existingAccount')}
-              </p>
-            </form>
-          </CardContent>
-        </div>
-      </div>
-    </div>
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? 'verification-code-error' : undefined
+                }
+              />
+              <FieldError
+                id="verification-code-error"
+                errors={[fieldState.error]}
+              />
+              <FormError message={form.formState.errors.root?.message} />
+            </Field>
+          )}
+        />
+        <Button type="submit" disabled={isPending} size="lg" className="w-full">
+          {isPending ? (
+            <>
+              <Spinner />
+              {t('loading')}
+            </>
+          ) : (
+            t('submit')
+          )}
+        </Button>
+        <p className="text-muted-foreground text-sm">
+          {t('noCode')}{' '}
+          <Button
+            type="button"
+            variant="link"
+            disabled={isPending}
+            onClick={handleResend}
+            className="h-auto p-0"
+          >
+            {t('resend')}
+          </Button>
+        </p>
+        <p className="text-muted-foreground text-sm">{t('existingAccount')}</p>
+      </form>
+    </AuthCard>
   );
 }

@@ -12,19 +12,25 @@ export type LocalizedProduct = Product & {
 
 export type CatalogProductWithCategory = Pick<
   ProductWithCategory,
-  'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'priceCents'
+  | 'stock'
+  | 'imageUrl'
+  | 'category'
 >;
 
 export type CatalogProduct = Pick<
   LocalizedProduct,
-  'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'priceCents'
+  | 'stock'
+  | 'imageUrl'
+  | 'category'
 >;
-
-export interface ProductImageSource {
-  id: string;
-  imageUrl?: string | null;
-  category: Pick<Category, 'slug'> | null;
-}
 
 export interface CustomBlendSelection {
   base: CustomBlendBase;

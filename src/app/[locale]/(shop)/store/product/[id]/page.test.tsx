@@ -1,8 +1,10 @@
 import { cleanup, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { productService } from '@/features/products/service';
 import type { LocalizedProduct } from '@/features/products/types';
+import en from '@/messages/en.json';
 
 import ProductPage, { generateMetadata, generateStaticParams } from './page';
 
@@ -13,12 +15,19 @@ const { mockNotFound } = vi.hoisted(() => ({
 }));
 
 vi.mock('next/navigation', () => ({ notFound: mockNotFound }));
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'en' }));
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => 'en',
+  getTranslations: async () => (key: string) => key,
+}));
 vi.mock('@/i18n/navigation', () => ({
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   getPathname: ({ locale }: { locale: string }) => `/${locale}/product`,
 }));
 vi.mock('@/features/products/service', () => ({
   productService: { getActive: vi.fn(), getActiveCached: vi.fn() },
+}));
+vi.mock('./components/related-products', () => ({
+  RelatedProducts: () => null,
 }));
 vi.mock('./components/product-details', () => ({
   ProductDetails: ({ product }: { product: LocalizedProduct }) => (
@@ -95,10 +104,12 @@ describe('product page metadata', () => {
 describe('ProductPage', () => {
   const openPage = async (id: string) =>
     render(
-      await ProductPage({
-        params: Promise.resolve({ locale: 'en', id }),
-        searchParams: Promise.resolve({}),
-      }),
+      <NextIntlClientProvider locale="en" messages={en}>
+        {await ProductPage({
+          params: Promise.resolve({ locale: 'en', id }),
+          searchParams: Promise.resolve({}),
+        })}
+      </NextIntlClientProvider>,
     );
 
   test('opens a saved product without waiting for its stock', async () => {

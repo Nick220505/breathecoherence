@@ -5,10 +5,12 @@ test('a visitor goes from the home page to a product', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL('/en');
   await expect(
-    page.getByRole('heading', { name: 'Sacred Geometry & Healing Essences' }),
+    page.getByRole('heading', {
+      name: 'Sacred geometry and flower essences',
+    }),
   ).toBeVisible();
 
-  await page.getByRole('link', { name: 'Explore Our Collection' }).click();
+  await page.getByRole('link', { name: 'Shop the collection' }).click();
   await expect(page).toHaveURL('/en/store');
   await page
     .getByRole('main')
@@ -24,7 +26,10 @@ test('a visitor goes from the home page to a product', async ({ page }) => {
     page.getByRole('main').getByText('$22.00').first(),
   ).toBeVisible();
 
-  await page.getByRole('link', { name: 'Back to Store' }).click();
+  await page
+    .getByRole('navigation', { name: 'Breadcrumb' })
+    .getByRole('link', { name: 'Store' })
+    .click();
   await expect(page).toHaveURL('/en/store');
 });
 
@@ -37,7 +42,7 @@ test('a visitor sees only the products of one category', async ({ page }) => {
 
   await expect(page).toHaveURL('/en/store?category=flower-essence');
   await expect(
-    page.getByRole('heading', { name: 'Flower Essence Collection' }),
+    page.getByRole('heading', { level: 1, name: 'Flower Essence' }),
   ).toBeVisible();
   await expect(page.getByRole('link', { name: /^Agrimony/ })).toBeVisible();
   await expect(
@@ -48,10 +53,27 @@ test('a visitor sees only the products of one category', async ({ page }) => {
 test('a visitor learns about flower essences', async ({ page }) => {
   await page.goto('/en/store/flower-essences');
   await expect(
-    page.getByRole('heading', { name: 'Understanding Flower Essences' }),
+    page.getByRole('heading', { name: 'Understanding flower essences' }),
   ).toBeVisible();
-  await page.getByRole('link', { name: 'Explore Our Flower Essences' }).click();
+  await page.getByRole('link', { name: 'See our flower essences' }).click();
   await expect(page).toHaveURL('/en/store?category=flower-essence');
+});
+
+test('a visitor searches the store and sorts the results', async ({ page }) => {
+  await page.goto('/en/store?category=flower-essence');
+  await page
+    .getByRole('searchbox', { name: 'Search by name or use' })
+    .fill('agri');
+  await expect(page.getByText('1 product', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Agrimony' })).toBeVisible();
+
+  await page.getByRole('searchbox').fill('nothing has this name');
+  await expect(page.getByText('No products found')).toBeVisible();
+  await page.getByRole('button', { name: 'Clear search' }).last().click();
+  await page.getByRole('combobox', { name: 'Sort by' }).selectOption('Name');
+  await expect(
+    page.getByRole('main').getByRole('article').nth(1),
+  ).toContainText('Agrimony');
 });
 
 test('a product that does not exist has its own page', async ({ page }) => {
@@ -104,10 +126,10 @@ test.describe('on a phone', () => {
     await page.goto('/en');
     await page.getByRole('button', { name: 'Open menu' }).click();
     const menu = page.getByRole('dialog', { name: 'Menu' });
-    await menu.getByRole('link', { name: 'Therapeutic Appointments' }).click();
+    await menu.getByRole('link', { name: 'Appointments' }).click();
     await expect(page).toHaveURL('/en/therapeutic-appointments');
 
-    await menu.getByRole('button', { name: 'Close' }).click();
+    await expect(menu).toBeHidden();
     await expect(
       page.getByRole('heading', { name: 'Therapeutic Appointments' }),
     ).toBeVisible();

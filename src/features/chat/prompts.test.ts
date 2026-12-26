@@ -21,6 +21,7 @@ const product: ChatContext['products'][number] = {
   description: 'Opens the heart.',
   priceCents: 2_500,
   stock: 4,
+  imageUrl: null,
   category: {
     id: 'category-1',
     name: 'Geometría Sagrada',
@@ -110,8 +111,8 @@ describe('createSystemPrompt', () => {
     test('names the pages and buttons as the site shows them', () => {
       const systemPrompt = createSystemPrompt(buildContext({ locale: 'es' }));
 
-      expect(systemPrompt).toContain('"Crea Tu Mezcla Personalizada"');
-      expect(systemPrompt).toContain('"Citas Terapéuticas"');
+      expect(systemPrompt).toContain('"Crea tu propia mezcla"');
+      expect(systemPrompt).toContain('"Citas"');
       expect(systemPrompt).toContain('"Solicitar devolución o cambio"');
       expect(systemPrompt).toContain(
         'the full description is on its product page',

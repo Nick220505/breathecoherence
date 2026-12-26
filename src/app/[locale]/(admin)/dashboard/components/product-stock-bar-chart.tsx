@@ -62,7 +62,7 @@ export function ProductStockBarChart({
             dataKey="label"
             tickLine={false}
             axisLine={false}
-            width={120}
+            width={128}
             interval={0}
           />
           <ChartTooltip
@@ -81,7 +81,7 @@ export function ProductStockBarChart({
             dataKey="stock"
             fill="var(--color-stock)"
             radius={[0, 4, 4, 0]}
-            maxBarSize={40}
+            maxBarSize={20}
           />
         </BarChart>
       </ChartContainer>

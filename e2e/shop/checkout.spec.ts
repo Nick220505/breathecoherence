@@ -9,6 +9,7 @@ import {
   address,
   chooseState,
   fillAddress,
+  getAmount,
   goToCheckoutWith,
 } from '../support/shopping';
 
@@ -20,14 +21,14 @@ test('a customer reserves an order and pays in person', async ({
   await fillAddress(page, address.email, 'Texas');
   await page.getByLabel('Order Notes').fill('Ring the bell');
   await page.getByRole('radio', { name: 'Pay at physical location' }).click();
-  await expect(page.getByText('$23.65')).toBeVisible();
+  await expect(getAmount(page, '$23.65')).toBeVisible();
   await page.getByRole('button', { name: 'Place Order' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Order Confirmed!' }),
   ).toBeVisible();
   await expect(page.getByText('reserved for 7 days')).toBeVisible();
-  await expect(page.getByText('$1.65')).toBeVisible();
+  await expect(getAmount(page, '$1.65')).toBeVisible();
   await waitForEmail(address.email, /Order Confirmation/);
 
   await page.getByRole('link', { name: 'View Order' }).click();
@@ -48,11 +49,11 @@ test('a customer pays with a card', async ({ page, customer }) => {
   await expect(
     page.getByRole('heading', { name: 'Payment Completed!' }),
   ).toBeVisible();
-  await expect(page.getByText('$23.54')).toBeVisible();
+  await expect(getAmount(page, '$23.54')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open cart' })).toBeVisible();
 
   await page.getByRole('link', { name: 'View All Orders' }).click();
-  await expect(page.getByRole('cell', { name: 'Paid' })).toBeVisible();
+  await expect(page.getByText('Paid', { exact: true })).toBeVisible();
   expect(customer.role).toBe('USER');
 });
 
@@ -66,19 +67,19 @@ test('an order shipped outside Florida has no tax', async ({
   await expect(page.getByText('Total before tax')).toBeVisible();
 
   await fillAddress(page, address.email, 'Texas');
-  await expect(page.getByText('$0.00')).toBeVisible();
+  await expect(getAmount(page, '$0.00')).toBeVisible();
   await page.getByLabel('Card number').fill(ACCEPTED_CARD);
   await page.getByRole('button', { name: 'Pay Now' }).click();
 
   await expect(
     page.getByRole('heading', { name: 'Payment Completed!' }),
   ).toBeVisible();
-  await expect(page.getByText('$0.00')).toBeVisible();
+  await expect(getAmount(page, '$0.00')).toBeVisible();
   await page.getByRole('link', { name: 'View Order' }).click();
   await expect(
     page.getByRole('heading', { name: 'Order Details' }),
   ).toBeVisible();
-  await expect(page.getByText('$0.00')).toBeVisible();
+  await expect(getAmount(page, '$0.00')).toBeVisible();
 });
 
 test('moving to Florida after a declined card adds the tax', async ({
@@ -108,31 +109,31 @@ test('moving to Florida after a declined card adds the tax', async ({
   expect(response.status()).toBe(409);
 
   await chooseState(page, 'Florida');
-  await expect(page.getByText('$23.54')).toBeVisible();
+  await expect(getAmount(page, '$23.54')).toBeVisible();
   await page.getByLabel('Card number').fill(ACCEPTED_CARD);
   await page.getByRole('button', { name: 'Pay Now' }).click();
   await expect(
     page.getByRole('heading', { name: 'Payment Completed!' }),
   ).toBeVisible();
-  await expect(page.getByText('$1.54')).toBeVisible();
+  await expect(getAmount(page, '$1.54')).toBeVisible();
 });
 
 test('each county of Florida has its own tax', async ({ page, customer }) => {
   await goToCheckoutWith(page, seedOfLife.id);
   await fillAddress(page);
-  await expect(page.getByText('$1.54')).toBeVisible();
+  await expect(getAmount(page, '$1.54')).toBeVisible();
 
   await page.getByLabel('Zip Code *').fill('34450');
-  await expect(page.getByText('$1.32')).toBeVisible();
+  await expect(getAmount(page, '$1.32')).toBeVisible();
 
   await page.getByLabel('Zip Code *').fill('33602');
-  await expect(page.getByText('$1.65')).toBeVisible();
+  await expect(getAmount(page, '$1.65')).toBeVisible();
   await page.getByLabel('Card number').fill(ACCEPTED_CARD);
   await page.getByRole('button', { name: 'Pay Now' }).click();
   await expect(
     page.getByRole('heading', { name: 'Payment Completed!' }),
   ).toBeVisible();
-  await expect(page.getByText('$23.65')).toBeVisible();
+  await expect(getAmount(page, '$23.65')).toBeVisible();
 
   const [order] = await getOrdersOf(customer.id);
   expect(order).toMatchObject({
@@ -161,7 +162,7 @@ test('nobody pays until the tax is known', async ({ page, customer }) => {
   ).toBeVisible();
 
   await page.getByLabel('Zip Code *').fill(address.zipCode);
-  await expect(page.getByText('$23.54')).toBeVisible();
+  await expect(getAmount(page, '$23.54')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Pay Now' })).toBeEnabled();
 });
 

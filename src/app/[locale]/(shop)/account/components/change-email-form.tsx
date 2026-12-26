@@ -2,7 +2,6 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AtSign } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -74,7 +73,6 @@ export function ChangeEmailForm({
         control={form.control}
         name="newEmail"
         label={t('email')}
-        icon={AtSign}
         type="email"
         autoComplete="email"
         disabled={isPending}

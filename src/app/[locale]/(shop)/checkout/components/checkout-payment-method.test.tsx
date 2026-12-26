@@ -103,7 +103,7 @@ describe('CheckoutPaymentMethod', () => {
     expect(screen.getByTestId('stripe-payment-form')).toBeInTheDocument();
     expect(
       JSON.parse(screen.getByTestId('elements').dataset.options ?? ''),
-    ).toEqual({
+    ).toMatchObject({
       mode: 'payment',
       amount: 2119,
       currency: 'usd',

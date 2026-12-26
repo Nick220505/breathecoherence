@@ -1,8 +1,10 @@
 import { use } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
+import { createTranslator } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { LocalizedProduct } from '@/features/products/types';
+import en from '@/messages/en.json';
 
 import { ProductDetails } from './product-details';
 
@@ -11,7 +13,10 @@ const { stockQuery } = vi.hoisted(() => ({
 }));
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: () => Promise.resolve((key: string) => key),
+  getTranslations: (namespace: 'ProductDetails') =>
+    Promise.resolve(
+      createTranslator({ locale: 'en', messages: en, namespace }),
+    ),
 }));
 vi.mock('next/image', () => ({
   default: ({ alt }: { alt: string }) => <p>photo of {alt}</p>,
@@ -81,23 +86,23 @@ describe('ProductDetails', () => {
     ).toBeVisible();
     expect(screen.getByText('A resin figure.')).toBeVisible();
     expect(screen.getByText('photo of Seed of Life')).toBeVisible();
-    expect(screen.getByRole('link', { name: 'backToStore' })).toHaveAttribute(
-      'href',
-      '/store',
-    );
+    expect(screen.queryByText(en.ProductDetails.illustration)).toBeNull();
     expect(screen.queryByText('$22.00')).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(countSkeletons(container)).toBe(3);
+    expect(countSkeletons(container)).toBe(2);
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
-  test('leaves the space of the base for a flower essence', async () => {
-    const { container } = render(
+  test('explains the drawing and the essences of a product without photo', async () => {
+    render(
       await ProductDetails({
         product: { ...product, category: createCategory('flower-essence') },
       }),
     );
 
-    expect(screen.getByText('Esencia floral')).toBeVisible();
-    expect(countSkeletons(container)).toBe(4);
+    expect(screen.getByText(en.ProductDetails.illustration)).toBeVisible();
+    expect(
+      screen.getAllByRole('link').map((link) => link.getAttribute('href')),
+    ).toEqual(['/store/flower-essences', '/store/custom-blend']);
   });
 });

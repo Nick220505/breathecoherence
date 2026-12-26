@@ -17,12 +17,10 @@ export async function LivePrice({ productId }: Readonly<LivePriceProps>) {
   return (
     <>
       <ProductStructuredData product={product} locale={locale} />
-      <p className="text-brand text-3xl font-bold">
+      <p className="font-heading text-2xl tabular-nums">
         {formatMoney(product.priceCents, locale)}
       </p>
-      <div>
-        <StockStatusBadge stock={product.stock} minStock={product.minStock} />
-      </div>
+      <StockStatusBadge stock={product.stock} minStock={product.minStock} />
     </>
   );
 }

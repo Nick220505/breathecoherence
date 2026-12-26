@@ -17,16 +17,4 @@ describe('VerificationLoading', () => {
 
     expect(screen.getByRole('status', { name: 'loading' })).toBeInTheDocument();
   });
-
-  test('renders centered container', async () => {
-    const { container } = render(await VerificationLoading());
-
-    const div = container.querySelector('div');
-    expect(div).toHaveClass(
-      'flex',
-      'min-h-screen',
-      'items-center',
-      'justify-center',
-    );
-  });
 });

@@ -1,12 +1,11 @@
-import Image from 'next/image';
+import { ChevronRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { buttonVariants } from '@/components/ui/button';
+import { ProductImage } from '@/components/product-image';
+import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { RecommendedProduct } from '@/features/chat/types';
-import { getProductImage } from '@/features/products/product-image';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
-import { cn } from '@/lib/utils';
 
 interface ProductRecommendationProps {
   product: RecommendedProduct;
@@ -17,43 +16,29 @@ export function ProductRecommendation({ product }: ProductRecommendationProps) {
   const locale = useLocale();
 
   return (
-    <div
-      key={product.id}
-      className="bg-background/50 hover:bg-background/80 border-brand-500/20 flex items-center justify-between gap-3 rounded-lg border p-3 transition-colors"
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <Image
-          src={getProductImage(product)}
-          alt={product.name}
-          width={50}
-          height={50}
-          className="shrink-0 rounded-md"
-        />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium wrap-break-word">{product.name}</p>
-          {product.category && (
-            <p className="text-muted-foreground text-xs">
-              {product.category.name}
-            </p>
-          )}
-          <p className="text-muted-foreground text-xs">
-            {formatMoney(product.priceCents, locale)}
-          </p>
-          {product.stock === 0 && (
-            <p className="text-destructive text-xs font-medium">
-              {t('outOfStock')}
-            </p>
-          )}
-        </div>
+    <div className="bg-card relative flex items-center gap-3 rounded-xl border p-2">
+      <ProductImage
+        productId={product.id}
+        imageUrl={product.imageUrl}
+        isEssence={product.category?.slug === FLOWER_ESSENCE_SLUG}
+        sizes="56px"
+        className="size-14 rounded-lg"
+      />
+      <div className="min-w-0 flex-1 text-sm">
+        <p className="font-medium wrap-break-word">{product.name}</p>
+        <p className="text-muted-foreground tabular-nums">
+          {formatMoney(product.priceCents, locale)}
+        </p>
+        {product.stock === 0 && (
+          <p className="text-destructive font-medium">{t('outOfStock')}</p>
+        )}
       </div>
       <Link
         href={{ pathname: '/store/product/[id]', params: { id: product.id } }}
-        className={cn(
-          buttonVariants({ size: 'sm', variant: 'outline' }),
-          'border-brand-500/30 hover:bg-brand-500/10 h-auto w-18 shrink-0 px-2 py-2 text-center text-xs leading-tight whitespace-normal',
-        )}
+        aria-label={`${t('viewDetails')}: ${product.name}`}
+        className="text-brand focus-visible:after:ring-ring/50 pr-2 outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-[3px]"
       >
-        {t('viewDetails')}
+        <ChevronRight className="size-5" />
       </Link>
     </div>
   );

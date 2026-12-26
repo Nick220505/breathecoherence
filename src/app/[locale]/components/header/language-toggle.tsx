@@ -53,19 +53,19 @@ export function LanguageToggle() {
           <Button
             variant="ghost"
             size="icon"
-            className="motion-safe:hover:scale-110 motion-safe:active:scale-90"
+
             aria-label={t('toggleLanguage')}
           />
         }
       >
-        <Globe className="h-[1.2rem] w-[1.2rem]" />
+        <Globe className="size-5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
         {routing.locales.map((locale) => (
           <DropdownMenuItem
             key={locale}
             onClick={() => handleLanguageChange(locale)}
-            className="hover:bg-accent/50 focus:bg-accent flex cursor-pointer items-center justify-between"
+            className="flex cursor-pointer items-center justify-between"
             aria-label={t(`languages.${locale}.label`)}
             aria-current={currentLocale === locale ? 'true' : undefined}
           >
@@ -76,7 +76,7 @@ export function LanguageToggle() {
               <span>{t(`languages.${locale}.name`)}</span>
             </div>
             {currentLocale === locale && (
-              <Check className="h-4 w-4" aria-hidden="true" />
+              <Check className="size-4" aria-hidden="true" />
             )}
           </DropdownMenuItem>
         ))}

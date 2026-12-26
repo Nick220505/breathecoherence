@@ -57,28 +57,32 @@ export function OrderReceiptDetails({
   if (receipt) {
     return (
       <>
-        <p>
-          <span className="text-muted-foreground mr-2">{t('orderId')}:</span>
-          <span className="font-medium">#{receipt.orderId.slice(0, 8)}</span>
-        </p>
-        <dl className="mx-auto max-w-sm space-y-2 text-left">
-          <div className="flex justify-between gap-4 text-sm">
-            <dt>{t('subtotal')}</dt>
+        <dl className="space-y-3 tabular-nums">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t('orderId')}</dt>
+            <dd className="font-medium">#{receipt.orderId.slice(0, 8)}</dd>
+          </div>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t('status')}</dt>
+            <dd>
+              <OrderStatusBadge status={receipt.status} />
+            </dd>
+          </div>
+          <div className="flex justify-between gap-4 border-t pt-3">
+            <dt className="text-muted-foreground">{t('subtotal')}</dt>
             <dd>{formatMoney(receipt.subtotalCents, locale)}</dd>
           </div>
-          <div className="flex justify-between gap-4 text-sm">
-            <dt>{t('tax')}</dt>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t('tax')}</dt>
             <dd>{formatMoney(receipt.taxCents, locale)}</dd>
           </div>
-          <div className="flex justify-between gap-4 font-bold">
+          <div className="flex items-baseline justify-between gap-4 border-t pt-3 font-medium">
             <dt>{t('totalAmount')}</dt>
-            <dd>{formatMoney(receipt.totalCents, locale)}</dd>
+            <dd className="font-heading text-2xl">
+              {formatMoney(receipt.totalCents, locale)}
+            </dd>
           </div>
         </dl>
-        <p>
-          <span className="text-muted-foreground mr-2">{t('status')}:</span>
-          <OrderStatusBadge status={receipt.status} />
-        </p>
         {!isPaymentProcessing && (
           <p className="text-muted-foreground">
             {getConfirmationEmailMessage(receipt)}

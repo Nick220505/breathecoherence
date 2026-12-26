@@ -1,6 +1,8 @@
 import { render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, test, afterEach, vi } from 'vitest';
 
+import type { RecommendedProduct } from '@/features/chat/types';
+
 import { ProductRecommendation } from './product-recommendation';
 
 vi.mock('next-intl', () => ({
@@ -9,8 +11,14 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => (
-    <a href={String(href)}>{children}</a>
+  Link: ({
+    children,
+    href,
+    ...props
+  }: Omit<React.ComponentProps<'a'>, 'href'> & { href: unknown }) => (
+    <a {...props} href={String(href)}>
+      {children}
+    </a>
   ),
 }));
 
@@ -24,101 +32,43 @@ afterEach(() => {
   cleanup();
 });
 
-describe('ProductRecommendation', () => {
-  test('renders product name', () => {
-    const mockProduct = {
-      id: '1',
-      name: 'Test Product',
-      priceCents: 10_000,
-      stock: 5,
-      category: null,
-    };
+const product: RecommendedProduct = {
+  id: '1',
+  name: 'Test Product',
+  priceCents: 10_000,
+  stock: 5,
+  imageUrl: null,
+  category: null,
+};
 
-    render(<ProductRecommendation product={mockProduct} />);
+describe('ProductRecommendation', () => {
+  test('is one link with the name and the price of the product', () => {
+    const { container } = render(<ProductRecommendation product={product} />);
 
     expect(screen.getByText('Test Product')).toBeInTheDocument();
-  });
-
-  test('renders product price', () => {
-    const mockProduct = {
-      id: '1',
-      name: 'Test Product',
-      priceCents: 10_000,
-      stock: 5,
-      category: null,
-    };
-
-    render(<ProductRecommendation product={mockProduct} />);
-
     expect(screen.getByText('$100.00')).toBeInTheDocument();
-  });
-
-  test('renders view details button', () => {
-    const mockProduct = {
-      id: '1',
-      name: 'Test Product',
-      priceCents: 10_000,
-      stock: 5,
-      category: null,
-    };
-
-    render(<ProductRecommendation product={mockProduct} />);
-
-    expect(screen.getByText('viewDetails')).toBeInTheDocument();
-  });
-
-  test('renders product image placeholder', () => {
-    const mockProduct = {
-      id: '1',
-      name: 'Test Product',
-      priceCents: 10_000,
-      stock: 5,
-      category: null,
-    };
-
-    render(<ProductRecommendation product={mockProduct} />);
-
-    const image = screen.getByTestId('mock-image');
-    expect(image).toBeInTheDocument();
-    expect(image).toHaveAttribute('data-alt', 'Test Product');
-  });
-
-  test('shows the translated category name and the matching placeholder', () => {
-    render(
-      <ProductRecommendation
-        product={{
-          id: '1',
-          name: 'Flor de loto',
-          priceCents: 10_000,
-          stock: 5,
-          category: {
-            name: 'Geometría Sagrada',
-            slug: 'sacred-geometry',
-          },
-        }}
-      />,
-    );
-
-    expect(screen.getByText('Geometría Sagrada')).toBeInTheDocument();
-    expect(screen.getByTestId('mock-image')).toHaveAttribute(
-      'data-src',
-      '/products/sacred-geometry.svg#1',
-    );
+    expect(
+      screen.getByRole('link', { name: 'viewDetails: Test Product' }),
+    ).toBeInTheDocument();
+    expect(container.querySelector('svg')).toBeInTheDocument();
     expect(screen.queryByText('outOfStock')).not.toBeInTheDocument();
   });
 
-  test('marks a sold-out product', () => {
+  test('shows the photo of the product', () => {
     render(
       <ProductRecommendation
-        product={{
-          id: '1',
-          name: 'Flor de loto',
-          priceCents: 10_000,
-          stock: 0,
-          category: null,
-        }}
+        product={{ ...product, imageUrl: '/photos/a.webp' }}
       />,
     );
+
+    expect(screen.getByTestId('mock-image')).toHaveAttribute(
+      'data-src',
+      '/photos/a.webp',
+    );
+  });
+
+  test('marks a sold-out product', () => {
+    render(<ProductRecommendation product={{ ...product, stock: 0 }} />);
 
     expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });

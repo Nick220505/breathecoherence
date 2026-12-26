@@ -12,10 +12,12 @@ import { formatMoney } from '@/lib/money';
 
 interface CartChangesNoticeProps {
   onDismiss?: () => void;
+  className?: string;
 }
 
 export function CartChangesNotice({
   onDismiss,
+  className,
 }: Readonly<CartChangesNoticeProps>) {
   const t = useTranslations('CartChangesNotice');
   const locale = useLocale();
@@ -50,7 +52,7 @@ export function CartChangesNotice({
   if (cartChanges.length === 0) return null;
 
   return (
-    <Alert role="status">
+    <Alert role="status" className={className}>
       <AlertCircle />
       <AlertDescription className="text-foreground gap-2">
         <p className="font-medium">{t('title')}</p>

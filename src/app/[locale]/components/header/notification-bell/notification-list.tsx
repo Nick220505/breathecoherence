@@ -56,7 +56,7 @@ export function NotificationList({
         notifications.map((notification) => (
           <article
             key={`${notification.type}-${notification.id}`}
-            className="bg-muted/40 space-y-3 rounded-md border p-3"
+            className="bg-card space-y-3 rounded-xl border p-4"
           >
             <NotificationCard
               notification={notification}

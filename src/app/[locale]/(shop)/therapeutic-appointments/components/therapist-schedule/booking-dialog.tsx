@@ -106,18 +106,28 @@ export function BookingDialog({
           </DialogDescription>
         </DialogHeader>
         {slot && (
-          <div className="space-y-2 text-sm">
-            <p>{formatCalendarDate(slot.appointmentDate, locale, 'full')}</p>
-            <p>{formatHour(slot.hour)}</p>
-            <p>{customerName}</p>
-            <p>{customerEmail}</p>
-            <div className="border-primary bg-primary/10 rounded-md border-2 px-4 py-3 text-center">
-              <p className="text-brand text-base font-bold">
+          <div className="space-y-5">
+            <div className="bg-primary/5 rounded-2xl p-5">
+              <p className="font-heading text-xl font-medium">
+                {formatCalendarDate(slot.appointmentDate, locale, 'full')}
+              </p>
+              <p className="text-brand font-heading text-3xl font-medium tabular-nums">
+                {formatHour(slot.hour)}
+              </p>
+            </div>
+            <div className="text-sm">
+              <p className="font-medium">{customerName}</p>
+              <p className="text-muted-foreground">{customerEmail}</p>
+            </div>
+            <div className="border-t pt-4">
+              <p className="font-medium">
                 {t('cashAppointmentFee', {
                   price: formatMoney(APPOINTMENT_PRICE_CENTS, locale),
                 })}
               </p>
-              <p className="text-sm font-medium">{t('cashPaymentOnly')}</p>
+              <p className="text-muted-foreground text-sm">
+                {t('cashPaymentOnly')}
+              </p>
             </div>
           </div>
         )}

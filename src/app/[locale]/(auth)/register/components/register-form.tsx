@@ -2,7 +2,6 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AtSign, Lock, Shield, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -85,83 +84,60 @@ export function RegisterForm() {
       onChange={() => form.clearErrors('root')}
       className="space-y-6"
     >
-      <div className="enter-rise">
-        <TextField
-          control={form.control}
-          name="name"
-          label={t('name')}
-          icon={User}
-          autoComplete="name"
-          placeholder={t('placeholder.name')}
-          disabled={isPending}
-        />
-      </div>
+      <TextField
+        control={form.control}
+        name="name"
+        label={t('name')}
+        autoComplete="name"
+        disabled={isPending}
+      />
 
-      <div className="enter-rise">
-        <TextField
-          control={form.control}
-          name="email"
-          label={t('email')}
-          icon={AtSign}
-          autoComplete="email"
-          type="email"
-          placeholder={t('placeholder.email')}
-          disabled={isPending}
-        />
-      </div>
+      <TextField
+        control={form.control}
+        name="email"
+        label={t('email')}
+        autoComplete="email"
+        type="email"
+        disabled={isPending}
+      />
 
-      <div className="enter-rise">
-        <TextField
-          control={form.control}
-          name="password"
-          deps={['confirmPassword']}
-          label={t('password')}
-          icon={Lock}
-          type="password"
-          autoComplete="new-password"
-          placeholder={t('placeholder.password')}
-          disabled={isPending}
-        />
-      </div>
+      <TextField
+        control={form.control}
+        name="password"
+        deps={['confirmPassword']}
+        label={t('password')}
+        type="password"
+        autoComplete="new-password"
+        disabled={isPending}
+      />
 
-      <div className="enter-rise">
-        <TextField
-          control={form.control}
-          name="confirmPassword"
-          label={t('confirmPassword')}
-          type="password"
-          autoComplete="new-password"
-          icon={Shield}
-          placeholder={t('placeholder.confirmPassword')}
-          disabled={isPending}
-        />
-      </div>
+      <TextField
+        control={form.control}
+        name="confirmPassword"
+        label={t('confirmPassword')}
+        type="password"
+        autoComplete="new-password"
+        disabled={isPending}
+      />
 
       <FormError message={form.formState.errors.root?.message} />
 
-      <div className="enter-rise">
-        <Button
-          variant="brand"
-          type="submit"
-          disabled={isPending}
-          className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
-        >
-          {isPending ? (
-            <>
-              <Spinner />
-              {t('creating')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-      </div>
+      <Button type="submit" disabled={isPending} size="lg" className="w-full">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('creating')}
+          </>
+        ) : (
+          t('submit')
+        )}
+      </Button>
 
-      <div className="enter-rise text-muted-foreground mt-6 text-center text-sm">
+      <div className="text-muted-foreground text-sm">
         <span>{t('haveAccount')}</span>{' '}
         <Link
           href="/login"
-          className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
+          className="text-brand rounded-sm font-medium underline-offset-4 hover:underline"
         >
           {t('login')}
         </Link>

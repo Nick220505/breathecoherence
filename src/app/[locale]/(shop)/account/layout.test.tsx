@@ -8,6 +8,9 @@ const { sessionQuery } = vi.hoisted(() => ({
   sessionQuery: { current: Promise.resolve() },
 }));
 
+vi.mock('./components/account-navigation', () => ({
+  AccountNavigation: () => null,
+}));
 vi.mock('./components/signed-in-only', () => ({
   SignedInOnly: ({ children }: { children: React.ReactNode }) => {
     use(sessionQuery.current);

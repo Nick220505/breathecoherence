@@ -68,7 +68,7 @@ describe('CartLine', () => {
     expect(
       screen.getByRole('heading', { name: 'Copper Pyramid' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('$45.00')).toBeInTheDocument();
+    expect(screen.getByText(/\$45\.00/)).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
   });

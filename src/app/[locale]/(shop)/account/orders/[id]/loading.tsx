@@ -1,73 +1,30 @@
-import { ArrowLeft } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
-import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { PageHeader } from '@/components/page-header';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Link } from '@/i18n/navigation';
 
 export default async function OrderDetailLoading() {
   const t = await getTranslations('OrderDetailLoading');
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12">
-      <div className="mx-auto max-w-4xl">
-        <Link
-          href="/account/orders"
-          className="text-muted-foreground hover:text-foreground mb-8 inline-flex items-center gap-2 transition-colors"
-        >
-          <ArrowLeft className="size-4" />
-          {t('backToOrders')}
-        </Link>
-
-        <div className="mb-8">
-          <div>
-            <h1 className="text-brand-gradient text-3xl font-bold">
-              {t('title')}
-            </h1>
-            <Skeleton className="mt-1 h-4 w-24" />
-          </div>
-        </div>
-
-        <Card className="bg-card/50 overflow-hidden p-6 shadow-lg backdrop-blur-lg">
-          <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-            <Skeleton className="h-6 w-16 rounded-full" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-
-          <Separator className="mb-6" />
-
-          <div className="space-y-6">
-            {Array.from({ length: 3 }).map((_, index) => (
-              <div
-                key={index}
-                className="flex flex-col gap-4 sm:flex-row sm:items-center"
-              >
-                <Skeleton className="h-20 w-20 shrink-0 rounded-md" />
-                <div className="flex flex-1 flex-col sm:flex-row sm:items-center sm:justify-between">
-                  <div className="space-y-2">
-                    <Skeleton className="h-5 w-32" />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-4 sm:mt-0 sm:flex-col sm:items-end">
-                    <div className="text-muted-foreground text-sm">
-                      {t('quantity')}: <Skeleton className="inline h-4 w-8" />
-                    </div>
-                    <Skeleton className="h-5 w-16" />
-                  </div>
-                </div>
+    <div className="space-y-8" aria-busy="true">
+      <div className="space-y-4">
+        <Skeleton className="h-6 w-40" />
+        <PageHeader title={t('title')} />
+      </div>
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-12">
+        <div className="space-y-5">
+          {Array.from({ length: 3 }, (_, index) => (
+            <div key={index} className="flex gap-4">
+              <Skeleton className="size-20 rounded-xl" />
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-4 w-24" />
               </div>
-            ))}
-          </div>
-
-          <Separator className="my-6" />
-
-          <div className="space-y-2">
-            <div className="flex justify-between text-lg font-bold">
-              <span>{t('total')}</span>
-              <Skeleton className="h-6 w-20" />
             </div>
-          </div>
-        </Card>
+          ))}
+        </div>
+        <Skeleton className="h-72 rounded-2xl" />
       </div>
     </div>
   );

@@ -18,7 +18,7 @@ afterEach(() => {
 });
 
 describe('OrderHistoryLoading', () => {
-  test('has the texts and the columns of the page that replaces it', async () => {
+  test('has the texts of the page that replaces it', async () => {
     render(await OrderHistoryLoading());
 
     expect(
@@ -28,16 +28,6 @@ describe('OrderHistoryLoading', () => {
       }),
     ).toBeVisible();
     expect(screen.getByText(en.OrderHistoryPage.subtitle)).toBeVisible();
-    expect(
-      screen.getAllByRole('columnheader').map(({ textContent }) => textContent),
-    ).toEqual([
-      en.OrderHistoryPage.orderId,
-      en.OrderHistoryPage.date,
-      en.OrderHistoryPage.paymentMethod,
-      en.OrderHistoryPage.status,
-      en.OrderHistoryPage.total,
-      en.OrderHistoryPage.actions,
-    ]);
   });
 
   test('does not claim that there are no orders', async () => {

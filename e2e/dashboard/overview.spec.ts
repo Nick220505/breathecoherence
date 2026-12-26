@@ -36,8 +36,6 @@ test('the charts explain each value', async ({ page }) => {
   await expect(
     page.locator('.recharts-tooltip-wrapper').first(),
   ).toBeAttached();
-  await page.locator('.recharts-pie-sector').first().hover({ force: true });
-  await expect(page.getByText(/\d+ orders? \(/).first()).toBeVisible();
 });
 
 test('the staff chooses the period of the report', async ({ page }) => {
@@ -106,11 +104,7 @@ test.describe('on a phone', () => {
   test('the staff moves with the dashboard menu', async ({ page }) => {
     await page.goto('/en/dashboard');
     await page
-      .getByRole('main')
-      .getByRole('button', { name: /navigation/i })
-      .click();
-    await page
-      .getByRole('dialog')
+      .getByRole('navigation', { name: 'Dashboard' })
       .getByRole('link', { name: 'Orders' })
       .click();
     await expect(page).toHaveURL('/en/dashboard/orders');

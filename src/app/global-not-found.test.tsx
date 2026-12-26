@@ -11,7 +11,7 @@ const { mockHeaders } = vi.hoisted(() => ({ mockHeaders: vi.fn() }));
 
 const messagesByLocale: Record<Locale, typeof en> = { en, es };
 
-vi.mock('next/font/google', () => ({ Inter: () => ({ className: 'inter' }) }));
+vi.mock('@/lib/fonts', () => ({ fontClassName: 'fonts' }));
 
 vi.mock('next/headers', () => ({ headers: mockHeaders }));
 

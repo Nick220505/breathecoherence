@@ -70,6 +70,7 @@ export const productRepository = {
         description: products.description,
         priceCents: products.priceCents,
         stock: products.stock,
+        imageUrl: products.imageUrl,
         category: productWithCategoryColumns.category,
       })
       .from(products)

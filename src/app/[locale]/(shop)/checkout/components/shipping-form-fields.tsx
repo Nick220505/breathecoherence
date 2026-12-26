@@ -1,7 +1,6 @@
 'use client';
 
 import { useId } from 'react';
-import { FileText, Home, Mail, Map, MapPin, MapPinIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, type UseFormReturn } from 'react-hook-form';
 
@@ -36,47 +35,39 @@ export function ShippingFormFields({
 
   return (
     <div className="space-y-6">
-      <h2 className="flex items-center gap-2 text-xl font-semibold">
-        <MapPin className="h-5 w-5" />
-        {t('shippingInfo')}
-      </h2>
+      <div className="space-y-1">
+        <h2 className="text-2xl font-medium">{t('shippingInfo')}</h2>
+        <p className="text-muted-foreground text-sm">{t('requiredHint')}</p>
+      </div>
 
-      <FieldGroup className="gap-6">
-        <FieldGroup>
+      <FieldGroup className="gap-5">
+        <FieldGroup className="gap-5">
           <TextField
             control={control}
             name="name"
             label={t('name')}
-            icon={FileText}
             autoComplete="shipping name"
-            placeholder={t('placeholder.name')}
           />
           <TextField
             control={control}
             name="email"
             type="email"
             label={t('email')}
-            icon={Mail}
             autoComplete="shipping email"
-            placeholder={t('placeholder.email')}
           />
           <TextField
             control={control}
             name="address"
             label={t('address')}
-            icon={Home}
             autoComplete="shipping street-address"
-            placeholder={t('placeholder.address')}
           />
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.4fr_1.2fr_1fr]">
             <TextField
               control={control}
               name="city"
               label={t('city')}
-              icon={MapPinIcon}
               autoComplete="shipping address-level2"
-              placeholder={t('placeholder.city')}
             />
             <Controller
               control={control}
@@ -84,7 +75,6 @@ export function ShippingFormFields({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor={`${formId}-state`}>
-                    <Map className="size-4" />
                     {t('state')}
                   </FieldLabel>
                   <Select
@@ -124,9 +114,7 @@ export function ShippingFormFields({
               control={control}
               name="postalCode"
               label={t('zipCode')}
-              icon={MapPinIcon}
               autoComplete="shipping postal-code"
-              placeholder={t('placeholder.zipCode')}
             />
           </div>
         </FieldGroup>
@@ -137,7 +125,6 @@ export function ShippingFormFields({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor={`${formId}-orderNotes`}>
-                <FileText className="size-4" />
                 {t('orderNotes')}
               </FieldLabel>
               <Textarea
@@ -145,7 +132,6 @@ export function ShippingFormFields({
                 id={`${formId}-orderNotes`}
                 className="min-h-[100px]"
                 maxLength={1000}
-                placeholder={t('placeholder.orderNotes')}
                 aria-invalid={fieldState.invalid}
                 aria-describedby={
                   fieldState.invalid ? `${formId}-orderNotes-error` : undefined

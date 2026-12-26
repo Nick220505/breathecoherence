@@ -21,7 +21,9 @@ test('the assistant answers and recommends a product', async ({ page }) => {
 
   await expect(page.getByText(/^You asked:/)).toBeVisible();
   await expect(page.getByText('Recommended Products:')).toBeVisible();
-  await page.getByRole('link', { name: 'View Details' }).last().click();
+  await page
+    .getByRole('link', { name: `View Details: ${seedOfLife.name}` })
+    .click();
   await expect(page).toHaveURL(`/en/store/product/${seedOfLife.id}`);
 });
 

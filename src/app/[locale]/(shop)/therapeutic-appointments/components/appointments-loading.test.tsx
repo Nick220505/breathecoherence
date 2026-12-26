@@ -13,6 +13,8 @@ vi.mock('next-intl/server', () => ({
     ),
 }));
 
+vi.mock('./appointment-facts', () => ({ AppointmentFacts: () => null }));
+
 afterEach(cleanup);
 
 describe('AppointmentsLoading', () => {

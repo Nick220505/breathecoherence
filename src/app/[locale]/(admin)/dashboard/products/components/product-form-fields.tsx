@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  BellRing,
-  Box,
-  DollarSign,
-  Info,
-  Package2,
-  Tags,
-  TriangleAlert,
-} from 'lucide-react';
+import { TriangleAlert } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useFormContext } from 'react-hook-form';
 
@@ -54,7 +46,6 @@ export function ProductFormFields({
         control={form.control}
         name="name"
         label={t('name')}
-        icon={Tags}
         placeholder={t('placeholder.name')}
       />
 
@@ -64,7 +55,6 @@ export function ProductFormFields({
         render={({ field, fieldState }) => (
           <Field data-invalid={fieldState.invalid}>
             <FieldLabel htmlFor="product-description">
-              <Info className="size-4" />
               {t('description')}
             </FieldLabel>
             <Textarea
@@ -106,7 +96,6 @@ export function ProductFormFields({
           render={({ field, fieldState }) => (
             <Field data-invalid={fieldState.invalid}>
               <FieldLabel htmlFor="product-category">
-                <Box className="size-4" />
                 {t('category')}
               </FieldLabel>
               <Select
@@ -157,7 +146,6 @@ export function ProductFormFields({
           control={form.control}
           name="price"
           label={t('price')}
-          icon={DollarSign}
           type="number"
           step="0.01"
           min="0.01"
@@ -168,7 +156,6 @@ export function ProductFormFields({
           control={form.control}
           name="stock"
           label={t('stock')}
-          icon={Package2}
           type="number"
           min="0"
           placeholder={t('placeholder.stock')}
@@ -178,7 +165,6 @@ export function ProductFormFields({
           control={form.control}
           name="minStock"
           label={t('minStock')}
-          icon={BellRing}
           type="number"
           min="0"
           description={t('minStockHelp')}

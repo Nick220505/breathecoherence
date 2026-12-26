@@ -8,7 +8,10 @@ import en from '@/messages/en.json';
 
 import { NavigationItems } from './navigation-items';
 
-const { mockSearchParams } = vi.hoisted(() => ({ mockSearchParams: vi.fn() }));
+const { mockSearchParams, mockUsePathname } = vi.hoisted(() => ({
+  mockSearchParams: vi.fn(),
+  mockUsePathname: vi.fn(),
+}));
 
 vi.mock('next/navigation', () => ({ useSearchParams: mockSearchParams }));
 
@@ -25,15 +28,20 @@ vi.mock('@/features/categories/service', () => ({
 }));
 
 vi.mock('@/i18n/navigation', () => ({
+  usePathname: mockUsePathname,
   Link: ({
     href,
     children,
     ...props
   }: Omit<React.ComponentProps<'a'>, 'href'> & {
-    href: { pathname: string; query?: Record<string, string> };
+    href: string | { pathname: string; query?: Record<string, string> };
   }) => (
     <a
-      href={`${href.pathname}?${new URLSearchParams(href.query).toString()}`}
+      href={
+        typeof href === 'string'
+          ? href
+          : `${href.pathname}?${new URLSearchParams(href.query).toString()}`
+      }
       {...props}
     >
       {children}
@@ -68,6 +76,7 @@ const crystals: LocalizedCategory = {
 
 beforeEach(() => {
   mockSearchParams.mockReturnValue(new URLSearchParams());
+  mockUsePathname.mockReturnValue('/store');
   vi.mocked(categoryService.getAllCached).mockResolvedValue([
     flowerEssences,
     crystals,
@@ -85,11 +94,9 @@ describe('NavigationItems', () => {
 
     expect(categoryService.getAllCached).toHaveBeenCalledWith('en');
     expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual(
-      ['Flower Essences', 'Crystals', 'Therapeutic Appointments', 'Dashboard'],
+      ['Flower Essences', 'Crystals', 'Appointments', 'Dashboard'],
     );
-    expect(
-      screen.getByRole('link', { name: 'Therapeutic Appointments' }),
-    ).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Appointments' })).toHaveAttribute(
       'href',
       expect.stringContaining('/therapeutic-appointments'),
     );

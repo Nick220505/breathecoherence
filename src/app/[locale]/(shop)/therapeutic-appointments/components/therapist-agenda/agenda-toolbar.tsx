@@ -19,9 +19,13 @@ export function AgendaToolbar({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <div role="group" aria-label={t('view')} className="flex gap-2">
+      <div
+        role="group"
+        aria-label={t('view')}
+        className="bg-muted flex gap-1 rounded-full p-1"
+      >
         <Button
-          variant={isDayView ? 'default' : 'outline'}
+          variant={isDayView ? 'default' : 'ghost'}
           size="sm"
           aria-pressed={isDayView}
           onClick={onDaySelect}
@@ -29,7 +33,7 @@ export function AgendaToolbar({
           {t('day')}
         </Button>
         <Button
-          variant={isDayView ? 'outline' : 'default'}
+          variant={isDayView ? 'ghost' : 'default'}
           size="sm"
           aria-pressed={!isDayView}
           onClick={onWeekSelect}

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { getTranslations, getLocale } from 'next-intl/server';
 
+import { PageHeader } from '@/components/page-header';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
@@ -38,12 +39,25 @@ export default async function DashboardPage() {
   const t = await getTranslations('DashboardPage');
 
   return (
-    <div className="container mx-auto space-y-8 py-10">
-      <div>
-        <h1 className="text-3xl font-bold">{t('title')}</h1>
-      </div>
+    <div className="space-y-8">
+      <PageHeader title={t('title')} />
 
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+        <Suspense
+          fallback={
+            <>
+              <DashboardCardSkeleton />
+              <DashboardCardSkeleton />
+            </>
+          }
+        >
+          <AppointmentsCard />
+        </Suspense>
+
+        <Suspense fallback={<DashboardCardSkeleton />}>
+          <OrdersCard />
+        </Suspense>
+
         <Suspense fallback={<DashboardCardSkeleton />}>
           <ProductsCard />
         </Suspense>
@@ -53,19 +67,11 @@ export default async function DashboardPage() {
         </Suspense>
 
         <Suspense fallback={<DashboardCardSkeleton />}>
-          <OrdersCard />
-        </Suspense>
-
-        <Suspense fallback={<DashboardCardSkeleton />}>
           <UsersCard />
-        </Suspense>
-
-        <Suspense fallback={<DashboardCardSkeleton />}>
-          <AppointmentsCard />
         </Suspense>
       </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
         <Suspense fallback={<ChartSkeleton />}>
           <SalesOverviewChart />
         </Suspense>
@@ -73,9 +79,7 @@ export default async function DashboardPage() {
         <Suspense fallback={<ChartSkeleton />}>
           <OrderStatusChart />
         </Suspense>
-      </div>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Suspense fallback={<ChartSkeleton />}>
           <ProductStockChart />
         </Suspense>

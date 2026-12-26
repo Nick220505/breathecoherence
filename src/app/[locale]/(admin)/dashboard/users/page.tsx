@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
+import { Card, CardContent } from '@/components/ui/card';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { userService } from '@/features/users/service';
@@ -37,23 +38,20 @@ export default async function UsersPage({
   } = await userService.getPage(pageNumberSchema.parse(requestedPage));
 
   return (
-    <Card>
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle>
-            <h1>{t('title')}</h1>
-          </CardTitle>
-          <CreateUserButton />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <UserTable users={users} />
-        <TablePagination
-          pathname="/dashboard/users"
-          page={page}
-          pageCount={pageCount}
-        />
-      </CardContent>
-    </Card>
+    <div className="space-y-8">
+      <PageHeader title={t('title')}>
+        <CreateUserButton />
+      </PageHeader>
+      <Card className="py-2">
+        <CardContent className="px-3">
+          <UserTable users={users} />
+          <TablePagination
+            pathname="/dashboard/users"
+            page={page}
+            pageCount={pageCount}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

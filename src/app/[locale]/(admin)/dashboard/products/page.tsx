@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
 import { getTranslations, getLocale } from 'next-intl/server';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
+import { Card, CardContent } from '@/components/ui/card';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { categoryService } from '@/features/categories/service';
@@ -33,28 +34,25 @@ export default async function ProductsPage() {
   ]);
 
   return (
-    <Card>
+    <div className="space-y-8">
       <AutoRefresh />
-      <CardHeader>
-        <div className="flex items-center justify-between gap-4">
-          <CardTitle>
-            <h1>{t('title')}</h1>
-          </CardTitle>
-          <CreateProductButton categories={categories} />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ProductTable
-          products={products}
-          categories={categories}
-          canChangeStatus={hasPermission(session?.user.role, {
-            product: ['change-status'],
-          })}
-          canDelete={hasPermission(session?.user.role, {
-            product: ['delete'],
-          })}
-        />
-      </CardContent>
-    </Card>
+      <PageHeader title={t('title')}>
+        <CreateProductButton categories={categories} />
+      </PageHeader>
+      <Card className="py-2">
+        <CardContent className="px-3">
+          <ProductTable
+            products={products}
+            categories={categories}
+            canChangeStatus={hasPermission(session?.user.role, {
+              product: ['change-status'],
+            })}
+            canDelete={hasPermission(session?.user.role, {
+              product: ['delete'],
+            })}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

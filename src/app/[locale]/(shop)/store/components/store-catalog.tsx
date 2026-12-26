@@ -32,11 +32,11 @@ export async function StoreCatalog({
 
   return (
     <>
-      <StoreHeader category={targetCategory} />
+      <StoreHeader categories={categories} category={targetCategory} />
       <StoreContent
+        key={targetCategory?.id}
         products={filteredProducts}
         category={targetCategory}
-        isLoading={false}
       />
     </>
   );

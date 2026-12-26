@@ -12,6 +12,15 @@ export type CheckoutResult =
   | 'unverified'
   | 'completed';
 
+const HEADING_CLASS_NAMES: Record<CheckoutResult, string> = {
+  physical: 'bg-success text-success-foreground',
+  completed: 'bg-success text-success-foreground',
+  confirming: 'bg-primary/10 text-brand',
+  processing: 'bg-primary/10 text-brand',
+  unverified: 'bg-warning text-warning-foreground',
+  incomplete: 'bg-destructive/10 text-destructive',
+};
+
 interface SuccessHeadingProps {
   result: CheckoutResult;
 }
@@ -49,19 +58,21 @@ export function SuccessHeading({ result }: Readonly<SuccessHeadingProps>) {
   const { Icon, title, subtitle } = headings[result];
 
   return (
-    <div className="mb-12 flex flex-col items-center justify-center text-center">
+    <div className="enter-rise flex flex-col items-center gap-5 text-center">
       <div
         className={cn(
-          'mb-6 flex h-24 w-24 items-center justify-center rounded-full',
-          result === 'incomplete'
-            ? 'bg-destructive text-destructive-foreground'
-            : 'bg-primary text-primary-foreground',
+          'flex size-20 items-center justify-center rounded-full',
+          HEADING_CLASS_NAMES[result],
         )}
       >
-        <Icon className="h-12 w-12" />
+        <Icon className="size-9" />
       </div>
-      <h1 className="text-brand-gradient text-4xl font-bold">{title}</h1>
-      <p className="text-muted-foreground mt-4 max-w-lg">{subtitle}</p>
+      <div className="space-y-3">
+        <h1 className="text-3xl font-medium sm:text-4xl">{title}</h1>
+        <p className="text-muted-foreground mx-auto max-w-lg text-pretty">
+          {subtitle}
+        </p>
+      </div>
     </div>
   );
 }

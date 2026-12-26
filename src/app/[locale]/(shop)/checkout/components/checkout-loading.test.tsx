@@ -19,7 +19,7 @@ describe('CheckoutLoading', () => {
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Secure Checkout' }),
+      screen.getByRole('heading', { level: 1, name: 'Checkout' }),
     ).toBeVisible();
     expect(container.firstElementChild).toHaveAttribute('aria-busy', 'true');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();

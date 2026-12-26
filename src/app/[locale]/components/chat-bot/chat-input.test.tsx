@@ -50,10 +50,15 @@ describe('ChatInput', () => {
     expect(screen.getByRole('button', { name: 'send' })).toBeInTheDocument();
   });
 
-  test('shows character count when text is entered', () => {
+  test('counts the characters only when few are left', () => {
     render(<ChatInputHarness initialMessage="test" onSubmit={vi.fn()} />);
+    expect(screen.queryByText(/charactersRemaining/)).not.toBeInTheDocument();
+    cleanup();
 
-    expect(screen.getByText('charactersRemaining:996')).toBeInTheDocument();
+    render(
+      <ChatInputHarness initialMessage={'a'.repeat(950)} onSubmit={vi.fn()} />,
+    );
+    expect(screen.getByText('charactersRemaining:50')).toBeInTheDocument();
   });
 
   test('disables input when disabled prop is true', () => {

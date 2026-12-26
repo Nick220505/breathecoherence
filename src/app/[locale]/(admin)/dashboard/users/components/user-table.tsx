@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Edit, Trash2, UserCheck, UserX } from 'lucide-react';
+import { Pencil, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
@@ -81,18 +81,19 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
               <TableCell>{formatDate(user.createdAt, locale)}</TableCell>
               <TableCell>{formatDate(user.updatedAt, locale)}</TableCell>
               <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-1">
                   <Tooltip>
                     <TooltipTrigger
                       render={
                         <Button
-                          size="icon"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={t('editTooltip')}
                           onClick={() => setEditingUser(user)}
                         />
                       }
                     >
-                      <Edit className="h-4 w-4" />
+                      <Pencil />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('editTooltip')}</p>
@@ -102,8 +103,8 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                     <TooltipTrigger
                       render={
                         <Button
-                          variant="outline"
-                          size="icon"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={
                             user.banned
                               ? t('reactivateTooltip')
@@ -117,11 +118,7 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                         />
                       }
                     >
-                      {user.banned ? (
-                        <UserCheck className="h-4 w-4" />
-                      ) : (
-                        <UserX className="h-4 w-4" />
-                      )}
+                      {user.banned ? <UserCheck /> : <UserX />}
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>
@@ -135,14 +132,15 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                     <TooltipTrigger
                       render={
                         <Button
-                          variant="destructive"
-                          size="icon"
+                          variant="ghost"
+                          size="icon-sm"
+                          className="text-destructive"
                           aria-label={t('deleteTooltip')}
                           onClick={() => setDeletingUser(user)}
                         />
                       }
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('deleteTooltip')}</p>

@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import { Package2 } from 'lucide-react';
+import { ChevronRight, Package2 } from 'lucide-react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { OrderStateBadge } from '@/components/order-state-badge';
+import { PageHeader } from '@/components/page-header';
 import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import {
   Empty,
   EmptyContent,
@@ -14,14 +14,6 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 import { authService } from '@/features/auth/service';
 import { orderService } from '@/features/orders/service';
 import { Link, redirect } from '@/i18n/navigation';
@@ -47,94 +39,64 @@ export default async function OrderHistoryPage() {
 
   if (orders.length === 0) {
     return (
-      <div className="container mx-auto px-4 py-8 md:py-12">
-        <Empty>
-          <EmptyHeader>
-            <EmptyMedia>
-              <Package2 />
-            </EmptyMedia>
-            <EmptyTitle>
-              <h1>{t('noOrdersTitle')}</h1>
-            </EmptyTitle>
-            <EmptyDescription>{t('noOrdersMessage')}</EmptyDescription>
-          </EmptyHeader>
-          <EmptyContent>
-            <Link href="/store" className={buttonVariants()}>
-              {t('browseProducts')}
-            </Link>
-          </EmptyContent>
-        </Empty>
-      </div>
+      <Empty>
+        <EmptyHeader>
+          <EmptyMedia>
+            <Package2 />
+          </EmptyMedia>
+          <EmptyTitle>
+            <h1>{t('noOrdersTitle')}</h1>
+          </EmptyTitle>
+          <EmptyDescription>{t('noOrdersMessage')}</EmptyDescription>
+        </EmptyHeader>
+        <EmptyContent>
+          <Link href="/store" className={buttonVariants()}>
+            {t('browseProducts')}
+          </Link>
+        </EmptyContent>
+      </Empty>
     );
   }
 
   return (
-    <div className="container mx-auto px-4 py-8 md:py-12">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-8">
-          <h1 className="text-brand-gradient text-3xl font-bold">
-            {t('title')}
-          </h1>
-          <p className="text-muted-foreground mt-2">{t('subtitle')}</p>
-        </div>
+    <div className="space-y-8">
+      <PageHeader title={t('title')} description={t('subtitle')} />
 
-        <Card>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('orderId')}</TableHead>
-                <TableHead className="hidden sm:table-cell">
-                  {t('date')}
-                </TableHead>
-                <TableHead className="hidden md:table-cell">
-                  {t('paymentMethod')}
-                </TableHead>
-                <TableHead>{t('status')}</TableHead>
-                <TableHead className="text-right">{t('total')}</TableHead>
-                <TableHead className="text-right">{t('actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {orders.map((order) => (
-                <TableRow key={order.id}>
-                  <TableCell className="font-medium">
-                    #{order.id.slice(0, 8)}
-                    <span className="text-muted-foreground block text-xs font-normal sm:hidden">
-                      {formatDate(order.createdAt, locale, { withTime: false })}
-                    </span>
-                  </TableCell>
-                  <TableCell className="hidden sm:table-cell">
-                    {formatDate(order.createdAt, locale, { withTime: false })}
-                  </TableCell>
-                  <TableCell className="hidden md:table-cell">
-                    <PaymentMethodLabel paymentMethod={order.paymentMethod} />
-                  </TableCell>
-                  <TableCell>
-                    <OrderStateBadge order={order} />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {formatMoney(order.totalCents, locale)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Link
-                      href={{
-                        pathname: '/account/orders/[id]',
-                        params: { id: order.id },
-                      }}
-                      className={buttonVariants({
-                        variant: 'outline',
-                        size: 'sm',
-                      })}
-                    >
-                      {t('viewDetails')}
-                    </Link>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </Card>
-      </div>
+      <ul className="space-y-3">
+        {orders.map((order) => (
+          <li
+            key={order.id}
+            className="bg-card hover:border-primary/40 relative flex flex-wrap items-center gap-x-8 gap-y-3 rounded-2xl border p-5 transition-colors sm:px-6"
+          >
+            <div className="min-w-40 flex-1">
+              <p className="font-heading text-lg font-medium">
+                #{order.id.slice(0, 8)}
+              </p>
+              <p className="text-muted-foreground text-sm">
+                {formatDate(order.createdAt, locale, { withTime: false })} ·{' '}
+                {t('itemCount', { count: order.itemCount })}
+              </p>
+            </div>
+            <p className="text-muted-foreground text-sm max-md:hidden">
+              <PaymentMethodLabel paymentMethod={order.paymentMethod} />
+            </p>
+            <OrderStateBadge order={order} />
+            <p className="min-w-20 text-right font-medium tabular-nums max-sm:ml-auto">
+              {formatMoney(order.totalCents, locale)}
+            </p>
+            <Link
+              href={{
+                pathname: '/account/orders/[id]',
+                params: { id: order.id },
+              }}
+              className="text-brand focus-visible:after:ring-ring/50 inline-flex items-center gap-1 text-sm font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-[3px] max-sm:w-full"
+            >
+              {t('viewDetails')}
+              <ChevronRight className="size-4" />
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

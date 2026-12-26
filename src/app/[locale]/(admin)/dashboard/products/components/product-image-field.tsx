@@ -82,12 +82,9 @@ export function ProductImageField({
       name="image"
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
-          <FieldLabel htmlFor="product-image">
-            <ImageIcon className="size-4" />
-            {t('image')}
-          </FieldLabel>
+          <FieldLabel htmlFor="product-image">{t('image')}</FieldLabel>
           <div className="flex items-center gap-4">
-            <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-lg border-2 border-dashed">
+            <div className="relative size-24 shrink-0 overflow-hidden rounded-xl border border-dashed">
               {isReadingImage && (
                 <div className="bg-background/50 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-xs">
                   <Spinner className="text-brand size-6" />
@@ -102,8 +99,8 @@ export function ProductImageField({
                   sizes="96px"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <ImageIcon className="text-muted-foreground/50 h-8 w-8" />
+                <div className="flex size-full items-center justify-center">
+                  <ImageIcon className="text-muted-foreground/50 size-8" />
                 </div>
               )}
             </div>
@@ -140,7 +137,7 @@ export function ProductImageField({
                   disabled={isReadingImage}
                   onClick={handleRemove}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <Trash2 />
                   {t('removeImage')}
                 </Button>
               )}

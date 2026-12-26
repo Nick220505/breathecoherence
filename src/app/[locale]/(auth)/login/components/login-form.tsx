@@ -2,7 +2,6 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AtSign, Lock } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -81,65 +80,50 @@ export function LoginForm() {
       onChange={() => form.clearErrors('root')}
       className="space-y-6"
     >
-      <div className="enter-rise">
-        <TextField
-          control={form.control}
-          name="email"
-          label={t('email')}
-          icon={AtSign}
-          autoComplete="email"
-          type="email"
-          placeholder={t('placeholder.email')}
-          disabled={isPending}
-        />
-      </div>
+      <TextField
+        control={form.control}
+        name="email"
+        label={t('email')}
+        autoComplete="email"
+        type="email"
+        disabled={isPending}
+      />
 
-      <div className="enter-rise">
-        <TextField
-          control={form.control}
-          name="password"
-          label={t('password')}
-          icon={Lock}
-          type="password"
-          autoComplete="current-password"
-          placeholder={t('placeholder.password')}
-          disabled={isPending}
-        />
-        <div className="mt-2 text-right text-sm">
-          <Link
-            href="/forgot-password"
-            className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
-          >
-            {t('forgotPassword')}
-          </Link>
-        </div>
+      <TextField
+        control={form.control}
+        name="password"
+        label={t('password')}
+        type="password"
+        autoComplete="current-password"
+        disabled={isPending}
+      />
+      <div className="mt-2 text-right text-sm">
+        <Link
+          href="/forgot-password"
+          className="text-brand rounded-sm font-medium underline-offset-4 hover:underline"
+        >
+          {t('forgotPassword')}
+        </Link>
       </div>
 
       <FormError message={form.formState.errors.root?.message} />
 
-      <div className="enter-rise">
-        <Button
-          variant="brand"
-          type="submit"
-          disabled={isPending}
-          className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
-        >
-          {isPending ? (
-            <>
-              <Spinner />
-              {t('loading')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-      </div>
+      <Button type="submit" disabled={isPending} size="lg" className="w-full">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('loading')}
+          </>
+        ) : (
+          t('submit')
+        )}
+      </Button>
 
-      <div className="enter-rise text-muted-foreground mt-6 text-center text-sm">
+      <div className="text-muted-foreground text-sm">
         <span>{t('noAccount')}</span>{' '}
         <Link
           href="/register"
-          className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300 font-medium transition-colors"
+          className="text-brand rounded-sm font-medium underline-offset-4 hover:underline"
         >
           {t('register')}
         </Link>
