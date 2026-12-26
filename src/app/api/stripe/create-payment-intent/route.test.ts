@@ -57,7 +57,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -100,7 +100,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -131,7 +131,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -160,7 +160,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -194,7 +194,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -232,7 +232,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -269,7 +269,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -306,7 +306,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -343,7 +343,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -376,7 +376,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });

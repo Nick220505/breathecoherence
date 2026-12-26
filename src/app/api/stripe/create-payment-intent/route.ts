@@ -8,7 +8,7 @@ import {
 } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PaymentIntentResponse } from '@/features/checkout/types';
-import { paymentIntentRequestSchema } from '@/features/orders/validators';
+import { checkoutRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,
@@ -21,7 +21,7 @@ import type { ErrorResponse } from '@/lib/types';
 /**
  * Create payment intent
  * @description Create a pending order and a Stripe payment intent for checkout. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
- * @body PaymentIntentRequest
+ * @body CheckoutRequest
  * @response PaymentIntentResponse
  * @responseDescription Payment intent client secret and pending order id
  * @openapi
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { success, data, error } = paymentIntentRequestSchema.safeParse(body);
+    const { success, data, error } = checkoutRequestSchema.safeParse(body);
 
     if (!success) {
       return NextResponse.json<ErrorResponse>(

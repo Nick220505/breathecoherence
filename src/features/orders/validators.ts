@@ -77,12 +77,15 @@ const usStateField = z
   .refine((state) => US_STATES.some(({ value }) => value === state));
 
 export const checkoutSchema = z.object({
-  name: z.string().min(2).max(255),
+  name: z.string().trim().min(2).max(255),
   email: z.email().max(255),
-  address: z.string().min(5).max(500),
-  city: z.string().min(2).max(255),
+  address: z.string().trim().min(5).max(500),
+  city: z.string().trim().min(2).max(255),
   state: usStateField,
-  postalCode: z.string().regex(/^\d{5}(-\d{4})?$/),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}(-\d{4})?$/),
   orderNotes: z.string().max(1000).optional(),
 });
 
@@ -99,22 +102,6 @@ const checkoutItemsSchema = z
   )
   .min(1)
   .max(MAX_CHECKOUT_LINES);
-
-export const paymentIntentRequestSchema = z.object({
-  totalCents: z.number().int().min(0),
-  items: checkoutItemsSchema,
-  shippingDetails: z.object({
-    name: z.string().max(255),
-    email: z.email().max(255),
-    address: z.string().max(500),
-    city: z.string().max(255),
-    state: usStateField,
-    zipCode: z.string().max(20),
-    orderNotes: z.string().max(1000).optional(),
-  }),
-});
-
-export type PaymentIntentRequest = z.infer<typeof paymentIntentRequestSchema>;
 
 export const checkoutRequestSchema = z.object({
   totalCents: z.number().int().min(0),

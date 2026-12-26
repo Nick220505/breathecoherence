@@ -245,7 +245,7 @@ describe('checkoutService', () => {
         address: '1 Main Street',
         city: 'Miami',
         state: 'FL',
-        zipCode: '33101',
+        postalCode: '33101',
         orderNotes: 'Ring twice',
       },
     };

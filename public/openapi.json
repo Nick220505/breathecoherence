@@ -1658,100 +1658,6 @@
         },
         "required": ["orderId"]
       },
-      "PaymentIntentRequest": {
-        "type": "object",
-        "properties": {
-          "totalCents": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "items": {
-            "$ref": "#/components/schemas/checkoutItemsSchema"
-          },
-          "shippingDetails": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "maxLength": 255
-              },
-              "email": {
-                "type": "string",
-                "format": "email",
-                "maxLength": 255
-              },
-              "address": {
-                "type": "string",
-                "maxLength": 500
-              },
-              "city": {
-                "type": "string",
-                "maxLength": 255
-              },
-              "state": {
-                "$ref": "#/components/schemas/usStateField"
-              },
-              "zipCode": {
-                "type": "string",
-                "maxLength": 20
-              },
-              "orderNotes": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            },
-            "required": ["name", "email", "address", "city", "state", "zipCode"]
-          }
-        },
-        "required": ["totalCents", "items", "shippingDetails"]
-      },
-      "paymentIntentRequestSchema": {
-        "type": "object",
-        "properties": {
-          "totalCents": {
-            "type": "integer",
-            "minimum": 0
-          },
-          "items": {
-            "$ref": "#/components/schemas/checkoutItemsSchema"
-          },
-          "shippingDetails": {
-            "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "maxLength": 255
-              },
-              "email": {
-                "type": "string",
-                "format": "email",
-                "maxLength": 255
-              },
-              "address": {
-                "type": "string",
-                "maxLength": 500
-              },
-              "city": {
-                "type": "string",
-                "maxLength": 255
-              },
-              "state": {
-                "$ref": "#/components/schemas/usStateField"
-              },
-              "zipCode": {
-                "type": "string",
-                "maxLength": 20
-              },
-              "orderNotes": {
-                "type": "string",
-                "maxLength": 1000
-              }
-            },
-            "required": ["name", "email", "address", "city", "state", "zipCode"]
-          }
-        },
-        "required": ["totalCents", "items", "shippingDetails"]
-      },
       "PaymentIntentResponse": {
         "type": "object",
         "properties": {
@@ -3878,7 +3784,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PaymentIntentRequest"
+                "$ref": "#/components/schemas/CheckoutRequest"
               }
             }
           }

@@ -268,7 +268,7 @@ describe('Checkout card payment', () => {
         address: '123 Main St',
         city: 'Austin',
         state: 'TX',
-        zipCode: '78701',
+        postalCode: '78701',
         orderNotes: 'Ring twice',
       },
     });

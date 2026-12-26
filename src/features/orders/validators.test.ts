@@ -5,13 +5,11 @@ import {
   createReturnRequestSchema,
   decideReturnRequestSchema,
   checkoutSchema,
-  paymentIntentRequestSchema,
   checkoutRequestSchema,
   type OrderStatusUpdate,
   type CreateReturnRequest,
   returnRequestFormSchema,
   type Checkout,
-  type PaymentIntentRequest,
   type CheckoutRequest,
 } from './validators';
 
@@ -240,6 +238,28 @@ describe('Order Validators', () => {
       },
     );
 
+    test.each(['name', 'address', 'city', 'postalCode'])(
+      'rejects only spaces as the %s',
+      (field) => {
+        const result = checkoutSchema.safeParse({
+          ...validData,
+          [field]: ' '.repeat(10),
+        });
+        expect(result.success).toBe(false);
+      },
+    );
+
+    test('removes the spaces around the delivery details', () => {
+      const result = checkoutSchema.safeParse({
+        ...validData,
+        name: ' John Doe ',
+        address: ' 123 Main St ',
+        city: ' New York ',
+        postalCode: ' 10001 ',
+      });
+      expect(result.data).toEqual(validData);
+    });
+
     test('rejects invalid postal code format', () => {
       const result = checkoutSchema.safeParse({
         ...validData,
@@ -257,172 +277,9 @@ describe('Order Validators', () => {
     });
   });
 
-  describe('paymentIntentRequestSchema', () => {
-    const validData: PaymentIntentRequest = {
-      totalCents: 10_000,
-      items: [
-        {
-          id: 'prod-1',
-          quantity: 2,
-        },
-      ],
-      shippingDetails: {
-        name: 'John Doe',
-        email: 'john@example.com',
-        address: '123 Main St',
-        city: 'New York',
-        state: 'NY',
-        zipCode: '10001',
-      },
-    };
-
-    test('keeps the order notes', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        shippingDetails: {
-          ...validData.shippingDetails,
-          orderNotes: 'Ring twice',
-        },
-      });
-      expect(result.data?.shippingDetails.orderNotes).toBe('Ring twice');
-    });
-
-    test('rejects a state that does not exist', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        shippingDetails: { ...validData.shippingDetails, state: 'ZZ' },
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects order notes over the limit', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        shippingDetails: {
-          ...validData.shippingDetails,
-          orderNotes: 'x'.repeat(1001),
-        },
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('accepts valid payment intent request', () => {
-      const result = paymentIntentRequestSchema.safeParse(validData);
-      expect(result.success).toBe(true);
-    });
-
-    test('rejects negative amount', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        totalCents: -10_000,
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects empty items array', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [],
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects item with non-positive quantity', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [
-          {
-            id: 'prod-1',
-            quantity: 0,
-          },
-        ],
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects invalid shipping email', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        shippingDetails: {
-          ...validData.shippingDetails,
-          email: 'invalid-email',
-        },
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('accepts custom blend selection', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [
-          {
-            id: 'prod-1',
-            quantity: 2,
-            customBlend: {
-              base: 'brandy',
-              essenceIds: ['essence-1', 'essence-2'],
-            },
-          },
-        ],
-      });
-      expect(result.success).toBe(true);
-    });
-
-    test('rejects custom blend with duplicate essence IDs', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [
-          {
-            id: 'prod-1',
-            quantity: 2,
-            customBlend: {
-              base: 'brandy',
-              essenceIds: ['essence-1', 'essence-1'],
-            },
-          },
-        ],
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects custom blend with less than 2 essences', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [
-          {
-            id: 'prod-1',
-            quantity: 2,
-            customBlend: {
-              base: 'brandy',
-              essenceIds: ['essence-1'],
-            },
-          },
-        ],
-      });
-      expect(result.success).toBe(false);
-    });
-
-    test('rejects custom blend with more than 7 essences', () => {
-      const result = paymentIntentRequestSchema.safeParse({
-        ...validData,
-        items: [
-          {
-            id: 'prod-1',
-            quantity: 2,
-            customBlend: {
-              base: 'brandy',
-              essenceIds: ['1', '2', '3', '4', '5', '6', '7', '8'],
-            },
-          },
-        ],
-      });
-      expect(result.success).toBe(false);
-    });
-  });
-
   describe('checkoutRequestSchema', () => {
     const validData: CheckoutRequest = {
-      totalCents: 10_600,
+      totalCents: 10_000,
       items: [
         {
           id: 'prod-1',
@@ -439,15 +296,145 @@ describe('Order Validators', () => {
       },
     };
 
+    test('keeps the order notes', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: {
+          ...validData.shippingDetails,
+          orderNotes: 'Ring twice',
+        },
+      });
+      expect(result.data?.shippingDetails.orderNotes).toBe('Ring twice');
+    });
+
+    test('rejects a state that does not exist', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: { ...validData.shippingDetails, state: 'ZZ' },
+      });
+      expect(result.success).toBe(false);
+    });
+
+    test('rejects order notes over the limit', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: {
+          ...validData.shippingDetails,
+          orderNotes: 'x'.repeat(1001),
+        },
+      });
+      expect(result.success).toBe(false);
+    });
+
     test('accepts a valid request', () => {
       const result = checkoutRequestSchema.safeParse(validData);
       expect(result.success).toBe(true);
+    });
+
+    test('rejects negative amount', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        totalCents: -10_000,
+      });
+      expect(result.success).toBe(false);
     });
 
     test('rejects empty items array', () => {
       const result = checkoutRequestSchema.safeParse({
         ...validData,
         items: [],
+      });
+      expect(result.success).toBe(false);
+    });
+
+    test('rejects item with non-positive quantity', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        items: [
+          {
+            id: 'prod-1',
+            quantity: 0,
+          },
+        ],
+      });
+      expect(result.success).toBe(false);
+    });
+
+    test('rejects invalid shipping email', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: {
+          ...validData.shippingDetails,
+          email: 'invalid-email',
+        },
+      });
+      expect(result.success).toBe(false);
+    });
+
+    test('accepts custom blend selection', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        items: [
+          {
+            id: 'prod-1',
+            quantity: 2,
+            customBlend: {
+              base: 'brandy',
+              essenceIds: ['essence-1', 'essence-2'],
+            },
+          },
+        ],
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test('rejects custom blend with duplicate essence IDs', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        items: [
+          {
+            id: 'prod-1',
+            quantity: 2,
+            customBlend: {
+              base: 'brandy',
+              essenceIds: ['essence-1', 'essence-1'],
+            },
+          },
+        ],
+      });
+      expect(result.success).toBe(false);
+    });
+
+    test('rejects custom blend with less than 2 essences', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        items: [
+          {
+            id: 'prod-1',
+            quantity: 2,
+            customBlend: {
+              base: 'brandy',
+              essenceIds: ['essence-1'],
+            },
+          },
+        ],
+      });
+      expect(result.success).toBe(false);
+    });
+
+    test('rejects custom blend with more than 7 essences', () => {
+      const result = checkoutRequestSchema.safeParse({
+        ...validData,
+        items: [
+          {
+            id: 'prod-1',
+            quantity: 2,
+            customBlend: {
+              base: 'brandy',
+              essenceIds: ['1', '2', '3', '4', '5', '6', '7', '8'],
+            },
+          },
+        ],
       });
       expect(result.success).toBe(false);
     });
@@ -460,13 +447,10 @@ describe('Order Validators', () => {
       expect(result.success).toBe(false);
     });
 
-    test('validates shipping details through checkout schema', () => {
+    test('rejects a delivery address without a street', () => {
       const result = checkoutRequestSchema.safeParse({
         ...validData,
-        shippingDetails: {
-          ...validData.shippingDetails,
-          email: 'invalid-email',
-        },
+        shippingDetails: { ...validData.shippingDetails, address: '' },
       });
       expect(result.success).toBe(false);
     });

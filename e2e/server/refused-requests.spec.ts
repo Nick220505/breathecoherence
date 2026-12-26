@@ -19,7 +19,6 @@ const checkout = {
     address: '1 Test Street',
     city: 'Miami',
     state: 'FL',
-    zipCode: '33101',
     postalCode: '33101',
   },
 };
@@ -280,6 +279,10 @@ test('no payment method accepts an order that is not correct', async ({
     { status: 409, items: [{ id: soldOut.id, quantity: 1 }] },
     { status: 409, items: checkout.items, totalCents: 1 },
     { status: 400, items: [{ id: essences[0].id, quantity: 1 }] },
+    {
+      status: 400,
+      shippingDetails: { ...checkout.shippingDetails, address: '      ' },
+    },
   ];
   for (const path of [
     '/api/orders/physical-payment',
