@@ -1282,7 +1282,9 @@
     "loading": "Cargando"
   },
   "ProductDetails": {
-    "backToStore": "Volver a la Tienda",
+    "backToStore": "Volver a la Tienda"
+  },
+  "ProductPurchase": {
     "selectOption": "Selecciona una opción",
     "base": {
       "label": "Base",
