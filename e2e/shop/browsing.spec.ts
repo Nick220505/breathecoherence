@@ -113,3 +113,24 @@ test.describe('on a phone', () => {
     ).toBeVisible();
   });
 });
+
+for (const [language, address] of [
+  ['English', '/en/store'],
+  ['Spanish', '/es/tienda'],
+]) {
+  test(`a shared link shows the image of the store in ${language}`, async ({
+    page,
+    request,
+  }) => {
+    await page.goto(address);
+    const imageAddress = await page
+      .locator('meta[property="og:image"]')
+      .getAttribute('content');
+    const { pathname, search } = new URL(imageAddress ?? '');
+    expect(pathname).toBe(`/${address.slice(1, 3)}/opengraph-image`);
+
+    const image = await request.get(`${pathname}${search}`);
+    expect(image.status()).toBe(200);
+    expect(image.headers()['content-type']).toBe('image/png');
+  });
+}
