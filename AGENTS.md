@@ -924,7 +924,7 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 `cacheComponents` is on: Next.js prerenders every page and leaves only the parts that need the request for later. The saved catalog of the store has its own rules in `src/features/products/AGENTS.md`.
 
 - **Values that change on their own** (`new Date()`, `Math.random()`, `crypto.randomUUID()`) stop the build when a prerendered component uses them. Use the index as the key of a skeleton, and a cached function such as `getCurrentYear` for a date.
-- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout that waits for the session exports `instant = false`.
+- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout checks the session in a component inside `<Suspense>`, so the page answers right away.
 - **`GET` route handlers** without a `request` read before the `try` start with `await connection()`, so the build does not run them.
 - **`partialPrefetching` stays off:** with it, Next.js renders every visited page twice, which doubled the page size and the queries.
 - **Pages stay mounted after leaving them:** React hides the last pages instead of removing them, so their state survives. Routes with forms, payments or personal data have a `template.tsx` with `ResetOnLeave`, which clears that state. Signing out loads the home page again to discard them all. Create ids with `useId`, because a hidden page can have the same one.

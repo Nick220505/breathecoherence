@@ -1,41 +1,32 @@
+import { use } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import AccountLayout, { metadata } from './layout';
 
-const { mockGetSession, mockRedirect } = vi.hoisted(() => ({
-  mockGetSession: vi.fn(),
-  mockRedirect: vi.fn(),
+const { sessionQuery } = vi.hoisted(() => ({
+  sessionQuery: { current: Promise.resolve() },
 }));
 
-vi.mock('next-intl/server', () => ({ getLocale: () => Promise.resolve('es') }));
-vi.mock('@/i18n/navigation', () => ({ redirect: mockRedirect }));
-vi.mock('@/features/auth/service', () => ({
-  authService: { getSession: mockGetSession },
+vi.mock('./components/signed-in-only', () => ({
+  SignedInOnly: ({ children }: { children: React.ReactNode }) => {
+    use(sessionQuery.current);
+    return children;
+  },
 }));
 
-afterEach(() => {
-  cleanup();
-  vi.clearAllMocks();
-});
+afterEach(cleanup);
 
 describe('AccountLayout', () => {
-  test('shows the account to its owner', async () => {
-    mockGetSession.mockResolvedValue({ user: { id: 'user-1', role: 'USER' } });
+  test('hides the page until the session is checked', () => {
+    sessionQuery.current = new Promise(() => {});
 
-    render(await AccountLayout({ children: <p>my orders</p> }));
+    const { container } = render(<AccountLayout>private page</AccountLayout>);
 
-    expect(screen.getByText('my orders')).toBeVisible();
-    expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  test('sends a visitor to sign in, in the language of the page', async () => {
-    mockGetSession.mockResolvedValue(null);
-
-    render(await AccountLayout({ children: <p>my orders</p> }));
-
-    expect(mockRedirect).toHaveBeenCalledWith({ href: '/login', locale: 'es' });
-    expect(screen.queryByText('my orders')).not.toBeInTheDocument();
+    expect(screen.queryByText('private page')).not.toBeInTheDocument();
+    expect(
+      container.querySelector('[data-slot="skeleton"]'),
+    ).toBeInTheDocument();
   });
 
   test('stays out of the search engines', () => {

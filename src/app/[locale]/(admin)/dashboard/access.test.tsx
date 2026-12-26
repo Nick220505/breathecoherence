@@ -5,7 +5,7 @@ import type { UserRole } from '@/features/auth/types';
 
 import ActivityPage from './activity/page';
 import CategoriesPage from './categories/page';
-import DashboardLayout from './layout';
+import { DashboardFrame } from './components/dashboard-frame';
 import OrdersPage from './orders/page';
 import DashboardPage from './page';
 import ProductsPage from './products/page';
@@ -67,7 +67,7 @@ const props = { searchParams: Promise.resolve({}) };
 const staff: UserRole[] = ['EMPLOYEE', 'ADMIN'];
 
 const pages: [string, () => Promise<unknown>, UserRole[]][] = [
-  ['the frame', () => DashboardLayout({ children: null }), staff],
+  ['the frame', () => DashboardFrame({ children: null }), staff],
   ['the home page', DashboardPage, staff],
   ['the products', ProductsPage, staff],
   ['the categories', CategoriesPage, staff],
