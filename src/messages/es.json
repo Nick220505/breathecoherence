@@ -110,6 +110,7 @@
       "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
       "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
     },
+    "alreadyConfirmed": "Este correo ya estaba confirmado. Inicia sesión para continuar.",
     "existingAccount": "Si ya tenías una cuenta con este correo, te enviamos las instrucciones para entrar."
   },
   "ForgotPasswordPage": {
