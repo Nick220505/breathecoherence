@@ -12,6 +12,7 @@
     "lint:fix": "eslint --fix .",
     "format": "prettier --write .",
     "prepare": "husky",
+    "auth:generate": "npx --yes auth@1.7 generate --config src/auth.ts --output src/features/auth/schema.ts --yes",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio",

@@ -71,12 +71,14 @@ import { userService } from '@/features/users/service';
 import {
   adminUserUpdateSchema,
   createUserSchema,
+  localeSchema,
   removeUserSchema,
   setUserRoleSchema,
   suspendUserSchema,
   updateProfileSchema,
 } from '@/features/users/validators';
 import { getPathname } from '@/i18n/navigation';
+import { routing } from '@/i18n/routing';
 import { db } from '@/lib/drizzle';
 import { sendEmail } from '@/lib/email';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
@@ -193,6 +195,11 @@ export const auth = betterAuth({
         defaultValue: 'USER',
         input: false,
       },
+      locale: {
+        type: [...routing.locales],
+        required: false,
+        validator: { input: localeSchema },
+      },
     },
   },
   emailAndPassword: {
@@ -224,6 +231,7 @@ export const auth = betterAuth({
       banned: false,
       banReason: null,
       banExpires: null,
+      locale: null,
       ...additionalFields,
       id,
     }),

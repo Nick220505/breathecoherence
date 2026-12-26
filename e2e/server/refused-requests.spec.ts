@@ -48,7 +48,6 @@ interface Endpoint {
 }
 
 const endpoints: Endpoint[] = [
-  { method: 'PUT', path: '/api/account/locale', data: { locale: 'en' } },
   { method: 'GET', path: '/api/notifications' },
   {
     method: 'POST',
