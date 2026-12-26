@@ -220,7 +220,46 @@ describe('registration', () => {
     expect(Object.keys(existing.answer.user).toSorted()).toEqual(
       Object.keys(created.answer.user).toSorted(),
     );
+    expect(existing.answer.user.locale).toBe(created.answer.user.locale);
   });
+});
+
+describe('language', () => {
+  test('a person saves the language of their emails', async () => {
+    const { user, send } = await signInAs('USER');
+
+    const saved = await send('/update-user', { locale: 'es' });
+    const unknown = await send('/update-user', { locale: 'fr' });
+    const { answer: session } = await send('/get-session');
+
+    expect(saved.status).toBe(200);
+    expect(unknown).toMatchObject({
+      status: 400,
+      answer: { code: 'VALIDATION_ERROR' },
+    });
+    expect(session.user.locale).toBe('es');
+    expect(await findUser(user.id)).toMatchObject({ locale: 'es' });
+  });
+
+  test.each(['es', 'fr'])(
+    'registering with the language %s does not reveal that an email has an account',
+    async (locale) => {
+      const { user } = await signInAs('USER');
+
+      const existing = await openBrowser()('/sign-up/email', {
+        ...registration,
+        email: user.email,
+        locale,
+      });
+      const created = await openBrowser()('/sign-up/email', {
+        ...registration,
+        locale,
+      });
+
+      expect(existing.status).toBe(created.status);
+      expect(existing.answer.user?.locale).toBe(created.answer.user?.locale);
+    },
+  );
 });
 
 describe('passwords', () => {

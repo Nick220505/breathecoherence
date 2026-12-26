@@ -235,6 +235,7 @@ breathecoherence/
 - `npm run test:database` - Run the repository tests against a local PostgreSQL database
 - `npm run test:browser` - Run the browser tests
 - `npm run test:browser:coverage` - Run the browser tests and check their coverage
+- `npm run auth:generate` - Generate the Better Auth tables from `src/auth.ts` (see `src/features/auth/AGENTS.md`)
 - `npm run db:generate` - Generate Drizzle migrations from schema changes
 - `npm run db:migrate` - Apply pending Drizzle migrations
 - `npm run db:studio` - Open Drizzle Studio

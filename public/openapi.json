@@ -927,6 +927,9 @@
         "required": ["email"]
       },
       "id": {},
+      "localeSchema": {
+        "type": "string"
+      },
       "LocalizedOrder": {
         "type": "object",
         "properties": {
@@ -2646,24 +2649,6 @@
           "customerEmail"
         ]
       },
-      "UpdateLocale": {
-        "type": "object",
-        "properties": {
-          "locale": {
-            "type": "string"
-          }
-        },
-        "required": ["locale"]
-      },
-      "updateLocaleSchema": {
-        "type": "object",
-        "properties": {
-          "locale": {
-            "type": "string"
-          }
-        },
-        "required": ["locale"]
-      },
       "UpdateProduct": {
         "type": "object",
         "properties": {
@@ -2924,29 +2909,6 @@
     }
   ],
   "paths": {
-    "/account/locale": {
-      "put": {
-        "operationId": "put-account-locale",
-        "summary": "Save my language",
-        "description": "Save the language of the signed-in person, used for the emails that are sent later",
-        "tags": ["Account"],
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateLocale"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Language saved"
-          }
-        }
-      }
-    },
     "/auth/{all}": {
       "get": {
         "operationId": "get-auth-{all}",
@@ -4132,9 +4094,6 @@
     }
   },
   "tags": [
-    {
-      "name": "Account"
-    },
     {
       "name": "Auth"
     },
