@@ -723,35 +723,32 @@
   },
   "CreateUserDialog": {
     "addUser": "Agregar Usuario",
-    "formDescription": "Formulario para agregar un nuevo usuario",
+    "formDescription": "La persona recibe un correo para crear su propia contraseña.",
     "createdTitle": "Usuario Creado",
-    "createdDescription": "El usuario \"{name}\" ha sido creado exitosamente.",
+    "createdDescription": "Enviamos a {name} un correo para crear su contraseña.",
+    "invitationNotSent": "No pudimos enviar el correo a {name}. Pídele que cree su contraseña con \"¿Olvidaste tu contraseña?\" en la página de inicio de sesión.",
     "adding": "Creando usuario",
     "add": "Crear",
     "cancel": "Cancelar",
     "validation": {
       "nameMin": "El nombre debe tener al menos 1 carácter",
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
-      "passwordMin": "La contraseña debe tener al menos 8 caracteres",
       "roleInvalid": "Por favor, selecciona un rol válido"
     },
     "error": "Error al crear el usuario. Por favor, inténtalo de nuevo.",
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "Ya existe un usuario con este correo electrónico.",
       "INVALID_EMAIL": "Por favor, introduce una dirección de correo electrónico válida",
-      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "No tienes permiso para crear usuarios.",
-      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra."
+      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "No tienes permiso para crear usuarios."
     }
   },
   "UserFormFields": {
     "name": "Nombre del Usuario",
     "email": "Correo Electrónico",
-    "password": "Contraseña",
     "role": "Rol",
     "placeholder": {
       "name": "Ingresa el nombre del usuario",
       "email": "Ingresa el correo electrónico del usuario",
-      "password": "Ingresa la contraseña",
       "role": "Selecciona el rol"
     },
     "roles": {
@@ -1744,6 +1741,13 @@
     },
     "expiration": "Este código vence en {minutes} minutos.",
     "ignore": "Si no solicitaste este código, ignora este correo."
+  },
+  "InvitationEmail": {
+    "subject": "Tu cuenta de {companyName} está lista",
+    "heading": "Te damos la bienvenida, {name}",
+    "instructions": "Creamos una cuenta de {companyName} para ti con este correo. Para entrar, primero crea tu contraseña: escribe este correo en la página del botón y te enviaremos un código.",
+    "createPassword": "Crear mi contraseña",
+    "ignore": "Si no esperabas esta cuenta, ignora este correo. Nadie puede entrar sin una contraseña."
   },
   "AccountExistsEmail": {
     "subject": "Ya tienes una cuenta en {companyName}",

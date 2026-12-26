@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
-import { LEAKED_PASSWORD } from '../services/settings';
+import { UNREACHABLE_EMAIL_PREFIX } from '../services/settings';
 import { createOrder, createUser } from '../support/database';
+import { waitForCode, waitForEmail } from '../support/services';
 import { getSessionFile, PASSWORD, staff } from '../support/users';
 
 test.use({ storageState: getSessionFile('admin') });
@@ -19,12 +20,6 @@ test('an administrator creates, promotes and deletes a user', async ({
   const form = page.getByRole('dialog');
   await form.getByLabel('User Name').fill('Uma User');
   await form.getByLabel('Email').fill(email);
-  await form.getByLabel('Password').fill(LEAKED_PASSWORD);
-  await form.getByRole('button', { name: 'Create' }).click();
-  await expect(
-    form.getByText(/^This password appears in a public data leak/),
-  ).toBeVisible();
-  await form.getByLabel('Password').fill(PASSWORD);
   await form.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByText('User Created')).toBeVisible();
   await expect(getRow(page, email).getByText('Customer')).toBeVisible();
@@ -52,6 +47,55 @@ test('an administrator creates, promotes and deletes a user', async ({
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('User Deleted')).toBeVisible();
   await expect(getRow(page, email)).toHaveCount(0);
+});
+
+test('a new user creates their own password from the invitation', async ({
+  page,
+  openWindow,
+}) => {
+  const email = `${crypto.randomUUID()}@example.com`;
+  await page.goto('/en/dashboard/users');
+  await page.getByRole('button', { name: 'Add User' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('User Name').fill('Ivan Invited');
+  await form.getByLabel('Email').fill(email);
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(
+    page.getByText('We sent Ivan Invited an email to create their password.'),
+  ).toBeVisible();
+  const { html } = await waitForEmail(email, /account is ready/);
+  const invitationUrl = /href="([^"]*\/en\/forgot-password)"/.exec(html)?.[1];
+
+  const visitor = await openWindow();
+  await visitor.goto(invitationUrl ?? '');
+  await visitor
+    .getByRole('main')
+    .getByRole('textbox', { name: 'Email' })
+    .fill(email);
+  await visitor.getByRole('button', { name: 'Send Reset Code' }).click();
+  await visitor
+    .getByLabel('Reset code')
+    .fill(await waitForCode(email, 'Reset your password'));
+  await visitor.getByLabel('New Password', { exact: true }).fill(PASSWORD);
+  await visitor.getByLabel('Confirm New Password').fill(PASSWORD);
+  await visitor.getByRole('button', { name: 'Reset Password' }).click();
+  await expect(visitor).toHaveURL(/\/en\/login/);
+});
+
+test('an administrator is told when the invitation is not sent', async ({
+  page,
+}) => {
+  const email = `${UNREACHABLE_EMAIL_PREFIX}-${crypto.randomUUID()}@example.com`;
+  await page.goto('/en/dashboard/users');
+  await page.getByRole('button', { name: 'Add User' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('User Name').fill('Nico Notold');
+  await form.getByLabel('Email').fill(email);
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(
+    page.getByText(/We could not send the email to Nico Notold/),
+  ).toBeVisible();
+  await expect(getRow(page, email)).toBeVisible();
 });
 
 test('some users are protected', async ({ page }) => {

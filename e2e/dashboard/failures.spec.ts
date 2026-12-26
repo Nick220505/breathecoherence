@@ -73,7 +73,6 @@ test('the user forms explain that the server did not answer', async ({
   ).toBeVisible();
   await form.getByLabel('User Name').fill('Nobody');
   await form.getByLabel('Email').fill('nobody@example.com');
-  await form.getByLabel('Password').fill('a-password-for-tests');
   await form.getByRole('button', { name: 'Create' }).click();
   await expect(
     form.getByText('Failed to create user. Please try again.'),

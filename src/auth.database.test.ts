@@ -39,6 +39,11 @@ vi.mock('@/components/email-templates/account-exists-email', () => ({
   AccountExistsEmail: () => null,
 }));
 
+vi.mock('@/components/email-templates/invitation-email', () => ({
+  getInvitationEmailSubject: () => 'invitation',
+  InvitationEmail: () => null,
+}));
+
 const ORIGIN = 'http://localhost:3000';
 const EMAIL = 'camila@example.com';
 const PASSWORD = 'safe-password';
@@ -335,7 +340,11 @@ describe('administration', () => {
   test('records a new account created with a role', async () => {
     const { user, send } = await signInAsAdmin();
 
-    await send('/admin/create-user', { ...registration, role: 'EMPLOYEE' });
+    await send('/admin/create-user', {
+      name: registration.name,
+      email: EMAIL,
+      role: 'EMPLOYEE',
+    });
     await openBrowser()('/sign-up/email', {
       ...registration,
       email: 'visitor@example.com',
@@ -351,6 +360,32 @@ describe('administration', () => {
         newValue: 'EMPLOYEE',
       }),
     ]);
+  });
+
+  test('an invited person chooses the first password', async () => {
+    const { send } = await signInAsAdmin();
+    await send('/admin/create-user', {
+      name: registration.name,
+      email: EMAIL,
+      role: 'EMPLOYEE',
+      data: { emailVerified: true },
+    });
+    expect(getLastEmail()).toMatchObject({ to: EMAIL, subject: 'invitation' });
+    const visitor = openBrowser();
+    const beforePassword = await visitor('/sign-in/email', signIn);
+
+    await visitor('/email-otp/request-password-reset', { email: EMAIL });
+    const { react: otp } = getLastEmail();
+    const reset = await visitor('/email-otp/reset-password', {
+      email: EMAIL,
+      otp,
+      password: PASSWORD,
+    });
+    const afterPassword = await visitor('/sign-in/email', signIn);
+
+    expect(beforePassword.status).toBe(401);
+    expect(reset.status).toBe(200);
+    expect(afterPassword.status).toBe(200);
   });
 
   test('administrators cannot remove their own role', async () => {

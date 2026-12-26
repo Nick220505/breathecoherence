@@ -15,7 +15,6 @@ describe('User Validators', () => {
     const validData: CreateUser = {
       name: 'John Doe',
       email: 'john@example.com',
-      password: 'password123',
       role: 'USER',
     };
 
@@ -59,17 +58,6 @@ describe('User Validators', () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0].path).toContain('email');
-      }
-    });
-
-    test('rejects a password shorter than 8 characters', () => {
-      const result = createUserSchema.safeParse({
-        ...validData,
-        password: '1234567',
-      });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0].path).toContain('password');
       }
     });
   });

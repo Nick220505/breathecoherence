@@ -56,6 +56,12 @@ export const signUpAnswerSchema = z.object({
 
 export type SignUpAnswer = z.infer<typeof signUpAnswerSchema>;
 
+export const createdUserSchema = z.object({
+  user: z.object({ name: z.string(), email: z.email() }),
+});
+
+export type CreatedUser = z.infer<typeof createdUserSchema>;
+
 export const verifySchema = z.object({
   email: z.email(),
   code: verificationCodeSchema,

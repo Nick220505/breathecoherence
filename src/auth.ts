@@ -19,12 +19,17 @@ import { verifyPassword } from 'better-auth/crypto';
 import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, emailOTP, openAPI, twoFactor } from 'better-auth/plugins';
+import type { Locale } from 'next-intl';
 import { z } from 'zod';
 
 import {
   AccountExistsEmail,
   getAccountExistsEmailSubject,
 } from '@/components/email-templates/account-exists-email';
+import {
+  getInvitationEmailSubject,
+  InvitationEmail,
+} from '@/components/email-templates/invitation-email';
 import {
   getVerificationEmailSubject,
   VerificationEmail,
@@ -53,6 +58,7 @@ import {
 } from '@/features/auth/permissions';
 import {
   changeEmailSchema,
+  createdUserSchema,
   loginSchema,
   newPasswordSchema,
   signUpAnswerSchema,
@@ -78,6 +84,7 @@ import {
 import { getPathname } from '@/i18n/navigation';
 import { db } from '@/lib/drizzle';
 import { sendEmail } from '@/lib/email';
+import { reportError } from '@/lib/error-alerts';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
 import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
 
@@ -90,7 +97,6 @@ const NEW_PASSWORD_PATHS = [
   '/change-password',
   '/reset-password',
   '/email-otp/reset-password',
-  '/admin/create-user',
 ];
 const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
@@ -104,6 +110,12 @@ const sendRequiredEmail = async (email: Parameters<typeof sendEmail>[0]) => {
     throw error;
   }
 };
+
+const getPageUrl = (
+  href: '/login' | '/forgot-password',
+  locale: Locale,
+  { baseURL }: Pick<GenericEndpointContext['context'], 'baseURL'>,
+) => new URL(getPathname({ href, locale }), baseURL).toString();
 
 const parseBody = <Schema extends z.ZodType>(
   schema: Schema,
@@ -172,6 +184,33 @@ const getPendingUserId = async ({
   return isPasswordValid ? pendingUser?.user.id : undefined;
 };
 
+const inviteCreatedUser = async ({
+  path,
+  headers,
+  context,
+}: AnsweredEndpointContext) => {
+  if (path !== '/admin/create-user') return;
+
+  const { success, data } = createdUserSchema.safeParse(context.returned);
+  if (!success) return;
+
+  const locale = resolveLocale(headers?.get(LOCALE_HEADER));
+  try {
+    await sendRequiredEmail({
+      to: data.user.email,
+      subject: await getInvitationEmailSubject(COMPANY_NAME, locale),
+      react: await InvitationEmail({
+        companyName: COMPANY_NAME,
+        name: data.user.name,
+        createPasswordUrl: getPageUrl('/forgot-password', locale, context),
+        locale,
+      }),
+    });
+  } catch (error) {
+    reportError('Error sending an invitation:', error);
+  }
+};
+
 export const auth = betterAuth({
   appName: COMPANY_NAME,
   baseURL: {
@@ -205,17 +244,15 @@ export const auth = betterAuth({
     revokeSessionsOnPasswordReset: true,
     onExistingUserSignUp: async ({ user }, request) => {
       const locale = resolveLocale(request?.headers.get(LOCALE_HEADER));
-      const { baseURL } = getCurrentAuthEndpointContext().context;
-      const getUrl = (href: '/login' | '/forgot-password') =>
-        new URL(getPathname({ href, locale }), baseURL).toString();
+      const { context } = getCurrentAuthEndpointContext();
 
       await sendRequiredEmail({
         to: user.email,
         subject: await getAccountExistsEmailSubject(COMPANY_NAME, locale),
         react: await AccountExistsEmail({
           companyName: COMPANY_NAME,
-          loginUrl: getUrl('/login'),
-          resetPasswordUrl: getUrl('/forgot-password'),
+          loginUrl: getPageUrl('/login', locale, context),
+          resetPasswordUrl: getPageUrl('/forgot-password', locale, context),
           locale,
         }),
       });
@@ -390,7 +427,9 @@ export const auth = betterAuth({
 
       if (ctx.path === '/admin/create-user') {
         const { name } = parseBody(
-          createUserSchema.pick({ name: true, password: true }),
+          createUserSchema
+            .pick({ name: true })
+            .extend({ password: z.never().optional() }),
           ctx.body,
         );
         return { context: { body: { name } } };
@@ -418,6 +457,8 @@ export const auth = betterAuth({
         );
         await ctx.setSignedCookie(name, pendingUserId, secret, attributes);
       }
+
+      await inviteCreatedUser(ctx);
 
       if (!(await requiredEmailFailed.get())) return;
 

@@ -29,7 +29,11 @@ interface RequestOptions {
 
 interface TranslationOptions {
   locale: Locale;
-  namespace: 'AccountExistsEmail' | 'EmailLayout' | 'VerificationEmail';
+  namespace:
+    | 'AccountExistsEmail'
+    | 'EmailLayout'
+    | 'InvitationEmail'
+    | 'VerificationEmail';
 }
 
 const { database, mockAfter, mockUserRepository } = vi.hoisted(() => {
@@ -736,18 +740,36 @@ describe('Auth API Route', () => {
       );
     });
 
-    test('checks the name and the password of a new user', async () => {
-      const { cookie } = await signInAs('ADMIN');
-      const newUser = {
-        name: ' Luis ',
-        email: 'luis@example.com',
-        password,
-        role: 'EMPLOYEE',
-      };
+    const newUser = {
+      name: ' Luis ',
+      email: 'luis@example.com',
+      role: 'EMPLOYEE',
+    };
 
-      const shortPassword = await post(
+    test('invites a new user to create their own password', async () => {
+      const { cookie } = await signInAs('ADMIN');
+
+      const created = await post('/admin/create-user', newUser, { cookie });
+
+      expect(created.status).toBe(200);
+      const { id, name, role } = getUser('luis@example.com');
+      expect({ name, role }).toEqual({ name: 'Luis', role: 'EMPLOYEE' });
+      expect(database.account.some(({ userId }) => userId === id)).toBe(false);
+      expect(sendEmail).toHaveBeenLastCalledWith(
+        expect.objectContaining({ to: 'luis@example.com' }),
+      );
+      const html = await getLastEmailHtml();
+      expect(html).toContain('Te damos la bienvenida, Luis');
+      expect(html).toContain(`href="${origin}/es/forgot-password"`);
+    });
+
+    test('checks the name and refuses a password chosen by the administrator', async () => {
+      const { cookie } = await signInAs('ADMIN');
+      vi.mocked(sendEmail).mockClear();
+
+      const withPassword = await post(
         '/admin/create-user',
-        { ...newUser, password: '1234567' },
+        { ...newUser, password },
         { cookie },
       );
       const blankName = await post(
@@ -755,15 +777,21 @@ describe('Auth API Route', () => {
         { ...newUser, name: ' ' },
         { cookie },
       );
-      const created = await post('/admin/create-user', newUser, { cookie });
 
-      expect(shortPassword.status).toBe(400);
+      expect(withPassword.status).toBe(400);
       expect(blankName.status).toBe(400);
-      expect(created.status).toBe(200);
-      expect(getUser('luis@example.com')).toMatchObject({
-        name: 'Luis',
-        role: 'EMPLOYEE',
-      });
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    test('keeps the new user and says so when the invitation cannot be sent', async () => {
+      const { cookie } = await signInAs('ADMIN');
+      vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend is down'));
+
+      const response = await post('/admin/create-user', newUser, { cookie });
+
+      expect(response.status).toBe(503);
+      expect(await getErrorCode(response)).toBe('EmailNotSentError');
+      expect(getUser('luis@example.com').role).toBe('EMPLOYEE');
     });
 
     test('does not reveal anything about other people to someone who is not an administrator', async () => {

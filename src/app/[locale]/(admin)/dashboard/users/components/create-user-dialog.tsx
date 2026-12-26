@@ -28,7 +28,6 @@ import { UserFormFields } from './user-form-fields';
 const ERROR_FIELDS: Partial<Record<string, keyof CreateUser>> = {
   USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'email',
   INVALID_EMAIL: 'email',
-  PASSWORD_COMPROMISED: 'password',
 };
 
 interface CreateUserDialogProps extends ControlledDialogProps {}
@@ -55,27 +54,24 @@ export function CreateUserDialog({
         if (path === 'role' && issue.code === 'invalid_value') {
           return t('validation.roleInvalid');
         }
-        if (path === 'password' && issue.code === 'too_small') {
-          return t('validation.passwordMin');
-        }
       },
     }),
-    defaultValues: { name: '', email: '', password: '', role: 'USER' },
+    defaultValues: { name: '', email: '', role: 'USER' },
   });
 
-  const handleSubmit = ({ name, email, password, role }: CreateUser) => {
+  const handleSubmit = ({ name, email, role }: CreateUser) => {
     form.clearErrors('root');
     startTransition(async () => {
       try {
         const { error } = await authClient.admin.createUser({
           name,
           email,
-          password,
           role,
           data: { emailVerified: true },
         });
 
-        if (error) {
+        const isInvitationLost = error?.code === 'EmailNotSentError';
+        if (error && !isInvitationLost) {
           const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
           form.setError(
             field,
@@ -90,9 +86,15 @@ export function CreateUserDialog({
           return;
         }
 
-        toast.success(t('createdTitle'), {
-          description: t('createdDescription', { name }),
-        });
+        if (isInvitationLost) {
+          toast.warning(t('createdTitle'), {
+            description: t('invitationNotSent', { name }),
+          });
+        } else {
+          toast.success(t('createdTitle'), {
+            description: t('createdDescription', { name }),
+          });
+        }
         startTransition(() => {
           router.refresh();
           onOpenChange?.(false);
@@ -111,13 +113,11 @@ export function CreateUserDialog({
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('addUser')}</DialogTitle>
-              <DialogDescription className="sr-only">
-                {t('formDescription')}
-              </DialogDescription>
+              <DialogDescription>{t('formDescription')}</DialogDescription>
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              <UserFormFields hasPassword />
+              <UserFormFields />
 
               <FormError message={form.formState.errors.root?.message} />
             </div>
