@@ -75,4 +75,5 @@ test('some users are protected', async ({ page }) => {
   await expect(
     page.getByText('A user with this email already exists.'),
   ).toBeVisible();
+  await expect(page.getByLabel('Email')).toBeFocused();
 });

@@ -91,6 +91,9 @@ describe('VerificationForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'errors.INVALID_OTP',
     );
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
+      'errors.INVALID_OTP',
+    );
     expect(mockPush).not.toHaveBeenCalled();
   });
 
@@ -110,6 +113,22 @@ describe('VerificationForm', () => {
       type: 'email-verification',
     });
     await waitFor(() => expect(screen.getByRole('textbox')).toHaveValue(''));
+  });
+
+  test('removes the message about the earlier code when another one is requested', async () => {
+    const user = userEvent.setup();
+    mockVerify.mockResolvedValue({ error: { code: 'OTP_EXPIRED' } });
+    mockSend.mockRejectedValue(new Error('offline'));
+    render(<VerificationForm email="camila@example.com" />);
+
+    await user.type(screen.getByRole('textbox'), '000000');
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+    await screen.findByText('errors.OTP_EXPIRED');
+    await user.click(screen.getByRole('button', { name: 'resend' }));
+
+    await waitFor(() =>
+      expect(screen.queryByText('errors.OTP_EXPIRED')).not.toBeInTheDocument(),
+    );
   });
 
   test('says when another code could not be sent', async () => {

@@ -25,6 +25,12 @@ import { authClient } from '@/lib/auth-client';
 
 import { UserFormFields } from './user-form-fields';
 
+const ERROR_FIELDS: Partial<Record<string, keyof CreateUser>> = {
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'email',
+  INVALID_EMAIL: 'email',
+  PASSWORD_COMPROMISED: 'password',
+};
+
 interface CreateUserDialogProps extends ControlledDialogProps {}
 
 export function CreateUserDialog({
@@ -70,12 +76,17 @@ export function CreateUserDialog({
         });
 
         if (error) {
-          form.setError('root', {
-            message:
-              error.code && t.has(`errors.${error.code}`)
-                ? t(`errors.${error.code}`)
-                : t('error'),
-          });
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(
+            field,
+            {
+              message:
+                error.code && t.has(`errors.${error.code}`)
+                  ? t(`errors.${error.code}`)
+                  : t('error'),
+            },
+            { shouldFocus: true },
+          );
           return;
         }
 

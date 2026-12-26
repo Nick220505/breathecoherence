@@ -107,6 +107,11 @@ describe('CreateUserDialog', () => {
         'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
       );
     });
+    const email = screen.getByLabelText('email');
+    expect(email).toHaveAccessibleDescription(
+      'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+    );
+    expect(email).toHaveFocus();
     expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 

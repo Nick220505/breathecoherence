@@ -112,7 +112,11 @@ export function ProductFormDialog({
           const { errorCode }: ErrorResponse = await response.json();
           const errorMessage =
             errorCode && t.has(errorCode) ? t(errorCode) : t(`${mode}.error`);
-          form.setError('root', { message: errorMessage });
+          form.setError(
+            errorCode === 'ProductNameAlreadyExistsError' ? 'name' : 'root',
+            { message: errorMessage },
+            { shouldFocus: true },
+          );
           if (product) router.refresh();
           return;
         }

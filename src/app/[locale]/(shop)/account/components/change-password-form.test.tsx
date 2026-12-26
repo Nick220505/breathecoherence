@@ -68,6 +68,9 @@ describe('ChangePasswordForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'errors.INVALID_PASSWORD',
     );
+    expect(
+      screen.getByLabelText('currentPassword'),
+    ).toHaveAccessibleDescription('errors.INVALID_PASSWORD');
     expect(screen.getByLabelText('newPassword')).toHaveValue('new-password');
   });
 });

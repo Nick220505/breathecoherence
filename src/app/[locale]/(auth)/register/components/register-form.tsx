@@ -14,6 +14,13 @@ import { registerSchema, type Register } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
+const ERROR_FIELDS: Partial<Record<string, keyof Register>> = {
+  INVALID_EMAIL: 'email',
+  PASSWORD_TOO_SHORT: 'password',
+  PASSWORD_TOO_LONG: 'password',
+  PASSWORD_COMPROMISED: 'password',
+};
+
 export function RegisterForm() {
   const t = useTranslations('RegisterForm');
   const router = useRouter();
@@ -55,7 +62,8 @@ export function RegisterForm() {
         });
 
         if (error) {
-          form.setError('root', {
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(field, {
             message:
               error.code && t.has(`errors.${error.code}`)
                 ? t(`errors.${error.code}`)

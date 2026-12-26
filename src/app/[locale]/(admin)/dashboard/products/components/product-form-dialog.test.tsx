@@ -237,6 +237,29 @@ describe('ProductFormDialog for an existing product', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  test('marks the name that another product already uses', async () => {
+    render(
+      <ProductFormDialog
+        product={product}
+        categories={[candles]}
+        open
+        onOpenChange={vi.fn()}
+      />,
+    );
+
+    await saveProduct(
+      Response.json(
+        { error: 'Conflict', errorCode: 'ProductNameAlreadyExistsError' },
+        { status: 409 },
+      ),
+    );
+
+    const name = screen.getByLabelText('name');
+    await waitFor(() => expect(name).toBeInvalid());
+    expect(name).toHaveAccessibleDescription('ProductNameAlreadyExistsError');
+    expect(name).toHaveFocus();
+  });
+
   test('saves the product in cents, closes the dialog and refreshes the table', async () => {
     const user = userEvent.setup();
     const onOpenChange = vi.fn();

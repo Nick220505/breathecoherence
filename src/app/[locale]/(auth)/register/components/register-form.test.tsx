@@ -75,6 +75,22 @@ describe('RegisterForm', () => {
     expect(mockPush).not.toHaveBeenCalled();
   });
 
+  test('explains next to the password why it was rejected', async () => {
+    mockSignUp.mockResolvedValue({ error: { code: 'PASSWORD_COMPROMISED' } });
+    await submitForm();
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'errors.PASSWORD_COMPROMISED',
+    );
+    expect(screen.getByLabelText('password')).toHaveAccessibleDescription(
+      'errors.PASSWORD_COMPROMISED',
+    );
+
+    await userEvent.type(screen.getByLabelText('password'), '-2');
+
+    expect(screen.getByLabelText('password')).toBeValid();
+  });
+
   test('shows a general error when the connection fails', async () => {
     mockSignUp.mockRejectedValue(new Error('offline'));
     await submitForm();
