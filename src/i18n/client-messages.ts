@@ -2,6 +2,7 @@ import type { Messages } from 'next-intl';
 
 export const SERVER_ONLY_NAMESPACES = [
   'AccountExistsEmail',
+  'AccountLoading',
   'AccountPage',
   'ActivityLoading',
   'ActivityPage',
@@ -17,7 +18,8 @@ export const SERVER_ONLY_NAMESPACES = [
   'CheckoutSuccessPage',
   'CustomBlendLoading',
   'CustomBlendPage',
-  'DashboardLayout',
+  'DashboardFrame',
+  'DashboardLoading',
   'DashboardPage',
   'EmailLayout',
   'FeaturesSection',
@@ -49,6 +51,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'RecentActivityChart',
   'RegisterLoading',
   'RegisterPage',
+  'ReportsLoading',
   'ReportsPage',
   'ResetPasswordPage',
   'SalesOverviewChart',
