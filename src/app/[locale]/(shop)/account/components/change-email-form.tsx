@@ -51,17 +51,13 @@ export function ChangeEmailForm({
 
     startTransition(async () => {
       try {
-        const { error } = await authClient.emailOtp.requestEmailChange({
-          newEmail,
+        const { error } = await authClient.emailOtp.sendVerificationOtp({
+          email,
+          type: 'email-verification',
         });
 
         if (error) {
-          form.setError('root', {
-            message:
-              error.code && t.has(`errors.${error.code}`)
-                ? t(`errors.${error.code}`)
-                : t('error'),
-          });
+          form.setError('root', { message: t('error') });
           return;
         }
 

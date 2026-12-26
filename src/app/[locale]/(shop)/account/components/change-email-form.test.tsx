@@ -4,17 +4,16 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { ChangeEmailForm } from './change-email-form';
 
-const { mockRequestChange } = vi.hoisted(() => ({
-  mockRequestChange: vi.fn(),
+const { mockSendCode } = vi.hoisted(() => ({
+  mockSendCode: vi.fn(),
 }));
 
 vi.mock('@/lib/auth-client', () => ({
-  authClient: { emailOtp: { requestEmailChange: mockRequestChange } },
+  authClient: { emailOtp: { sendVerificationOtp: mockSendCode } },
 }));
 
 vi.mock('next-intl', () => ({
-  useTranslations: () =>
-    Object.assign((key: string) => key, { has: () => true }),
+  useTranslations: () => (key: string) => key,
 }));
 
 describe('ChangeEmailForm', () => {
@@ -35,30 +34,31 @@ describe('ChangeEmailForm', () => {
     return onCodeSent;
   };
 
-  test('sends the code to the new email', async () => {
-    mockRequestChange.mockResolvedValue({ error: null });
+  test('sends a code to the current email first', async () => {
+    mockSendCode.mockResolvedValue({ error: null });
     const onCodeSent = await submitEmail('new@example.com');
 
     await waitFor(() =>
       expect(onCodeSent).toHaveBeenCalledWith('new@example.com'),
     );
-    expect(mockRequestChange).toHaveBeenCalledWith({
-      newEmail: 'new@example.com',
+    expect(mockSendCode).toHaveBeenCalledWith({
+      email: 'camila@example.com',
+      type: 'email-verification',
     });
   });
 
-  test('does not ask for a code for the current email', async () => {
+  test('does not start a change to the current email', async () => {
     await submitEmail('CAMILA@example.com');
 
     expect(await screen.findByText('validation.sameEmail')).toBeInTheDocument();
-    expect(mockRequestChange).not.toHaveBeenCalled();
+    expect(mockSendCode).not.toHaveBeenCalled();
   });
 
-  test('shows why the change was rejected', async () => {
-    mockRequestChange.mockResolvedValue({ error: { code: 'ANY' } });
+  test('says when the code could not be sent', async () => {
+    mockSendCode.mockResolvedValue({ error: { code: 'ANY' } });
     const onCodeSent = await submitEmail('new@example.com');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('errors.ANY');
+    expect(await screen.findByRole('alert')).toHaveTextContent('error');
     expect(onCodeSent).not.toHaveBeenCalled();
   });
 });

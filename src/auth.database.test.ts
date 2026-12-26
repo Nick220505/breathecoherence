@@ -667,18 +667,54 @@ describe('email change', () => {
   test('replaces a registration that nobody confirmed', async () => {
     await openBrowser()('/sign-up/email', registration);
     const { user, send } = await signInAs('USER');
+    await send('/email-otp/send-verification-otp', {
+      email: user.email,
+      type: 'email-verification',
+    });
+    const currentEmail = getLastEmail();
 
-    await send('/email-otp/request-email-change', { newEmail: EMAIL });
+    await send('/email-otp/request-email-change', {
+      newEmail: EMAIL,
+      otp: currentEmail.react,
+    });
     const { react: otp } = getLastEmail();
     const { status } = await send('/email-otp/change-email', {
       newEmail: EMAIL,
       otp,
     });
 
+    expect(currentEmail).toMatchObject({
+      to: user.email,
+      subject: 'current-email',
+    });
     expect(status).toBe(200);
     expect(await findUser(user.id)).toMatchObject({ email: EMAIL });
     expect(await db.$count(users)).toBe(1);
   });
+
+  test.each([
+    { attempt: 'without a code', otp: undefined },
+    { attempt: 'with a wrong code', otp: '000000' },
+  ])(
+    'an open session $attempt cannot move the account to another email',
+    async ({ otp }) => {
+      const { user, send } = await signInAs('USER');
+      await send('/email-otp/send-verification-otp', {
+        email: user.email,
+        type: 'email-verification',
+      });
+      mockSendEmail.mockClear();
+
+      const { status } = await send('/email-otp/request-email-change', {
+        newEmail: EMAIL,
+        otp,
+      });
+
+      expect(status).toBe(400);
+      expect(mockSendEmail).not.toHaveBeenCalled();
+      expect(await findUser(user.id)).toMatchObject({ email: user.email });
+    },
+  );
 
   test('a visitor cannot delete a registration of somebody else', async () => {
     await openBrowser()('/sign-up/email', registration);

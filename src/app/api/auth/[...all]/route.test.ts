@@ -167,6 +167,17 @@ const getLastCode = async () => {
   return html.match(/>(\d{6})</)?.[1] ?? '';
 };
 
+const requestCurrentEmailCode = async (email: string, cookie: string) => {
+  await post(
+    '/email-otp/send-verification-otp',
+    { email, type: 'email-verification' },
+    { cookie },
+  );
+  await mockAfter.mock.lastCall?.[0]();
+  mockAfter.mockClear();
+  return getLastCode();
+};
+
 const confirm = async (email: string, cookie = '') => {
   const otp = await getLastCode();
   return post('/email-otp/verify-email', { email, otp }, { cookie });
@@ -514,10 +525,14 @@ describe('Auth API Route', () => {
     test('changes the email to an address with an abandoned registration', async () => {
       await signUp('wanted@example.com', 'Abandoned');
       const { user, cookie } = await signInAs('USER');
+      const currentEmailCode = await requestCurrentEmailCode(
+        user.email,
+        cookie,
+      );
 
       await post(
         '/email-otp/request-email-change',
-        { newEmail: 'Wanted@example.com' },
+        { newEmail: 'Wanted@example.com', otp: currentEmailCode },
         { cookie },
       );
       await mockAfter.mock.lastCall?.[0]();
@@ -535,11 +550,12 @@ describe('Auth API Route', () => {
 
     test('keeps a confirmed account whose address someone else wants', async () => {
       const owner = await createConfirmedUser('wanted@example.com');
-      const { cookie } = await signInAs('USER');
+      const { user, cookie } = await signInAs('USER');
+      const otp = await requestCurrentEmailCode(user.email, cookie);
 
       const response = await post(
         '/email-otp/request-email-change',
-        { newEmail: owner.email },
+        { newEmail: owner.email, otp },
         { cookie },
       );
 

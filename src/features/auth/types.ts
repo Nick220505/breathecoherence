@@ -10,6 +10,6 @@ export type AuthSession = typeof auth.$Infer.Session & {
   isTwoStepSetupPending: boolean;
 };
 
-export type VerificationCodePurpose = Parameters<
-  EmailOTPOptions['sendVerificationOTP']
->[0]['type'];
+export type VerificationCodePurpose =
+  | Parameters<EmailOTPOptions['sendVerificationOTP']>[0]['type']
+  | 'current-email';

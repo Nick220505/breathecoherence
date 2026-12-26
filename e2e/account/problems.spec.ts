@@ -68,6 +68,14 @@ test('an email change can fail, stop and start again', async ({
   await page.goto('/en/account');
   await page.getByLabel('New email').fill(newEmail);
   await page.getByRole('button', { name: 'Send code' }).click();
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('The code must be 6 digits.')).toBeVisible();
+  await page
+    .getByLabel('Code sent to your current email')
+    .fill(
+      await waitForCode(customer.email, 'Confirm that this email is yours'),
+    );
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('button', { name: 'Confirm email' }).click();
   await expect(page.getByText('The code must be 6 digits.')).toBeVisible();
 
