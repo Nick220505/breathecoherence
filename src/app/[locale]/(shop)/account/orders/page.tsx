@@ -28,26 +28,14 @@ import { Link, redirect } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
-interface OrderHistoryPageProps {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('OrderHistoryPage');
 
   return { title: t('title'), description: t('subtitle') };
 }
 
-export default async function OrderHistoryPage({
-  searchParams,
-}: Readonly<OrderHistoryPageProps>) {
+export default async function OrderHistoryPage() {
   const locale = await getLocale();
-  const resolvedSearchParams = await searchParams;
-  const guestOrderId =
-    typeof resolvedSearchParams.guestId === 'string'
-      ? resolvedSearchParams.guestId
-      : undefined;
-
   const t = await getTranslations('OrderHistoryPage');
   const session = await authService.getSession();
 
@@ -56,8 +44,6 @@ export default async function OrderHistoryPage({
   }
 
   const orders = await orderService.getAll({ userId: session.user.id });
-
-  const isGuestView = !!guestOrderId;
 
   if (orders.length === 0) {
     return (
@@ -87,11 +73,9 @@ export default async function OrderHistoryPage({
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
           <h1 className="text-brand-gradient text-3xl font-bold">
-            {isGuestView ? t('guestOrderTitle') : t('title')}
+            {t('title')}
           </h1>
-          <p className="text-muted-foreground mt-2">
-            {isGuestView ? t('guestOrderSubtitle') : t('subtitle')}
-          </p>
+          <p className="text-muted-foreground mt-2">{t('subtitle')}</p>
         </div>
 
         <Card>
@@ -136,9 +120,6 @@ export default async function OrderHistoryPage({
                       href={{
                         pathname: '/account/orders/[id]',
                         params: { id: order.id },
-                        query: isGuestView
-                          ? { guestId: guestOrderId }
-                          : undefined,
                       }}
                       className={buttonVariants({
                         variant: 'outline',
