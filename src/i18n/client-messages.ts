@@ -100,7 +100,6 @@ export const DASHBOARD_NAMESPACES = [
   'ServiceDemandChart',
   'SidebarNav',
   'SuspendUserDialog',
-  'TablePagination',
   'UpdateOrderStatusDialog',
   'UserFormFields',
   'UserTable',

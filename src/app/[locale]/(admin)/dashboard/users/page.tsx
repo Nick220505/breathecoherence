@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { PageHeader } from '@/components/page-header';
+import { TablePagination } from '@/components/table-pagination';
 import { Card, CardContent } from '@/components/ui/card';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
@@ -9,7 +10,6 @@ import { userService } from '@/features/users/service';
 import { redirect } from '@/i18n/navigation';
 import { pageNumberSchema } from '@/lib/pagination';
 
-import { TablePagination } from '../components/table-pagination';
 import { CreateUserButton } from './components/create-user-button';
 import { UserTable } from './components/user-table';
 

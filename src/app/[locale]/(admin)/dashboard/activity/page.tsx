@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { PageHeader } from '@/components/page-header';
+import { TablePagination } from '@/components/table-pagination';
 import { Card, CardContent } from '@/components/ui/card';
 import { activityService } from '@/features/activity/service';
 import { hasPermission } from '@/features/auth/permissions';
@@ -9,7 +10,6 @@ import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 import { pageNumberSchema } from '@/lib/pagination';
 
-import { TablePagination } from '../components/table-pagination';
 import { ActivityTable } from './components/activity-table';
 
 export async function generateMetadata(): Promise<Metadata> {
