@@ -40,7 +40,7 @@ export async function generateMetadata({
       pathname: '/store/product/[id]',
       params: { id },
     })),
-    openGraph: getOpenGraph(product.imageUrl ?? undefined),
+    openGraph: getOpenGraph(product.imageUrl),
   };
 }
 
