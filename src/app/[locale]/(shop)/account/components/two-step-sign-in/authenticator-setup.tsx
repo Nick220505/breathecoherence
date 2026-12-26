@@ -102,8 +102,14 @@ export function AuthenticatorSetup({
       </FieldGroup>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting && <Spinner />}
-          {isSubmitting ? t('loading') : t('submit')}
+          {isSubmitting ? (
+            <>
+              <Spinner />
+              {t('loading')}
+            </>
+          ) : (
+            t('submit')
+          )}
         </Button>
         <Button
           type="button"

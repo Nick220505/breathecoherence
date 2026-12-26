@@ -166,7 +166,7 @@ export function ProductFormDialog({
                     {t(`${mode}.saving`)}
                   </>
                 ) : (
-                  <>{t(`${mode}.save`)}</>
+                  t(`${mode}.save`)
                 )}
               </Button>
             </DialogFooter>

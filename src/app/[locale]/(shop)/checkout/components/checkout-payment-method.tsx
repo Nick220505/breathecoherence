@@ -137,8 +137,14 @@ export function CheckoutPaymentMethod({
             disabled={isSubmitting}
             onClick={() => void onPlacePhysicalOrder()}
           >
-            {isSubmitting && <Spinner />}
-            {isSubmitting ? t('placingPhysicalOrder') : t('placePhysicalOrder')}
+            {isSubmitting ? (
+              <>
+                <Spinner />
+                {t('placingPhysicalOrder')}
+              </>
+            ) : (
+              t('placePhysicalOrder')
+            )}
           </Button>
         </div>
       )}

@@ -157,7 +157,7 @@ export function CategoryFormDialog({
                   {t(`${mode}.saving`)}
                 </>
               ) : (
-                <>{t(`${mode}.save`)}</>
+                t(`${mode}.save`)
               )}
             </Button>
           </DialogFooter>

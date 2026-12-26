@@ -123,7 +123,7 @@ export function EditUserDialog({
                     {t('editing')}
                   </>
                 ) : (
-                  <>{t('edit')}</>
+                  t('edit')
                 )}
               </Button>
             </DialogFooter>
