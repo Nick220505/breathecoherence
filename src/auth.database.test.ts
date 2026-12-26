@@ -174,6 +174,25 @@ describe('registration', () => {
     expect(nextSignIn.status).toBe(200);
   });
 
+  test('a code never opens a session for an email that was already confirmed', async () => {
+    const { user } = await signInAs('USER');
+    const visitor = openBrowser();
+    await visitor('/email-otp/send-verification-otp', {
+      email: user.email,
+      type: 'email-verification',
+    });
+    const { react: otp } = getLastEmail();
+
+    const { status, answer } = await visitor('/email-otp/verify-email', {
+      email: user.email,
+      otp,
+    });
+
+    expect(status).toBe(200);
+    expect(answer.token).toBeNull();
+    expect((await visitor('/get-session')).answer).toBeNull();
+  });
+
   test('the last registration replaces an unconfirmed one', async () => {
     await openBrowser()('/sign-up/email', registration);
     await openBrowser()('/sign-up/email', {

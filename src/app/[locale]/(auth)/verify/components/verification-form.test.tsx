@@ -10,7 +10,7 @@ const { mockVerify, mockSend, mockPush, mockRefresh, mockToast } = vi.hoisted(
     mockSend: vi.fn(),
     mockPush: vi.fn(),
     mockRefresh: vi.fn(),
-    mockToast: { success: vi.fn(), error: vi.fn() },
+    mockToast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   }),
 );
 
@@ -53,7 +53,10 @@ describe('VerificationForm', () => {
 
   test('confirms the email with the code and opens the home page', async () => {
     const user = userEvent.setup();
-    mockVerify.mockResolvedValue({ error: null });
+    mockVerify.mockResolvedValue({
+      data: { token: 'session-token' },
+      error: null,
+    });
     render(<VerificationForm email="camila@example.com" />);
 
     await user.type(screen.getByRole('textbox'), '123456');
@@ -65,6 +68,19 @@ describe('VerificationForm', () => {
       otp: '123456',
     });
     expect(mockRefresh).toHaveBeenCalled();
+  });
+
+  test('sends a person whose email was already confirmed to sign in', async () => {
+    const user = userEvent.setup();
+    mockVerify.mockResolvedValue({ data: { token: null }, error: null });
+    render(<VerificationForm email="camila@example.com" />);
+
+    await user.type(screen.getByRole('textbox'), '123456');
+    await user.click(screen.getByRole('button', { name: 'submit' }));
+
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/login'));
+    expect(mockToast.info).toHaveBeenCalledWith('alreadyConfirmed');
+    expect(mockPush).not.toHaveBeenCalledWith('/');
   });
 
   test('does not send an incomplete code', async () => {

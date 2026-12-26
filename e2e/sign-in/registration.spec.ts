@@ -82,6 +82,24 @@ test('an email that already has an account receives a notice', async ({
   await waitForEmail(email, /You already have a .* account/);
 });
 
+test('a person whose email was already confirmed is sent to sign in', async ({
+  page,
+}) => {
+  const { email } = await createUser({ name: 'Carla Confirmed' });
+  await register(page, email);
+  await expect(page).toHaveURL(/\/en\/verify/);
+  await page.getByRole('button', { name: 'Send a new code' }).click();
+
+  const code = await waitForCode(email, /verify|confirm/i);
+  await page.getByRole('textbox').fill(code);
+  await page.getByRole('button', { name: 'Verify Email' }).click();
+
+  await expect(page).toHaveURL(/\/en\/login/);
+  await expect(
+    page.getByText('This email was already confirmed. Sign in to continue.'),
+  ).toBeVisible();
+});
+
 test('the visitor is told when the email cannot be sent', async ({ page }) => {
   await register(page, `unreachable-${crypto.randomUUID()}@example.com`);
   await expect(
