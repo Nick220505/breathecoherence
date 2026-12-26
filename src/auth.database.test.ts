@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { auth } from '@/auth';
 import { activityLogs } from '@/features/activity/schema';
 import { therapeuticAppointments } from '@/features/appointments/schema';
+import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
@@ -303,7 +304,6 @@ describe('administration', () => {
       const { user, send } = await signInAs(role);
 
       const answers = await Promise.all([
-        send('/admin/set-role', { userId: user.id, role: 'ADMIN' }),
         send('/admin/update-user', {
           userId: user.id,
           data: { role: 'ADMIN' },
@@ -311,7 +311,7 @@ describe('administration', () => {
         send('/admin/remove-user', { userId: user.id }),
       ]);
 
-      expect(answers.map(({ status }) => status)).toEqual([403, 403, 403]);
+      expect(answers.map(({ status }) => status)).toEqual([403, 403]);
       expect(await findUser(user.id)).toMatchObject({ role });
     },
   );
@@ -356,43 +356,14 @@ describe('administration', () => {
   test('administrators cannot remove their own role', async () => {
     const { user, send } = await signInAsAdmin();
 
-    const { status, answer } = await send('/admin/set-role', {
+    const { status, answer } = await send('/admin/update-user', {
       userId: user.id,
-      role: 'USER',
+      data: { role: 'USER' },
     });
 
     expect(status).toBe(409);
     expect(answer.code).toBe('OwnAdminRoleError');
     expect(await findUser(user.id)).toMatchObject({ role: 'ADMIN' });
-  });
-
-  test('administrators cannot sign in as another person or choose their password', async () => {
-    const { user: admin, send } = await signInAsAdmin();
-    const { user: employee, send: sendAsEmployee } = await signInAs('EMPLOYEE');
-
-    const answers = await Promise.all([
-      send('/admin/impersonate-user', { userId: employee.id }),
-      send('/admin/set-user-password', {
-        userId: employee.id,
-        newPassword: 'another-password',
-      }),
-      send('/admin/list-user-sessions', { userId: employee.id }),
-      send('/admin/revoke-user-sessions', { userId: employee.id }),
-      send('/admin/list-users'),
-    ]);
-
-    expect(answers.map(({ status }) => status)).toEqual([
-      403, 403, 403, 403, 403,
-    ]);
-    const { answer: adminSession } = await send('/get-session');
-    expect(adminSession.user.id).toBe(admin.id);
-    const { answer: employeeSession } = await sendAsEmployee('/get-session');
-    expect(employeeSession.user.id).toBe(employee.id);
-    const { status } = await openBrowser()('/sign-in/email', {
-      email: employee.email,
-      password: PASSWORD,
-    });
-    expect(status).toBe(200);
   });
 
   test('suspending an account closes it until it is reactivated', async () => {
@@ -642,9 +613,64 @@ describe('two-step sign-in', () => {
     expect(answer.twoFactorRedirect).toBe(true);
     expect((await visitor('/get-session')).answer).toBeNull();
   });
+});
 
-  test('an emailed code alone never opens a session', async () => {
-    expect(await getStatus(auth, '/sign-in/email-otp', 'POST')).toBe(404);
+describe('open endpoints', () => {
+  test('only the ones that the app uses answer', async () => {
+    const paths = new Set(
+      Object.values(auth.api).flatMap((endpoint) => {
+        const { path }: { path?: string } = endpoint;
+        return path ?? [];
+      }),
+    );
+
+    expect(
+      [...paths].filter((path) => !UNUSED_AUTH_PATHS.includes(path)).toSorted(),
+    ).toEqual([
+      '/admin/ban-user',
+      '/admin/create-user',
+      '/admin/remove-user',
+      '/admin/unban-user',
+      '/admin/update-user',
+      '/callback/:id',
+      '/change-password',
+      '/email-otp/change-email',
+      '/email-otp/request-email-change',
+      '/email-otp/request-password-reset',
+      '/email-otp/reset-password',
+      '/email-otp/send-verification-otp',
+      '/email-otp/verify-email',
+      '/error',
+      '/get-session',
+      '/ok',
+      '/open-api/generate-schema',
+      '/reference',
+      '/reset-password/:token',
+      '/sign-in/email',
+      '/sign-out',
+      '/sign-up/email',
+      '/two-factor/disable',
+      '/two-factor/enable',
+      '/two-factor/generate-backup-codes',
+      '/two-factor/verify-backup-code',
+      '/two-factor/verify-totp',
+      '/update-user',
+    ]);
+    expect(UNUSED_AUTH_PATHS.filter((path) => !paths.has(path))).toEqual([]);
+  });
+
+  test.each(UNUSED_AUTH_PATHS)('%s is closed', async (path) => {
+    expect(await getStatus(auth, path)).toBe(404);
+    expect(await getStatus(auth, path, 'POST')).toBe(404);
+  });
+
+  test.each([
+    '/sign-in/email-otp/',
+    '/sign-in//email-otp',
+    '/sign-in/email%2Dotp',
+    '/sign-in/EMAIL-OTP',
+  ])('%s does not open it with another spelling', async (path) => {
+    expect(await getStatus(auth, path, 'POST')).toBe(404);
   });
 });
 
