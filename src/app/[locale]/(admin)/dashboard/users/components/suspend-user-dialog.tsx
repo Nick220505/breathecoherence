@@ -140,8 +140,14 @@ export function SuspendUserDialog({
               {t('cancel')}
             </DialogClose>
             <Button variant="destructive" type="submit" disabled={isSubmitting}>
-              {isSubmitting && <Spinner />}
-              {isSubmitting ? t('suspending') : t('suspend')}
+              {isSubmitting ? (
+                <>
+                  <Spinner />
+                  {t('suspending')}
+                </>
+              ) : (
+                t('suspend')
+              )}
             </Button>
           </DialogFooter>
         </form>

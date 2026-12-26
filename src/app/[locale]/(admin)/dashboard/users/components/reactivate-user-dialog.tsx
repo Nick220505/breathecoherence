@@ -75,8 +75,14 @@ export function ReactivateUserDialog({
             disabled={isPending}
             onClick={() => startTransition(reactivateUser)}
           >
-            {isPending && <Spinner />}
-            {isPending ? t('reactivating') : t('reactivate')}
+            {isPending ? (
+              <>
+                <Spinner />
+                {t('reactivating')}
+              </>
+            ) : (
+              t('reactivate')
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>
