@@ -916,6 +916,15 @@
         },
         "required": ["status"]
       },
+      "ExpiredSessionsRunResult": {
+        "type": "object",
+        "properties": {
+          "deletedSessions": {
+            "type": "number"
+          }
+        },
+        "required": ["deletedSessions"]
+      },
       "forgotPasswordSchema": {
         "type": "object",
         "properties": {
@@ -3227,6 +3236,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReservationExpiryRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cron/expired-sessions": {
+      "get": {
+        "operationId": "get-cron-expired-sessions",
+        "summary": "Delete the sessions that ended",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Deletes the sessions that expired, together with their IP address and browser.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiredSessionsRunResult"
                 }
               }
             }

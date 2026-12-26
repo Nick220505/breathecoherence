@@ -4,6 +4,7 @@ import {
   addCalendarDays,
   getCurrentDateInFlorida,
 } from '@/features/appointments/dates';
+import { sessions } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
 
@@ -29,6 +30,7 @@ test('a scheduled task needs its password', async ({ request }) => {
     'abandoned-orders',
     'appointment-reminders',
     'expired-reservations',
+    'expired-sessions',
     'order-confirmations',
   ]) {
     const response = await request.get(`/api/cron/${task}`);
@@ -59,6 +61,23 @@ test('an expired reservation is cancelled and its units come back', async ({
     .from(products)
     .where(eq(products.id, product.id));
   expect(stock).toBe(6);
+});
+
+test('a session that ended is deleted', async ({ request }) => {
+  const { id: userId } = await createUser({ name: 'Sara Session' });
+  await db.insert(sessions).values({
+    id: crypto.randomUUID(),
+    token: crypto.randomUUID(),
+    userId,
+    expiresAt: new Date('2020-01-01'),
+    updatedAt: new Date('2020-01-01'),
+  });
+
+  await expect(
+    await request.get('/api/cron/expired-sessions', { headers }),
+  ).toBeOK();
+
+  expect(await db.$count(sessions, eq(sessions.userId, userId))).toBe(0);
 });
 
 test('an online order is cancelled a day later only if nobody paid it', async ({

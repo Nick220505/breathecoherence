@@ -6,7 +6,8 @@ import { cache } from 'react';
 import { auth } from '@/auth';
 
 import { isTwoStepSetupPending } from './permissions';
-import type { AuthSession } from './types';
+import { authRepository } from './repository';
+import type { AuthSession, ExpiredSessionsRunResult } from './types';
 
 const getRequestSession = cache(async (): Promise<AuthSession | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -27,5 +28,10 @@ export const authService = {
   async getSession(): Promise<AuthSession | null> {
     const session = await getRequestSession();
     return session;
+  },
+
+  async deleteExpiredSessions(): Promise<ExpiredSessionsRunResult> {
+    const deletedSessions = await authRepository.deleteExpiredSessions();
+    return { deletedSessions };
   },
 };
