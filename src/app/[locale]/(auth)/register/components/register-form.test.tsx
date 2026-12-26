@@ -106,7 +106,7 @@ describe('RegisterForm', () => {
     );
     await userEvent.type(screen.getByLabelText('password'), '-2');
 
-    expect(screen.getByLabelText('password')).toBeValid();
+    await waitFor(() => expect(screen.getByLabelText('password')).toBeValid());
   });
 
   test('shows a general error when the connection fails', async () => {

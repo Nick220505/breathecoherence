@@ -33,15 +33,18 @@ interface Fixtures {
 }
 
 /** A click or a text would be lost before React controls the page. */
-export async function waitForReact(page: Page) {
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('[data-slot]')]
-      .filter((element) => element.matches('button, input, textarea'))
-      .every((element) =>
-        Object.keys(element).some((key) => key.startsWith('__reactProps')),
-      ),
+const waitForReact = async (page: Page) => {
+  await page.waitForFunction(
+    () =>
+      document.readyState === 'complete' &&
+      !document.getElementById('__next-page-redirect') &&
+      [...document.querySelectorAll('[data-slot]')]
+        .filter((element) => element.matches('button, input, textarea'))
+        .every((element) =>
+          Object.keys(element).some((key) => key.startsWith('__reactProps')),
+        ),
   );
-}
+};
 
 /**
  * A part of the page that arrives late can stay for a moment as a hidden copy

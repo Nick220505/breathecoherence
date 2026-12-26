@@ -40,8 +40,8 @@ test('describes the field with its help text and then also with the error', asyn
   await user.type(input, '3');
   await user.click(screen.getByRole('button', { name: 'Save' }));
 
+  expect(await screen.findByRole('alert')).toHaveTextContent('Too low');
   expect(input).toHaveValue(3);
   expect(input).toHaveAccessibleDescription('Units in the store Too low');
   expect(input).toBeInvalid();
-  expect(screen.getByRole('alert')).toHaveTextContent('Too low');
 });

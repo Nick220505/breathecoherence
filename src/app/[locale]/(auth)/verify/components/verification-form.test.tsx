@@ -140,6 +140,9 @@ describe('VerificationForm', () => {
     await user.type(screen.getByRole('textbox'), '000000');
     await user.click(screen.getByRole('button', { name: 'submit' }));
     await screen.findByText('errors.OTP_EXPIRED');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'resend' })).toBeEnabled(),
+    );
     await user.click(screen.getByRole('button', { name: 'resend' }));
 
     await waitFor(() =>

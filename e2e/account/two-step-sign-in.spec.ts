@@ -1,9 +1,13 @@
+import { setTimeout } from 'node:timers/promises';
+
 import type { Page } from '@playwright/test';
 
-import { expect, test, waitForReact } from '../fixtures';
+import { expect, test } from '../fixtures';
 import { getAuthenticatorCode } from '../support/authenticator';
 import { createUser } from '../support/database';
 import { PASSWORD } from '../support/users';
+
+const SLOW_RESPONSE_MS = 1_000;
 
 /** The page also has the form that changes the password. */
 const getPasswordField = (page: Page) =>
@@ -25,7 +29,6 @@ test('an administrator turns on the second step before using the dashboard', asy
   await expect(
     page.getByText(/^Set it up to open the dashboard/),
   ).toBeVisible();
-  await waitForReact(page);
 
   await page.getByRole('button', { name: 'Set up' }).click();
   const section = page.getByRole('main');
@@ -91,6 +94,23 @@ test('an administrator turns on the second step before using the dashboard', asy
 
   await page.goto('/en/dashboard');
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+});
+
+test('an administrator opens the setup with one click while the scripts are slow', async ({
+  page,
+  signIn,
+  context,
+}) => {
+  await signIn(page, await createUser({ name: 'Sol Slow', role: 'ADMIN' }));
+  await context.route(/\/en\/account$|\.js$/, async (route) => {
+    await setTimeout(SLOW_RESPONSE_MS);
+    await route.fallback();
+  });
+  await page.goto('/en/dashboard');
+
+  await page.getByRole('button', { name: 'Set up' }).click();
+
+  await expect(getPasswordField(page)).toBeVisible();
 });
 
 test('an employee turns the second step on and off', async ({
