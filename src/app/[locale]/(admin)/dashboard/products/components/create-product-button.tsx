@@ -18,21 +18,26 @@ export function CreateProductButton({
 }: Readonly<CreateProductButtonProps>) {
   const t = useTranslations('CreateProductButton');
   const [isOpen, setIsOpen] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
+
+  const openEmptyForm = () => {
+    setOpenCount((currentCount) => currentCount + 1);
+    setIsOpen(true);
+  };
 
   return (
     <>
-      <Button onClick={() => setIsOpen(true)}>
+      <Button onClick={openEmptyForm}>
         <Plus />
         {t('addProduct')}
       </Button>
 
-      {isOpen && (
-        <ProductFormDialog
-          categories={categories}
-          open
-          onOpenChange={setIsOpen}
-        />
-      )}
+      <ProductFormDialog
+        key={openCount}
+        categories={categories}
+        open={isOpen}
+        onOpenChange={setIsOpen}
+      />
     </>
   );
 }

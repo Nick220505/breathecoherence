@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -18,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDialogItem } from '@/components/use-dialog-item';
 import type { Category } from '@/features/categories/schema';
 import { formatDate } from '@/lib/format-date';
 
@@ -35,10 +35,8 @@ export function CategoryTable({
 }: Readonly<CategoryTableProps>) {
   const t = useTranslations('CategoryTable');
   const locale = useLocale();
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [deletingCategory, setDeletingCategory] = useState<Category | null>(
-    null,
-  );
+  const editing = useDialogItem<Category>();
+  const deleting = useDialogItem<Category>();
 
   return (
     <>
@@ -71,7 +69,7 @@ export function CategoryTable({
                             variant="ghost"
                             size="icon-sm"
                             aria-label={t('editTooltip')}
-                            onClick={() => setEditingCategory(category)}
+                            onClick={() => editing.show(category)}
                           />
                         }
                       >
@@ -89,7 +87,7 @@ export function CategoryTable({
                             size="icon-sm"
                             className="text-destructive"
                             aria-label={t('deleteTooltip')}
-                            onClick={() => setDeletingCategory(category)}
+                            onClick={() => deleting.show(category)}
                           />
                         }
                       >
@@ -107,19 +105,19 @@ export function CategoryTable({
         </TableBody>
       </Table>
 
-      {editingCategory && (
+      {editing.item && (
         <CategoryFormDialog
-          category={editingCategory}
-          open={!!editingCategory}
-          onOpenChange={(open) => !open && setEditingCategory(null)}
+          key={editing.item.id}
+          category={editing.item}
+          {...editing.dialogProps}
         />
       )}
 
-      {deletingCategory && (
+      {deleting.item && (
         <DeleteCategoryDialog
-          category={deletingCategory}
-          open={!!deletingCategory}
-          onOpenChange={(open) => !open && setDeletingCategory(null)}
+          key={deleting.item.id}
+          category={deleting.item}
+          {...deleting.dialogProps}
         />
       )}
     </>

@@ -28,6 +28,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDialogItem } from '@/components/use-dialog-item';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
 import type { LocalizedProduct } from '@/features/products/types';
@@ -55,14 +56,9 @@ export function ProductTable({
 }: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
-  const [editingProduct, setEditingProduct] = useState<LocalizedProduct | null>(
-    null,
-  );
-  const [deletingProduct, setDeletingProduct] =
-    useState<LocalizedProduct | null>(null);
-  const [statusProduct, setStatusProduct] = useState<LocalizedProduct | null>(
-    null,
-  );
+  const editing = useDialogItem<LocalizedProduct>();
+  const deleting = useDialogItem<LocalizedProduct>();
+  const statusChange = useDialogItem<LocalizedProduct>();
   const [stockSortDirection, setStockSortDirection] =
     useState<StockSortDirection>('ascending');
   const orderedProducts = products.toSorted((first, second) =>
@@ -170,7 +166,7 @@ export function ProductTable({
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            onClick={() => setEditingProduct(product)}
+                            onClick={() => editing.show(product)}
                             aria-label={t('editTooltip')}
                           />
                         }
@@ -188,7 +184,7 @@ export function ProductTable({
                             <Button
                               variant="ghost"
                               size="icon-sm"
-                              onClick={() => setStatusProduct(product)}
+                              onClick={() => statusChange.show(product)}
                               aria-label={
                                 product.isActive
                                   ? t('deactivateTooltip')
@@ -216,7 +212,7 @@ export function ProductTable({
                               variant="ghost"
                               size="icon-sm"
                               className="text-destructive"
-                              onClick={() => setDeletingProduct(product)}
+                              onClick={() => deleting.show(product)}
                               aria-label={t('deleteTooltip')}
                             />
                           }
@@ -236,28 +232,28 @@ export function ProductTable({
         </TableBody>
       </Table>
 
-      {editingProduct && (
+      {editing.item && (
         <ProductFormDialog
-          product={editingProduct}
+          key={editing.item.id}
+          product={editing.item}
           categories={categories}
-          open={!!editingProduct}
-          onOpenChange={(open) => !open && setEditingProduct(null)}
+          {...editing.dialogProps}
         />
       )}
 
-      {statusProduct && (
+      {statusChange.item && (
         <ProductStatusDialog
-          product={statusProduct}
-          open={!!statusProduct}
-          onOpenChange={(open) => !open && setStatusProduct(null)}
+          key={statusChange.item.id}
+          product={statusChange.item}
+          {...statusChange.dialogProps}
         />
       )}
 
-      {deletingProduct && (
+      {deleting.item && (
         <DeleteProductDialog
-          product={deletingProduct}
-          open={!!deletingProduct}
-          onOpenChange={(open) => !open && setDeletingProduct(null)}
+          key={deleting.item.id}
+          product={deleting.item}
+          {...deleting.dialogProps}
         />
       )}
     </>

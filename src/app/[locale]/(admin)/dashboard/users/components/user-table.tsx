@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { Pencil, Trash2, UserCheck, UserX } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -19,6 +18,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDialogItem } from '@/components/use-dialog-item';
 import type { UserSummary } from '@/features/users/types';
 import { formatDate } from '@/lib/format-date';
 
@@ -34,14 +34,10 @@ interface UserTableProps {
 export function UserTable({ users }: Readonly<UserTableProps>) {
   const t = useTranslations('UserTable');
   const locale = useLocale();
-  const [editingUser, setEditingUser] = useState<UserSummary | null>(null);
-  const [deletingUser, setDeletingUser] = useState<UserSummary | null>(null);
-  const [suspendingUser, setSuspendingUser] = useState<UserSummary | null>(
-    null,
-  );
-  const [reactivatingUser, setReactivatingUser] = useState<UserSummary | null>(
-    null,
-  );
+  const editing = useDialogItem<UserSummary>();
+  const deleting = useDialogItem<UserSummary>();
+  const suspending = useDialogItem<UserSummary>();
+  const reactivating = useDialogItem<UserSummary>();
 
   return (
     <>
@@ -89,7 +85,7 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={t('editTooltip')}
-                          onClick={() => setEditingUser(user)}
+                          onClick={() => editing.show(user)}
                         />
                       }
                     >
@@ -112,8 +108,8 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                           }
                           onClick={() =>
                             user.banned
-                              ? setReactivatingUser(user)
-                              : setSuspendingUser(user)
+                              ? reactivating.show(user)
+                              : suspending.show(user)
                           }
                         />
                       }
@@ -136,7 +132,7 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
                           size="icon-sm"
                           className="text-destructive"
                           aria-label={t('deleteTooltip')}
-                          onClick={() => setDeletingUser(user)}
+                          onClick={() => deleting.show(user)}
                         />
                       }
                     >
@@ -153,35 +149,35 @@ export function UserTable({ users }: Readonly<UserTableProps>) {
         </TableBody>
       </Table>
 
-      {editingUser && (
+      {editing.item && (
         <EditUserDialog
-          user={editingUser}
-          open={!!editingUser}
-          onOpenChange={(open) => !open && setEditingUser(null)}
+          key={editing.item.id}
+          user={editing.item}
+          {...editing.dialogProps}
         />
       )}
 
-      {suspendingUser && (
+      {suspending.item && (
         <SuspendUserDialog
-          user={suspendingUser}
-          open={!!suspendingUser}
-          onOpenChange={(open) => !open && setSuspendingUser(null)}
+          key={suspending.item.id}
+          user={suspending.item}
+          {...suspending.dialogProps}
         />
       )}
 
-      {reactivatingUser && (
+      {reactivating.item && (
         <ReactivateUserDialog
-          user={reactivatingUser}
-          open={!!reactivatingUser}
-          onOpenChange={(open) => !open && setReactivatingUser(null)}
+          key={reactivating.item.id}
+          user={reactivating.item}
+          {...reactivating.dialogProps}
         />
       )}
 
-      {deletingUser && (
+      {deleting.item && (
         <DeleteUserDialog
-          user={deletingUser}
-          open={!!deletingUser}
-          onOpenChange={(open) => !open && setDeletingUser(null)}
+          key={deleting.item.id}
+          user={deleting.item}
+          {...deleting.dialogProps}
         />
       )}
     </>

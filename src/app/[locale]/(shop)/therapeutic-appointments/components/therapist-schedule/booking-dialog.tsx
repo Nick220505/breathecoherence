@@ -2,6 +2,7 @@ import { useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -25,13 +26,12 @@ import { formatCalendarDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';
 
-interface BookingDialogProps {
-  slot: AppointmentSlot | null;
+interface BookingDialogProps extends ControlledDialogProps {
+  slot: AppointmentSlot;
   therapistName: string;
   customerName: string | null;
   customerEmail: string | null;
   isUnavailable: boolean;
-  onClose: () => void;
   onBooked: (confirmation: AppointmentBookingConfirmation) => void;
   onSlotTaken: () => void;
 }
@@ -42,17 +42,16 @@ export function BookingDialog({
   customerName,
   customerEmail,
   isUnavailable,
-  onClose,
   onBooked,
   onSlotTaken,
+  onOpenChange,
+  ...props
 }: Readonly<BookingDialogProps>) {
   const t = useTranslations('BookingDialog');
   const locale = useLocale();
   const [isBooking, startBooking] = useTransition();
 
   const confirmAppointment = () => {
-    if (!slot) return;
-
     startBooking(async () => {
       try {
         const response = await fetch(
@@ -93,10 +92,10 @@ export function BookingDialog({
 
   return (
     <Dialog
-      open={slot !== null}
       onOpenChange={(open) => {
-        if (!open && !isBooking) onClose();
+        if (!isBooking) onOpenChange?.(open);
       }}
+      {...props}
     >
       <DialogContent>
         <DialogHeader>
@@ -105,38 +104,36 @@ export function BookingDialog({
             {t('confirmDescription', { therapistName })}
           </DialogDescription>
         </DialogHeader>
-        {slot && (
-          <div className="space-y-5">
-            <div className="bg-primary/5 rounded-2xl p-5">
-              <p className="font-heading text-xl font-medium">
-                {formatCalendarDate(slot.appointmentDate, locale, 'full')}
-              </p>
-              <p className="text-brand font-heading text-3xl font-medium tabular-nums">
-                {formatHour(slot.hour)}
-              </p>
-            </div>
-            <div className="text-sm">
-              <p className="font-medium">{customerName}</p>
-              <p className="text-muted-foreground">{customerEmail}</p>
-            </div>
-            <div className="border-t pt-4">
-              <p className="font-medium">
-                {t('cashAppointmentFee', {
-                  price: formatMoney(APPOINTMENT_PRICE_CENTS, locale),
-                })}
-              </p>
-              <p className="text-muted-foreground text-sm">
-                {t('cashPaymentOnly')}
-              </p>
-            </div>
+        <div className="space-y-5">
+          <div className="bg-primary/5 rounded-2xl p-5">
+            <p className="font-heading text-xl font-medium">
+              {formatCalendarDate(slot.appointmentDate, locale, 'full')}
+            </p>
+            <p className="text-brand font-heading text-3xl font-medium tabular-nums">
+              {formatHour(slot.hour)}
+            </p>
           </div>
-        )}
+          <div className="text-sm">
+            <p className="font-medium">{customerName}</p>
+            <p className="text-muted-foreground">{customerEmail}</p>
+          </div>
+          <div className="border-t pt-4">
+            <p className="font-medium">
+              {t('cashAppointmentFee', {
+                price: formatMoney(APPOINTMENT_PRICE_CENTS, locale),
+              })}
+            </p>
+            <p className="text-muted-foreground text-sm">
+              {t('cashPaymentOnly')}
+            </p>
+          </div>
+        </div>
         <DialogFooter>
           <Button
             type="button"
             variant="outline"
             disabled={isBooking}
-            onClick={onClose}
+            onClick={() => onOpenChange?.(false)}
           >
             {t('cancel')}
           </Button>

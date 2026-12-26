@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { FormError } from '@/components/form-error';
+import { useDialogItem } from '@/components/use-dialog-item';
 import { WORKING_DAYS } from '@/features/appointments/constants';
 import { addCalendarDays } from '@/features/appointments/dates';
 import type {
@@ -57,9 +58,7 @@ export function TherapistSchedule({
   const t = useTranslations('TherapistSchedule');
   const locale = useLocale();
   const [weekStart, setWeekStart] = useState(initialWeekStart);
-  const [selectedSlot, setSelectedSlot] = useState<AppointmentSlot | null>(
-    null,
-  );
+  const booking = useDialogItem<AppointmentSlot>();
   const {
     week: slots,
     setWeek: setSlots,
@@ -88,7 +87,7 @@ export function TherapistSchedule({
   });
 
   const closeAndRefresh = () => {
-    setSelectedSlot(null);
+    booking.close();
     refresh();
   };
 
@@ -139,21 +138,23 @@ export function TherapistSchedule({
             isBookable={isBookable}
             isDisabled={isUnavailable}
             onSelect={(hour) =>
-              setSelectedSlot({ therapistId, appointmentDate: date, hour })
+              booking.show({ therapistId, appointmentDate: date, hour })
             }
           />
         ))}
       </ul>
-      <BookingDialog
-        slot={selectedSlot}
-        therapistName={therapistName}
-        customerName={customerName}
-        customerEmail={customerEmail}
-        isUnavailable={isUnavailable}
-        onClose={() => setSelectedSlot(null)}
-        onBooked={showBooking}
-        onSlotTaken={closeAndRefresh}
-      />
+      {booking.item && (
+        <BookingDialog
+          slot={booking.item}
+          therapistName={therapistName}
+          customerName={customerName}
+          customerEmail={customerEmail}
+          isUnavailable={isUnavailable}
+          onBooked={showBooking}
+          onSlotTaken={closeAndRefresh}
+          {...booking.dialogProps}
+        />
+      )}
     </section>
   );
 }

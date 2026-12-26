@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import {
   Dialog,
   DialogContent,
@@ -13,25 +14,19 @@ import { formatHour } from '@/features/appointments/dates';
 import type { TherapistAppointmentDetails } from '@/features/appointments/types';
 import { formatCalendarDate } from '@/lib/format-date';
 
-interface AppointmentDetailsDialogProps {
+interface AppointmentDetailsDialogProps extends ControlledDialogProps {
   appointment: TherapistAppointmentDetails;
-  onClose: () => void;
 }
 
 export function AppointmentDetailsDialog({
   appointment,
-  onClose,
+  ...props
 }: Readonly<AppointmentDetailsDialogProps>) {
   const t = useTranslations('AppointmentDetailsDialog');
   const locale = useLocale();
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
-    >
+    <Dialog {...props}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>

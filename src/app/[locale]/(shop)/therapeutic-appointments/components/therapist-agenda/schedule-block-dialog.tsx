@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,13 +16,12 @@ import { Spinner } from '@/components/ui/spinner';
 import { formatHour } from '@/features/appointments/dates';
 import { formatCalendarDate } from '@/lib/format-date';
 
-interface ScheduleBlockDialogProps {
+interface ScheduleBlockDialogProps extends ControlledDialogProps {
   date: string;
   hour: number;
   dayHours: number[];
   isBlocked: boolean;
   isSaving: boolean;
-  onClose: () => void;
   onConfirm: (hours: number[]) => void;
 }
 
@@ -31,18 +31,19 @@ export function ScheduleBlockDialog({
   dayHours,
   isBlocked,
   isSaving,
-  onClose,
   onConfirm,
+  onOpenChange,
+  ...props
 }: Readonly<ScheduleBlockDialogProps>) {
   const t = useTranslations('ScheduleBlockDialog');
   const locale = useLocale();
 
   return (
     <Dialog
-      open
       onOpenChange={(open) => {
-        if (!open && !isSaving) onClose();
+        if (!isSaving) onOpenChange?.(open);
       }}
+      {...props}
     >
       <DialogContent>
         <DialogHeader>
@@ -61,7 +62,7 @@ export function ScheduleBlockDialog({
             type="button"
             variant="outline"
             disabled={isSaving}
-            onClick={onClose}
+            onClick={() => onOpenChange?.(false)}
           >
             {t('cancel')}
           </Button>

@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import { ClipboardList, Pencil } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
@@ -20,6 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDialogItem } from '@/components/use-dialog-item';
 import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type { OrderWithUser } from '@/features/orders/types';
 import { formatDate } from '@/lib/format-date';
@@ -36,9 +36,9 @@ interface OrderTableProps {
 export function OrderTable({ orders }: Readonly<OrderTableProps>) {
   const t = useTranslations('OrderTable');
   const locale = useLocale();
-  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
-  const [viewingOrderId, setViewingOrderId] = useState<string | null>(null);
-  const updatingOrder = orders.find((order) => order.id === updatingOrderId);
+  const updating = useDialogItem<string>();
+  const viewing = useDialogItem<string>();
+  const updatingOrder = orders.find((order) => order.id === updating.item);
 
   return (
     <>
@@ -94,7 +94,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                           variant="ghost"
                           size="icon-sm"
                           aria-label={t('detailsTooltip')}
-                          onClick={() => setViewingOrderId(order.id)}
+                          onClick={() => viewing.show(order.id)}
                         />
                       }
                     >
@@ -112,7 +112,7 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                           size="icon-sm"
                           aria-label={t('editTooltip')}
                           disabled={getNextOrderStatuses(order).length === 0}
-                          onClick={() => setUpdatingOrderId(order.id)}
+                          onClick={() => updating.show(order.id)}
                         />
                       }
                     >
@@ -129,19 +129,19 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
         </TableBody>
       </Table>
 
-      {viewingOrderId && (
+      {viewing.item && (
         <OrderDetailsDialog
-          orderId={viewingOrderId}
-          open={!!viewingOrderId}
-          onOpenChange={(open) => !open && setViewingOrderId(null)}
+          key={viewing.item}
+          orderId={viewing.item}
+          {...viewing.dialogProps}
         />
       )}
 
       {updatingOrder && (
         <UpdateOrderStatusDialog
+          key={updatingOrder.id}
           order={updatingOrder}
-          open={!!updatingOrder}
-          onOpenChange={(open) => !open && setUpdatingOrderId(null)}
+          {...updating.dialogProps}
         />
       )}
     </>

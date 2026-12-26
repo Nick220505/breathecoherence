@@ -22,7 +22,7 @@ const openDialog = (
   props: Partial<React.ComponentProps<typeof BookingDialog>> = {},
 ) => {
   const handlers = {
-    onClose: vi.fn(),
+    onOpenChange: vi.fn(),
     onBooked: vi.fn(),
     onSlotTaken: vi.fn(),
   };
@@ -30,6 +30,7 @@ const openDialog = (
     <NextIntlClientProvider locale="en" messages={en}>
       <BookingDialog
         slot={slot}
+        open
         therapistName="Alex Therapist"
         customerName="Casey Customer"
         customerEmail="casey@example.com"
@@ -78,7 +79,7 @@ describe('BookingDialog', () => {
   });
 
   test('stays hidden until the customer chooses an hour', () => {
-    openDialog({ slot: null });
+    openDialog({ open: false });
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -166,7 +167,7 @@ describe('BookingDialog', () => {
   test('cannot be closed or sent twice while it is booking', async () => {
     const response = Promise.withResolvers<Response>();
     mockFetch.mockReturnValue(response.promise);
-    const { onClose, onBooked, user } = openDialog();
+    const { onOpenChange, onBooked, user } = openDialog();
 
     await user.click(confirm());
 
@@ -175,7 +176,7 @@ describe('BookingDialog', () => {
     ).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     await user.keyboard('{Escape}');
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
 
     response.resolve(Response.json({}, { status: 201 }));
     await waitFor(() => expect(onBooked).toHaveBeenCalledOnce());
@@ -189,12 +190,12 @@ describe('BookingDialog', () => {
   });
 
   test('books nothing when the customer leaves', async () => {
-    const { onClose, user } = openDialog();
+    const { onOpenChange, user } = openDialog();
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await user.keyboard('{Escape}');
 
-    expect(onClose).toHaveBeenCalledTimes(2);
+    expect(onOpenChange).toHaveBeenCalledTimes(2);
     expect(mockFetch).not.toHaveBeenCalled();
   });
 });
