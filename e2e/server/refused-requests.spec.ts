@@ -11,7 +11,7 @@ import { createOrder, createUser, db } from '../support/database';
 import { PASSWORD } from '../support/users';
 
 const checkout = {
-  totalCents: 2_332,
+  totalCents: 2_354,
   items: [{ id: seedOfLife.id, quantity: 1 }],
   shippingDetails: {
     name: 'Carla Customer',

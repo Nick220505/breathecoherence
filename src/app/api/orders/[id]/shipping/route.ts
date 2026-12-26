@@ -10,6 +10,10 @@ import {
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { checkoutSchema } from '@/features/orders/validators';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -65,6 +69,18 @@ export async function PUT(
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },
+      );
+    }
+    if (error instanceof TaxAddressNotFoundError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 400 },
+      );
+    }
+    if (error instanceof TaxCalculationFailedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 502 },
       );
     }
     reportError('Error updating delivery details:', error);

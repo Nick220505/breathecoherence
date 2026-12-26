@@ -8,6 +8,7 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { Card } from '@/components/ui/card';
+import { STORE_STATE } from '@/features/checkout/constants';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import {
   MAX_OPEN_RESERVATIONS,
@@ -27,6 +28,7 @@ import {
   useCheckoutPayment,
   type CheckoutFailure,
 } from './use-checkout-payment';
+import { useDeliveryTax } from './use-delivery-tax';
 
 export function Checkout() {
   const t = useTranslations('Checkout');
@@ -81,13 +83,11 @@ export function Checkout() {
   });
 
   const { control, handleSubmit, getValues } = form;
-  const shippingState = useWatch({ control, name: 'state' });
-
-  const checkoutTotals = calculateCheckoutTotals({
-    subtotalCents: total,
-    isStorePickup: paymentMethod === 'physical',
-    shippingState,
+  const [address, city, state, postalCode] = useWatch({
+    control,
+    name: ['address', 'city', 'state', 'postalCode'],
   });
+  const isStorePickup = paymentMethod === 'physical';
 
   const checkoutItems = cart.map(({ id, quantity, base, customBlend }) => ({
     id,
@@ -98,6 +98,20 @@ export function Checkout() {
       essenceIds: customBlend.essenceIds,
     },
   }));
+
+  const deliveryTax = useDeliveryTax({
+    items: checkoutItems,
+    subtotalCents: total,
+    shippingAddress: { address, city, state, postalCode },
+    isEnabled: Boolean(session) && !isStorePickup && state === STORE_STATE,
+  });
+
+  const checkoutTotals = calculateCheckoutTotals({
+    subtotalCents: total,
+    isStorePickup,
+    shippingState: state,
+    floridaDeliveryTaxCents: deliveryTax.taxCents,
+  });
 
   useEffect(() => {
     void refreshCart(locale);
@@ -122,6 +136,8 @@ export function Checkout() {
     totalCents: checkoutTotals.totalCents,
     getShippingDetails: getValues,
     onFailure: (failure) => {
+      if (failure.errorCode === 'CheckoutTotalChangedError')
+        deliveryTax.retry();
       const setError =
         failure.step === 'physicalOrder'
           ? setPhysicalOrderError
@@ -181,6 +197,11 @@ export function Checkout() {
               onCardPaymentErrorChange={setCardPaymentError}
               onPrepareCardPayment={prepareCardPayment}
               form={form}
+              isCalculatingTax={deliveryTax.isCalculating}
+              taxError={
+                deliveryTax.failure && getFailureMessage(deliveryTax.failure)
+              }
+              onTaxRetry={deliveryTax.retry}
               items={checkoutItems}
               totalCents={checkoutTotals.totalCents}
               paymentMethod={paymentMethod}
@@ -191,7 +212,10 @@ export function Checkout() {
           </div>
 
           <div className="lg:col-span-1">
-            <CheckoutOrderSummary totals={checkoutTotals} />
+            <CheckoutOrderSummary
+              totals={checkoutTotals}
+              isCalculatingTax={deliveryTax.isCalculating}
+            />
           </div>
         </div>
       </div>

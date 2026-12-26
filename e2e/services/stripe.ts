@@ -4,10 +4,45 @@ import {
   NO_PAYMENTS_EMAIL_PREFIX,
   PENDING_REFUND_MARK,
   REJECTED_REFUND_MARK,
+  TAX_OUTAGE_ZIP_CODE,
+  UNKNOWN_ZIP_CODE,
 } from './settings.ts';
-import { state, type FakeRefund } from './state.ts';
+import { state, type FakeRefund, type FakeTaxLine } from './state.ts';
 
 const STRIPE_API = 'https://api.stripe.com/v1';
+
+const STATE_TAX_PERCENT = 6;
+/** The counties of the ZIP codes in the tests, with their real tax. */
+const counties = [
+  { zipCodePrefix: '331', name: 'Miami-Dade', taxPercent: 1 },
+  { zipCodePrefix: '336', name: 'Hillsborough', taxPercent: 1.5 },
+  { zipCodePrefix: '344', name: 'Citrus', taxPercent: 0 },
+];
+
+const buildTaxLine = (
+  reference: string,
+  amount: number,
+  county: (typeof counties)[number],
+): FakeTaxLine => {
+  const stateTax = Math.round((amount * STATE_TAX_PERCENT) / 100);
+  const countyTax = Math.round((amount * county.taxPercent) / 100);
+  return {
+    reference,
+    amount_tax: stateTax + countyTax,
+    tax_breakdown: [
+      {
+        amount: stateTax,
+        jurisdiction: { level: 'state', display_name: 'Florida' },
+        taxability_reason: 'standard_rated',
+      },
+      {
+        amount: countyTax,
+        jurisdiction: { level: 'county', display_name: county.name },
+        taxability_reason: 'standard_rated',
+      },
+    ],
+  };
+};
 
 const readMetadata = (form: URLSearchParams): Record<string, string> =>
   Object.fromEntries(
@@ -24,6 +59,58 @@ const notFound = () =>
   );
 
 export const stripeHandlers = [
+  http.post(`${STRIPE_API}/tax/calculations`, async ({ request }) => {
+    const form = new URLSearchParams(await request.text());
+    const zipCode = form.get('customer_details[address][postal_code]') ?? '';
+    if (zipCode === TAX_OUTAGE_ZIP_CODE)
+      return HttpResponse.json(
+        { error: { type: 'api_error', message: 'Outage' } },
+        { status: 500 },
+      );
+
+    const county = counties.find(({ zipCodePrefix }) =>
+      zipCode.startsWith(zipCodePrefix),
+    );
+    if (!county || zipCode === UNKNOWN_ZIP_CODE)
+      return HttpResponse.json(
+        {
+          error: {
+            type: 'invalid_request_error',
+            code: 'customer_tax_location_invalid',
+            message: 'Unknown address',
+          },
+        },
+        { status: 400 },
+      );
+
+    const id = `taxcalc_${crypto.randomUUID().replaceAll('-', '')}`;
+    const lines = [...form]
+      .filter(([key]) => /^line_items\[\d+\]\[amount\]$/.test(key))
+      .map(([key, amount]) =>
+        buildTaxLine(
+          form.get(key.replace('[amount]', '[reference]')) ?? '',
+          Number(amount),
+          county,
+        ),
+      );
+    state.taxCalculations.set(id, lines);
+    return HttpResponse.json({
+      id,
+      object: 'tax.calculation',
+      tax_amount_exclusive: lines.reduce(
+        (sum, { amount_tax }) => sum + amount_tax,
+        0,
+      ),
+    });
+  }),
+
+  http.get(`${STRIPE_API}/tax/calculations/:id/line_items`, ({ params }) => {
+    const lines = state.taxCalculations.get(String(params.id));
+    return lines
+      ? HttpResponse.json({ object: 'list', has_more: false, data: lines })
+      : notFound();
+  }),
+
   http.post(`${STRIPE_API}/payment_intents`, async ({ request }) => {
     const form = new URLSearchParams(await request.text());
     const metadata = readMetadata(form);

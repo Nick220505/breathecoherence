@@ -17,15 +17,20 @@ import { formatMoney } from '@/lib/money';
 
 interface CheckoutOrderSummaryProps {
   totals: CheckoutTotals;
+  isCalculatingTax: boolean;
 }
 
 export function CheckoutOrderSummary({
   totals,
+  isCalculatingTax,
 }: Readonly<CheckoutOrderSummaryProps>) {
   const t = useTranslations('CheckoutOrderSummary');
   const locale = useLocale();
   const { cart: cartItems = [] } = useCart();
   const { subtotalCents, taxCents, totalCents } = totals;
+  const pendingTaxText = isCalculatingTax
+    ? t('calculatingTax')
+    : t('taxPending');
 
   return (
     <Card className="bg-card/50 sticky top-24 p-6 shadow-lg backdrop-blur-lg">
@@ -88,9 +93,9 @@ export function CheckoutOrderSummary({
           </div>
           <div className="flex justify-between gap-4 text-sm">
             <span>{t('tax')}</span>
-            <span className="text-right">
+            <span aria-live="polite" className="text-right">
               {taxCents === null
-                ? t('taxPending')
+                ? pendingTaxText
                 : formatMoney(taxCents, locale)}
             </span>
           </div>

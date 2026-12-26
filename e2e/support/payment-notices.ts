@@ -6,7 +6,7 @@ import { testCredentials, VALID_PAYPAL_SIGNATURE } from '../services/settings';
 import { seedOfLife } from './catalog';
 
 export const checkout = {
-  totalCents: 2_332,
+  totalCents: 2_354,
   items: [{ id: seedOfLife.id, quantity: 1 }],
   shippingDetails: {
     name: 'Carla Customer',

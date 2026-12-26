@@ -9,8 +9,12 @@ import {
 } from '@/features/orders/mappers';
 import type { Order } from '@/features/orders/schema';
 import { orderService } from '@/features/orders/service';
-import type { CheckoutRequest } from '@/features/orders/validators';
+import type {
+  CheckoutRequest,
+  TaxQuoteRequest,
+} from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
+import { taxService } from '@/features/taxes/service';
 import { reportError } from '@/lib/error-alerts';
 import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
@@ -22,33 +26,53 @@ import {
   PaymentIntentCreationFailedError,
   PayPalPaymentCreationFailedError,
 } from './errors';
-import { calculateCheckoutTotals, calculateSubtotal } from './pricing';
+import { calculateSubtotal } from './pricing';
 import type {
   CheckoutConfirmation,
   CheckoutOrderInput,
   PayPalOrderResponse,
   PaymentIntentResponse,
+  TaxQuote,
 } from './types';
 
 export const checkoutService = {
+  async getTaxQuote({
+    items,
+    shippingAddress: { postalCode, ...shippingAddress },
+  }: TaxQuoteRequest): Promise<TaxQuote> {
+    const validatedItems = await productService.validateCartItems(items);
+    const { stateTaxCents, countyTaxCents } = await taxService.calculate({
+      items: validatedItems,
+      isStorePickup: false,
+      shippingAddress: { ...shippingAddress, zipCode: postalCode },
+    });
+    const taxQuote: TaxQuote = { taxCents: stateTaxCents + countyTaxCents };
+    return taxQuote;
+  },
+
   async createOrder({
     items,
     totalCents: expectedTotalCents,
     ...orderDetails
   }: CheckoutOrderInput): Promise<Order> {
     const validatedItems = await productService.validateCartItems(items);
-    const { totalCents } = calculateCheckoutTotals({
-      subtotalCents: calculateSubtotal(validatedItems),
+    const { itemTaxCents, ...salesTax } = await taxService.calculate({
+      items: validatedItems,
       isStorePickup: orderDetails.paymentMethod === 'PHYSICAL',
-      shippingState: orderDetails.shippingState,
+      shippingAddress: toShippingAddress(orderDetails),
     });
+    const totalCents =
+      calculateSubtotal(validatedItems) +
+      salesTax.stateTaxCents +
+      salesTax.countyTaxCents;
     if (totalCents !== expectedTotalCents)
       throw new CheckoutTotalChangedError();
 
     const order = await orderService.create({
       ...orderDetails,
+      ...salesTax,
       totalCents,
-      items: validatedItems.map((item) => ({
+      items: validatedItems.map((item, index) => ({
         productId: item.productId,
         productName: item.name,
         productDescription: item.description,
@@ -57,6 +81,7 @@ export const checkoutService = {
         base: item.base,
         quantity: item.quantity,
         priceCents: item.priceCents,
+        taxCents: itemTaxCents[index],
       })),
     });
     return order;

@@ -15,6 +15,7 @@ import type { Checkout as CheckoutForm } from '@/features/orders/validators';
 import { Checkout } from './checkout';
 
 interface MockStripePaymentFormProps {
+  isTotalReady: boolean;
   error: string | null;
   onPreparePayment: () => Promise<string | null>;
 }
@@ -34,6 +35,7 @@ const {
     'CheckoutTotalChangedError',
     'InsufficientStockError',
     'OrderAlreadyProcessedError',
+    'TaxAddressNotFoundError',
   ];
 
   return {
@@ -100,11 +102,15 @@ vi.mock('./paypal-payment-button', () => ({
 
 vi.mock('./stripe-payment-form', () => ({
   StripePaymentForm: ({
+    isTotalReady,
     error,
     onPreparePayment,
   }: MockStripePaymentFormProps) => (
     <>
-      <button onClick={async () => mockPaidSecret(await onPreparePayment())}>
+      <button
+        disabled={!isTotalReady}
+        onClick={async () => mockPaidSecret(await onPreparePayment())}
+      >
         pay with card
       </button>
       {error && <p role="alert">{error}</p>}
@@ -145,6 +151,12 @@ const setCartQuantity = (quantity: number) => {
 
 const failWith = (status: number, body: object) =>
   mockFetch.mockResolvedValueOnce(Response.json(body, { status }));
+
+const quoteTax = (taxCents: number) =>
+  mockFetch.mockResolvedValueOnce(Response.json({ taxCents }));
+
+const findTax = (tax: string) =>
+  screen.findByText(`tax: ${tax}`, undefined, { timeout: 3_000 });
 
 const succeedWith = (clientSecret: string) =>
   mockFetch.mockResolvedValueOnce(
@@ -223,7 +235,7 @@ describe('Checkout start', () => {
 });
 
 describe('Checkout tax', () => {
-  test('follows the state and the way the order is received', () => {
+  test('follows the state and the way the order is received', async () => {
     render(<Checkout />);
     expect(screen.getByText('tax: pending')).toBeVisible();
 
@@ -234,8 +246,99 @@ describe('Checkout tax', () => {
     fireEvent.click(screen.getByText('fill form'));
     expect(screen.getByText('tax: 0')).toBeVisible();
 
+    quoteTax(140);
     fireEvent.click(screen.getByText('move to Florida'));
-    expect(screen.getByText('tax: 120')).toBeVisible();
+    expect(screen.getByText('tax: pending')).toBeVisible();
+    expect(screen.getByText('pay with card')).toBeDisabled();
+
+    expect(await findTax('140')).toBeVisible();
+    expect(screen.getByText('pay with card')).toBeEnabled();
+    expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
+      '/api/checkout/tax',
+      expect.objectContaining({
+        body: JSON.stringify({
+          items: [{ id: 'cube', quantity: 1 }],
+          shippingAddress: {
+            address: '123 Main St',
+            city: 'Austin',
+            state: 'FL',
+            postalCode: '78701',
+          },
+        }),
+      }),
+    );
+  });
+
+  test('does not pay without the tax and lets the customer try again', async () => {
+    renderFilledCheckout();
+    failWith(502, { error: 'x', errorCode: 'TaxCalculationFailedError' });
+    fireEvent.click(screen.getByText('move to Florida'));
+
+    const retry = await screen.findByRole(
+      'button',
+      { name: 'retryTax' },
+      { timeout: 3_000 },
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('taxError');
+    expect(screen.getByText('pay with card')).toBeDisabled();
+
+    quoteTax(140);
+    fireEvent.click(retry);
+    expect(await findTax('140')).toBeVisible();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(screen.getByText('pay with card')).toBeEnabled();
+  });
+
+  test.each([
+    {
+      reason: 'the address does not exist',
+      prepare: () =>
+        failWith(400, { error: 'x', errorCode: 'TaxAddressNotFoundError' }),
+      message: 'TaxAddressNotFoundError',
+    },
+    {
+      reason: 'the session ended',
+      prepare: () => failWith(401, { error: 'x' }),
+      message: 'signInRequired',
+    },
+    {
+      reason: 'the network fails',
+      prepare: () => mockFetch.mockRejectedValueOnce(new Error('offline')),
+      message: 'taxError',
+    },
+  ])('explains that $reason', async ({ prepare, message }) => {
+    renderFilledCheckout();
+    prepare();
+    fireEvent.click(screen.getByText('move to Florida'));
+
+    expect(
+      await screen.findByText(message, undefined, { timeout: 3_000 }),
+    ).toBeVisible();
+  });
+
+  test('does not ask for the tax of a visitor who has to sign in', async () => {
+    mockUseSession.mockReturnValue({ data: null, isPending: false });
+    renderFilledCheckout();
+    fireEvent.click(screen.getByText('move to Florida'));
+
+    expect(screen.getByText('tax: pending')).toBeVisible();
+    expect(screen.getByText('pay with card')).toBeEnabled();
+  });
+
+  test('asks for the tax again when the server finds another total', async () => {
+    renderFilledCheckout();
+    quoteTax(120);
+    fireEvent.click(screen.getByText('move to Florida'));
+    await findTax('120');
+
+    failWith(409, { error: 'x', errorCode: 'CheckoutTotalChangedError' });
+    quoteTax(140);
+    await payWithCard();
+
+    expect(await findTax('140')).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'CheckoutTotalChangedError',
+    );
   });
 });
 
@@ -328,13 +431,15 @@ describe('Checkout card payment', () => {
     renderFilledCheckout();
     await payWithCard();
 
-    succeedWith('secret_2');
+    quoteTax(140);
     fireEvent.click(screen.getByText('move to Florida'));
+    await findTax('140');
+    succeedWith('secret_2');
     await payWithCard();
 
     expect(mockPaidSecret).toHaveBeenLastCalledWith('secret_2');
-    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toMatchObject({
-      totalCents: 2119,
+    expect(JSON.parse(mockFetch.mock.calls[2][1].body)).toMatchObject({
+      totalCents: 2139,
       shippingDetails: { state: 'FL' },
     });
   });

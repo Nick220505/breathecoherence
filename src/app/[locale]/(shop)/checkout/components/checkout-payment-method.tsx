@@ -2,11 +2,12 @@
 
 import { useId, useState } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
-import { Banknote, CreditCard, Wallet2 } from 'lucide-react';
+import { AlertCircle, Banknote, CreditCard, Wallet2 } from 'lucide-react';
 import { hasLocale, useLocale, useTranslations } from 'next-intl';
 import { useTheme } from 'next-themes';
 import { type UseFormReturn, useFormState } from 'react-hook-form';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -26,6 +27,9 @@ interface CheckoutPaymentMethodProps {
   onCardPaymentErrorChange: (error: string | null) => void;
   onPrepareCardPayment: () => Promise<string | null>;
   form: UseFormReturn<Checkout>;
+  isCalculatingTax: boolean;
+  taxError: string | null;
+  onTaxRetry: () => void;
   items: CheckoutRequest['items'];
   totalCents: number;
   paymentMethod: string;
@@ -39,6 +43,9 @@ export function CheckoutPaymentMethod({
   onCardPaymentErrorChange,
   onPrepareCardPayment,
   form,
+  isCalculatingTax,
+  taxError,
+  onTaxRetry,
   items,
   totalCents,
   paymentMethod,
@@ -54,6 +61,7 @@ export function CheckoutPaymentMethod({
   const id = useId();
   const { control, getValues } = form;
   const { isValid, isSubmitting } = useFormState({ control });
+  const isTotalReady = !isCalculatingTax && !taxError;
 
   return (
     <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
@@ -86,6 +94,23 @@ export function CheckoutPaymentMethod({
         </div>
       </RadioGroup>
 
+      {taxError && (
+        <Alert variant="destructive" className="mt-6">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <p>{taxError}</p>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onTaxRetry}
+            >
+              {t('retryTax')}
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {paymentMethod === 'card' && (
         <div className="mt-6">
           <Elements
@@ -102,6 +127,7 @@ export function CheckoutPaymentMethod({
           >
             <StripePaymentForm
               form={form}
+              isTotalReady={isTotalReady}
               error={cardPaymentError}
               onErrorChange={onCardPaymentErrorChange}
               onPreparePayment={onPrepareCardPayment}
@@ -110,13 +136,15 @@ export function CheckoutPaymentMethod({
         </div>
       )}
 
-      {paymentMethod === 'paypal' && (
+      {paymentMethod === 'paypal' && !taxError && (
         <div className="mt-6">
           <PayPalPaymentButton
             items={items}
             totalCents={totalCents}
             getValues={getValues}
             isFormValid={isValid}
+            isCalculatingTax={isCalculatingTax}
+            onTotalChange={onTaxRetry}
           />
         </div>
       )}

@@ -1,4 +1,5 @@
 import { expect, test } from '../fixtures';
+import { TAX_OUTAGE_ZIP_CODE, UNKNOWN_ZIP_CODE } from '../services/settings';
 import { seedOfLife } from '../support/catalog';
 import { createOrder, createUser, getOrdersOf } from '../support/database';
 import { ACCEPTED_CARD, DECLINED_CARD } from '../support/payment-scripts';
@@ -47,7 +48,7 @@ test('a customer pays with a card', async ({ page, customer }) => {
   await expect(
     page.getByRole('heading', { name: 'Payment Completed!' }),
   ).toBeVisible();
-  await expect(page.getByText('$23.32')).toBeVisible();
+  await expect(page.getByText('$23.54')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Open cart' })).toBeVisible();
 
   await page.getByRole('link', { name: 'View All Orders' }).click();
@@ -107,13 +108,61 @@ test('moving to Florida after a declined card adds the tax', async ({
   expect(response.status()).toBe(409);
 
   await chooseState(page, 'Florida');
-  await expect(page.getByText('$23.32')).toBeVisible();
+  await expect(page.getByText('$23.54')).toBeVisible();
   await page.getByLabel('Card number').fill(ACCEPTED_CARD);
   await page.getByRole('button', { name: 'Pay Now' }).click();
   await expect(
     page.getByRole('heading', { name: 'Payment Completed!' }),
   ).toBeVisible();
+  await expect(page.getByText('$1.54')).toBeVisible();
+});
+
+test('each county of Florida has its own tax', async ({ page, customer }) => {
+  await goToCheckoutWith(page, seedOfLife.id);
+  await fillAddress(page);
+  await expect(page.getByText('$1.54')).toBeVisible();
+
+  await page.getByLabel('Zip Code *').fill('34450');
   await expect(page.getByText('$1.32')).toBeVisible();
+
+  await page.getByLabel('Zip Code *').fill('33602');
+  await expect(page.getByText('$1.65')).toBeVisible();
+  await page.getByLabel('Card number').fill(ACCEPTED_CARD);
+  await page.getByRole('button', { name: 'Pay Now' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Payment Completed!' }),
+  ).toBeVisible();
+  await expect(page.getByText('$23.65')).toBeVisible();
+
+  const [order] = await getOrdersOf(customer.id);
+  expect(order).toMatchObject({
+    totalCents: 2_365,
+    stateTaxCents: 132,
+    countyTaxCents: 33,
+    taxCounty: 'Hillsborough',
+  });
+});
+
+test('nobody pays until the tax is known', async ({ page, customer }) => {
+  expect(customer.role).toBe('USER');
+  await goToCheckoutWith(page, seedOfLife.id);
+  await fillAddress(page);
+  await page.getByLabel('Zip Code *').fill(UNKNOWN_ZIP_CODE);
+  await expect(page.getByText(/^We could not find this address/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pay Now' })).toBeDisabled();
+
+  await page.getByLabel('Zip Code *').fill(TAX_OUTAGE_ZIP_CODE);
+  await expect(
+    page.getByText(/^We could not calculate the sales tax/),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(
+    page.getByText(/^We could not calculate the sales tax/),
+  ).toBeVisible();
+
+  await page.getByLabel('Zip Code *').fill(address.zipCode);
+  await expect(page.getByText('$23.54')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pay Now' })).toBeEnabled();
 });
 
 test('a declined card can be replaced', async ({ page, customer }) => {

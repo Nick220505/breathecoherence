@@ -12,13 +12,11 @@ import {
   getCurrentDateInFlorida,
 } from '@/features/appointments/dates';
 import { CheckoutTotalChangedError } from '@/features/checkout/errors';
-import {
-  calculateCheckoutTotals,
-  calculateSubtotal,
-} from '@/features/checkout/pricing';
+import { calculateSubtotal } from '@/features/checkout/pricing';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
+import { taxService } from '@/features/taxes/service';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
@@ -57,6 +55,7 @@ import type {
   CreateOrderInput,
   CreateReturnRequestInput,
   CustomerReturnRequest,
+  DeliveryDetails,
   LocalizedOrder,
   LocalizedReturnRequest,
   OrderConfirmationEmailData,
@@ -314,18 +313,14 @@ export const orderService = {
     data: Checkout,
   ): Promise<void> {
     const order = await this.getById(id, userId);
-    const { totalCents } = calculateCheckoutTotals({
-      subtotalCents: calculateSubtotal(order.items),
-      isStorePickup: false,
-      shippingState: data.state,
-    });
-    if (order.status === 'PENDING' && order.totalCents !== totalCents)
-      throw new CheckoutTotalChangedError();
+    const deliveryDetails = toDeliveryDetails(data);
+    const taxCounty = await getUpdatedTaxCounty(order, deliveryDetails);
 
     const updatedDelivery = await orderRepository.updateCardDelivery({
       id,
       userId,
-      deliveryDetails: toDeliveryDetails(data),
+      deliveryDetails,
+      taxCounty,
     });
     if (updatedDelivery) return;
 
@@ -460,6 +455,30 @@ export const orderService = {
 
     return { confirmationsSent, confirmationsFailed };
   },
+};
+
+const getUpdatedTaxCounty = async (
+  order: OrderWithItemsAndProducts,
+  deliveryDetails: DeliveryDetails,
+): Promise<string | null> => {
+  const isSameAddress =
+    order.shippingAddress === deliveryDetails.shippingAddress &&
+    order.shippingCity === deliveryDetails.shippingCity &&
+    order.shippingState === deliveryDetails.shippingState &&
+    order.shippingZipCode === deliveryDetails.shippingZipCode;
+  if (order.status !== 'PENDING' || isSameAddress) return order.taxCounty;
+
+  const { stateTaxCents, countyTaxCents, taxCounty } =
+    await taxService.calculate({
+      items: order.items,
+      isStorePickup: false,
+      shippingAddress: toShippingAddress(deliveryDetails),
+    });
+  const totalCents =
+    calculateSubtotal(order.items) + stateTaxCents + countyTaxCents;
+  if (order.totalCents !== totalCents) throw new CheckoutTotalChangedError();
+
+  return taxCounty;
 };
 
 const sendDelayedConfirmation = async ({

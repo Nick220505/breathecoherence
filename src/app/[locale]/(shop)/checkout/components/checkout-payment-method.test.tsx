@@ -59,6 +59,9 @@ const TestCheckoutPaymentMethod = () => {
       onCardPaymentErrorChange={vi.fn()}
       onPrepareCardPayment={vi.fn()}
       form={form}
+      isCalculatingTax={false}
+      taxError={null}
+      onTaxRetry={vi.fn()}
       items={[]}
       totalCents={2119}
       paymentMethod="card"
