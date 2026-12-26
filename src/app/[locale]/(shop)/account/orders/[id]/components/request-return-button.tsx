@@ -185,6 +185,7 @@ export function RequestReturnButton({
                 key={item.orderItemId}
                 control={form.control}
                 name={`items.${index}.quantity`}
+                rules={{ deps: 'items' }}
                 render={({ field, fieldState }) => {
                   const id = `return-units-${item.orderItemId}`;
 
@@ -202,11 +203,6 @@ export function RequestReturnButton({
                         inputMode="numeric"
                         min={0}
                         max={item.availableQuantity}
-                        onChange={(event) => {
-                          field.onChange(event);
-                          if (form.formState.isSubmitted)
-                            void form.trigger('items');
-                        }}
                         aria-invalid={fieldState.invalid}
                         aria-describedby={
                           fieldState.invalid

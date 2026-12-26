@@ -97,4 +97,18 @@ describe('ReportPeriodForm', () => {
     expect(await screen.findByText(message)).toBeInTheDocument();
     expect(mockPush).not.toHaveBeenCalled();
   });
+
+  test('removes the message when the first date is corrected', async () => {
+    const message = 'Elige una fecha entre la fecha inicial y hoy';
+    await submitDates('2026-03-31', '2026-03-01');
+    await screen.findByText(message);
+
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText('Desde'));
+    await user.type(screen.getByLabelText('Desde'), '2026-02-01');
+
+    await waitFor(() =>
+      expect(screen.queryByText(message)).not.toBeInTheDocument(),
+    );
+  });
 });

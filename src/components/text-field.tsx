@@ -24,6 +24,7 @@ interface TextFieldProps<
 > {
   control: Control<Values, unknown, SubmittedValues>;
   name: FieldPath<Values>;
+  deps?: FieldPath<Values>[];
   label: string;
   icon?: LucideIcon;
   description?: string;
@@ -35,6 +36,7 @@ export function TextField<
 >({
   control,
   name,
+  deps,
   label,
   icon: Icon,
   description,
@@ -48,6 +50,7 @@ export function TextField<
     <Controller
       control={control}
       name={name}
+      rules={{ deps }}
       render={({ field, fieldState }) => (
         <Field data-invalid={fieldState.invalid}>
           <FieldLabel htmlFor={id}>

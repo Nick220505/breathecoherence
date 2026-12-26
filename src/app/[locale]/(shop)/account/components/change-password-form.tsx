@@ -90,6 +90,7 @@ export function ChangePasswordForm() {
       <TextField
         control={form.control}
         name="newPassword"
+        deps={['confirmPassword']}
         label={t('newPassword')}
         icon={Lock}
         type="password"
