@@ -27,6 +27,29 @@ test('the assistant answers and recommends a product', async ({ page }) => {
   await expect(page).toHaveURL(`/en/store/product/${seedOfLife.id}`);
 });
 
+test('the chat shows the page behind it when a phone opens a product', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/en');
+  await page.getByRole('button', { name: 'Open chat' }).click();
+  const input = page.getByPlaceholder('Type your message...');
+  await input.fill(`Tell me about the product ${seedOfLife.id}`);
+  await input.press('Enter');
+  await page
+    .getByRole('link', { name: `View Details: ${seedOfLife.name}` })
+    .click();
+
+  await expect(page).toHaveURL(`/en/store/product/${seedOfLife.id}`);
+  await expect(input).toBeHidden();
+
+  await page.getByRole('button', { name: 'Open chat' }).click();
+  await expect(page.getByText(/^You asked:/)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(input).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Open chat' })).toBeFocused();
+});
+
 test('a signed in customer starts a new conversation', async ({
   page,
   customer,

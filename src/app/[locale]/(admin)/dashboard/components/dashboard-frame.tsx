@@ -34,7 +34,7 @@ export async function DashboardFrame({
 
   return (
     <AdditionalMessagesProvider messages={getDashboardMessages(messages)}>
-      <div data-dashboard className="flex max-md:flex-col">
+      <div className="flex max-md:flex-col">
         <Sidebar />
         <div className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
           {children}

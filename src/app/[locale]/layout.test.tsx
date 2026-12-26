@@ -16,7 +16,10 @@ vi.mock('next-intl/server', () => ({
     ),
 }));
 
-vi.mock('@/i18n/navigation', () => ({ getPathname: vi.fn() }));
+vi.mock('@/i18n/navigation', () => ({
+  getPathname: vi.fn(),
+  usePathname: () => '/store',
+}));
 
 vi.mock('@/components/providers', () => ({
   Providers: ({ children }: { children: React.ReactNode }) => (

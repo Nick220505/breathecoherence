@@ -25,7 +25,10 @@ const openAction = async (page: Page, email: string, name: string) => {
   await page.goto('/en/dashboard/users');
   await expect(async () => {
     if ((await getRow(page, email).count()) > 0) return;
-    await page.getByRole('link', { name: 'Next' }).click({ timeout: 1_000 });
+    const nextPage = page.getByRole('link', { name: 'Next' });
+    // The people that other tests add can move this one to another page.
+    if ((await nextPage.count()) === 0) await page.goto('/en/dashboard/users');
+    else await nextPage.click({ timeout: 1_000 });
     await expect(getRow(page, email)).toBeVisible({ timeout: 2_000 });
   }).toPass();
   await getRow(page, email).getByRole('button', { name }).click();

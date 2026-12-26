@@ -8,18 +8,22 @@ interface ChatButtonProps {
   onClick: () => void;
   onIntent?: () => void;
   isLoading?: boolean;
+  /** Puts the keyboard here when the button appears. */
+  shouldTakeFocus?: boolean;
 }
 
 export function ChatButton({
   onClick,
   onIntent,
   isLoading = false,
+  shouldTakeFocus = false,
 }: ChatButtonProps) {
   const t = useTranslations('ChatButton');
 
   return (
     <Button
       aria-label={isLoading ? t('opening') : t('open')}
+      autoFocus={shouldTakeFocus}
       onClick={onClick}
       onPointerEnter={onIntent}
       onFocus={onIntent}

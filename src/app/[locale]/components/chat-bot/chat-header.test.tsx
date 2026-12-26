@@ -19,21 +19,39 @@ afterEach(() => {
 describe('ChatHeader', () => {
   test('renders header with title', () => {
     const handleClose = vi.fn();
-    render(<ChatHeader onClose={handleClose} onNewConversation={vi.fn()} />);
+    render(
+      <ChatHeader
+        titleId="title"
+        onClose={handleClose}
+        onNewConversation={vi.fn()}
+      />,
+    );
 
     expect(screen.getByText('title')).toBeInTheDocument();
   });
 
   test('renders close button', () => {
     const handleClose = vi.fn();
-    render(<ChatHeader onClose={handleClose} onNewConversation={vi.fn()} />);
+    render(
+      <ChatHeader
+        titleId="title"
+        onClose={handleClose}
+        onNewConversation={vi.fn()}
+      />,
+    );
 
     expect(screen.getByTestId('x-icon')).toBeInTheDocument();
   });
 
   test('calls onClose when close button is clicked', () => {
     const handleClose = vi.fn();
-    render(<ChatHeader onClose={handleClose} onNewConversation={vi.fn()} />);
+    render(
+      <ChatHeader
+        titleId="title"
+        onClose={handleClose}
+        onNewConversation={vi.fn()}
+      />,
+    );
 
     const closeButton = screen.getByRole('button', { name: 'close' });
     fireEvent.click(closeButton);
@@ -46,6 +64,7 @@ describe('ChatHeader', () => {
     const handleNewConversation = vi.fn();
     render(
       <ChatHeader
+        titleId="title"
         onClose={handleClose}
         onNewConversation={handleNewConversation}
       />,

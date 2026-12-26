@@ -110,3 +110,28 @@ test.describe('on a phone', () => {
     await expect(page).toHaveURL('/en/dashboard/orders');
   });
 });
+
+test('the store has its chat and footer again after the dashboard', async ({
+  page,
+}) => {
+  const chatButton = page.getByRole('button', { name: 'Open chat' });
+  const footer = page.getByRole('contentinfo');
+  await page.goto('/en/dashboard');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
+  ).toBeVisible();
+  await expect(chatButton).toBeHidden();
+  await expect(footer).toBeHidden();
+
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Flower Essence' })
+    .click();
+  await expect(page).toHaveURL('/en/store?category=flower-essence');
+  await expect(chatButton).toBeVisible();
+  await expect(footer).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL('/en/dashboard');
+  await expect(chatButton).toBeHidden();
+});

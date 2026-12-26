@@ -1,6 +1,7 @@
 import '../globals.css';
 
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { getLocale, getTranslations } from 'next-intl/server';
 
 import { Providers } from '@/components/providers';
@@ -11,6 +12,7 @@ import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
 import { getOpenGraph, SITE_LOGO_PATH } from '@/lib/site-metadata';
 
 import { ChatBot } from './components/chat-bot';
+import { DashboardMarker } from './components/dashboard-marker';
 import { Footer } from './components/footer';
 import { Header } from './components/header';
 
@@ -57,6 +59,9 @@ export default async function LocaleLayout({
             >
               {t('skipToContent')}
             </a>
+            <Suspense>
+              <DashboardMarker />
+            </Suspense>
             <Header />
             <main id="content" className="flex-1">
               {children}
