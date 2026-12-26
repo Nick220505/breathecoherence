@@ -106,6 +106,7 @@ export function RegisterForm() {
         <TextField
           control={form.control}
           name="password"
+          deps={['confirmPassword']}
           label={t('password')}
           icon={Lock}
           type="password"

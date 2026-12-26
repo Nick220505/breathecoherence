@@ -59,6 +59,21 @@ describe('ChangePasswordForm', () => {
     expect(mockChangePassword).not.toHaveBeenCalled();
   });
 
+  test('removes the message when the first password is corrected', async () => {
+    await submitForm('other-password');
+    await screen.findByText('validation.passwordsDontMatch');
+
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText('newPassword'));
+    await user.type(screen.getByLabelText('newPassword'), 'other-password');
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText('validation.passwordsDontMatch'),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   test('keeps what was typed when the current password is wrong', async () => {
     mockChangePassword.mockResolvedValue({
       error: { code: 'INVALID_PASSWORD' },

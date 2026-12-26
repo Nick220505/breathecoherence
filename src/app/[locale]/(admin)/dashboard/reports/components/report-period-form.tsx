@@ -124,6 +124,7 @@ export function ReportPeriodForm({
             <TextField
               control={form.control}
               name="from"
+              deps={['to']}
               label={t('from')}
               type="date"
             />

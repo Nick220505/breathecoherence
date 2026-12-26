@@ -56,6 +56,8 @@ test('a customer changes their password', async ({ page, customer }) => {
   };
   await fill(PASSWORD, 'something-else');
   await expect(page.getByText('Passwords do not match.')).toBeVisible();
+  await page.getByLabel('New password', { exact: true }).fill('something-else');
+  await expect(page.getByText('Passwords do not match.')).toBeHidden();
   await fill('not-my-password');
   await expect(
     page.getByText('Your current password is incorrect.'),

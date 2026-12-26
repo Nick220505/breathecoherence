@@ -65,6 +65,21 @@ describe('RegisterForm', () => {
     expect(mockSignUp).not.toHaveBeenCalled();
   });
 
+  test('removes the message when the first password is corrected', async () => {
+    await submitForm('other-password');
+    await screen.findByText('validation.passwordsDontMatch');
+
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText('password'));
+    await user.type(screen.getByLabelText('password'), 'other-password');
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText('validation.passwordsDontMatch'),
+      ).not.toBeInTheDocument(),
+    );
+  });
+
   test('stays on the form when the email could not be sent', async () => {
     mockSignUp.mockResolvedValue({ error: { code: 'EmailNotSentError' } });
     await submitForm();
