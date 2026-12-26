@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
 
 import { productService } from '@/features/products/service';
 import type { LocalizedProduct } from '@/features/products/types';
+import { routing } from '@/i18n/routing';
 import { getOpenGraph, getPageAlternates } from '@/lib/site-metadata';
 
 import { ProductDetails } from './components/product-details';
-import { ProductStructuredData } from './components/product-structured-data';
+import { getLiveProduct } from './live-product';
+
+export async function generateStaticParams() {
+  const products = await productService.getActiveCached(routing.defaultLocale);
+  return products.map(({ id }) => ({ id }));
+}
 
 export async function generateMetadata({
   params,
@@ -31,7 +36,7 @@ export async function generateMetadata({
       pathname: '/store/product/[id]',
       params: { id },
     })),
-    openGraph: getOpenGraph(product.imageUrl ?? undefined),
+    openGraph: getOpenGraph(product.imageUrl),
   };
 }
 
@@ -41,16 +46,12 @@ export default async function ProductPage({
   const locale = await getLocale();
 
   const [products, { id }] = await Promise.all([
-    productService.getActive(locale),
+    productService.getActiveCached(locale),
     params,
   ]);
-  const product = products.find((activeProduct) => activeProduct.id === id);
-  if (!product) notFound();
+  const product =
+    products.find((savedProduct) => savedProduct.id === id) ??
+    (await getLiveProduct(id));
 
-  return (
-    <>
-      <ProductStructuredData product={product} locale={locale} />
-      <ProductDetails product={product} />
-    </>
-  );
+  return <ProductDetails product={product} />;
 }

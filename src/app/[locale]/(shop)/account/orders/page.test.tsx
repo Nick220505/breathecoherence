@@ -10,7 +10,6 @@ import OrderHistoryPage, { generateMetadata } from './page';
 interface OrderHref {
   pathname: string;
   params: { id: string };
-  query?: { guestId: string };
 }
 
 const { mockGetSession, mockRedirect } = vi.hoisted(() => ({
@@ -37,7 +36,7 @@ vi.mock('@/i18n/navigation', () => ({
       href={
         typeof href === 'string'
           ? href
-          : `${href.pathname.replace('[id]', href.params.id)}?${new URLSearchParams({ ...href.query })}`
+          : href.pathname.replace('[id]', href.params.id)
       }
     >
       {children}
@@ -66,15 +65,12 @@ const order: Awaited<ReturnType<typeof orderService.getAll>>[number] = {
   hasOpenReturnRequest: false,
 };
 
-const openPage = async (
-  orders: (typeof order)[],
-  searchParams: { guestId?: string | string[] } = {},
-) => {
+const openPage = async (orders: (typeof order)[]) => {
   mockGetSession.mockResolvedValue({ user: { id: 'user-1' } });
   vi.mocked(orderService.getAll).mockResolvedValue(orders);
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      {await OrderHistoryPage({ searchParams: Promise.resolve(searchParams) })}
+      {await OrderHistoryPage()}
     </NextIntlClientProvider>,
   );
 };
@@ -99,7 +95,7 @@ describe('OrderHistoryPage', () => {
     expect(row).toHaveTextContent('$21.19');
     expect(screen.getByRole('link', { name: 'View Details' })).toHaveAttribute(
       'href',
-      '/account/orders/1a2b3c4d-0000-0000-0000-000000000000?',
+      '/account/orders/1a2b3c4d-0000-0000-0000-000000000000',
     );
   });
 
@@ -108,26 +104,6 @@ describe('OrderHistoryPage', () => {
 
     expect(screen.getByText('Payment not completed')).toBeVisible();
     expect(screen.queryByText('Paid')).not.toBeInTheDocument();
-  });
-
-  test('keeps the guest order in the address of the details', async () => {
-    await openPage([order], { guestId: 'guest-1' });
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Your Order' }),
-    ).toBeVisible();
-    expect(screen.getByRole('link', { name: 'View Details' })).toHaveAttribute(
-      'href',
-      expect.stringMatching(/\?guestId=guest-1$/),
-    );
-  });
-
-  test('ignores a guest order that is repeated in the address', async () => {
-    await openPage([order], { guestId: ['guest-1', 'guest-2'] });
-
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Order History' }),
-    ).toBeVisible();
   });
 
   test('invites a customer without orders to the store', async () => {
@@ -145,7 +121,7 @@ describe('OrderHistoryPage', () => {
   test('sends a visitor to sign in without loading any order', async () => {
     mockGetSession.mockResolvedValue(null);
 
-    render(await OrderHistoryPage({ searchParams: Promise.resolve({}) }));
+    render(await OrderHistoryPage());
 
     expect(mockRedirect).toHaveBeenCalledWith({ href: '/login', locale: 'en' });
     expect(orderService.getAll).not.toHaveBeenCalled();

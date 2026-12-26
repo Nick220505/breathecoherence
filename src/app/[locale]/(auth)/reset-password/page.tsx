@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { Suspense } from 'react';
+import { getTranslations } from 'next-intl/server';
 
-import { redirect } from '@/i18n/navigation';
+import { Spinner } from '@/components/ui/spinner';
 
 import { AuthCard } from '../components/auth-card';
-import { ResetPasswordForm } from './components/reset-password-form';
+import { ResetPasswordContent } from './components/reset-password-content';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('ResetPasswordPage');
@@ -15,18 +16,21 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function ResetPasswordPage({
   searchParams,
 }: PageProps<'/[locale]/reset-password'>) {
-  const { email } = await searchParams;
-
-  if (typeof email !== 'string' || !email) {
-    const locale = await getLocale();
-    return redirect({ href: '/forgot-password', locale });
-  }
-
   const t = await getTranslations('ResetPasswordPage');
 
   return (
     <AuthCard title={t('title')} description={t('description')}>
-      <ResetPasswordForm email={email} />
+      <Suspense
+        fallback={
+          <Spinner
+            role="status"
+            aria-label={t('loading')}
+            className="text-brand mx-auto my-24 size-12"
+          />
+        }
+      >
+        <ResetPasswordContent searchParams={searchParams} />
+      </Suspense>
     </AuthCard>
   );
 }

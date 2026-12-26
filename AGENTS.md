@@ -872,7 +872,7 @@ export async function DELETE(
 
 - **Development:** `npm run dev`
 - **Build:** `npm run build`
-- **Type check:** `npm run type-check`
+- **Type check:** `npm run type-check`. It writes the types of the routes and checks everything with TypeScript 7. `next build` does not check types (`ignoreBuildErrors`), because it would use the slower TypeScript 6: `npm run build` and the `buildCommand` of `vercel.json` run this command first, and stop when it fails. Never build for production without it.
 - **Tests:** `npm test`
 - **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`
@@ -925,11 +925,12 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 `cacheComponents` is on: Next.js prerenders every page and leaves only the parts that need the request for later. The saved catalog of the store has its own rules in `src/features/products/AGENTS.md`.
 
 - **Values that change on their own** (`new Date()`, `Math.random()`, `crypto.randomUUID()`) stop the build when a prerendered component uses them. Use the index as the key of a skeleton, and a cached function such as `getCurrentYear` for a date.
-- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout that waits for the session exports `instant = false`.
+- **Reading the request** (`searchParams`, `params`, session, `usePathname` in the header) goes inside `<Suspense>` or a route with `loading.tsx`. A layout checks the session in a component inside `<Suspense>`, so the page answers right away.
 - **`GET` route handlers** without a `request` read before the `try` start with `await connection()`, so the build does not run them.
 - **`partialPrefetching` stays off:** with it, Next.js renders every visited page twice, which doubled the page size and the queries.
 - **Pages stay mounted after leaving them:** React hides the last pages instead of removing them, so their state survives. Routes with forms, payments or personal data have a `template.tsx` with `ResetOnLeave`, which clears that state. Signing out loads the home page again to discard them all. Create ids with `useId`, because a hidden page can have the same one.
 - **Titles and addresses for search engines:** a public page exports `generateMetadata` with `getPageAlternates` from `src/lib/site-metadata.ts`, and its address goes in `src/app/sitemap.ts`. Private pages set `robots: { index: false }` in their layout. Read `getActiveCached` there first, not `getActive`, so the page keeps a single stock query. `next.config.ts` adds Googlebot to `htmlLimitedBots`, because Google ignores the canonical and language links that Next.js streams into the body. Only the production deployment allows search engines (`src/app/robots.ts`).
+- **Image of a shared link:** `src/app/[locale]/opengraph-image.tsx` draws one for each language during the build, and every page uses it. A page with its own photo, like the one of a product, passes it to `getOpenGraph`. Without a photo, `getOpenGraph` leaves `images` out, so the page keeps the drawn one. Styles there are written inline, because `ImageResponse` cannot read the stylesheet.
 - **Texts sent to the browser:** `src/i18n/client-messages.ts` lists the namespaces that stay on the server and the ones that only the dashboard receives. `src/i18n/client-messages.test.ts` fails and names what to add or remove when a component changes place.
 - **Private routes:** `src/proxy.ts` sends visitors without a session cookie to the login page before rendering. The cookie is not verified there, so every private layout, page and route handler still checks the session.
 
