@@ -1505,17 +1505,29 @@
   },
   "ChangeEmailForm": {
     "email": "Nuevo correo electrónico",
-    "description": "Enviaremos un código de confirmación a la nueva dirección.",
+    "description": "Para proteger tu cuenta, primero enviaremos un código a tu correo actual y luego otro a la nueva dirección.",
     "submit": "Enviar código",
     "sending": "Enviando",
     "error": "No pudimos iniciar el cambio de correo. Inténtalo de nuevo.",
     "validation": {
       "emailInvalid": "Ingresa un correo electrónico válido.",
       "sameEmail": "Este ya es tu correo electrónico."
+    }
+  },
+  "ConfirmCurrentEmailForm": {
+    "code": "Código enviado a tu correo actual",
+    "description": "Ingresa el código que enviamos a {email} para confirmar que el cambio es tuyo.",
+    "submit": "Continuar",
+    "confirming": "Confirmando",
+    "cancel": "Cancelar",
+    "error": "No pudimos confirmar tu correo actual. Inténtalo de nuevo.",
+    "validation": {
+      "codeLength": "El código debe tener 6 dígitos."
     },
     "errors": {
-      "INVALID_EMAIL": "Ingresa un correo electrónico válido.",
-      "SESSION_NOT_FRESH": "Por tu seguridad, vuelve a iniciar sesión antes de cambiar tu correo."
+      "INVALID_OTP": "Código de confirmación inválido.",
+      "OTP_EXPIRED": "El código de confirmación ha expirado. Solicita uno nuevo.",
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
     }
   },
   "ConfirmEmailChangeForm": {
@@ -1532,8 +1544,7 @@
     "errors": {
       "INVALID_OTP": "Código de confirmación inválido.",
       "OTP_EXPIRED": "El código de confirmación ha expirado. Solicita uno nuevo.",
-      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo.",
-      "SESSION_NOT_FRESH": "Por tu seguridad, vuelve a iniciar sesión antes de cambiar tu correo."
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
     }
   },
   "ChangePasswordForm": {
@@ -1756,6 +1767,11 @@
       "subject": "Confirma tu nuevo correo electrónico",
       "heading": "Confirma tu nuevo correo electrónico",
       "instructions": "Usa el siguiente código para confirmar este correo como el nuevo correo de tu cuenta:"
+    },
+    "current-email": {
+      "subject": "Confirma que este correo es tuyo",
+      "heading": "Confirma que este correo es tuyo",
+      "instructions": "No compartas este código con nadie, porque permite cambiar el correo de tu cuenta. Úsalo para confirmar que este correo es tuyo:"
     },
     "expiration": "Este código vence en {minutes} minutos.",
     "ignore": "Si no solicitaste este código, ignora este correo."

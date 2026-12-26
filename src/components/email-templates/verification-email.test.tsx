@@ -36,6 +36,7 @@ const purposes: VerificationCodePurpose[] = [
   'email-verification',
   'forget-password',
   'change-email',
+  'current-email',
 ];
 
 describe('VerificationEmail', () => {

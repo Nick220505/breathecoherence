@@ -14,6 +14,6 @@ export interface ExpiredSessionsRunResult {
   deletedSessions: number;
 }
 
-export type VerificationCodePurpose = Parameters<
-  EmailOTPOptions['sendVerificationOTP']
->[0]['type'];
+export type VerificationCodePurpose =
+  | Parameters<EmailOTPOptions['sendVerificationOTP']>[0]['type']
+  | 'current-email';

@@ -480,24 +480,25 @@ export const auth = betterAuth({
       storeOTP: 'hashed',
       disableSignUp: true,
       overrideDefaultEmailVerification: true,
-      changeEmail: { enabled: true },
+      changeEmail: { enabled: true, verifyCurrentEmail: true },
       async sendVerificationOTP({ email, otp, type }, ctx) {
         const locale = resolveLocale(ctx?.request?.headers.get(LOCALE_HEADER));
+        const isEmailVerification = type === 'email-verification';
+        const isConfirmed =
+          isEmailVerification && (await userService.isConfirmed(email));
+        const purpose = isConfirmed ? 'current-email' : type;
         const message = {
           to: email,
-          subject: await getVerificationEmailSubject(type, locale),
+          subject: await getVerificationEmailSubject(purpose, locale),
           react: await VerificationEmail({
             verificationCode: otp,
             companyName: COMPANY_NAME,
-            purpose: type,
+            purpose,
             locale,
           }),
         };
 
-        if (
-          type === 'email-verification' &&
-          !(await userService.isConfirmed(email))
-        ) {
+        if (isEmailVerification && !isConfirmed) {
           await sendRequiredEmail(message);
           return;
         }

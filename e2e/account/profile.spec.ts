@@ -18,7 +18,7 @@ test('a customer changes their name', async ({ page, customer }) => {
   await expect(page.getByText('Welcome back, Carla Changed')).toBeVisible();
 });
 
-test('a customer changes their email with a code', async ({
+test('a customer changes their email with a code from each address', async ({
   page,
   customer,
 }) => {
@@ -32,6 +32,16 @@ test('a customer changes their email with a code', async ({
 
   await page.getByLabel('New email').fill(newEmail);
   await page.getByRole('button', { name: 'Send code' }).click();
+  const currentEmailCode = page.getByLabel('Code sent to your current email');
+  await currentEmailCode.fill('000000');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByText('Invalid confirmation code.')).toBeVisible();
+
+  await currentEmailCode.clear();
+  await currentEmailCode.fill(
+    await waitForCode(customer.email, 'Confirm that this email is yours'),
+  );
+  await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Confirmation code').fill('000000');
   await page.getByRole('button', { name: 'Confirm email' }).click();
   await expect(page.getByText('Invalid confirmation code.')).toBeVisible();
