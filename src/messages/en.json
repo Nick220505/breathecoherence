@@ -1046,10 +1046,17 @@
   },
   "TherapeuticAppointmentsPage": {
     "title": "Therapeutic Appointments",
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00."
+  },
+  "AppointmentsContent": {
     "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
     "therapistDescription": "Check your agenda, block specific hours and define the hours you work each week.",
     "signInToBook": "<link>Sign in</link> to book one of the available hours.",
     "empty": "There are no therapists with published hours yet."
+  },
+  "AppointmentsLoading": {
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
+    "loading": "Loading the available hours"
   },
   "TherapistSchedule": {
     "previousWeek": "Previous week",
