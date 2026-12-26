@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import { activityService } from '@/features/activity/service';
+import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
@@ -598,6 +599,12 @@ describe('OrderService', () => {
       orderNotes: '  Leave it at the door  ',
     };
 
+    beforeEach(() => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
+        buildOrderWithItems(),
+      );
+    });
+
     test('saves the latest details of the own order', async () => {
       vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue({
         ...buildOrder(),
@@ -618,6 +625,16 @@ describe('OrderService', () => {
           notes: 'Leave it at the door',
         },
       });
+    });
+
+    test('keeps the address when the new state changes the tax', async () => {
+      await expect(
+        orderService.updateCardDelivery('order-1', 'user-1', {
+          ...checkout,
+          state: 'FL',
+        }),
+      ).rejects.toThrow(CheckoutTotalChangedError);
+      expect(orderRepository.updateCardDelivery).not.toHaveBeenCalled();
     });
 
     test('stores blank notes as no notes', async () => {

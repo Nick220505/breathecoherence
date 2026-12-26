@@ -13,7 +13,7 @@ export const checkout = {
     email: 'notices@example.com',
     address: '1 Test Street',
     city: 'Miami',
-    state: 'Florida',
+    state: 'FL',
     zipCode: '33101',
     postalCode: '33101',
   },

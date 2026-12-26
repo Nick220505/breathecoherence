@@ -232,13 +232,13 @@ describe('Order Validators', () => {
       expect(result.success).toBe(false);
     });
 
-    test('rejects state shorter than 2 characters', () => {
-      const result = checkoutSchema.safeParse({
-        ...validData,
-        state: 'N',
-      });
-      expect(result.success).toBe(false);
-    });
+    test.each(['', 'N', 'ZZ', 'fl', 'Florida'])(
+      'rejects %o as a state',
+      (state) => {
+        const result = checkoutSchema.safeParse({ ...validData, state });
+        expect(result.success).toBe(false);
+      },
+    );
 
     test('rejects invalid postal code format', () => {
       const result = checkoutSchema.safeParse({
@@ -285,6 +285,14 @@ describe('Order Validators', () => {
         },
       });
       expect(result.data?.shippingDetails.orderNotes).toBe('Ring twice');
+    });
+
+    test('rejects a state that does not exist', () => {
+      const result = paymentIntentRequestSchema.safeParse({
+        ...validData,
+        shippingDetails: { ...validData.shippingDetails, state: 'ZZ' },
+      });
+      expect(result.success).toBe(false);
     });
 
     test('rejects order notes over the limit', () => {

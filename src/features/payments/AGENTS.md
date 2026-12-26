@@ -26,6 +26,9 @@ Read this before changing this module, `src/features/orders`, `src/features/refu
 - **Payment service:** `src/features/payments/service.ts` (payment details, card confirmation, PayPal capture, webhook verification and event handling)
 - **Card confirmation:** the webhook and the success page (`POST /api/payments/[id]/confirm`) both confirm a paid order, whichever arrives first. `GET /api/payments/[id]` only reads.
 - **Checkout totals:** `src/features/checkout/pricing.ts` (shared by server and client)
+- **Sales tax:** `calculateCheckoutTotals` charges by where the customer receives the order. An order collected at the store (`PHYSICAL`) pays the Florida tax plus the tax of the county of the store, whatever address was typed. An order shipped within Florida pays only the state tax, because the tax of the county of delivery is not calculated yet. An order shipped to another state pays none. `taxCents` is `null` until the customer chooses a state. The rates are in `src/features/checkout/constants.ts`, and Florida can change the ones of the counties every January 1.
+- **Tax of an existing order:** it is always its stored total minus its products, never calculated again, so an order keeps the tax it was charged when the rates change.
+- **State of a card order:** `orderService.updateCardDelivery` answers `CheckoutTotalChangedError` when the new state changes the total, so nobody pays the total of another state. The checkout creates a new order in that case.
 - **Webhook route:** `src/app/api/stripe/webhooks/route.ts`
 - **Payment intent route:** `src/app/api/stripe/create-payment-intent/route.ts`
 - **PayPal client:** `src/lib/paypal/index.ts` is the only place that calls the PayPal REST API. It is a small `fetch` client with its own `constants`, `errors`, `types` and `validators`. It is an external-API client, so it lives in `lib/`, not `features/`.

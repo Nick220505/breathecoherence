@@ -364,6 +364,11 @@ describe('orderService.updateStatus conditions', () => {
 
 describe('orderService.updateCardDelivery conditions', () => {
   test('changes only the own card order that is waiting for its payment', async () => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue({
+      ...buildOrder('CARD'),
+      totalCents: 0,
+    });
+
     await orderService.updateCardDelivery('order-1', 'user-1', {
       name: 'Customer',
       email: 'customer@example.com',

@@ -2,10 +2,7 @@ import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Heading, Section, Text } from 'react-email';
 
-import {
-  calculateCheckoutTotals,
-  calculateSubtotal,
-} from '@/features/checkout/pricing';
+import { calculateSubtotal } from '@/features/checkout/pricing';
 import type { Order, PaymentMethod } from '@/features/orders/schema';
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
 import { formatCalendarDate } from '@/lib/format-date';
@@ -51,9 +48,7 @@ export async function OrderConfirmationEmail({
     namespace: 'OrderConfirmationEmail',
   });
   const isPaidOnCollection = paymentMethod === 'PHYSICAL';
-  const { subtotalCents, taxCents } = calculateCheckoutTotals(
-    calculateSubtotal(items),
-  );
+  const subtotalCents = calculateSubtotal(items);
 
   return (
     <EmailLayout locale={locale} preview={t('preview', { orderId })}>
@@ -134,7 +129,7 @@ export async function OrderConfirmationEmail({
                 {t('tax')}
               </td>
               <td className="pt-1 text-right">
-                {formatMoney(taxCents, locale)}
+                {formatMoney(totalCents - subtotalCents, locale)}
               </td>
             </tr>
             <tr>

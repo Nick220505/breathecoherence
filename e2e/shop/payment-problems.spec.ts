@@ -34,6 +34,17 @@ const failures: Record<Method, string | RegExp> = {
   'in person': 'We could not create your order. Please try again.',
 };
 
+const seedOfLifeTotals: Record<Method, string> = {
+  card: '$23.32',
+  PayPal: '$23.32',
+  'in person': '$23.65',
+};
+const changedPriceTotals: Record<Method, string> = {
+  card: '$21.20',
+  PayPal: '$21.20',
+  'in person': '$21.50',
+};
+
 const getEmail = (prefix: string) =>
   `${prefix}-${crypto.randomUUID()}@example.com`;
 
@@ -80,7 +91,7 @@ for (const method of methods) {
     await page.unroute(endpoints[method]);
     await pay(page, method);
     await expect(page).toHaveURL(/checkout\/success/);
-    await expect(page.getByText('$23.32')).toBeVisible();
+    await expect(page.getByText(seedOfLifeTotals[method])).toBeVisible();
   });
 
   test(`paying ${method} needs an open session`, async ({ page }) => {
@@ -107,7 +118,7 @@ for (const method of methods) {
     await expect(
       page.getByText(/^The price of your order changed/),
     ).toBeVisible();
-    await expect(page.getByText('$21.20')).toBeVisible();
+    await expect(page.getByText(changedPriceTotals[method])).toBeVisible();
   });
 }
 

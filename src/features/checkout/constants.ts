@@ -1,5 +1,9 @@
 export const CARD_PAYMENT_CURRENCY = 'usd';
 
+export const STORE_STATE = 'FL';
+export const FLORIDA_TAX_BASIS_POINTS = 600;
+export const STORE_COUNTY_TAX_BASIS_POINTS = 150;
+
 export const US_STATES = [
   { value: 'AL', label: 'Alabama' },
   { value: 'AK', label: 'Alaska' },

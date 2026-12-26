@@ -1,18 +1,42 @@
-import type { CheckoutTotals, OrderReceipt, ReceiptOrder } from './types';
+import {
+  FLORIDA_TAX_BASIS_POINTS,
+  STORE_COUNTY_TAX_BASIS_POINTS,
+  STORE_STATE,
+} from './constants';
+import type {
+  CheckoutTotals,
+  CheckoutTotalsInput,
+  OrderReceipt,
+  ReceiptOrder,
+} from './types';
 
-const SALES_TAX_RATE_BASIS_POINTS = 600;
 const BASIS_POINTS = 10_000;
 
-export function calculateCheckoutTotals(subtotalCents: number): CheckoutTotals {
-  const taxCents = Math.round(
-    (subtotalCents * SALES_TAX_RATE_BASIS_POINTS) / BASIS_POINTS,
-  );
+const getTaxBasisPoints = ({
+  isStorePickup,
+  shippingState,
+}: Pick<CheckoutTotalsInput, 'isStorePickup' | 'shippingState'>):
+  number | null => {
+  if (isStorePickup)
+    return FLORIDA_TAX_BASIS_POINTS + STORE_COUNTY_TAX_BASIS_POINTS;
+  if (!shippingState) return null;
+  return shippingState === STORE_STATE ? FLORIDA_TAX_BASIS_POINTS : 0;
+};
+
+export function calculateCheckoutTotals({
+  subtotalCents,
+  ...destination
+}: CheckoutTotalsInput): CheckoutTotals {
+  const taxBasisPoints = getTaxBasisPoints(destination);
+  const taxCents =
+    taxBasisPoints === null
+      ? null
+      : Math.round((subtotalCents * taxBasisPoints) / BASIS_POINTS);
 
   return {
     subtotalCents,
     taxCents,
-    totalCents: subtotalCents + taxCents,
-    isTaxApplicable: true,
+    totalCents: subtotalCents + (taxCents ?? 0),
   };
 }
 
@@ -31,15 +55,13 @@ export function getOrderReceipt({
   confirmationEmailSentAt,
   items,
 }: ReceiptOrder): OrderReceipt {
-  const { subtotalCents, taxCents } = calculateCheckoutTotals(
-    calculateSubtotal(items),
-  );
+  const subtotalCents = calculateSubtotal(items);
 
   return {
     orderId: id,
     status,
     subtotalCents,
-    taxCents,
+    taxCents: totalCents - subtotalCents,
     totalCents,
     isConfirmationEmailSent: confirmationEmailSentAt !== null,
   };

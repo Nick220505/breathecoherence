@@ -4,9 +4,14 @@ import type { CartItemInput } from '@/features/products/types';
 
 export interface CheckoutTotals {
   subtotalCents: number;
-  taxCents: number;
+  taxCents: number | null;
   totalCents: number;
-  isTaxApplicable: boolean;
+}
+
+export interface CheckoutTotalsInput {
+  subtotalCents: number;
+  isStorePickup: boolean;
+  shippingState: string;
 }
 
 export type CheckoutOrderInput = Omit<CreateOrderInput, 'items'> & {

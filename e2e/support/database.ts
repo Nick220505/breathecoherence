@@ -96,6 +96,10 @@ export async function getOrder(id: string): Promise<Order> {
   return order;
 }
 
+export async function getOrdersOf(userId: string): Promise<Order[]> {
+  return db.select().from(orders).where(eq(orders.userId, userId));
+}
+
 export async function publishSchedule(
   therapistId: string,
   hours: number[],

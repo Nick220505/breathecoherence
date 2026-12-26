@@ -502,7 +502,7 @@
       "emailInvalid": "Invalid email address",
       "addressMin": "Address must be at least 5 characters",
       "cityMin": "City must be at least 2 characters",
-      "stateMin": "State must be at least 2 characters",
+      "stateRequired": "Choose your state",
       "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)",
       "tooLong": "This text is too long"
     }
@@ -524,7 +524,9 @@
   "CheckoutOrderSummary": {
     "orderSummary": "Order Summary",
     "subtotal": "Subtotal",
-    "tax": "Florida sales tax (6%)",
+    "tax": "Sales tax",
+    "taxPending": "Calculated with your address",
+    "totalBeforeTax": "Total before tax",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
@@ -949,7 +951,7 @@
     "errorFetchingOrder": "Error fetching order details",
     "tryViewOrders": "Try viewing your orders in the account section.",
     "subtotal": "Subtotal",
-    "tax": "Florida sales tax (6%)",
+    "tax": "Sales tax",
     "totalAmount": "Total Amount",
     "status": "Status"
   },
@@ -1142,7 +1144,7 @@
     "title": "Order Details",
     "quantity": "Quantity",
     "subtotal": "Subtotal",
-    "tax": "Florida sales tax (6%)",
+    "tax": "Sales tax",
     "total": "Total",
     "paymentMethod": "Payment Method",
     "deliveryDetails": "Delivery Details",
@@ -1765,7 +1767,7 @@
     "quantity": "Qty",
     "price": "Price",
     "subtotal": "Subtotal:",
-    "tax": "Florida sales tax (6%):",
+    "tax": "Sales tax:",
     "total": "Total:",
     "contactAddress": "Contact Address:",
     "shippingAddress": "Shipping Address:",

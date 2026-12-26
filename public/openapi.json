@@ -416,9 +416,7 @@
             "maxLength": 255
           },
           "state": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 255
+            "$ref": "#/components/schemas/usStateField"
           },
           "postalCode": {
             "type": "string",
@@ -528,9 +526,7 @@
             "maxLength": 255
           },
           "state": {
-            "type": "string",
-            "minLength": 2,
-            "maxLength": 255
+            "$ref": "#/components/schemas/usStateField"
           },
           "postalCode": {
             "type": "string",
@@ -1693,8 +1689,7 @@
                 "maxLength": 255
               },
               "state": {
-                "type": "string",
-                "maxLength": 255
+                "$ref": "#/components/schemas/usStateField"
               },
               "zipCode": {
                 "type": "string",
@@ -1741,8 +1736,7 @@
                 "maxLength": 255
               },
               "state": {
-                "type": "string",
-                "maxLength": 255
+                "$ref": "#/components/schemas/usStateField"
               },
               "zipCode": {
                 "type": "string",
@@ -2928,6 +2922,9 @@
           }
         },
         "required": ["name", "email", "role"]
+      },
+      "usStateField": {
+        "type": "string"
       },
       "verificationCodeSchema": {
         "type": "string",

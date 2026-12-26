@@ -17,15 +17,20 @@ export async function addToCart(page: Page, productId: string): Promise<void> {
   ).toBeVisible();
 }
 
+export async function chooseState(page: Page, state: string): Promise<void> {
+  await page.getByLabel('State *').click();
+  await page.getByRole('option', { name: state }).click();
+}
+
 export async function fillAddress(
   page: Page,
   email = address.email,
+  state = address.state,
 ): Promise<void> {
   await page.getByLabel('Full Name *').fill(address.name);
   await page.getByLabel('Email *').fill(email);
   await page.getByLabel('Address *', { exact: true }).fill(address.street);
-  await page.getByLabel('State *').click();
-  await page.getByRole('option', { name: address.state }).click();
+  await chooseState(page, state);
   await page.getByLabel('City *').fill(address.city);
   await page.getByLabel('Zip Code *').fill(address.zipCode);
 }

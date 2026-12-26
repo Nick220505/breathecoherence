@@ -11,6 +11,11 @@ import {
   addCalendarDays,
   getCurrentDateInFlorida,
 } from '@/features/appointments/dates';
+import { CheckoutTotalChangedError } from '@/features/checkout/errors';
+import {
+  calculateCheckoutTotals,
+  calculateSubtotal,
+} from '@/features/checkout/pricing';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
@@ -308,6 +313,15 @@ export const orderService = {
     userId: string,
     data: Checkout,
   ): Promise<void> {
+    const order = await this.getById(id, userId);
+    const { totalCents } = calculateCheckoutTotals({
+      subtotalCents: calculateSubtotal(order.items),
+      isStorePickup: false,
+      shippingState: data.state,
+    });
+    if (order.status === 'PENDING' && order.totalCents !== totalCents)
+      throw new CheckoutTotalChangedError();
+
     const updatedDelivery = await orderRepository.updateCardDelivery({
       id,
       userId,

@@ -1,6 +1,7 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import {
   OrderAlreadyProcessedError,
   OrderNotFoundError,
@@ -109,6 +110,20 @@ describe('Order shipping API Route', () => {
         expect(await response.json()).toEqual({
           error: 'This order has already been processed',
           errorCode: 'OrderAlreadyProcessedError',
+        });
+      });
+    });
+
+    test('returns 409 when the new state changes the total', async () => {
+      vi.mocked(orderService.updateCardDelivery).mockRejectedValue(
+        new CheckoutTotalChangedError(),
+      );
+
+      await saveDelivery(checkout, async (response) => {
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+          error: 'The total of the order changed',
+          errorCode: 'CheckoutTotalChangedError',
         });
       });
     });

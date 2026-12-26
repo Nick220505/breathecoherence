@@ -106,11 +106,35 @@ describe('checkoutService', () => {
       ).rejects.toThrow(CheckoutTotalChangedError);
       expect(orderService.create).not.toHaveBeenCalled();
     });
+
+    test('charges no tax on an order shipped to another state', async () => {
+      const texasOrder = {
+        userId: 'user-1',
+        items: [customBlendItem],
+        paymentMethod: 'CARD' as const,
+        customerName: 'Customer',
+        customerEmail: 'customer@example.com',
+        shippingAddress: '1 Main Street',
+        shippingCity: 'Austin',
+        shippingState: 'TX',
+        shippingZipCode: '78701',
+        notes: null,
+      };
+
+      await expect(
+        checkoutService.createOrder({ ...texasOrder, totalCents: 2119 }),
+      ).rejects.toThrow(CheckoutTotalChangedError);
+      await checkoutService.createOrder({ ...texasOrder, totalCents: 1999 });
+
+      expect(orderService.create).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ totalCents: 1999 }),
+      );
+    });
   });
 
   describe('createPhysicalOrder', () => {
     const physicalOrderRequest = {
-      totalCents: 2119,
+      totalCents: 2149,
       items: [customBlendItem],
       shippingDetails: {
         name: 'Customer',
@@ -145,7 +169,7 @@ describe('checkoutService', () => {
         shippingState: 'FL',
         shippingZipCode: '33101',
         notes: 'I will collect it on Friday',
-        totalCents: 2119,
+        totalCents: 2149,
         items: [
           {
             productId: null,
@@ -171,6 +195,24 @@ describe('checkoutService', () => {
             zipCode: '33101',
           },
         }),
+      );
+    });
+
+    test('charges the tax of the store to a customer from another state', async () => {
+      await checkoutService.createPhysicalOrder(
+        'user-1',
+        {
+          ...physicalOrderRequest,
+          shippingDetails: {
+            ...physicalOrderRequest.shippingDetails,
+            state: 'TX',
+          },
+        },
+        'es',
+      );
+
+      expect(orderService.create).toHaveBeenCalledWith(
+        expect.objectContaining({ shippingState: 'TX', totalCents: 2149 }),
       );
     });
 
@@ -304,6 +346,31 @@ describe('checkoutService', () => {
         customerState: 'FL',
         customerZipCode: '33101',
       });
+    });
+
+    test('sends PayPal no tax when the order was charged without it', async () => {
+      mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
+      vi.mocked(orderService.create).mockResolvedValue({
+        id: 'order-1',
+        totalCents: 1999,
+      } as never);
+
+      await checkoutService.createPayPalPayment('user-1', {
+        ...paymentIntentRequest,
+        totalCents: 1999,
+        shippingDetails: {
+          ...paymentIntentRequest.shippingDetails,
+          state: 'TX',
+        },
+      });
+
+      expect(mockPayPalCreateOrder).toHaveBeenCalledWith(
+        expect.objectContaining({
+          subtotalCents: 1999,
+          taxCents: 0,
+          amountCents: 1999,
+        }),
+      );
     });
 
     test('stores the payment method, delivery details and notes on the order', async () => {
