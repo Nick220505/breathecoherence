@@ -132,7 +132,8 @@
   },
   "ResetPasswordPage": {
     "title": "Restablecer Contraseña",
-    "description": "Elige una nueva contraseña para tu cuenta"
+    "description": "Elige una nueva contraseña para tu cuenta",
+    "loading": "Cargando"
   },
   "ResetPasswordForm": {
     "codeSentTo": "Si existe una cuenta, enviamos un código a",
@@ -1030,9 +1031,6 @@
   "VerificationLoading": {
     "loading": "Cargando"
   },
-  "LoginLoading": {
-    "loading": "Cargando"
-  },
   "MobileMenu": {
     "title": "Menú",
     "description": "Enlaces de navegación",
@@ -1290,9 +1288,6 @@
       "water": "Agua"
     },
     "outOfStock": "Sin stock"
-  },
-  "RegisterLoading": {
-    "loading": "Cargando"
   },
   "ShippingFormFields": {
     "shippingInfo": "Información de Envío",

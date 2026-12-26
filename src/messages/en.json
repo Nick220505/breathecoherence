@@ -132,7 +132,8 @@
   },
   "ResetPasswordPage": {
     "title": "Reset Password",
-    "description": "Choose a new password for your account"
+    "description": "Choose a new password for your account",
+    "loading": "Loading"
   },
   "ResetPasswordForm": {
     "codeSentTo": "If an account exists, we sent a code to",
@@ -1030,9 +1031,6 @@
   "VerificationLoading": {
     "loading": "Loading"
   },
-  "LoginLoading": {
-    "loading": "Loading"
-  },
   "MobileMenu": {
     "title": "Menu",
     "description": "Navigation links",
@@ -1290,9 +1288,6 @@
       "water": "Water"
     },
     "outOfStock": "Out of stock"
-  },
-  "RegisterLoading": {
-    "loading": "Loading"
   },
   "ShippingFormFields": {
     "shippingInfo": "Shipping Information",
