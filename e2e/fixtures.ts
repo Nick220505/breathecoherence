@@ -34,12 +34,15 @@ interface Fixtures {
 
 /** A click or a text would be lost before React controls the page. */
 const waitForReact = async (page: Page) => {
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll('[data-slot]')]
-      .filter((element) => element.matches('button, input, textarea'))
-      .every((element) =>
-        Object.keys(element).some((key) => key.startsWith('__reactProps')),
-      ),
+  await page.waitForFunction(
+    () =>
+      document.readyState === 'complete' &&
+      !document.getElementById('__next-page-redirect') &&
+      [...document.querySelectorAll('[data-slot]')]
+        .filter((element) => element.matches('button, input, textarea'))
+        .every((element) =>
+          Object.keys(element).some((key) => key.startsWith('__reactProps')),
+        ),
   );
 };
 
