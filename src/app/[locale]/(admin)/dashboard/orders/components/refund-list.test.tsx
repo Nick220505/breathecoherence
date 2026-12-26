@@ -91,7 +91,9 @@ describe('RefundList', () => {
     await waitFor(() =>
       expect(toast.warning).toHaveBeenCalledWith('Stripe rejected the refund'),
     );
-    expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled();
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Try again' })).toBeEnabled(),
+    );
   });
 
   test('asks to give the money back by hand when there is no online payment', async () => {

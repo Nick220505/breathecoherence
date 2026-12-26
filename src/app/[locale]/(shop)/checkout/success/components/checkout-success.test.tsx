@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import type { OrderReceipt } from '@/features/checkout/types';
@@ -123,7 +123,9 @@ describe('CheckoutSuccess', () => {
       expect(screen.getByText('$19.99')).toBeInTheDocument();
       expect(screen.getByText('$1.20')).toBeInTheDocument();
       expect(screen.getByText('$21.19')).toBeInTheDocument();
-      expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
+      await waitFor(() =>
+        expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1'),
+      );
     },
   );
 
@@ -250,7 +252,9 @@ describe('CheckoutSuccess', () => {
     );
     expect(await screen.findByText('title')).toBeInTheDocument();
     expect(screen.getByText('confirmationSent')).toBeInTheDocument();
-    expect(mockCompleteCheckout).toHaveBeenCalledWith('pi_1');
+    await waitFor(() =>
+      expect(mockCompleteCheckout).toHaveBeenCalledWith('pi_1'),
+    );
     expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
       '/api/payments/pi_1/confirm',
       { method: 'POST' },

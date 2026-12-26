@@ -1,5 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { useForm } from 'react-hook-form';
@@ -91,8 +97,8 @@ describe('ShippingFormFields', () => {
 
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
-    const city = await screen.findByRole('textbox', { name: /city/i });
-    expect(city).toBeInvalid();
+    const city = screen.getByRole('textbox', { name: /city/i });
+    await waitFor(() => expect(city).toBeInvalid());
     expect(city).toHaveAccessibleDescription();
     expect(city).toHaveFocus();
     expect(mockSubmit).not.toHaveBeenCalled();
@@ -109,7 +115,9 @@ describe('ShippingFormFields', () => {
     await user.clear(postalCode);
     await user.type(postalCode, '78701');
 
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument(),
+    );
     expect(postalCode).toBeValid();
     expect(postalCode).not.toHaveAccessibleDescription();
   });
@@ -120,8 +128,8 @@ describe('ShippingFormFields', () => {
 
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
-    const state = await screen.findByRole('combobox', { name: /state/i });
-    expect(state).toHaveAccessibleDescription();
+    const state = screen.getByRole('combobox', { name: /state/i });
+    await waitFor(() => expect(state).toHaveAccessibleDescription());
     expect(state).toHaveFocus();
   });
 });

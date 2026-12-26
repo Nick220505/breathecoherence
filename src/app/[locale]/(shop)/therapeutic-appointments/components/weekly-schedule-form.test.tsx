@@ -72,7 +72,7 @@ describe('WeeklyScheduleForm', () => {
       { dayOfWeek: 5, hour: 16, isAvailable: true },
     ]);
     expect(mockRefresh).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'save' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'save' })).toBeDisabled();
   });
 
   test('proposes the whole workday to a therapist without published hours', async () => {
@@ -106,7 +106,7 @@ describe('WeeklyScheduleForm', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('saveError'));
     expect(mondayAtNine).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.getByRole('button', { name: 'save' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'save' })).toBeEnabled();
     expect(mockRefresh).not.toHaveBeenCalled();
   });
 });
