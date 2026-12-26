@@ -72,7 +72,10 @@ describe('ReportsPage', () => {
   ])('redirects %s without loading the report', async (_visitor, session) => {
     mockGetSession.mockResolvedValue(session);
 
-    await ReportsPage({ searchParams: Promise.resolve({}) });
+    await ReportsPage({
+      params: Promise.resolve({ locale: 'en' }),
+      searchParams: Promise.resolve({}),
+    });
 
     expect(mockRedirect).toHaveBeenCalledWith({ href: '/', locale: 'en' });
     expect(dashboardService.getReportData).not.toHaveBeenCalled();
@@ -81,7 +84,12 @@ describe('ReportsPage', () => {
   test.each(['ADMIN', 'EMPLOYEE'])('shows the report to %s', async (role) => {
     mockGetSession.mockResolvedValue({ user: { role } });
 
-    render(await ReportsPage({ searchParams: Promise.resolve({}) }));
+    render(
+      await ReportsPage({
+        params: Promise.resolve({ locale: 'en' }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
 
     for (const figure of ['$100.00', '$6.00', '$106.00', '$50.00']) {
       expect(screen.getByText(figure)).toBeInTheDocument();
@@ -103,7 +111,12 @@ describe('ReportsPage', () => {
   ])('loads the period of the address %j', async (searchParams, filter) => {
     mockGetSession.mockResolvedValue({ user: { role: 'ADMIN' } });
 
-    render(await ReportsPage({ searchParams: Promise.resolve(searchParams) }));
+    render(
+      await ReportsPage({
+        params: Promise.resolve({ locale: 'en' }),
+        searchParams: Promise.resolve(searchParams),
+      }),
+    );
 
     expect(dashboardService.getReportData).toHaveBeenCalledWith(filter, 'en');
     expect(screen.queryByText('invalidPeriod')).not.toBeInTheDocument();
@@ -114,6 +127,7 @@ describe('ReportsPage', () => {
 
     render(
       await ReportsPage({
+        params: Promise.resolve({ locale: 'en' }),
         searchParams: Promise.resolve({ period: 'custom', from: 'yesterday' }),
       }),
     );

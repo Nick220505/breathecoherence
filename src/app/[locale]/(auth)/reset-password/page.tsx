@@ -6,10 +6,6 @@ import { redirect } from '@/i18n/navigation';
 import { AuthCard } from '../components/auth-card';
 import { ResetPasswordForm } from './components/reset-password-form';
 
-interface ResetPasswordPageProps {
-  searchParams: Promise<{ email?: string }>;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('ResetPasswordPage');
 
@@ -18,10 +14,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ResetPasswordPage({
   searchParams,
-}: Readonly<ResetPasswordPageProps>) {
+}: PageProps<'/[locale]/reset-password'>) {
   const { email } = await searchParams;
 
-  if (!email) {
+  if (typeof email !== 'string' || !email) {
     const locale = await getLocale();
     return redirect({ href: '/forgot-password', locale });
   }

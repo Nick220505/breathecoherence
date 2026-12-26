@@ -26,7 +26,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/categories/[id]'>,
 ) {
   try {
     const session = await authService.getSession();
@@ -91,7 +91,7 @@ export async function PUT(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/categories/[id]'>,
 ) {
   try {
     const session = await authService.getSession();

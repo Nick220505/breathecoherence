@@ -27,9 +27,12 @@ vi.mock('./components/reset-password-form', () => ({
   ),
 }));
 
-const openPage = async (searchParams: { email?: string }) =>
+const openPage = async (searchParams: { email?: string | string[] }) =>
   render(
-    await ResetPasswordPage({ searchParams: Promise.resolve(searchParams) }),
+    await ResetPasswordPage({
+      params: Promise.resolve({ locale: 'en' }),
+      searchParams: Promise.resolve(searchParams),
+    }),
   );
 
 afterEach(() => {
@@ -48,7 +51,11 @@ describe('ResetPasswordPage', () => {
     expect(mockRedirect).not.toHaveBeenCalled();
   });
 
-  test.each([{}, { email: '' }])(
+  test.each([
+    {},
+    { email: '' },
+    { email: ['camila@example.com', 'ana@example.com'] },
+  ])(
     'asks for the email first when the address is %o',
     async (searchParams) => {
       await openPage(searchParams);

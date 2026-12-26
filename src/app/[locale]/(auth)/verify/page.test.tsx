@@ -23,26 +23,38 @@ vi.mock('./components/verification-loading', () => ({
   VerificationLoading: () => null,
 }));
 
+const openPage = async (searchParams: { email?: string | string[] }) =>
+  render(
+    await VerifyPage({
+      params: Promise.resolve({ locale: 'en' }),
+      searchParams: Promise.resolve(searchParams),
+    }),
+  );
+
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 
 describe('VerifyPage', () => {
-  test.each(['camila@example.com', 'camila%40example.com'])(
-    'asks for the code that was sent to %s',
+  test.each(['camila@example.com', '%'])(
+    'asks for the code that was sent to %j',
     async (email) => {
-      render(await VerifyPage({ searchParams: Promise.resolve({ email }) }));
+      await openPage({ email });
 
-      expect(screen.getByText('code for camila@example.com')).toBeVisible();
+      expect(screen.getByText(`code for ${email}`)).toBeVisible();
       expect(mockRedirect).not.toHaveBeenCalled();
     },
   );
 
-  test.each([undefined, Promise.resolve({}), Promise.resolve({ email: '' })])(
-    'sends a person without an email to create an account',
+  test.each([
+    {},
+    { email: '' },
+    { email: ['camila@example.com', 'ana@example.com'] },
+  ])(
+    'sends a person to create an account when the address is %o',
     async (searchParams) => {
-      render(await VerifyPage({ searchParams }));
+      await openPage(searchParams);
 
       expect(mockRedirect).toHaveBeenCalledWith({
         href: '/register',

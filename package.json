@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "openapi-gen generate && next build && prettier --write public/openapi.json",
-    "type-check": "tsc --noEmit",
+    "type-check": "next typegen && tsc --noEmit",
     "start": "next start",
     "lint": "eslint .",
     "lint:fix": "eslint --fix .",
