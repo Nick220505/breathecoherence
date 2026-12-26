@@ -165,7 +165,7 @@ describe('NotificationBell', () => {
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith('/api/notifications?locale=en-US'),
     );
-    expect(screen.getByText('1')).toBeInTheDocument();
+    expect(await screen.findByText('1')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'open' }));
     expect(

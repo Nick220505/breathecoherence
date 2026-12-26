@@ -47,7 +47,9 @@ describe('ChangePasswordForm', () => {
       newPassword: 'new-password',
       revokeOtherSessions: true,
     });
-    expect(screen.getByLabelText('currentPassword')).toHaveValue('');
+    await waitFor(() =>
+      expect(screen.getByLabelText('currentPassword')).toHaveValue(''),
+    );
   });
 
   test('does not send two passwords that are different', async () => {

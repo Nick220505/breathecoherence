@@ -140,7 +140,7 @@ describe('Chat', () => {
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(input).toHaveValue('');
+    await waitFor(() => expect(input).toHaveValue(''));
   });
 
   test('shows the localized controlled error when the AI provider fails', async () => {
@@ -170,8 +170,10 @@ describe('Chat', () => {
     render(<Chat />);
     await ask(user, 'What helps with fear?');
     expect(await screen.findByText('error')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('chat-message')).toHaveValue(
-      'What helps with fear?',
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('chat-message')).toHaveValue(
+        'What helps with fear?',
+      ),
     );
     await user.click(screen.getByRole('button', { name: 'Send' }));
 
@@ -180,7 +182,9 @@ describe('Chat', () => {
       message: 'What helps with fear?',
       chatHistory: [],
     });
-    expect(screen.getByPlaceholderText('chat-message')).toHaveValue('');
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('chat-message')).toHaveValue(''),
+    );
   });
 
   test('keeps answering after many questions and long answers', async () => {

@@ -101,9 +101,12 @@ describe('RegisterForm', () => {
       'errors.PASSWORD_COMPROMISED',
     );
 
+    await waitFor(() =>
+      expect(screen.getByLabelText('password')).toBeEnabled(),
+    );
     await userEvent.type(screen.getByLabelText('password'), '-2');
 
-    expect(screen.getByLabelText('password')).toBeValid();
+    await waitFor(() => expect(screen.getByLabelText('password')).toBeValid());
   });
 
   test('shows a general error when the connection fails', async () => {
