@@ -6,13 +6,11 @@ import {
   SACRED_GEOMETRY_SLUG,
 } from '@/features/categories/constants';
 import { Link } from '@/i18n/navigation';
+import { getCurrentYear } from '@/lib/current-year';
 
-interface FooterProps {
-  currentYear: number;
-}
-
-export async function Footer({ currentYear }: Readonly<FooterProps>) {
+export async function Footer() {
   const t = await getTranslations('Footer');
+  const currentYear = await getCurrentYear();
 
   return (
     <footer className="bg-background/80 border-t backdrop-blur-xs">

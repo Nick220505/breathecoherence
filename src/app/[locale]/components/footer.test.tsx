@@ -7,6 +7,10 @@ vi.mock('next-intl/server', () => ({
   getTranslations: async () => (key: string) => key,
 }));
 
+vi.mock('@/lib/current-year', () => ({
+  getCurrentYear: async () => 2027,
+}));
+
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => (
     <a href={typeof href === 'string' ? href : JSON.stringify(href)}>
@@ -27,7 +31,7 @@ afterEach(() => {
 
 describe('Footer', () => {
   test('renders footer with copyright', async () => {
-    render(await Footer({ currentYear: 2027 }));
+    render(await Footer());
 
     expect(
       screen.getByText((content) =>
@@ -37,14 +41,14 @@ describe('Footer', () => {
   });
 
   test('renders navigation links', async () => {
-    render(await Footer({ currentYear: 2027 }));
+    render(await Footer());
 
     expect(screen.getByText('nav.sacredGeometry')).toBeInTheDocument();
     expect(screen.getByText('nav.flowerEssences')).toBeInTheDocument();
   });
 
   test('links to the categories by a value that survives a rename', async () => {
-    render(await Footer({ currentYear: 2027 }));
+    render(await Footer());
 
     expect(
       screen.getByText('nav.sacredGeometry').closest('a')?.getAttribute('href'),
@@ -55,7 +59,7 @@ describe('Footer', () => {
   });
 
   test('renders logo link', async () => {
-    render(await Footer({ currentYear: 2027 }));
+    render(await Footer());
 
     const logo = screen.getByTestId('mock-image');
     expect(logo).toBeInTheDocument();
