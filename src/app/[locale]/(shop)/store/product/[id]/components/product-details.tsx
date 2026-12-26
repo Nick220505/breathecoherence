@@ -6,7 +6,6 @@ import { ArrowLeft } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { FormError } from '@/components/form-error';
-import { useCart } from '@/components/providers/cart-provider';
 import { StockStatusBadge } from '@/components/stock-status-badge';
 import {
   Select,
@@ -17,6 +16,7 @@ import {
 } from '@/components/ui/select';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { LocalizedProduct } from '@/features/products/types';
+import { useCart } from '@/features/products/use-cart';
 import {
   type CustomBlendBase,
   customBlendBaseEnum,

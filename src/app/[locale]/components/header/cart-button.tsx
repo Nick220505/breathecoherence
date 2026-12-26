@@ -1,10 +1,10 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import { ShoppingCart } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
-import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import {
   Empty,
@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { getCartLineId } from '@/features/products/cart-lines';
+import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
 
@@ -31,7 +32,12 @@ export function CartButton() {
   const router = useRouter();
   const t = useTranslations('CartButton');
   const locale = useLocale();
-  const { cart, isCartOpen, setIsCartOpen, total, totalItems } = useCart();
+  const { cart, total, totalItems, refreshCart } = useCart();
+  const [isCartOpen, setIsCartOpen] = useState(false);
+
+  useEffect(() => {
+    void refreshCart(locale);
+  }, [refreshCart, locale]);
 
   const handleCheckout = () => {
     setIsCartOpen(false);

@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => searchParams,
 }));
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({ completeCheckout: mockCompleteCheckout }),
 }));
 

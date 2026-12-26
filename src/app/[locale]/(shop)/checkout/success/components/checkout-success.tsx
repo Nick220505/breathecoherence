@@ -5,10 +5,10 @@ import { useEffect } from 'react';
 import { ChevronRight, Package } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
-import { useCart } from '@/components/providers/cart-provider';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { useCart } from '@/features/products/use-cart';
 import { Link } from '@/i18n/navigation';
 import { cn } from '@/lib/utils';
 

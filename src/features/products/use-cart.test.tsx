@@ -1,3 +1,4 @@
+import { Activity, useEffect } from 'react';
 import { renderToString } from 'react-dom/server';
 import {
   act,
@@ -7,19 +8,14 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
+import type { Locale } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { CART_STORAGE_KEY } from '@/features/products/constants';
-import type { CartProduct, LocalizedProduct } from '@/features/products/types';
+import { CART_STORAGE_KEY } from './constants';
+import type { CartProduct, LocalizedProduct } from './types';
+import { useCart } from './use-cart';
 
-import { CartProvider, useCart } from './cart-provider';
-
-const { mockFetch, mockUseLocale } = vi.hoisted(() => ({
-  mockFetch: vi.fn(),
-  mockUseLocale: vi.fn(() => 'en'),
-}));
-
-vi.mock('next-intl', () => ({ useLocale: () => mockUseLocale() }));
+const mockFetch = vi.fn();
 
 const cubePhoto =
   'https://store.public.blob.vercel-storage.com/products/cube.webp';
@@ -85,7 +81,11 @@ const respondWithProduct = async (url: string) =>
       : cube,
   );
 
-const CartProbe = () => {
+interface CartProbeProps {
+  locale?: Locale;
+}
+
+const CartProbe = ({ locale = 'en' }: CartProbeProps) => {
   const {
     cart,
     cartChanges,
@@ -96,7 +96,12 @@ const CartProbe = () => {
     removeFromCart,
     completeCheckout,
     dismissCartChanges,
+    refreshCart,
   } = useCart();
+
+  useEffect(() => {
+    void refreshCart(locale);
+  }, [refreshCart, locale]);
 
   return (
     <>
@@ -132,12 +137,17 @@ const CartProbe = () => {
   );
 };
 
-const renderCart = () =>
-  render(
-    <CartProvider>
-      <CartProbe />
-    </CartProvider>,
+const CartSummary = () => {
+  const { isCartReady, totalItems } = useCart();
+
+  return (
+    <output data-testid="summary">
+      {isCartReady ? `${totalItems} items` : 'loading'}
+    </output>
   );
+};
+
+const renderCart = (locale?: Locale) => render(<CartProbe locale={locale} />);
 
 const announceStorageChange = () =>
   act(() => {
@@ -146,15 +156,14 @@ const announceStorageChange = () =>
     );
   });
 
-const reloadPage = () => {
+const reloadPage = (locale?: Locale) => {
   cleanup();
-  renderCart();
+  renderCart(locale);
 };
 
-describe('CartProvider', () => {
+describe('useCart', () => {
   beforeEach(() => {
     vi.stubGlobal('fetch', mockFetch);
-    mockUseLocale.mockReturnValue('en');
     mockFetch.mockImplementation(respondWithProduct);
   });
 
@@ -167,11 +176,7 @@ describe('CartProvider', () => {
   });
 
   test('is not ready while the page is rendered on the server', () => {
-    const html = renderToString(
-      <CartProvider>
-        <CartProbe />
-      </CartProvider>,
-    );
+    const html = renderToString(<CartProbe />);
 
     expect(html).toContain('<output data-testid="ready">false</output>');
   });
@@ -261,12 +266,11 @@ describe('CartProvider', () => {
   test('shows the names in the language of the page', async () => {
     renderCart();
     fireEvent.click(screen.getByText('add cube'));
-    mockUseLocale.mockReturnValue('es');
     mockFetch.mockImplementation(async (url: string) =>
       Response.json({ ...cube, name: url.endsWith('es') ? 'Cubo' : 'Cube' }),
     );
 
-    reloadPage();
+    reloadPage('es');
 
     await waitFor(() =>
       expect(screen.getByTestId('names')).toHaveTextContent('Cubo'),
@@ -372,6 +376,74 @@ describe('CartProvider', () => {
     window.localStorage.removeItem(CART_STORAGE_KEY);
     announceStorageChange();
     expect(screen.getByTestId('items')).toBeEmptyDOMElement();
+  });
+
+  test('keeps the cart in memory until the last component that reads it leaves', () => {
+    const { rerender } = render(
+      <>
+        <CartProbe />
+        <CartSummary />
+      </>,
+    );
+    fireEvent.click(screen.getByText('add cube'));
+    window.localStorage.removeItem(CART_STORAGE_KEY);
+
+    rerender(<CartProbe />);
+    fireEvent.click(screen.getByText('add cube'));
+    expect(screen.getByTestId('items')).toHaveTextContent('cubex2');
+
+    window.localStorage.removeItem(CART_STORAGE_KEY);
+    reloadPage();
+    expect(screen.getByTestId('items')).toBeEmptyDOMElement();
+  });
+
+  test('updates a hidden page when it is shown again', () => {
+    const { rerender } = render(
+      <>
+        <CartProbe />
+        <Activity mode="visible">
+          <CartSummary />
+        </Activity>
+      </>,
+    );
+    rerender(
+      <>
+        <CartProbe />
+        <Activity mode="hidden">
+          <CartSummary />
+        </Activity>
+      </>,
+    );
+    fireEvent.click(screen.getByText('add cube'));
+    rerender(
+      <>
+        <CartProbe />
+        <Activity mode="visible">
+          <CartSummary />
+        </Activity>
+      </>,
+    );
+
+    expect(screen.getByTestId('summary')).toHaveTextContent('1 items');
+  });
+
+  test('hydrates a part of the page that arrives after the cart is ready', () => {
+    const handleRecoverableError = vi.fn();
+    const container = document.createElement('div');
+    container.innerHTML = renderToString(<CartSummary />);
+    document.body.append(container);
+    renderCart();
+    fireEvent.click(screen.getByText('add cube'));
+    expect(screen.getByTestId('summary')).toHaveTextContent('loading');
+
+    render(<CartSummary />, {
+      container,
+      hydrate: true,
+      onRecoverableError: handleRecoverableError,
+    });
+
+    expect(screen.getByTestId('summary')).toHaveTextContent('1 items');
+    expect(handleRecoverableError).not.toHaveBeenCalled();
   });
 
   test('stores the removal of a product', () => {

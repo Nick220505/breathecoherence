@@ -4,7 +4,6 @@ import Image from 'next/image';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderItemName } from '@/components/order-item-name';
-import { useCart } from '@/components/providers/cart-provider';
 import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import type { CheckoutTotals } from '@/features/checkout/types';
@@ -13,6 +12,7 @@ import {
   getEssenceNames,
   getLineBase,
 } from '@/features/products/cart-lines';
+import { useCart } from '@/features/products/use-cart';
 import { formatMoney } from '@/lib/money';
 
 interface CheckoutOrderSummaryProps {

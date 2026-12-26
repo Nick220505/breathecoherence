@@ -11,7 +11,7 @@ vi.mock('next-intl', () => ({
 
 const mockAddToCart = vi.hoisted(() => vi.fn(() => true));
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({
     addToCart: mockAddToCart,
     canAddToCart: () => true,

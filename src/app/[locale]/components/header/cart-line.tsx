@@ -6,7 +6,6 @@ import { Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderItemName } from '@/components/order-item-name';
-import { useCart } from '@/components/providers/cart-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import {
@@ -15,6 +14,7 @@ import {
   getLineBase,
 } from '@/features/products/cart-lines';
 import type { CartItem } from '@/features/products/types';
+import { useCart } from '@/features/products/use-cart';
 import { playLeaveAnimation } from '@/lib/leave-animation';
 import { formatMoney } from '@/lib/money';
 

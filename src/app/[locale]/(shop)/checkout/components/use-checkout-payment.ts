@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 
-import { useCart } from '@/components/providers/cart-provider';
 import type {
   CheckoutConfirmation,
   PaymentIntentResponse,
 } from '@/features/checkout/types';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
+import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 

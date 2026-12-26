@@ -62,7 +62,7 @@ vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }));
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({
     ...cartState,
     cartChanges: [],
