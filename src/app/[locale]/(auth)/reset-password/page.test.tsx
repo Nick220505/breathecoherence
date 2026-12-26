@@ -30,7 +30,12 @@ afterEach(cleanup);
 
 describe('ResetPasswordPage', () => {
   test('shows its title until the address is read', async () => {
-    render(await ResetPasswordPage({ searchParams: new Promise(() => {}) }));
+    render(
+      await ResetPasswordPage({
+        params: Promise.resolve({ locale: 'en' }),
+        searchParams: new Promise(() => {}),
+      }),
+    );
 
     expect(screen.getByText('Reset Password')).toBeVisible();
     expect(screen.getByRole('status', { name: 'Loading' })).toBeVisible();

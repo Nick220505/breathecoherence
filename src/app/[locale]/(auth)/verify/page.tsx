@@ -5,12 +5,6 @@ import { getTranslations } from 'next-intl/server';
 import { VerificationContent } from './components/verification-content';
 import { VerificationLoading } from './components/verification-loading';
 
-interface VerifyPageProps {
-  searchParams?: Promise<{
-    email?: string;
-  }>;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('VerifyPage');
 
@@ -19,7 +13,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function VerifyPage({
   searchParams,
-}: Readonly<VerifyPageProps>) {
+}: PageProps<'/[locale]/verify'>) {
   return (
     <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
       <Suspense fallback={<VerificationLoading />}>

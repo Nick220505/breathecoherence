@@ -41,13 +41,14 @@ describe('category links', () => {
     { category: 'sacred-geometry' },
     { categoria: 'geometría sagrada' },
     { category: 'Sacred Geometry' },
+    { category: ['sacred-geometry', 'flower-essence'] },
   ])('finds the category asked for with %o', (searchParams) => {
     const category = buildCategory();
 
     expect(findRequestedCategory([category], searchParams)).toBe(category);
   });
 
-  test.each([undefined, {}, { category: 'unknown' }])(
+  test.each([{}, { category: 'unknown' }, { category: [] }])(
     'finds nothing with %o',
     (searchParams) => {
       expect(

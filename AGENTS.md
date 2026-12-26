@@ -327,6 +327,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
   }
   ```
 
+- **Props of pages and dynamic routes:** Use the types that Next.js writes from the folders, `PageProps<'/[locale]/store/product/[id]'>` and `RouteContext<'/api/products/[id]'>`. They need no import, and route groups like `(shop)` are left out of the address. A value of `searchParams` can be repeated in the address, so it can be a list: check that it is a text before using it, and never decode it again. `npm run type-check` writes these types first.
 - **Async/await:** Always use async/await, never raw promises
 - **Assign variables before returning:** In API routes and service methods, assign `await` results to variables before returning them. This improves debugging, readability, error handling, and maintainability.
 - **No IIFE for async initialization:** Never use immediately-invoked function expressions `(async () => { ... })()` to wrap async calls inside pages or components. Declare a `let` variable and use a plain `try/catch` block instead.
@@ -794,7 +795,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function GET(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
     const { id } = await params;
@@ -826,7 +827,7 @@ export async function GET(
  */
 export async function DELETE(
   _request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
     const session = await authService.getSession();

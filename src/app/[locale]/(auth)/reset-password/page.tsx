@@ -7,10 +7,6 @@ import { Spinner } from '@/components/ui/spinner';
 import { AuthCard } from '../components/auth-card';
 import { ResetPasswordContent } from './components/reset-password-content';
 
-interface ResetPasswordPageProps {
-  searchParams: Promise<{ email?: string }>;
-}
-
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('ResetPasswordPage');
 
@@ -19,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function ResetPasswordPage({
   searchParams,
-}: Readonly<ResetPasswordPageProps>) {
+}: PageProps<'/[locale]/reset-password'>) {
   const t = await getTranslations('ResetPasswordPage');
 
   return (

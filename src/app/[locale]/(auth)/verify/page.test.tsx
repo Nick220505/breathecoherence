@@ -28,7 +28,12 @@ afterEach(cleanup);
 
 describe('VerifyPage', () => {
   test('shows that it is loading until the address is read', () => {
-    render(<VerifyPage searchParams={new Promise(() => {})} />);
+    render(
+      <VerifyPage
+        params={Promise.resolve({ locale: 'en' })}
+        searchParams={new Promise(() => {})}
+      />,
+    );
 
     expect(screen.getByText('loading')).toBeVisible();
     expect(screen.queryByText(/code for/)).not.toBeInTheDocument();

@@ -24,7 +24,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/therapeutic-appointments/bookings/[id]'>,
 ) {
   try {
     const session = await authService.getSession();

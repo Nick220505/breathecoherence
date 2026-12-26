@@ -5,7 +5,7 @@ import { redirect } from '@/i18n/navigation';
 import { ResetPasswordForm } from './reset-password-form';
 
 interface ResetPasswordContentProps {
-  searchParams: Promise<{ email?: string }>;
+  searchParams: Promise<{ email?: string | string[] }>;
 }
 
 export async function ResetPasswordContent({
@@ -13,7 +13,7 @@ export async function ResetPasswordContent({
 }: Readonly<ResetPasswordContentProps>) {
   const { email } = await searchParams;
 
-  if (!email) {
+  if (typeof email !== 'string' || !email) {
     const locale = await getLocale();
     return redirect({ href: '/forgot-password', locale });
   }

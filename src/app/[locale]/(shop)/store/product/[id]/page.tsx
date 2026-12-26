@@ -9,10 +9,6 @@ import { getOpenGraph, getPageAlternates } from '@/lib/site-metadata';
 import { ProductDetails } from './components/product-details';
 import { getLiveProduct } from './live-product';
 
-interface ProductPageProps {
-  params: Promise<{ id: string }>;
-}
-
 export async function generateStaticParams() {
   const products = await productService.getActiveCached(routing.defaultLocale);
   return products.map(({ id }) => ({ id }));
@@ -20,7 +16,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({
   params,
-}: Readonly<ProductPageProps>): Promise<Metadata> {
+}: PageProps<'/[locale]/store/product/[id]'>): Promise<Metadata> {
   const locale = await getLocale();
 
   const [products, { id }] = await Promise.all([
@@ -46,7 +42,7 @@ export async function generateMetadata({
 
 export default async function ProductPage({
   params,
-}: Readonly<ProductPageProps>) {
+}: PageProps<'/[locale]/store/product/[id]'>) {
   const locale = await getLocale();
 
   const [products, { id }] = await Promise.all([

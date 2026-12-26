@@ -5,20 +5,16 @@ import { redirect } from '@/i18n/navigation';
 import { VerificationForm } from './verification-form';
 
 interface VerificationContentProps {
-  searchParams?: Promise<{
-    email?: string;
-  }>;
+  searchParams: Promise<{ email?: string | string[] }>;
 }
 
-export async function VerificationContent(
-  props: Readonly<VerificationContentProps>,
-) {
-  const locale = await getLocale();
-  const searchParams = await props.searchParams;
-  const rawEmail = searchParams?.email;
-  const email = rawEmail ? decodeURIComponent(rawEmail) : '';
+export async function VerificationContent({
+  searchParams,
+}: Readonly<VerificationContentProps>) {
+  const { email } = await searchParams;
 
-  if (!email) {
+  if (typeof email !== 'string' || !email) {
+    const locale = await getLocale();
     return redirect({ href: '/register', locale });
   }
 

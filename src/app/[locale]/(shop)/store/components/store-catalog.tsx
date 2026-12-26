@@ -11,7 +11,7 @@ import { StoreContent } from './store-content';
 import { StoreHeader } from './store-header';
 
 interface StoreCatalogProps {
-  searchParams?: Promise<CategorySearchParams>;
+  searchParams: Promise<CategorySearchParams>;
 }
 
 export async function StoreCatalog({

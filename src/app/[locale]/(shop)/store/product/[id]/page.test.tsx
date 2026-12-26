@@ -53,7 +53,8 @@ describe('product page metadata', () => {
 
   test('uses the name, text and photo of the product', async () => {
     const metadata = await generateMetadata({
-      params: Promise.resolve({ id: 'p1' }),
+      params: Promise.resolve({ locale: 'en', id: 'p1' }),
+      searchParams: Promise.resolve({}),
     });
 
     expect(metadata).toMatchObject({
@@ -72,7 +73,8 @@ describe('product page metadata', () => {
     vi.mocked(productService.getActive).mockResolvedValue([product]);
 
     const metadata = await generateMetadata({
-      params: Promise.resolve({ id: 'p1' }),
+      params: Promise.resolve({ locale: 'en', id: 'p1' }),
+      searchParams: Promise.resolve({}),
     });
 
     expect(metadata.title).toBe('Seed of Life');
@@ -82,7 +84,8 @@ describe('product page metadata', () => {
     vi.mocked(productService.getActive).mockResolvedValue([product]);
 
     const metadata = await generateMetadata({
-      params: Promise.resolve({ id: 'missing' }),
+      params: Promise.resolve({ locale: 'en', id: 'missing' }),
+      searchParams: Promise.resolve({}),
     });
 
     expect(metadata).toEqual({});
@@ -91,7 +94,12 @@ describe('product page metadata', () => {
 
 describe('ProductPage', () => {
   const openPage = async (id: string) =>
-    render(await ProductPage({ params: Promise.resolve({ id }) }));
+    render(
+      await ProductPage({
+        params: Promise.resolve({ locale: 'en', id }),
+        searchParams: Promise.resolve({}),
+      }),
+    );
 
   test('opens a saved product without waiting for its stock', async () => {
     vi.mocked(productService.getActiveCached).mockResolvedValue([product]);

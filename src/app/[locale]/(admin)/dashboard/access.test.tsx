@@ -63,7 +63,10 @@ vi.mock('@/features/dashboard/service', () => ({
   },
 }));
 
-const props = { searchParams: Promise.resolve({}) };
+const props = {
+  params: Promise.resolve({ locale: 'en' }),
+  searchParams: Promise.resolve({}),
+};
 const staff: UserRole[] = ['EMPLOYEE', 'ADMIN'];
 
 const pages: [string, () => Promise<unknown>, UserRole[]][] = [
