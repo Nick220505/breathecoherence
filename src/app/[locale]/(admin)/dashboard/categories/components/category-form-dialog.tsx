@@ -74,7 +74,11 @@ export function CategoryFormDialog({
           const { errorCode }: ErrorResponse = await response.json();
           const errorMessage =
             errorCode && t.has(errorCode) ? t(errorCode) : t(`${mode}.error`);
-          form.setError('root', { message: errorMessage });
+          form.setError(
+            errorCode === 'CategoryNameAlreadyExistsError' ? 'name' : 'root',
+            { message: errorMessage },
+            { shouldFocus: true },
+          );
           return;
         }
         const savedCategory: Category = await response.json();

@@ -17,6 +17,13 @@ import {
 } from '@/features/auth/validators';
 import { authClient } from '@/lib/auth-client';
 
+const ERROR_FIELDS: Partial<Record<string, keyof ChangePassword>> = {
+  INVALID_PASSWORD: 'currentPassword',
+  PASSWORD_TOO_SHORT: 'newPassword',
+  PASSWORD_TOO_LONG: 'newPassword',
+  PASSWORD_COMPROMISED: 'newPassword',
+};
+
 export function ChangePasswordForm() {
   const t = useTranslations('ChangePasswordForm');
   const [isPending, startTransition] = useTransition();
@@ -58,7 +65,8 @@ export function ChangePasswordForm() {
         });
 
         if (error) {
-          form.setError('root', {
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(field, {
             message:
               error.code && t.has(`errors.${error.code}`)
                 ? t(`errors.${error.code}`)

@@ -98,6 +98,9 @@ describe('ResetPasswordForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'errors.OTP_EXPIRED',
     );
+    expect(screen.getByLabelText('code')).toHaveAccessibleDescription(
+      'errors.OTP_EXPIRED',
+    );
     expect(mockPush).not.toHaveBeenCalled();
   });
 });

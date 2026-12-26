@@ -20,6 +20,15 @@ import {
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
+const ERROR_FIELDS: Partial<Record<string, keyof ResetPassword>> = {
+  INVALID_OTP: 'code',
+  OTP_EXPIRED: 'code',
+  TOO_MANY_ATTEMPTS: 'code',
+  PASSWORD_TOO_SHORT: 'password',
+  PASSWORD_TOO_LONG: 'password',
+  PASSWORD_COMPROMISED: 'password',
+};
+
 interface ResetPasswordFormProps {
   email: string;
 }
@@ -62,7 +71,8 @@ export function ResetPasswordForm({ email }: Readonly<ResetPasswordFormProps>) {
         });
 
         if (error) {
-          form.setError('root', {
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(field, {
             message:
               error.code && t.has(`errors.${error.code}`)
                 ? t(`errors.${error.code}`)

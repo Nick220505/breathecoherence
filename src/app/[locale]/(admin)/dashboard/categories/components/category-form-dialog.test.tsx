@@ -124,6 +124,8 @@ describe('CategoryFormDialog for a new category', () => {
     expect(
       await screen.findByText('CategoryNameAlreadyExistsError'),
     ).toBeInTheDocument();
+    expect(screen.getByLabelText('name')).toBeInvalid();
+    expect(screen.getByLabelText('name')).toHaveFocus();
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(mockRefresh).not.toHaveBeenCalled();
   });

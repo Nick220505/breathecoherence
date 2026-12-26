@@ -77,6 +77,9 @@ describe('ConfirmEmailChangeForm', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'errors.INVALID_OTP',
     );
+    expect(screen.getByLabelText('code')).toHaveAccessibleDescription(
+      'description errors.INVALID_OTP',
+    );
     expect(onFinish).not.toHaveBeenCalled();
   });
 
