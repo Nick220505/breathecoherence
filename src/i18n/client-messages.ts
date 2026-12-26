@@ -27,6 +27,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'ForgotPasswordPage',
   'GlobalNotFound',
   'HeroSection',
+  'InvitationEmail',
   'LocaleLayout',
   'LoginPage',
   'MonthlyTotalsTable',

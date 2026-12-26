@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-import { MIN_PASSWORD_LENGTH } from '@/features/auth/constants';
 import { userRoles } from '@/features/auth/permissions';
 import { routing } from '@/i18n/routing';
 
@@ -12,7 +11,6 @@ export const localeSchema = z.enum(routing.locales);
 export const createUserSchema = z.object({
   name: z.string().trim().min(1),
   email: z.email(),
-  password: z.string().min(MIN_PASSWORD_LENGTH),
   role: roleSchema,
 });
 

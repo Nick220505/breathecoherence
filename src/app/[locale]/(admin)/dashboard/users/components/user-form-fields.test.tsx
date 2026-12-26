@@ -10,21 +10,20 @@ import en from '@/messages/en.json';
 import { UserFormFields } from './user-form-fields';
 
 interface FormProps {
-  hasPassword?: boolean;
   roleError?: string;
   onSave?: (user: CreateUser) => void;
 }
 
-const Form = ({ hasPassword, roleError, onSave = vi.fn() }: FormProps) => {
+const Form = ({ roleError, onSave = vi.fn() }: FormProps) => {
   const form = useForm<CreateUser>({
-    defaultValues: { name: '', email: '', password: '', role: 'USER' },
+    defaultValues: { name: '', email: '', role: 'USER' },
     errors: roleError ? { role: { type: 'custom', message: roleError } } : {},
   });
 
   return (
     <NextIntlClientProvider locale="en" messages={en}>
       <FormProvider {...form}>
-        <UserFormFields hasPassword={hasPassword} />
+        <UserFormFields />
         <button onClick={() => onSave(form.getValues())}>Save</button>
       </FormProvider>
     </NextIntlClientProvider>
@@ -39,11 +38,10 @@ describe('UserFormFields', () => {
   test('fills the account with what the person types and chooses', async () => {
     const user = userEvent.setup();
     const onSave = vi.fn();
-    render(<Form hasPassword onSave={onSave} />);
+    render(<Form onSave={onSave} />);
 
     await user.type(screen.getByLabelText('User Name'), 'Alex');
     await user.type(screen.getByLabelText('Email'), 'alex@example.com');
-    await user.type(screen.getByLabelText('Password'), 'safe-password');
     await user.click(screen.getByRole('combobox', { name: 'Role' }));
     await user.click(await screen.findByRole('option', { name: 'Therapist' }));
     await waitFor(() =>
@@ -54,7 +52,6 @@ describe('UserFormFields', () => {
     expect(onSave).toHaveBeenCalledWith({
       name: 'Alex',
       email: 'alex@example.com',
-      password: 'safe-password',
       role: 'THERAPIST',
     });
   });
@@ -71,18 +68,6 @@ describe('UserFormFields', () => {
         ({ textContent }) => textContent,
       ),
     ).toEqual(['Customer', 'Employee', 'Therapist', 'Admin']);
-  });
-
-  test('asks for a password only when the account is new', () => {
-    const { rerender } = render(<Form />);
-    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
-
-    rerender(<Form hasPassword />);
-
-    expect(screen.getByLabelText('Password')).toHaveAttribute(
-      'autocomplete',
-      'new-password',
-    );
   });
 
   test('connects the message of the role to its field', () => {

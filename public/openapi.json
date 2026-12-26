@@ -598,6 +598,25 @@
         },
         "required": ["therapistId", "appointmentDate", "hour"]
       },
+      "createdUserSchema": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "email": {
+                "type": "string",
+                "format": "email"
+              }
+            },
+            "required": ["name", "email"]
+          }
+        },
+        "required": ["user"]
+      },
       "CreateProduct": {
         "type": "object",
         "properties": {
@@ -759,15 +778,11 @@
             "type": "string",
             "format": "email"
           },
-          "password": {
-            "type": "string",
-            "minLength": 8
-          },
           "role": {
             "$ref": "#/components/schemas/roleSchema"
           }
         },
-        "required": ["name", "email", "password", "role"]
+        "required": ["name", "email", "role"]
       },
       "currentPasswordSchema": {
         "type": "object",

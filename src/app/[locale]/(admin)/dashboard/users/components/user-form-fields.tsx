@@ -1,4 +1,4 @@
-import { Lock, Mail, Shield, User as UserIcon } from 'lucide-react';
+import { Mail, Shield, User as UserIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useFormContext } from 'react-hook-form';
 
@@ -13,13 +13,7 @@ import {
 } from '@/components/ui/select';
 import type { CreateUser } from '@/features/users/validators';
 
-interface UserFormFieldsProps {
-  hasPassword?: boolean;
-}
-
-export function UserFormFields({
-  hasPassword = false,
-}: Readonly<UserFormFieldsProps>) {
+export function UserFormFields() {
   const t = useTranslations('UserFormFields');
   const form = useFormContext<CreateUser>();
 
@@ -48,18 +42,6 @@ export function UserFormFields({
         type="email"
         placeholder={t('placeholder.email')}
       />
-
-      {hasPassword && (
-        <TextField
-          control={form.control}
-          name="password"
-          label={t('password')}
-          icon={Lock}
-          type="password"
-          autoComplete="new-password"
-          placeholder={t('placeholder.password')}
-        />
-      )}
 
       <Controller
         control={form.control}

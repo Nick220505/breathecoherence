@@ -732,35 +732,32 @@
   },
   "CreateUserDialog": {
     "addUser": "Add User",
-    "formDescription": "Form to add a new user",
+    "formDescription": "The person receives an email to create their own password.",
     "createdTitle": "User Created",
-    "createdDescription": "The user \"{name}\" has been created successfully.",
+    "createdDescription": "We sent {name} an email to create their password.",
+    "invitationNotSent": "We could not send the email to {name}. Ask them to create their password with \"Forgot your password?\" on the sign-in page.",
     "adding": "Creating user",
     "add": "Create",
     "cancel": "Cancel",
     "validation": {
       "nameMin": "Name must be at least 1 character",
       "emailInvalid": "Please enter a valid email",
-      "passwordMin": "Password must be at least 8 characters",
       "roleInvalid": "Please select a valid role"
     },
     "error": "Failed to create user. Please try again.",
     "errors": {
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
       "INVALID_EMAIL": "Please enter a valid email",
-      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to create users.",
-      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one."
+      "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to create users."
     }
   },
   "UserFormFields": {
     "name": "User Name",
     "email": "Email",
-    "password": "Password",
     "role": "Role",
     "placeholder": {
       "name": "Enter user name",
       "email": "Enter user email",
-      "password": "Enter password",
       "role": "Select role"
     },
     "roles": {
@@ -1762,6 +1759,13 @@
     },
     "expiration": "This code will expire in {minutes} minutes.",
     "ignore": "If you did not request this code, please ignore this email."
+  },
+  "InvitationEmail": {
+    "subject": "Your {companyName} account is ready",
+    "heading": "Welcome, {name}",
+    "instructions": "We created a {companyName} account for you with this email. To sign in, create your password first: write this email on the page of the button and we will send you a code.",
+    "createPassword": "Create my password",
+    "ignore": "If you were not expecting this account, ignore this email. Nobody can sign in without a password."
   },
   "AccountExistsEmail": {
     "subject": "You already have a {companyName} account",
