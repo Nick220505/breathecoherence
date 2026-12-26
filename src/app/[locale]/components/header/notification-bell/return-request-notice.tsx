@@ -140,8 +140,17 @@ export function ReturnRequestNotice({
             disabled={isPending}
             onClick={() => handleDecision('APPROVED')}
           >
-            {isPending ? <Spinner /> : <Check className="h-4 w-4" />}
-            {isPending ? t('processing') : t('approve')}
+            {isPending ? (
+              <>
+                <Spinner />
+                {t('processing')}
+              </>
+            ) : (
+              <>
+                <Check className="h-4 w-4" />
+                {t('approve')}
+              </>
+            )}
           </Button>
           <Button
             size="sm"

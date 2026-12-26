@@ -262,8 +262,14 @@ export function RequestReturnButton({
                 {t('cancel')}
               </DialogClose>
               <Button type="submit" disabled={isPending}>
-                {isPending && <Spinner />}
-                {isPending ? t('submitting') : t('submit')}
+                {isPending ? (
+                  <>
+                    <Spinner />
+                    {t('submitting')}
+                  </>
+                ) : (
+                  t('submit')
+                )}
               </Button>
             </DialogFooter>
           </div>

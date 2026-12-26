@@ -67,8 +67,14 @@ export function CancelAppointmentDialog({
             {t('keepAppointment')}
           </Button>
           <Button type="button" disabled={isSaving} onClick={confirmCancel}>
-            {isSaving && <Spinner />}
-            {isSaving ? t('saving') : t('confirmCancel')}
+            {isSaving ? (
+              <>
+                <Spinner />
+                {t('saving')}
+              </>
+            ) : (
+              t('confirmCancel')
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

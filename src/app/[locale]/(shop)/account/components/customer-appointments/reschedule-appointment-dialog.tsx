@@ -194,8 +194,14 @@ export function RescheduleAppointmentDialog({
                 isSaving || isLoading || isUnavailable || !hasAvailableHour
               }
             >
-              {isSaving && <Spinner />}
-              {isSaving ? t('saving') : t('confirmReschedule')}
+              {isSaving ? (
+                <>
+                  <Spinner />
+                  {t('saving')}
+                </>
+              ) : (
+                t('confirmReschedule')
+              )}
             </Button>
           </DialogFooter>
         </form>

@@ -122,7 +122,7 @@ export function CreateUserDialog({
                     {t('adding')}
                   </>
                 ) : (
-                  <>{t('add')}</>
+                  t('add')
                 )}
               </Button>
             </DialogFooter>

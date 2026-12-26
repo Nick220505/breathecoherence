@@ -107,8 +107,14 @@ export function StripePaymentForm({
         disabled={!stripe || isLoading || !isTotalReady}
         className="w-full"
       >
-        {isLoading && <Spinner />}
-        {isLoading ? t('processing') : t('payNow')}
+        {isLoading ? (
+          <>
+            <Spinner />
+            {t('processing')}
+          </>
+        ) : (
+          t('payNow')
+        )}
       </Button>
     </form>
   );

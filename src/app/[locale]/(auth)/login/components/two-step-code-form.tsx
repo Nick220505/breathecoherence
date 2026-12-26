@@ -104,8 +104,14 @@ export function TwoStepCodeForm({ onCancel }: Readonly<TwoStepCodeFormProps>) {
         disabled={isSubmitting}
         className="w-full"
       >
-        {isSubmitting && <Spinner />}
-        {isSubmitting ? t('loading') : t('submit')}
+        {isSubmitting ? (
+          <>
+            <Spinner />
+            {t('loading')}
+          </>
+        ) : (
+          t('submit')
+        )}
       </Button>
       <div className="flex justify-between">
         <Button
