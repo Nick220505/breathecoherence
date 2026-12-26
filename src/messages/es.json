@@ -110,6 +110,7 @@
       "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
       "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
     },
+    "alreadyConfirmed": "Este correo ya estaba confirmado. Inicia sesión para continuar.",
     "existingAccount": "Si ya tenías una cuenta con este correo, te enviamos las instrucciones para entrar."
   },
   "ForgotPasswordPage": {
@@ -132,7 +133,8 @@
   },
   "ResetPasswordPage": {
     "title": "Restablecer Contraseña",
-    "description": "Elige una nueva contraseña para tu cuenta"
+    "description": "Elige una nueva contraseña para tu cuenta",
+    "loading": "Cargando"
   },
   "ResetPasswordForm": {
     "codeSentTo": "Si existe una cuenta, enviamos un código a",
@@ -381,6 +383,9 @@
     "title": "Panel de Control",
     "metadataDescription": "Administra tus productos e inventario"
   },
+  "DashboardLoading": {
+    "title": "Panel de Control"
+  },
   "ReportsPage": {
     "title": "Reportes Financieros",
     "metadataDescription": "Ingresos, impuestos, citas e historial de ventas",
@@ -402,6 +407,10 @@
     "revenueByCategory": "Ingresos por Categoría",
     "revenueByCategoryDescription": "Montos sin impuesto. Las citas reservadas aparecen aparte.",
     "salesHistory": "Historial de Ventas"
+  },
+  "ReportsLoading": {
+    "title": "Reportes Financieros",
+    "incomeAndTax": "Ingresos e Impuestos"
   },
   "ReportPeriodForm": {
     "period": "Período del reporte",
@@ -463,7 +472,7 @@
     "upcoming": "Próximas citas (desde hoy)",
     "currentMonth": "Citas de este mes"
   },
-  "DashboardLayout": {
+  "DashboardFrame": {
     "openNavigation": "Abrir menú de navegación",
     "navigationTitle": "Menú de navegación",
     "navigationDescription": "Enlaces de navegación del panel de administración"
@@ -1030,9 +1039,6 @@
   "VerificationLoading": {
     "loading": "Cargando"
   },
-  "LoginLoading": {
-    "loading": "Cargando"
-  },
   "MobileMenu": {
     "title": "Menú",
     "description": "Enlaces de navegación",
@@ -1046,10 +1052,17 @@
   },
   "TherapeuticAppointmentsPage": {
     "title": "Citas Terapéuticas",
+    "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00."
+  },
+  "AppointmentsContent": {
     "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00.",
     "therapistDescription": "Consulta tu agenda, bloquea horas puntuales y define las horas en que atiendes cada semana.",
     "signInToBook": "<link>Inicia sesión</link> para reservar una de las horas disponibles.",
     "empty": "Todavía no hay terapeutas con horarios publicados."
+  },
+  "AppointmentsLoading": {
+    "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00.",
+    "loading": "Cargando las horas disponibles"
   },
   "TherapistSchedule": {
     "previousWeek": "Semana anterior",
@@ -1235,8 +1248,6 @@
   "OrderHistoryPage": {
     "title": "Historial de Pedidos",
     "subtitle": "Ver y rastrear tus pedidos",
-    "guestOrderTitle": "Tu Pedido",
-    "guestOrderSubtitle": "Ver detalles de tu compra reciente",
     "noOrdersTitle": "Aún Sin Pedidos",
     "noOrdersMessage": "Aún no has realizado pedidos. Comienza a comprar para verlos aquí.",
     "browseProducts": "Explorar Productos",
@@ -1282,7 +1293,9 @@
     "loading": "Cargando"
   },
   "ProductDetails": {
-    "backToStore": "Volver a la Tienda",
+    "backToStore": "Volver a la Tienda"
+  },
+  "ProductPurchase": {
     "selectOption": "Selecciona una opción",
     "base": {
       "label": "Base",
@@ -1290,9 +1303,6 @@
       "water": "Agua"
     },
     "outOfStock": "Sin stock"
-  },
-  "RegisterLoading": {
-    "loading": "Cargando"
   },
   "ShippingFormFields": {
     "shippingInfo": "Información de Envío",
@@ -1481,6 +1491,10 @@
     "passwordDescription": "Actualiza tu contraseña. Se cerrará la sesión en tus otros dispositivos.",
     "twoStepTitle": "Inicio de sesión en dos pasos",
     "twoStepDescription": "Además de tu contraseña, entra con un código de una app en tu teléfono."
+  },
+  "AccountLoading": {
+    "title": "Mi cuenta",
+    "description": "Administra tus citas, tus datos personales y la seguridad de tu cuenta desde un solo lugar."
   },
   "AccountForm": {
     "name": "Nombre",
@@ -1723,6 +1737,10 @@
   },
   "LocaleLayout": {
     "title": "Breathe Coherence - Tienda de Geometría Sagrada y Esencias Florales",
+    "description": "Descubre nuestra colección de objetos de geometría sagrada y esencias florales sanadoras."
+  },
+  "OpenGraphImage": {
+    "title": "Geometría Sagrada y Esencias Sanadoras",
     "description": "Descubre nuestra colección de objetos de geometría sagrada y esencias florales sanadoras."
   },
   "GlobalNotFound": {

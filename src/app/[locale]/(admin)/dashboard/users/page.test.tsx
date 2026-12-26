@@ -34,7 +34,10 @@ vi.mock('@/features/users/service', () => ({
 const openPage = async (page?: string) =>
   render(
     <NextIntlClientProvider locale="en" messages={en}>
-      {await UsersPage({ searchParams: Promise.resolve({ page }) })}
+      {await UsersPage({
+        params: Promise.resolve({ locale: 'en' }),
+        searchParams: Promise.resolve({ page }),
+      })}
     </NextIntlClientProvider>,
   );
 

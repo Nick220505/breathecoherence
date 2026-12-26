@@ -1,135 +1,61 @@
-import type { ReactNode } from 'react';
+import { use } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { createTranslator } from 'next-intl';
+import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { appointmentService } from '@/features/appointments/service';
+import en from '@/messages/en.json';
 
-import TherapeuticAppointmentsPage from './page';
+import TherapeuticAppointmentsPage, { generateMetadata } from './page';
 
-const { mockGetSession } = vi.hoisted(() => ({ mockGetSession: vi.fn() }));
+const { scheduleQuery } = vi.hoisted(() => ({
+  scheduleQuery: { current: Promise.resolve() },
+}));
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: () =>
+  getLocale: () => Promise.resolve('en'),
+  getTranslations: (namespace: 'TherapeuticAppointmentsPage') =>
     Promise.resolve(
-      Object.assign((key: string) => key, {
-        rich: (
-          key: string,
-          { link }: { link: (chunks: string) => ReactNode },
-        ) => link(key),
-      }),
+      createTranslator({ locale: 'en', messages: en, namespace }),
     ),
 }));
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ href, children }: { href: string; children: ReactNode }) => (
-    <a href={href}>{children}</a>
-  ),
+  getPathname: ({ locale }: { locale: string }) => `/${locale}/appointments`,
 }));
-vi.mock('@/features/auth/service', () => ({
-  authService: { getSession: mockGetSession },
-}));
-vi.mock('@/features/appointments/service', () => ({
-  appointmentService: {
-    getPublicSchedules: vi.fn(),
-    getSlotsForWeek: vi.fn(),
-    getTherapistAppointmentsForWeek: vi.fn(),
+vi.mock('./components/appointments-content', () => ({
+  AppointmentsContent: () => {
+    use(scheduleQuery.current);
+    return <p>schedule</p>;
   },
 }));
-vi.mock('./components/therapist-agenda', () => ({
-  TherapistAgenda: ({ therapistId }: { therapistId: string }) => (
-    <p>agenda of {therapistId}</p>
-  ),
-}));
-vi.mock('./components/weekly-schedule-form', () => ({
-  WeeklyScheduleForm: ({ schedule }: { schedule: unknown[] }) => (
-    <p>weekly hours: {schedule.length}</p>
-  ),
-}));
-vi.mock('./components/therapist-schedule', () => ({
-  TherapistSchedule: ({
-    therapistId,
-    isBookable,
-  }: {
-    therapistId: string;
-    isBookable: boolean;
-  }) => <p>{`${therapistId} bookable: ${isBookable}`}</p>,
+vi.mock('./components/appointments-loading', () => ({
+  AppointmentsLoading: () => <p>loading schedule</p>,
 }));
 
-afterEach(() => {
-  cleanup();
-});
+afterEach(cleanup);
 
 describe('TherapeuticAppointmentsPage', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(appointmentService.getPublicSchedules).mockResolvedValue([
-      {
-        therapistId: 'therapist-1',
-        therapistName: 'Alex Therapist',
-        slots: [{ dayOfWeek: 1, hour: 9, isAvailable: true }],
-      },
-    ]);
-    vi.mocked(appointmentService.getSlotsForWeek).mockResolvedValue([]);
-    vi.mocked(
-      appointmentService.getTherapistAppointmentsForWeek,
-    ).mockResolvedValue([]);
-  });
-
-  test('lets a therapist without published hours define them', async () => {
-    mockGetSession.mockResolvedValue({
-      user: { id: 'therapist-2', role: 'THERAPIST' },
-    });
+  test('shows its title while the schedule is still loading', async () => {
+    scheduleQuery.current = new Promise(() => {});
 
     render(await TherapeuticAppointmentsPage());
 
-    expect(screen.getByText('agenda of therapist-2')).toBeInTheDocument();
-    expect(screen.getByText('weekly hours: 0')).toBeInTheDocument();
-    expect(screen.getByText('therapist-1 bookable: false')).toBeInTheDocument();
-  });
-
-  test('does not repeat the own schedule of a therapist', async () => {
-    mockGetSession.mockResolvedValue({
-      user: { id: 'therapist-1', role: 'THERAPIST' },
-    });
-
-    render(await TherapeuticAppointmentsPage());
-
-    expect(screen.getByText('weekly hours: 1')).toBeInTheDocument();
-    expect(screen.queryByText(/bookable/)).not.toBeInTheDocument();
-  });
-
-  test('lets customers book without showing the therapist tools', async () => {
-    mockGetSession.mockResolvedValue({
-      user: { id: 'customer-1', role: 'USER', name: 'Casey', email: 'c@e.com' },
-    });
-
-    render(await TherapeuticAppointmentsPage());
-
-    expect(screen.getByText('therapist-1 bookable: true')).toBeInTheDocument();
-    expect(screen.queryByText(/agenda of/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('link')).not.toBeInTheDocument();
     expect(
-      appointmentService.getTherapistAppointmentsForWeek,
-    ).not.toHaveBeenCalled();
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Therapeutic Appointments',
+      }),
+    ).toBeVisible();
+    expect(screen.getByText('loading schedule')).toBeVisible();
+    expect(screen.queryByText('schedule')).not.toBeInTheDocument();
   });
 
-  test('invites visitors to sign in before booking', async () => {
-    mockGetSession.mockResolvedValue(null);
-
-    render(await TherapeuticAppointmentsPage());
-
-    expect(screen.getByRole('link', { name: 'signInToBook' })).toHaveAttribute(
-      'href',
-      '/login',
-    );
-    expect(screen.getByText('therapist-1 bookable: false')).toBeInTheDocument();
-  });
-
-  test('tells visitors when no therapist has published hours', async () => {
-    mockGetSession.mockResolvedValue(null);
-    vi.mocked(appointmentService.getPublicSchedules).mockResolvedValue([]);
-
-    render(await TherapeuticAppointmentsPage());
-
-    expect(screen.getByText('empty')).toBeInTheDocument();
+  test('describes the page to the search engines', async () => {
+    expect(await generateMetadata()).toMatchObject({
+      title: en.TherapeuticAppointmentsPage.title,
+      description: en.TherapeuticAppointmentsPage.description,
+      alternates: {
+        canonical: 'https://www.breathecoherence.com/en/appointments',
+      },
+    });
   });
 });

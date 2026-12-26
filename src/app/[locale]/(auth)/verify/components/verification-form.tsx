@@ -62,7 +62,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.emailOtp.verifyEmail({
+        const { data, error } = await authClient.emailOtp.verifyEmail({
           email: verifiedEmail,
           otp: code,
         });
@@ -75,6 +75,12 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
                 ? t(`errors.${error.code}`)
                 : t('error'),
           });
+          return;
+        }
+
+        if (!data.token) {
+          toast.info(t('alreadyConfirmed'));
+          router.push('/login');
           return;
         }
 

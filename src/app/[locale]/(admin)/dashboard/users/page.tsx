@@ -18,13 +18,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-interface UsersPageProps {
-  searchParams: Promise<{ page?: string | string[] }>;
-}
-
 export default async function UsersPage({
   searchParams,
-}: Readonly<UsersPageProps>) {
+}: PageProps<'/[locale]/dashboard/users'>) {
   const t = await getTranslations('UsersPage');
   const session = await authService.getSession();
   const locale = await getLocale();

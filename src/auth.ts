@@ -36,6 +36,7 @@ import {
   MIN_PASSWORD_LENGTH,
   PENDING_REGISTRATION_COOKIE,
   PENDING_REGISTRATION_EXPIRY_SECONDS,
+  UNUSED_AUTH_PATHS,
   VERIFICATION_CODE_ALLOWED_ATTEMPTS,
   VERIFICATION_CODE_EXPIRY_SECONDS,
   VERIFICATION_CODE_LENGTH,
@@ -70,12 +71,14 @@ import { userService } from '@/features/users/service';
 import {
   adminUserUpdateSchema,
   createUserSchema,
+  localeSchema,
   removeUserSchema,
   setUserRoleSchema,
   suspendUserSchema,
   updateProfileSchema,
 } from '@/features/users/validators';
 import { getPathname } from '@/i18n/navigation';
+import { routing } from '@/i18n/routing';
 import { db } from '@/lib/drizzle';
 import { sendEmail } from '@/lib/email';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
@@ -83,12 +86,9 @@ import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
 
 const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 
-/** An emailed code alone would skip the password and the second step. */
-const DISABLED_PATHS = ['/sign-in/email-otp'];
 const NEW_PASSWORD_PATHS = [
   '/sign-up/email',
   '/change-password',
-  '/reset-password',
   '/email-otp/reset-password',
   '/admin/create-user',
 ];
@@ -180,8 +180,8 @@ export const auth = betterAuth({
   },
   disabledPaths:
     process.env.VERCEL_ENV === 'production'
-      ? [...DISABLED_PATHS, ...API_REFERENCE_PATHS]
-      : DISABLED_PATHS,
+      ? [...UNUSED_AUTH_PATHS, ...API_REFERENCE_PATHS]
+      : UNUSED_AUTH_PATHS,
   database: drizzleAdapter(db, {
     provider: 'pg',
     usePlural: true,
@@ -194,6 +194,11 @@ export const auth = betterAuth({
         required: true,
         defaultValue: 'USER',
         input: false,
+      },
+      locale: {
+        type: [...routing.locales],
+        required: false,
+        validator: { input: localeSchema },
       },
     },
   },
@@ -226,6 +231,7 @@ export const auth = betterAuth({
       banned: false,
       banReason: null,
       banExpires: null,
+      locale: null,
       ...additionalFields,
       id,
     }),

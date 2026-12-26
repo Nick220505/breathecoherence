@@ -577,25 +577,19 @@ describe('Auth API Route', () => {
   });
 
   describe('user management', () => {
-    test.each([
-      ['/admin/update-user', { data: { role: 'EMPLOYEE' } }],
-      ['/admin/set-role', { role: 'EMPLOYEE' }],
-    ])(
-      '%s does not let administrators remove their own role',
-      async (path, change) => {
-        const { user, cookie } = await signInAs('ADMIN');
+    test('does not let administrators remove their own role', async () => {
+      const { user, cookie } = await signInAs('ADMIN');
 
-        const response = await post(
-          path,
-          { userId: user.id, ...change },
-          { cookie },
-        );
+      const response = await post(
+        '/admin/update-user',
+        { userId: user.id, data: { role: 'EMPLOYEE' } },
+        { cookie },
+      );
 
-        expect(response.status).toBe(409);
-        expect(await getErrorCode(response)).toBe('OwnAdminRoleError');
-        expect(getUser(user.email).role).toBe('ADMIN');
-      },
-    );
+      expect(response.status).toBe(409);
+      expect(await getErrorCode(response)).toBe('OwnAdminRoleError');
+      expect(getUser(user.email).role).toBe('ADMIN');
+    });
 
     test.each([
       ['/admin/remove-user', 'YOU_CANNOT_REMOVE_YOURSELF'],
@@ -633,32 +627,25 @@ describe('Auth API Route', () => {
       expect(getUser(otherAdmin.email).role).toBe('USER');
     });
 
-    test.each([
-      ['/admin/update-user', { data: { role: 'EMPLOYEE' } }],
-      ['/admin/set-role', { role: 'EMPLOYEE' }],
-    ])(
-      '%s refuses the change of someone who stopped being an administrator meanwhile',
-      async (path, change) => {
-        const { user, cookie } = await signInAs('ADMIN');
-        const otherAdmin = await createConfirmedUser('b@example.com', 'ADMIN');
-        const changeRole =
-          mockUserRepository.changeRole.getMockImplementation();
-        mockUserRepository.changeRole.mockImplementationOnce(async (input) => {
-          getUser(user.email).role = 'USER';
-          return changeRole?.(input) ?? 'accepted';
-        });
+    test('refuses the change of someone who stopped being an administrator meanwhile', async () => {
+      const { user, cookie } = await signInAs('ADMIN');
+      const otherAdmin = await createConfirmedUser('b@example.com', 'ADMIN');
+      const changeRole = mockUserRepository.changeRole.getMockImplementation();
+      mockUserRepository.changeRole.mockImplementationOnce(async (input) => {
+        getUser(user.email).role = 'USER';
+        return changeRole?.(input) ?? 'accepted';
+      });
 
-        const response = await post(
-          path,
-          { userId: otherAdmin.id, ...change },
-          { cookie },
-        );
+      const response = await post(
+        '/admin/update-user',
+        { userId: otherAdmin.id, data: { role: 'EMPLOYEE' } },
+        { cookie },
+      );
 
-        expect(response.status).toBe(409);
-        expect(await getErrorCode(response)).toBe('AdminRoleRequiredError');
-        expect(getUser(otherAdmin.email).role).toBe('ADMIN');
-      },
-    );
+      expect(response.status).toBe(409);
+      expect(await getErrorCode(response)).toBe('AdminRoleRequiredError');
+      expect(getUser(otherAdmin.email).role).toBe('ADMIN');
+    });
 
     test('leaves the role to the locked change', async () => {
       const { cookie } = await signInAs('ADMIN');
@@ -678,21 +665,20 @@ describe('Auth API Route', () => {
       });
     });
 
-    test.each<[string, UserRole, object]>([
-      ['/admin/update-user', 'THERAPIST', { data: { role: 'USER' } }],
-      ['/admin/set-role', 'THERAPIST', { role: 'USER' }],
-      ['/admin/update-user', 'USER', { data: { role: 'EMPLOYEE' } }],
-      ['/admin/set-role', 'USER', { role: 'THERAPIST' }],
+    test.each<[UserRole, UserRole]>([
+      ['THERAPIST', 'USER'],
+      ['USER', 'EMPLOYEE'],
+      ['USER', 'THERAPIST'],
     ])(
-      '%s keeps the role of a %s with upcoming appointments',
-      async (path, role, change) => {
+      'a %s with upcoming appointments does not become %s',
+      async (role, newRole) => {
         const { cookie } = await signInAs('ADMIN');
         const person = await createConfirmedUser('p@example.com', role);
         mockUserRepository.hasUpcomingAppointments.mockResolvedValue(true);
 
         const response = await post(
-          path,
-          { userId: person.id, ...change },
+          '/admin/update-user',
+          { userId: person.id, data: { role: newRole } },
           { cookie },
         );
 
@@ -707,8 +693,8 @@ describe('Auth API Route', () => {
       const { user, cookie } = await signInAs('ADMIN');
 
       const response = await post(
-        '/admin/set-role',
-        { userId: user.id, role: ['ADMIN', 'USER'] },
+        '/admin/update-user',
+        { userId: user.id, data: { role: ['ADMIN', 'USER'] } },
         { cookie },
       );
 

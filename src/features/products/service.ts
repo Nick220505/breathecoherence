@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { cacheLife, cacheTag } from 'next/cache';
+import { cache } from 'react';
 
 import { activityService } from '@/features/activity/service';
 import type { ActivityEntry } from '@/features/activity/types';
@@ -156,20 +157,8 @@ export const productService = {
   },
 
   async getActive(locale: string): Promise<LocalizedProduct[]> {
-    const [savedProducts, liveProducts] = await Promise.all([
-      getCachedCatalog(locale),
-      productRepository.findLive(),
-    ]);
-    const products = isCatalogOutdated(savedProducts, liveProducts)
-      ? await readCatalog(locale)
-      : savedProducts;
-    const stockById = new Map(liveProducts.map(({ id, stock }) => [id, stock]));
-
-    const activeProducts = products.flatMap((product) => {
-      const stock = stockById.get(product.id);
-      return stock === undefined ? [] : [{ ...product, stock }];
-    });
-    return activeProducts;
+    const products = await getRequestCatalog(locale);
+    return products;
   },
 
   async getActiveCached(locale: string): Promise<LocalizedProduct[]> {
@@ -487,6 +476,25 @@ const isCatalogOutdated = (
     ({ id, priceCents }) => savedPrices.get(id) !== priceCents,
   );
 };
+
+const getRequestCatalog = cache(
+  async (locale: string): Promise<LocalizedProduct[]> => {
+    const [savedProducts, liveProducts] = await Promise.all([
+      getCachedCatalog(locale),
+      productRepository.findLive(),
+    ]);
+    const products = isCatalogOutdated(savedProducts, liveProducts)
+      ? await readCatalog(locale)
+      : savedProducts;
+    const stockById = new Map(liveProducts.map(({ id, stock }) => [id, stock]));
+
+    const activeProducts = products.flatMap((product) => {
+      const stock = stockById.get(product.id);
+      return stock === undefined ? [] : [{ ...product, stock }];
+    });
+    return activeProducts;
+  },
+);
 
 const saveWithImage = async (
   image: string | null | undefined,

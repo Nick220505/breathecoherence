@@ -27,10 +27,6 @@ import { ServiceDemandChart } from './components/service-demand-chart';
 
 const DEFAULT_REPORT_FILTER: ReportFilter = { period: 'last-12-months' };
 
-interface ReportsPageProps {
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-}
-
 export async function generateMetadata() {
   const t = await getTranslations('ReportsPage');
 
@@ -42,7 +38,7 @@ export async function generateMetadata() {
 
 export default async function ReportsPage({
   searchParams,
-}: Readonly<ReportsPageProps>) {
+}: PageProps<'/[locale]/dashboard/reports'>) {
   const locale = await getLocale();
   const session = await authService.getSession();
 

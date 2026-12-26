@@ -1,9 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { useLocale } from 'next-intl';
 
-import type { UpdateLocale } from '@/features/users/validators';
 import { authClient } from '@/lib/auth-client';
 
 export function LocaleSaver() {
@@ -11,24 +10,19 @@ export function LocaleSaver() {
   const { data: session } = authClient.useSession();
   const userId = session?.user.id;
 
+  const saveLocale = useEffectEvent(async () => {
+    if (session?.user.locale === locale) return;
+
+    try {
+      const { error } = await authClient.updateUser({ locale });
+      if (error) console.error('Error saving the language:', error);
+    } catch (error) {
+      console.error('Error saving the language:', error);
+    }
+  });
+
   useEffect(() => {
-    if (!userId) return;
-
-    const saveLocale = async () => {
-      const language: UpdateLocale = { locale };
-
-      try {
-        await fetch('/api/account/locale', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(language),
-        });
-      } catch (error) {
-        console.error('Error saving the language:', error);
-      }
-    };
-
-    void saveLocale();
+    if (userId) void saveLocale();
   }, [locale, userId]);
 
   return null;

@@ -34,6 +34,7 @@ describe('store page metadata', () => {
 
   test('describes the whole store', async () => {
     const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en' }),
       searchParams: Promise.resolve({}),
     });
 
@@ -47,6 +48,7 @@ describe('store page metadata', () => {
 
   test('describes the chosen category and points to one address for it', async () => {
     const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en' }),
       searchParams: Promise.resolve({ category: 'Sacred Geometry' }),
     });
 

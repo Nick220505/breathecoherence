@@ -916,6 +916,15 @@
         },
         "required": ["status"]
       },
+      "ExpiredSessionsRunResult": {
+        "type": "object",
+        "properties": {
+          "deletedSessions": {
+            "type": "number"
+          }
+        },
+        "required": ["deletedSessions"]
+      },
       "forgotPasswordSchema": {
         "type": "object",
         "properties": {
@@ -927,6 +936,9 @@
         "required": ["email"]
       },
       "id": {},
+      "localeSchema": {
+        "type": "string"
+      },
       "LocalizedOrder": {
         "type": "object",
         "properties": {
@@ -2646,24 +2658,6 @@
           "customerEmail"
         ]
       },
-      "UpdateLocale": {
-        "type": "object",
-        "properties": {
-          "locale": {
-            "type": "string"
-          }
-        },
-        "required": ["locale"]
-      },
-      "updateLocaleSchema": {
-        "type": "object",
-        "properties": {
-          "locale": {
-            "type": "string"
-          }
-        },
-        "required": ["locale"]
-      },
       "UpdateProduct": {
         "type": "object",
         "properties": {
@@ -2924,29 +2918,6 @@
     }
   ],
   "paths": {
-    "/account/locale": {
-      "put": {
-        "operationId": "put-account-locale",
-        "summary": "Save my language",
-        "description": "Save the language of the signed-in person, used for the emails that are sent later",
-        "tags": ["Account"],
-        "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateLocale"
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Language saved"
-          }
-        }
-      }
-    },
     "/auth/{all}": {
       "get": {
         "operationId": "get-auth-{all}",
@@ -3227,6 +3198,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ReservationExpiryRunResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cron/expired-sessions": {
+      "get": {
+        "operationId": "get-cron-expired-sessions",
+        "summary": "Delete the sessions that ended",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Deletes the sessions that expired, together with their IP address and browser.",
+        "tags": ["Cron"],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiredSessionsRunResult"
                 }
               }
             }
@@ -4132,9 +4124,6 @@
     }
   },
   "tags": [
-    {
-      "name": "Account"
-    },
     {
       "name": "Auth"
     },

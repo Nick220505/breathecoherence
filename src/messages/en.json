@@ -110,6 +110,7 @@
       "OTP_EXPIRED": "The verification code has expired. Request a new one.",
       "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
     },
+    "alreadyConfirmed": "This email was already confirmed. Sign in to continue.",
     "existingAccount": "If you already had an account with this email, we sent you instructions to sign in."
   },
   "ForgotPasswordPage": {
@@ -132,7 +133,8 @@
   },
   "ResetPasswordPage": {
     "title": "Reset Password",
-    "description": "Choose a new password for your account"
+    "description": "Choose a new password for your account",
+    "loading": "Loading"
   },
   "ResetPasswordForm": {
     "codeSentTo": "If an account exists, we sent a code to",
@@ -381,6 +383,9 @@
     "title": "Dashboard",
     "metadataDescription": "Manage your products and inventory"
   },
+  "DashboardLoading": {
+    "title": "Dashboard"
+  },
   "ReportsPage": {
     "title": "Financial Reports",
     "metadataDescription": "Income, tax, appointments and sales history",
@@ -402,6 +407,10 @@
     "revenueByCategory": "Income by Category",
     "revenueByCategoryDescription": "Amounts before tax. Booked appointments are shown separately.",
     "salesHistory": "Sales History"
+  },
+  "ReportsLoading": {
+    "title": "Financial Reports",
+    "incomeAndTax": "Income and Tax"
   },
   "ReportPeriodForm": {
     "period": "Report period",
@@ -463,7 +472,7 @@
     "upcoming": "Upcoming appointments (from today)",
     "currentMonth": "Appointments this month"
   },
-  "DashboardLayout": {
+  "DashboardFrame": {
     "openNavigation": "Open navigation menu",
     "navigationTitle": "Navigation Menu",
     "navigationDescription": "Admin panel navigation links"
@@ -1030,9 +1039,6 @@
   "VerificationLoading": {
     "loading": "Loading"
   },
-  "LoginLoading": {
-    "loading": "Loading"
-  },
   "MobileMenu": {
     "title": "Menu",
     "description": "Navigation links",
@@ -1046,10 +1052,17 @@
   },
   "TherapeuticAppointmentsPage": {
     "title": "Therapeutic Appointments",
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00."
+  },
+  "AppointmentsContent": {
     "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
     "therapistDescription": "Check your agenda, block specific hours and define the hours you work each week.",
     "signInToBook": "<link>Sign in</link> to book one of the available hours.",
     "empty": "There are no therapists with published hours yet."
+  },
+  "AppointmentsLoading": {
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
+    "loading": "Loading the available hours"
   },
   "TherapistSchedule": {
     "previousWeek": "Previous week",
@@ -1235,8 +1248,6 @@
   "OrderHistoryPage": {
     "title": "Order History",
     "subtitle": "View and track your orders",
-    "guestOrderTitle": "Your Order",
-    "guestOrderSubtitle": "View details of your recent purchase",
     "noOrdersTitle": "No Orders Yet",
     "noOrdersMessage": "You haven't placed any orders yet. Start shopping to see your orders here.",
     "browseProducts": "Browse Products",
@@ -1282,7 +1293,9 @@
     "loading": "Loading"
   },
   "ProductDetails": {
-    "backToStore": "Back to Store",
+    "backToStore": "Back to Store"
+  },
+  "ProductPurchase": {
     "selectOption": "Select an option",
     "base": {
       "label": "Base",
@@ -1290,9 +1303,6 @@
       "water": "Water"
     },
     "outOfStock": "Out of stock"
-  },
-  "RegisterLoading": {
-    "loading": "Loading"
   },
   "ShippingFormFields": {
     "shippingInfo": "Shipping Information",
@@ -1481,6 +1491,10 @@
     "passwordDescription": "Update your password. Other devices will be signed out.",
     "twoStepTitle": "Two-step sign-in",
     "twoStepDescription": "Besides your password, sign in with a code from an app on your phone."
+  },
+  "AccountLoading": {
+    "title": "My account",
+    "description": "Manage your appointments, personal details, and account security in one place."
   },
   "AccountForm": {
     "name": "Name",
@@ -1723,6 +1737,10 @@
   },
   "LocaleLayout": {
     "title": "Breathe Coherence - Sacred Geometry and Flower Essences Shop",
+    "description": "Discover our collection of sacred geometry objects and healing flower essences."
+  },
+  "OpenGraphImage": {
+    "title": "Sacred Geometry & Healing Essences",
     "description": "Discover our collection of sacred geometry objects and healing flower essences."
   },
   "GlobalNotFound": {

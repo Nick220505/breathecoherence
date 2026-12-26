@@ -1,12 +1,28 @@
 import { describe, expect, test } from 'vitest';
 
 import {
+  getOpenGraph,
   getPageAlternates,
   getPageLanguages,
   getPageUrl,
 } from './site-metadata';
 
 describe('site metadata', () => {
+  test('shows the photo of a page when its link is shared', () => {
+    expect(getOpenGraph('https://photos.example.com/seed.webp')).toEqual({
+      type: 'website',
+      siteName: 'Breathe Coherence',
+      images: ['https://photos.example.com/seed.webp'],
+    });
+  });
+
+  test.each([undefined, null])(
+    'leaves the image of the store when the photo is %s',
+    (photo) => {
+      expect(getOpenGraph(photo)).not.toHaveProperty('images');
+    },
+  );
+
   test('uses the translated address of each language', () => {
     expect(getPageUrl('en', () => '/store')).toBe(
       'https://www.breathecoherence.com/en/store',

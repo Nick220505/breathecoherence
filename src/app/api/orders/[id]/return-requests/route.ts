@@ -24,7 +24,7 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/orders/[id]/return-requests'>,
 ) {
   try {
     const session = await authService.getSession();
