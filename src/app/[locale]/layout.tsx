@@ -7,7 +7,6 @@ import { getLocale, getTranslations } from 'next-intl/server';
 import { Providers } from '@/components/providers';
 import { Toaster } from '@/components/ui/sonner';
 import { routing } from '@/i18n/routing';
-import { getCurrentYear } from '@/lib/current-year';
 import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
 import { getOpenGraph, SITE_LOGO_PATH } from '@/lib/site-metadata';
 
@@ -47,7 +46,6 @@ export default async function LocaleLayout({
   children,
 }: Readonly<LocaleLayoutProps>) {
   const locale = await getLocale();
-  const currentYear = await getCurrentYear();
 
   return (
     <html lang={locale} suppressHydrationWarning>
@@ -56,7 +54,7 @@ export default async function LocaleLayout({
           <div className="bg-background text-foreground relative isolate flex min-h-screen flex-col">
             <Header />
             <main className="flex-1 pt-16">{children}</main>
-            <Footer currentYear={currentYear} />
+            <Footer />
           </div>
           <Toaster closeButton richColors position="top-center" />
           <ChatBot />
