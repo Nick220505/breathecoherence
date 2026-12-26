@@ -162,7 +162,7 @@ test('PayPal pays a sold out order and one that is gone', async ({
   const product = await createProduct({ stock: 1 });
   const notice = await createPayPalOrder(page, {
     items: [{ id: product.id, quantity: 1 }],
-    totalCents: 2_120,
+    totalCents: 2_140,
   });
   await db
     .update(products)

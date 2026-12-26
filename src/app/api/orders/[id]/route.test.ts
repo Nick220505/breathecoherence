@@ -41,6 +41,9 @@ const buildOrder = (
   userId: 'user-1',
   status: 'PENDING',
   totalCents: 2125,
+  stateTaxCents: null,
+  countyTaxCents: null,
+  taxCounty: null,
   paymentMethod: null,
   customerName: null,
   customerEmail: null,
@@ -66,6 +69,7 @@ const buildOrder = (
       base: null,
       quantity: 1,
       priceCents: 2125,
+      taxCents: null,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {

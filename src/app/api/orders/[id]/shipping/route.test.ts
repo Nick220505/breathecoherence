@@ -7,6 +7,10 @@ import {
   OrderNotFoundError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 
 import { PUT } from './route';
 
@@ -127,6 +131,24 @@ describe('Order shipping API Route', () => {
         });
       });
     });
+
+    test.each([
+      { error: new TaxAddressNotFoundError(), status: 400 },
+      { error: new TaxCalculationFailedError(), status: 502 },
+    ])(
+      'returns $status when the tax is unknown: $error.name',
+      async ({ error, status }) => {
+        vi.mocked(orderService.updateCardDelivery).mockRejectedValue(error);
+
+        await saveDelivery(checkout, async (response) => {
+          expect(response.status).toBe(status);
+          expect(await response.json()).toEqual({
+            error: error.message,
+            errorCode: error.name,
+          });
+        });
+      },
+    );
 
     test('returns 500 when the details cannot be saved', async () => {
       vi.mocked(orderService.updateCardDelivery).mockRejectedValue(

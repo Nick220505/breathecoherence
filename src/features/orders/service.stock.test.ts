@@ -53,6 +53,17 @@ vi.mock('@/features/activity/service', () => ({
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({ appointmentService: {} }));
 vi.mock('@/features/products/service', () => ({ productService: {} }));
+vi.mock('@/features/taxes/service', () => ({
+  taxService: {
+    calculate: () =>
+      Promise.resolve({
+        stateTaxCents: 0,
+        countyTaxCents: 0,
+        taxCounty: null,
+        itemTaxCents: [],
+      }),
+  },
+}));
 vi.mock('@/features/refunds/service', () => ({ refundService: {} }));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   OrderConfirmationEmail: vi.fn(() => null),
@@ -71,6 +82,9 @@ const orderDetails = {
   shippingState: 'FL',
   shippingZipCode: '33101',
   notes: 'Ring twice',
+  stateTaxCents: 120,
+  countyTaxCents: 20,
+  taxCounty: 'Miami-Dade',
 };
 
 const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
@@ -86,6 +100,7 @@ const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
       base: null,
       quantity: 1,
       priceCents: 1999,
+      taxCents: 140,
     },
   ],
 });
@@ -379,7 +394,11 @@ describe('orderService.updateCardDelivery conditions', () => {
     });
 
     expect(getOrderUpdate()).toMatchObject({
-      values: { shippingAddress: '2 Second Street', notes: null },
+      values: {
+        shippingAddress: '2 Second Street',
+        notes: null,
+        taxCounty: null,
+      },
       condition: {
         sql: '("orders"."id" = $1 and "orders"."user_id" = $2 and "orders"."status" = $3 and "orders"."payment_method" = $4)',
         params: ['order-1', 'user-1', 'PENDING', 'CARD'],

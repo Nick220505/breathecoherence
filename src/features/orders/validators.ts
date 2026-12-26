@@ -88,6 +88,15 @@ export const checkoutSchema = z.object({
 
 export type Checkout = z.infer<typeof checkoutSchema>;
 
+export const taxAddressSchema = checkoutSchema.pick({
+  address: true,
+  city: true,
+  state: true,
+  postalCode: true,
+});
+
+export type TaxAddress = z.infer<typeof taxAddressSchema>;
+
 const checkoutItemsSchema = z
   .array(
     z.object({
@@ -99,6 +108,13 @@ const checkoutItemsSchema = z
   )
   .min(1)
   .max(MAX_CHECKOUT_LINES);
+
+export const taxQuoteRequestSchema = z.object({
+  items: checkoutItemsSchema,
+  shippingAddress: taxAddressSchema,
+});
+
+export type TaxQuoteRequest = z.infer<typeof taxQuoteRequestSchema>;
 
 export const paymentIntentRequestSchema = z.object({
   totalCents: z.number().int().min(0),

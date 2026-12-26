@@ -14,7 +14,7 @@ interface PendingCardPayment extends PaymentIntentResponse {
   cartFingerprint: string;
 }
 
-type CheckoutStep = 'cardPayment' | 'deliveryDetails' | 'physicalOrder';
+type CheckoutStep = 'cardPayment' | 'deliveryDetails' | 'physicalOrder' | 'tax';
 
 export interface CheckoutFailure {
   step: CheckoutStep;

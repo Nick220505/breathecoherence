@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { calculateCheckoutTotals, getOrderReceipt } from './pricing';
+import {
+  calculateCheckoutTotals,
+  calculateFixedTax,
+  getOrderReceipt,
+} from './pricing';
 
 describe('calculateCheckoutTotals', () => {
   test.each([
@@ -8,7 +12,7 @@ describe('calculateCheckoutTotals', () => {
       order: 'shipped within Florida',
       isStorePickup: false,
       shippingState: 'FL',
-      taxCents: 600,
+      taxCents: 700,
     },
     {
       order: 'shipped to another state',
@@ -47,6 +51,7 @@ describe('calculateCheckoutTotals', () => {
         subtotalCents: 10_000,
         isStorePickup,
         shippingState,
+        floridaDeliveryTaxCents: 700,
       });
 
       expect(totals).toEqual({
@@ -62,6 +67,7 @@ describe('calculateCheckoutTotals', () => {
       subtotalCents: 10_000,
       isStorePickup: false,
       shippingState: '',
+      floridaDeliveryTaxCents: 700,
     });
 
     expect(totals).toEqual({
@@ -72,22 +78,44 @@ describe('calculateCheckoutTotals', () => {
   });
 
   test.each([
-    { isStorePickup: false, subtotalCents: 1999, taxCents: 120 },
-    { isStorePickup: false, subtotalCents: 1990, taxCents: 119 },
-    { isStorePickup: true, subtotalCents: 1999, taxCents: 150 },
-    { isStorePickup: true, subtotalCents: 1020, taxCents: 77 },
+    { subtotalCents: 1999, taxCents: 150 },
+    { subtotalCents: 1990, taxCents: 149 },
+    { subtotalCents: 1020, taxCents: 77 },
   ])(
-    'rounds the tax of $subtotalCents cents to $taxCents',
-    ({ isStorePickup, subtotalCents, taxCents }) => {
+    'rounds the tax of $subtotalCents cents collected at the store to $taxCents',
+    ({ subtotalCents, taxCents }) => {
       const totals = calculateCheckoutTotals({
         subtotalCents,
-        isStorePickup,
+        isStorePickup: true,
         shippingState: 'FL',
+        floridaDeliveryTaxCents: null,
       });
 
       expect(totals.taxCents).toBe(taxCents);
     },
   );
+});
+
+describe('calculateFixedTax', () => {
+  test('splits the tax of a collected order between the state and the county', () => {
+    expect(
+      calculateFixedTax({
+        subtotalCents: 1999,
+        isStorePickup: true,
+        shippingState: 'TX',
+      }),
+    ).toEqual({ stateTaxCents: 120, countyTaxCents: 30, taxCounty: 'Osceola' });
+  });
+
+  test('does not know the tax of a delivery in Florida', () => {
+    expect(
+      calculateFixedTax({
+        subtotalCents: 1999,
+        isStorePickup: false,
+        shippingState: 'FL',
+      }),
+    ).toBeNull();
+  });
 });
 
 describe('getOrderReceipt', () => {

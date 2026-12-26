@@ -71,11 +71,15 @@ const items: CheckoutRequest['items'] = [
   { id: 'prod-1', quantity: 2, base: 'water' },
 ];
 
-const renderButton = (isFormValid: boolean) => {
+const mockTotalChange = vi.fn();
+
+const renderButton = (isFormValid: boolean, isCalculatingTax = false) => {
   return render(
     <PayPalPaymentButton
       items={items}
       totalCents={2_120}
+      isCalculatingTax={isCalculatingTax}
+      onTotalChange={mockTotalChange}
       getValues={() => ({
         name: 'Test',
         email: 'test@example.com',
@@ -101,6 +105,13 @@ describe('PayPalPaymentButton', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  test('hides the buttons while the tax is being calculated', () => {
+    renderButton(true, true);
+
+    expect(screen.getByText('loading')).toBeInTheDocument();
+    expect(screen.queryByTestId('paypal-button')).not.toBeInTheDocument();
   });
 
   test('renders the PayPal and guest card buttons when form is valid', () => {
@@ -215,6 +226,9 @@ describe('PayPalPaymentButton', () => {
       expect(await screen.findByText(message)).toBeInTheDocument();
       expect(screen.queryByText('error.paymentFailed')).not.toBeInTheDocument();
       expect(mockRefreshCart).toHaveBeenCalledTimes(refreshes);
+      expect(mockTotalChange).toHaveBeenCalledTimes(
+        body.errorCode === 'CheckoutTotalChangedError' ? 1 : 0,
+      );
     },
   );
 

@@ -7,6 +7,7 @@ import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
 import type { OrderRefund } from '@/features/refunds/types';
+import { taxService } from '@/features/taxes/service';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
 
@@ -83,6 +84,9 @@ vi.mock('@/features/products/service', () => ({
     getNames: vi.fn(),
   },
 }));
+vi.mock('@/features/taxes/service', () => ({
+  taxService: { calculate: vi.fn() },
+}));
 vi.mock('@/features/refunds/service', () => ({
   refundService: { getByOrder: vi.fn(), send: vi.fn() },
 }));
@@ -97,6 +101,9 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   userId: 'user-1',
   status: 'PENDING',
   totalCents: 4250,
+  stateTaxCents: null,
+  countyTaxCents: null,
+  taxCounty: null,
   paymentMethod: null,
   customerName: null,
   customerEmail: null,
@@ -129,6 +136,7 @@ const buildOrderWithItems = (
       base: null,
       quantity: 2,
       priceCents: 2125,
+      taxCents: null,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
@@ -418,6 +426,9 @@ describe('OrderService', () => {
         shippingZipCode: '33101',
         notes: null,
         totalCents: 1000,
+        stateTaxCents: 120,
+        countyTaxCents: 20,
+        taxCounty: 'Miami-Dade',
         items: [
           {
             productId: 'product-1',
@@ -428,6 +439,7 @@ describe('OrderService', () => {
             base: null,
             quantity: 1,
             priceCents: 1000,
+            taxCents: 140,
           },
         ],
       };
@@ -603,6 +615,14 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.findWithItems).mockResolvedValue(
         buildOrderWithItems(),
       );
+      vi.mocked(taxService.calculate)
+        .mockReset()
+        .mockResolvedValue({
+          stateTaxCents: 0,
+          countyTaxCents: 0,
+          taxCounty: null,
+          itemTaxCents: [0],
+        });
     });
 
     test('saves the latest details of the own order', async () => {
@@ -624,10 +644,63 @@ describe('OrderService', () => {
           shippingZipCode: '78701',
           notes: 'Leave it at the door',
         },
+        taxCounty: null,
       });
     });
 
+    test('saves the new county when the total stays the same', async () => {
+      vi.mocked(taxService.calculate).mockResolvedValue({
+        stateTaxCents: 240,
+        countyTaxCents: 40,
+        taxCounty: 'Hillsborough',
+        itemTaxCents: [280],
+      });
+      const order = buildOrderWithItems();
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue({
+        ...order,
+        totalCents: order.totalCents + 280,
+        taxCounty: 'Miami-Dade',
+      });
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue({
+        ...buildOrder(),
+      });
+
+      await orderService.updateCardDelivery('order-1', 'user-1', checkout);
+
+      expect(orderRepository.updateCardDelivery).toHaveBeenCalledWith(
+        expect.objectContaining({ taxCounty: 'Hillsborough' }),
+      );
+    });
+
+    test('does not calculate the tax again for the same address', async () => {
+      vi.mocked(orderRepository.findWithItems).mockResolvedValue({
+        ...buildOrderWithItems(),
+        shippingAddress: checkout.address,
+        shippingCity: checkout.city,
+        shippingState: checkout.state,
+        shippingZipCode: checkout.postalCode,
+        taxCounty: 'Miami-Dade',
+      });
+      vi.mocked(orderRepository.updateCardDelivery).mockResolvedValue({
+        ...buildOrder(),
+      });
+
+      await orderService.updateCardDelivery('order-1', 'user-1', checkout);
+
+      expect(taxService.calculate).not.toHaveBeenCalled();
+      expect(orderRepository.updateCardDelivery).toHaveBeenCalledWith(
+        expect.objectContaining({ taxCounty: 'Miami-Dade' }),
+      );
+    });
+
     test('keeps the address when the new state changes the tax', async () => {
+      vi.mocked(taxService.calculate).mockResolvedValue({
+        stateTaxCents: 240,
+        countyTaxCents: 40,
+        taxCounty: 'Miami-Dade',
+        itemTaxCents: [280],
+      });
+
       await expect(
         orderService.updateCardDelivery('order-1', 'user-1', {
           ...checkout,

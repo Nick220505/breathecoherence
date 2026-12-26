@@ -491,6 +491,9 @@
     "deliveryDetailsError": "We could not save your delivery details, so your card was not charged. Please try again.",
     "OrderAlreadyProcessedError": "This order has already been processed. Check your orders before paying again.",
     "signInRequired": "Please sign in to your account to place your order.",
+    "taxError": "We could not calculate the sales tax, so you were not charged. Please try again in a moment.",
+    "TaxCalculationFailedError": "We could not calculate the sales tax, so you were not charged. Please try again in a moment.",
+    "TaxAddressNotFoundError": "We could not find this address, so we cannot calculate the sales tax. Check the street, the city and the ZIP code.",
     "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
     "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
@@ -526,11 +529,13 @@
     "subtotal": "Subtotal",
     "tax": "Sales tax",
     "taxPending": "Calculated with your address",
+    "calculatingTax": "Calculating",
     "totalBeforeTax": "Total before tax",
     "total": "Total"
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Payment Method",
+    "retryTax": "Try again",
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
     "physicalPayment": "Pay at physical location",
@@ -1265,6 +1270,8 @@
       "signInRequired": "Please sign in to your account to place your order."
     },
     "createError": {
+      "TaxCalculationFailedError": "We could not calculate the sales tax, so you were not charged. Please try again in a moment.",
+      "TaxAddressNotFoundError": "We could not find this address, so we cannot calculate the sales tax. Check the street, the city and the ZIP code.",
       "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
       "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
       "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",

@@ -2,6 +2,7 @@ import type { Locale } from 'next-intl';
 
 import type { Product } from '@/features/products/schema';
 import type { OrderRefund } from '@/features/refunds/types';
+import type { SalesTax } from '@/features/taxes/types';
 
 import type {
   Order,
@@ -61,6 +62,7 @@ export interface CreateOrderItem {
   base: OrderItem['base'];
   quantity: number;
   priceCents: number;
+  taxCents: number;
 }
 
 export interface DeliveryDetails {
@@ -73,7 +75,7 @@ export interface DeliveryDetails {
   notes: string | null;
 }
 
-export interface CreateOrderInput extends DeliveryDetails {
+export interface CreateOrderInput extends DeliveryDetails, SalesTax {
   userId: string;
   paymentMethod: PaymentMethod;
   totalCents: number;

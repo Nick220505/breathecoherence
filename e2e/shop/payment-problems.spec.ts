@@ -35,13 +35,18 @@ const failures: Record<Method, string | RegExp> = {
 };
 
 const seedOfLifeTotals: Record<Method, string> = {
-  card: '$23.32',
-  PayPal: '$23.32',
+  card: '$23.54',
+  PayPal: '$23.54',
   'in person': '$23.65',
 };
+const originalPriceTotals: Record<Method, string> = {
+  card: '$10.70',
+  PayPal: '$10.70',
+  'in person': '$10.75',
+};
 const changedPriceTotals: Record<Method, string> = {
-  card: '$21.20',
-  PayPal: '$21.20',
+  card: '$21.40',
+  PayPal: '$21.40',
   'in person': '$21.50',
 };
 
@@ -98,6 +103,7 @@ for (const method of methods) {
     await goToCheckoutWith(page, seedOfLife.id);
     await fillAddress(page);
     await chooseMethod(page, method);
+    await expect(page.getByText(seedOfLifeTotals[method])).toBeVisible();
     await page.context().clearCookies();
     await pay(page, method);
     await expect(
@@ -113,6 +119,7 @@ for (const method of methods) {
     await goToCheckoutWith(page, product.id);
     await fillAddress(page);
     await chooseMethod(page, method);
+    await expect(page.getByText(originalPriceTotals[method])).toBeVisible();
     await changeProduct(product.id, { priceCents: 2_000 });
     await pay(page, method);
     await expect(

@@ -63,6 +63,7 @@ export function buildTestOrderItem(
     base: null,
     quantity: 1,
     priceCents: 2_500,
+    taxCents: 150,
     ...overrides,
   };
 }
@@ -74,6 +75,9 @@ export function buildTestOrder(
   return {
     paymentMethod: 'CARD',
     totalCents: 2_650,
+    stateTaxCents: 150,
+    countyTaxCents: 0,
+    taxCounty: null,
     customerName: 'Test Person',
     customerEmail: 'customer@example.com',
     shippingAddress: '1 Test Street',

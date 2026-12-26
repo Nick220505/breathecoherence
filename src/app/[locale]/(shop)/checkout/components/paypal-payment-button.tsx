@@ -30,6 +30,8 @@ interface PayPalPaymentButtonProps {
   totalCents: number;
   getValues: () => Checkout;
   isFormValid: boolean;
+  isCalculatingTax: boolean;
+  onTotalChange: () => void;
 }
 
 export function PayPalPaymentButton({
@@ -37,6 +39,8 @@ export function PayPalPaymentButton({
   totalCents,
   getValues,
   isFormValid,
+  isCalculatingTax,
+  onTotalChange,
 }: Readonly<PayPalPaymentButtonProps>) {
   const { loadingStatus } = usePayPal();
   const { eligiblePaymentMethods, isLoading: isLoadingEligibility } =
@@ -63,6 +67,7 @@ export function PayPalPaymentButton({
       void refreshCart(locale);
 
     const { errorCode }: ErrorResponse = await response.json();
+    if (errorCode === 'CheckoutTotalChangedError') onTotalChange();
     return errorCode && t.has(`createError.${errorCode}`)
       ? t(`createError.${errorCode}`)
       : t('error.paymentFailed');
@@ -163,7 +168,8 @@ export function PayPalPaymentButton({
 
   if (
     loadingStatus === INSTANCE_LOADING_STATE.PENDING ||
-    isLoadingEligibility
+    isLoadingEligibility ||
+    isCalculatingTax
   ) {
     return (
       <div className="text-muted-foreground flex min-h-[100px] items-center justify-center gap-2">

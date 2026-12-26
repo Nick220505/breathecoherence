@@ -1,5 +1,8 @@
+import type { SalesTax } from '@/features/taxes/types';
+
 import {
   FLORIDA_TAX_BASIS_POINTS,
+  STORE_COUNTY,
   STORE_COUNTY_TAX_BASIS_POINTS,
   STORE_STATE,
 } from './constants';
@@ -12,26 +15,46 @@ import type {
 
 const BASIS_POINTS = 10_000;
 
-const getTaxBasisPoints = ({
-  isStorePickup,
-  shippingState,
-}: Pick<CheckoutTotalsInput, 'isStorePickup' | 'shippingState'>):
-  number | null => {
-  if (isStorePickup)
-    return FLORIDA_TAX_BASIS_POINTS + STORE_COUNTY_TAX_BASIS_POINTS;
-  if (!shippingState) return null;
-  return shippingState === STORE_STATE ? FLORIDA_TAX_BASIS_POINTS : 0;
+const NO_TAX: SalesTax = {
+  stateTaxCents: 0,
+  countyTaxCents: 0,
+  taxCounty: null,
 };
 
-export function calculateCheckoutTotals({
+export function calculateFixedTax({
   subtotalCents,
-  ...destination
+  isStorePickup,
+  shippingState,
+}: Pick<
+  CheckoutTotalsInput,
+  'subtotalCents' | 'isStorePickup' | 'shippingState'
+>): SalesTax | null {
+  if (!isStorePickup)
+    return shippingState && shippingState !== STORE_STATE ? NO_TAX : null;
+
+  const getTaxCents = (basisPoints: number) =>
+    Math.round((subtotalCents * basisPoints) / BASIS_POINTS);
+  const stateTaxCents = getTaxCents(FLORIDA_TAX_BASIS_POINTS);
+  const taxCents = getTaxCents(
+    FLORIDA_TAX_BASIS_POINTS + STORE_COUNTY_TAX_BASIS_POINTS,
+  );
+  return {
+    stateTaxCents,
+    countyTaxCents: taxCents - stateTaxCents,
+    taxCounty: STORE_COUNTY,
+  };
+}
+
+export function calculateCheckoutTotals({
+  floridaDeliveryTaxCents,
+  ...order
 }: CheckoutTotalsInput): CheckoutTotals {
-  const taxBasisPoints = getTaxBasisPoints(destination);
-  const taxCents =
-    taxBasisPoints === null
-      ? null
-      : Math.round((subtotalCents * taxBasisPoints) / BASIS_POINTS);
+  const { subtotalCents, shippingState } = order;
+  const fixedTax = calculateFixedTax(order);
+  const quotedTaxCents = shippingState ? floridaDeliveryTaxCents : null;
+  const taxCents = fixedTax
+    ? fixedTax.stateTaxCents + fixedTax.countyTaxCents
+    : quotedTaxCents;
 
   return {
     subtotalCents,

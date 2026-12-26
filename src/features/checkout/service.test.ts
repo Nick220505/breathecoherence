@@ -14,6 +14,8 @@ import { checkoutService } from './service';
 
 const mockCreatePaymentIntent = vi.hoisted(() => vi.fn());
 const mockPayPalCreateOrder = vi.hoisted(() => vi.fn());
+const mockCreateTaxCalculation = vi.hoisted(() => vi.fn());
+const mockListTaxLines = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service', () => ({
@@ -27,7 +29,15 @@ vi.mock('@/features/products/service', () => ({
   productService: { validateCartItems: vi.fn() },
 }));
 vi.mock('@/lib/stripe', () => ({
-  stripe: { paymentIntents: { create: mockCreatePaymentIntent } },
+  stripe: {
+    paymentIntents: { create: mockCreatePaymentIntent },
+    tax: {
+      calculations: {
+        create: mockCreateTaxCalculation,
+        listLineItems: mockListTaxLines,
+      },
+    },
+  },
 }));
 vi.mock('@/lib/paypal', () => ({
   paypal: { createOrder: mockPayPalCreateOrder },
@@ -49,6 +59,30 @@ const customBlendItem: {
 describe('checkoutService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCreateTaxCalculation.mockResolvedValue({
+      id: 'taxcalc_1',
+      tax_amount_exclusive: 140,
+    });
+    mockListTaxLines.mockResolvedValue({
+      data: [
+        {
+          reference: '0',
+          amount_tax: 140,
+          tax_breakdown: [
+            {
+              amount: 120,
+              jurisdiction: { level: 'state', display_name: 'Florida' },
+              taxability_reason: 'standard_rated',
+            },
+            {
+              amount: 20,
+              jurisdiction: { level: 'county', display_name: 'Miami-Dade' },
+              taxability_reason: 'standard_rated',
+            },
+          ],
+        },
+      ],
+    });
     vi.mocked(orderService.getById).mockResolvedValue({
       items: [{ productName: 'Custom Blend', quantity: 1, priceCents: 1999 }],
     } as never);
@@ -69,7 +103,10 @@ describe('checkoutService', () => {
       id: 'order-1',
       userId: 'user-1',
       status: 'PENDING',
-      totalCents: 2119,
+      totalCents: 2139,
+      stateTaxCents: 120,
+      countyTaxCents: 20,
+      taxCounty: 'Miami-Dade',
       paymentMethod: null,
       customerName: null,
       customerEmail: null,
@@ -122,13 +159,30 @@ describe('checkoutService', () => {
       };
 
       await expect(
-        checkoutService.createOrder({ ...texasOrder, totalCents: 2119 }),
+        checkoutService.createOrder({ ...texasOrder, totalCents: 2139 }),
       ).rejects.toThrow(CheckoutTotalChangedError);
       await checkoutService.createOrder({ ...texasOrder, totalCents: 1999 });
 
       expect(orderService.create).toHaveBeenCalledExactlyOnceWith(
         expect.objectContaining({ totalCents: 1999 }),
       );
+    });
+  });
+
+  describe('getTaxQuote', () => {
+    test('gives the tax of the county of delivery', async () => {
+      const taxQuote = await checkoutService.getTaxQuote({
+        items: [customBlendItem],
+        shippingAddress: {
+          address: '1 Main Street',
+          city: 'Miami',
+          state: 'FL',
+          postalCode: '33101',
+        },
+      });
+
+      expect(taxQuote).toEqual({ taxCents: 140 });
+      expect(orderService.create).not.toHaveBeenCalled();
     });
   });
 
@@ -157,7 +211,7 @@ describe('checkoutService', () => {
       expect(confirmation).toEqual({
         orderId: 'order-1',
         status: 'PENDING',
-        amountCents: 2119,
+        amountCents: 2139,
       });
       expect(orderService.create).toHaveBeenCalledWith({
         userId: 'user-1',
@@ -170,6 +224,9 @@ describe('checkoutService', () => {
         shippingZipCode: '33101',
         notes: 'I will collect it on Friday',
         totalCents: 2149,
+        stateTaxCents: 120,
+        countyTaxCents: 30,
+        taxCounty: 'Osceola',
         items: [
           {
             productId: null,
@@ -181,9 +238,11 @@ describe('checkoutService', () => {
             base: 'water',
             quantity: 1,
             priceCents: 1999,
+            taxCents: 150,
           },
         ],
       });
+      expect(mockCreateTaxCalculation).not.toHaveBeenCalled();
       expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledWith(
         expect.objectContaining({
           orderId: 'order-1',
@@ -235,9 +294,35 @@ describe('checkoutService', () => {
     });
   });
 
+  test('stores the tax and the county of an order shipped within Florida', async () => {
+    await checkoutService.createOrder({
+      userId: 'user-1',
+      items: [customBlendItem],
+      totalCents: 2139,
+      paymentMethod: 'CARD',
+      customerName: 'Customer',
+      customerEmail: 'customer@example.com',
+      shippingAddress: '1 Main Street',
+      shippingCity: 'Miami',
+      shippingState: 'FL',
+      shippingZipCode: '33101',
+      notes: null,
+    });
+
+    expect(orderService.create).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        totalCents: 2139,
+        stateTaxCents: 120,
+        countyTaxCents: 20,
+        taxCounty: 'Miami-Dade',
+        items: [expect.objectContaining({ taxCents: 140 })],
+      }),
+    );
+  });
+
   describe('createCardPayment', () => {
     const paymentIntentRequest = {
-      totalCents: 2119,
+      totalCents: 2139,
       items: [customBlendItem],
       shippingDetails: {
         name: 'Customer',
@@ -265,7 +350,7 @@ describe('checkoutService', () => {
       });
       expect(mockCreatePaymentIntent).toHaveBeenCalledWith(
         expect.objectContaining({
-          amount: 2119,
+          amount: 2139,
           currency: 'usd',
           metadata: expect.objectContaining({
             orderId: 'order-1',
@@ -311,7 +396,7 @@ describe('checkoutService', () => {
 
   describe('createPayPalPayment', () => {
     const paymentIntentRequest = {
-      totalCents: 2119,
+      totalCents: 2139,
       items: [customBlendItem],
       shippingDetails: {
         name: 'Customer',
@@ -336,8 +421,8 @@ describe('checkoutService', () => {
       expect(mockPayPalCreateOrder).toHaveBeenCalledWith({
         items: [{ name: 'Custom Blend', quantity: 1, priceCents: 1999 }],
         subtotalCents: 1999,
-        taxCents: 120,
-        amountCents: 2119,
+        taxCents: 140,
+        amountCents: 2139,
         orderId: 'order-1',
         customerEmail: 'customer@example.com',
         customerName: 'Customer',

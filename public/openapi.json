@@ -2629,6 +2629,62 @@
         },
         "required": ["userId"]
       },
+      "taxAddressSchema": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500
+          },
+          "city": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 255
+          },
+          "state": {
+            "$ref": "#/components/schemas/usStateField"
+          },
+          "postalCode": {
+            "type": "string",
+            "pattern": "^\\d{5}(-\\d{4})?$"
+          }
+        },
+        "required": ["address", "city", "state", "postalCode"]
+      },
+      "TaxQuote": {
+        "type": "object",
+        "properties": {
+          "taxCents": {
+            "type": "number"
+          }
+        },
+        "required": ["taxCents"]
+      },
+      "TaxQuoteRequest": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "$ref": "#/components/schemas/checkoutItemsSchema"
+          },
+          "shippingAddress": {
+            "$ref": "#/components/schemas/taxAddressSchema"
+          }
+        },
+        "required": ["items", "shippingAddress"]
+      },
+      "taxQuoteRequestSchema": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "$ref": "#/components/schemas/checkoutItemsSchema"
+          },
+          "shippingAddress": {
+            "$ref": "#/components/schemas/taxAddressSchema"
+          }
+        },
+        "required": ["items", "shippingAddress"]
+      },
       "TherapistAppointmentDetails": {
         "type": "object",
         "properties": {
@@ -3172,6 +3228,36 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout/tax": {
+      "post": {
+        "operationId": "post-checkout-tax",
+        "summary": "Calculate the sales tax of a delivery",
+        "description": "Calculate the sales tax of the cart for a delivery address before the order is created",
+        "tags": ["Checkout"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaxQuoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sales tax of the order in cents",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxQuote"
                 }
               }
             }
@@ -4151,6 +4237,9 @@
     },
     {
       "name": "Chat"
+    },
+    {
+      "name": "Checkout"
     },
     {
       "name": "Cron"

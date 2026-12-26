@@ -14,6 +14,10 @@ import {
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -59,7 +63,10 @@ export async function POST(request: NextRequest) {
         { status: 404 },
       );
     }
-    if (error instanceof ProductBaseRequiredError) {
+    if (
+      error instanceof ProductBaseRequiredError ||
+      error instanceof TaxAddressNotFoundError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 400 },
@@ -74,7 +81,10 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    if (error instanceof PayPalPaymentCreationFailedError) {
+    if (
+      error instanceof TaxCalculationFailedError ||
+      error instanceof PayPalPaymentCreationFailedError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 502 },
