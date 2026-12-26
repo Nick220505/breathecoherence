@@ -11,7 +11,6 @@ import type { Order } from '@/features/orders/schema';
 import { orderService } from '@/features/orders/service';
 import type {
   CheckoutRequest,
-  PaymentIntentRequest,
   TaxQuoteRequest,
 } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
@@ -125,7 +124,7 @@ export const checkoutService = {
 
   async createCardPayment(
     userId: string,
-    { items, totalCents, shippingDetails }: PaymentIntentRequest,
+    { items, totalCents, shippingDetails }: CheckoutRequest,
     locale: Locale,
   ): Promise<PaymentIntentResponse> {
     const order = await this.createOrder({
@@ -133,10 +132,7 @@ export const checkoutService = {
       items,
       totalCents,
       paymentMethod: 'CARD',
-      ...toDeliveryDetails({
-        ...shippingDetails,
-        postalCode: shippingDetails.zipCode,
-      }),
+      ...toDeliveryDetails(shippingDetails),
     });
 
     const paymentIntent = await stripe.paymentIntents.create(
@@ -151,7 +147,7 @@ export const checkoutService = {
           customerAddress: shippingDetails.address,
           customerCity: shippingDetails.city,
           customerState: shippingDetails.state,
-          customerZipCode: shippingDetails.zipCode,
+          customerZipCode: shippingDetails.postalCode,
           locale,
         },
       },

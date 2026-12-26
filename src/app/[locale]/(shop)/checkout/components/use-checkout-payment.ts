@@ -55,7 +55,6 @@ export function useCheckoutPayment({
   const createCardPayment = async (
     cartFingerprint: string,
   ): Promise<string | null> => {
-    const { postalCode, ...shippingDetails } = getShippingDetails();
     const response = await fetch(
       `/api/stripe/create-payment-intent?locale=${locale}`,
       {
@@ -64,7 +63,7 @@ export function useCheckoutPayment({
         body: JSON.stringify({
           totalCents,
           items,
-          shippingDetails: { ...shippingDetails, zipCode: postalCode },
+          shippingDetails: getShippingDetails(),
         }),
       },
     );
