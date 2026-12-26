@@ -102,7 +102,10 @@ export function Checkout() {
     items: checkoutItems,
     subtotalCents: total,
     shippingAddress: { address, city, state, postalCode },
-    isEnabled: Boolean(session) && !isStorePickup && state === STORE_STATE,
+    isEnabled:
+      (isSessionPending || Boolean(session)) &&
+      !isStorePickup &&
+      state === STORE_STATE,
   });
 
   const checkoutTotals = calculateCheckoutTotals({
