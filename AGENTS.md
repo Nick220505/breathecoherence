@@ -463,6 +463,7 @@ Every variable read in `src` is documented in `README.md` and listed with its pu
 - **Translation system:** The platform uses DeepL for automatic translation with a fallback system
 - **Match placeholder names to variable names:** ICU message placeholders in translation strings should match the variable name used in the component.
 - **Statically readable keys:** Pass translation keys as string literals (`t('title')`) or template literals with a fixed prefix (``t(`status.${order.status.toLowerCase()}`)``). The only other allowed form is an API error code checked with `t.has(errorCode)` before `t(errorCode)`, and its key MUST be the name of an error class in `src/features/*/errors.ts`. Better Auth error codes (`error.code` from `authClient`) are translated under an `errors.` prefix: check ``t.has(`errors.${error.code}`)`` before ``t(`errors.${error.code}`)``. Never pass a key through a variable or constant.
+- **Precompiled messages:** `precompile` in `next.config.ts` compiles the messages during the build, so the browser does not download the code that reads them. It is still experimental in next-intl and `t.raw` does not work with it.
 - **Messages test:** `src/messages/messages.test.ts` (run by `npm test`) fails when `en.json` and `es.json` don't have the same keys, a translation is empty, a key uses different placeholders across locales, code uses a key that doesn't exist, or a key in `en.json` isn't used anywhere. Delete unused keys from both locales instead of leaving them behind.
 
 ### Navigation & Routing
