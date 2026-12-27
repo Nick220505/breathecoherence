@@ -27,7 +27,7 @@ test('an administrator turns on the second step before using the dashboard', asy
   await page.goto('/en/dashboard');
   await expect(page).toHaveURL(/\/en\/account/);
   await expect(
-    page.getByText(/^Set it up to open the dashboard/),
+    page.getByText(/^Set it up to use the tools of the staff/),
   ).toBeVisible();
 
   await page.getByRole('button', { name: 'Set up' }).click();
@@ -120,7 +120,11 @@ test('an employee turns the second step on and off', async ({
   await signIn(page, await createUser({ name: 'Elsa', role: 'EMPLOYEE' }));
   await page.goto('/en/account');
   const section = page.getByRole('main');
-  await expect(section.getByText('Two-step sign-in is off.')).toBeVisible();
+  await expect(
+    section.getByText(/^Set it up to use the tools of the staff/),
+  ).toBeVisible();
+  await page.goto('/en/dashboard');
+  await expect(page).toHaveURL('/en/account');
   await section.getByRole('button', { name: 'Set up' }).click();
   await getPasswordField(page).fill(PASSWORD);
   await section.getByRole('button', { name: 'Continue' }).click();

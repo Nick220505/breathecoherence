@@ -170,9 +170,9 @@ const openAgendaDay = async (page: Page) => {
   await page.getByRole('button', { name: 'Next week' }).first().click();
 };
 
-test('the agenda explains what went wrong', async ({ page, signIn }) => {
+test('the agenda explains what went wrong', async ({ page, signInStaff }) => {
   const therapist = await createTherapist([9, 10]);
-  await signIn(page, therapist);
+  await signInStaff(page, therapist);
   await openAgendaDay(page);
   await page.getByRole('button', { name: 'Monday 09:00, Available' }).click();
   await createAppointment({
@@ -210,7 +210,10 @@ test('the agenda explains what went wrong', async ({ page, signIn }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('a therapist reads the agenda day by day', async ({ page, signIn }) => {
+  test('a therapist reads the agenda day by day', async ({
+    page,
+    signInStaff,
+  }) => {
     const therapist = await createTherapist([9]);
     const customer = await createUser({ name: 'Carla Customer' });
     const today = getCurrentDateInFlorida();
@@ -224,7 +227,7 @@ test.describe('on a phone', () => {
       appointmentDate: addCalendarDays(firstDay, 7),
       hour: 9,
     });
-    await signIn(page, therapist);
+    await signInStaff(page, therapist);
     await openAgendaDay(page);
     await page.getByRole('button', { name: 'Day', exact: true }).click();
     await expect(page.getByText(customer.email)).toBeVisible();

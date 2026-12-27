@@ -1023,6 +1023,7 @@
     "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00.",
     "therapistDescription": "Consulta tu agenda, bloquea horas puntuales y define las horas en que atiendes cada semana.",
     "signInToBook": "<link>Inicia sesión</link> para reservar una de las horas disponibles.",
+    "setUpTwoSteps": "Activa el inicio de sesión en dos pasos en <link>Mi cuenta</link> para usar las herramientas del personal.",
     "empty": "Todavía no hay terapeutas con horarios publicados."
   },
   "AppointmentsLoading": {
@@ -1495,7 +1496,7 @@
     }
   },
   "TwoStepSignIn": {
-    "required": "Actívalo para abrir el panel de control. Los administradores lo necesitan para proteger los pedidos y los datos de los clientes.",
+    "required": "Actívalo para usar las herramientas del personal. Protege los pedidos, las citas y los datos de los clientes.",
     "enabled": "El inicio de sesión en dos pasos está activado.",
     "disabled": "El inicio de sesión en dos pasos está desactivado.",
     "enable": "Activar",
@@ -1503,7 +1504,7 @@
     "disable": "Desactivar",
     "enableHint": "Escribe tu contraseña para empezar.",
     "newCodesHint": "Los códigos que guardaste antes dejarán de funcionar.",
-    "disableHint": "Para cambiar de teléfono, desactívalo y actívalo de nuevo. Los administradores no pueden abrir el panel mientras esté desactivado.",
+    "disableHint": "Para cambiar de teléfono, desactívalo y actívalo de nuevo. No puedes usar las herramientas del personal mientras esté desactivado.",
     "enabledSuccess": "El inicio de sesión en dos pasos está activado. Cerramos la sesión en tus otros dispositivos.",
     "disabledSuccess": "El inicio de sesión en dos pasos está desactivado."
   },

@@ -1023,6 +1023,7 @@
     "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
     "therapistDescription": "Check your agenda, block specific hours and define the hours you work each week.",
     "signInToBook": "<link>Sign in</link> to book one of the available hours.",
+    "setUpTwoSteps": "Set up two-step sign-in in <link>My account</link> to use the tools of the staff.",
     "empty": "There are no therapists with published hours yet."
   },
   "AppointmentsLoading": {
@@ -1495,7 +1496,7 @@
     }
   },
   "TwoStepSignIn": {
-    "required": "Set it up to open the dashboard. Administrators need it to protect the orders and the data of the customers.",
+    "required": "Set it up to use the tools of the staff. It protects the orders, the appointments and the data of the customers.",
     "enabled": "Two-step sign-in is on.",
     "disabled": "Two-step sign-in is off.",
     "enable": "Set up",
@@ -1503,7 +1504,7 @@
     "disable": "Turn off",
     "enableHint": "Enter your password to start.",
     "newCodesHint": "The codes you saved before will stop working.",
-    "disableHint": "To change your phone, turn it off and set it up again. Administrators cannot open the dashboard while it is off.",
+    "disableHint": "To change your phone, turn it off and set it up again. You cannot use the tools of the staff while it is off.",
     "enabledSuccess": "Two-step sign-in is on. Your other devices were signed out.",
     "disabledSuccess": "Two-step sign-in is off."
   },

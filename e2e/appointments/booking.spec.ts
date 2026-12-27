@@ -155,13 +155,13 @@ test('a visitor sees the hours but signs in to book', async ({ page }) => {
 
 test('a therapist publishes hours and blocks some of them', async ({
   page,
-  signIn,
+  signInStaff,
 }) => {
   const therapist = await createUser({
     name: `Therapist ${crypto.randomUUID()}`,
     role: 'THERAPIST',
   });
-  await signIn(page, therapist);
+  await signInStaff(page, therapist);
   await page.goto('/en/therapeutic-appointments');
   await expect(
     page.getByText(/^You have not published your hours yet/),
@@ -204,6 +204,7 @@ test('a therapist publishes hours and blocks some of them', async ({
 test('a therapist sees who booked and receives the notice', async ({
   page,
   signIn,
+  signInStaff,
   openWindow,
 }) => {
   const therapist = await createTherapist([9]);
@@ -221,7 +222,7 @@ test('a therapist sees who booked and receives the notice', async ({
     customerPage.getByText('Your appointment has been confirmed.'),
   ).toBeVisible();
 
-  await signIn(page, therapist);
+  await signInStaff(page, therapist);
   await page.goto('/en/therapeutic-appointments');
   await page.getByRole('button', { name: 'Open notifications' }).click();
   await expect(

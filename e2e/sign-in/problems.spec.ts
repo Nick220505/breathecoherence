@@ -9,6 +9,7 @@ import { getAuthenticatorCode } from '../support/authenticator';
 import { createUser } from '../support/database';
 import { disconnect } from '../support/network';
 import { waitForCode } from '../support/services';
+import { turnOnTwoSteps } from '../support/two-step';
 import { PASSWORD } from '../support/users';
 
 const fillSignInForm = async (page: Page, email: string) => {
@@ -140,19 +141,7 @@ test('the second step accepts the code of the app', async ({
   const employee = await createUser({ name: 'Elsa', role: 'EMPLOYEE' });
   const setupPage = await openWindow();
   await signIn(setupPage, employee);
-  const response = await setupPage.request.post('/api/auth/two-factor/enable', {
-    headers: { Origin: SITE_URL },
-    data: { password: PASSWORD },
-  });
-  await expect(response).toBeOK();
-  const { totpURI }: { totpURI: string } = await response.json();
-  const key = new URL(totpURI).searchParams.get('secret') ?? '';
-  await expect(
-    await setupPage.request.post('/api/auth/two-factor/verify-totp', {
-      headers: { Origin: SITE_URL },
-      data: { code: getAuthenticatorCode(key) },
-    }),
-  ).toBeOK();
+  const key = await turnOnTwoSteps(setupPage.request);
 
   await fillSignInForm(page, employee.email);
   await expect(
