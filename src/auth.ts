@@ -75,6 +75,9 @@ import {
   signUpAnswerSchema,
   signUpSchema,
 } from '@/features/auth/validators';
+import { BOT_CHECKED_AUTH_PATHS } from '@/features/bot-check/constants';
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { botCheckService } from '@/features/bot-check/service';
 import { TooManyRequestsError } from '@/features/request-limits/errors';
 import { requestLimitService } from '@/features/request-limits/service';
 import type { LimitedAction } from '@/features/request-limits/types';
@@ -166,6 +169,16 @@ const hashEmail = (
   email: string,
   { secret }: Pick<GenericEndpointContext['context'], 'secret'>,
 ) => createHmac('sha256', secret).update(email.toLowerCase()).digest('hex');
+
+const rejectBots = async () => {
+  try {
+    await botCheckService.rejectBots();
+  } catch (error) {
+    if (!(error instanceof BotDetectedError)) throw error;
+    const { name, message } = error;
+    throw APIError.from('FORBIDDEN', { code: name, message });
+  }
+};
 
 const limitRequests = async (action: LimitedAction, requester: string) => {
   try {
@@ -526,6 +539,9 @@ export const auth = betterAuth({
   },
   hooks: {
     before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path && BOT_CHECKED_AUTH_PATHS.includes(ctx.path))
+        await rejectBots();
+
       if (ctx.path && NEW_PASSWORD_PATHS.includes(ctx.path)) {
         const { success, data } = newPasswordSchema.safeParse(
           ctx.body?.newPassword ?? ctx.body?.password,

@@ -894,6 +894,8 @@ export async function DELETE(
 
 `requestLimitService.enforce(action, requester)` from `src/features/request-limits/service.ts` counts the requests of an account in `request_counts` and throws `TooManyRequestsError`, which a route answers with 429. The limits are in `src/features/request-limits/constants.ts`: calculations of the sales tax, orders of any payment method, appointments that are booked, moved or cancelled, passwords tried for an email and codes sent to it. Call it at the start of a service method that a signed in customer can repeat and that costs money or sends an email, with a new action when none fits, and give the form a text for the error. The assistant has its own limits, because visitors without an account use it too.
 
+`botCheckService.rejectBots()` from `src/features/bot-check/service.ts` asks Vercel BotID whether a person sent the request and throws `BotDetectedError`, which a route answers with 403. It does nothing unless `NEXT_PUBLIC_BOT_CHECK` is `on`, and an outage of the check lets everyone through. The browser has to send its proof, so a new checked address also goes in `src/features/bot-check/constants.ts`: without it, every customer looks like a bot.
+
 ---
 
 ## AI Chatbot Integration
