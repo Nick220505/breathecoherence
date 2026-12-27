@@ -899,6 +899,7 @@ The platform includes an AI chatbot powered by Google Gemini:
 - **API Route:** `src/app/api/chat/route.ts`
 - **Model:** `src/lib/gemini.ts`. Use a stable model, never a preview one: Google shuts previews down within weeks and every answer fails from then on.
 - **Usage limits:** every message costs money and the endpoint is public, so `chatService.enforceUsageLimits` counts it in `chat_usage` before calling the model: 30 messages an hour and 100 a day per visitor, and 1,000 a day for the whole store (`src/features/chat/constants.ts`). A visitor over the limit does not use up the messages of the store. Visitors without a session are counted by a keyed hash of their address, never by the address, and the IPv6 addresses of one /64 network count as one visitor. Reaching the daily limit sends an error alert.
+- **Streaming:** `chatService.processChat` is a generator, and `src/features/chat/events.ts` sends its events one per line and reads them in the browser. The route waits for the first event, so the limits and an outage still answer with their own status. An answer that fails halfway closes without the `answer` event: the chat then removes the unfinished text and gives the question back. The unfinished message is `inert`, so a screen reader reads the whole answer once and not its pieces.
 
 The chatbot uses the AI SDK with Google Gemini provider and supports context-aware conversations for product recommendations and customer support.
 

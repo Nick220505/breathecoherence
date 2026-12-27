@@ -7,6 +7,7 @@ import {
   MAX_HISTORY_MESSAGE_LENGTH,
   MAX_HISTORY_MESSAGES,
 } from '@/features/chat/constants';
+import { readEvents } from '@/features/chat/events';
 import type { ChatResponse, Message } from '@/features/chat/types';
 import {
   chatMessageFormSchema,
@@ -107,17 +108,17 @@ export function Chat() {
       chatHistory: buildChatHistory(),
     };
 
-    const addReply = (reply: Omit<Message, 'id' | 'role'>) => {
-      const replyId = generateId();
+    const replyId = generateId();
+    const showReply = (reply: Omit<Message, 'id' | 'role'>) => {
       setConversation((current) =>
         current.id === conversation.id
           ? {
               ...current,
               messages: [
-                ...current.messages,
+                ...current.messages.filter(({ id }) => id !== replyId),
                 { id: replyId, role: 'assistant', ...reply },
               ],
-              isTyping: false,
+              isTyping: reply.isUnfinished ?? false,
               draft: reply.isError ? message : '',
             }
           : current,
@@ -143,18 +144,30 @@ export function Chat() {
 
       if (!chatResponse.ok) {
         const { errorCode }: ErrorResponse = await chatResponse.json();
-        addReply({
+        showReply({
           content: errorCode && t.has(errorCode) ? t(errorCode) : t('error'),
           isError: true,
         });
         return;
       }
 
-      const { response, recommendedProducts }: ChatResponse =
-        await chatResponse.json();
-      addReply({ content: response, products: recommendedProducts });
+      let content = '';
+      let answer: ChatResponse | null = null;
+      if (chatResponse.body)
+        for await (const event of readEvents(chatResponse.body)) {
+          if (event.type === 'answer') answer = event.answer;
+          else {
+            content += event.text;
+            showReply({ content, isUnfinished: true });
+          }
+        }
+      showReply(
+        answer
+          ? { content: answer.response, products: answer.recommendedProducts }
+          : { content: t('ChatProcessingError'), isError: true },
+      );
     } catch {
-      addReply({ content: t('error'), isError: true });
+      showReply({ content: t('error'), isError: true });
     } finally {
       setTimeout(() => form.setFocus('message'), 100);
     }

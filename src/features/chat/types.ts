@@ -19,11 +19,24 @@ export interface ChatResponse {
   recommendedProducts: RecommendedProduct[];
 }
 
+export interface ChatTextEvent {
+  type: 'text';
+  text: string;
+}
+
+export interface ChatAnswerEvent {
+  type: 'answer';
+  answer: ChatResponse;
+}
+
+export type ChatEvent = ChatTextEvent | ChatAnswerEvent;
+
 export interface Message {
   role: 'user' | 'assistant';
   content: string;
   id: string;
   isError?: boolean;
+  isUnfinished?: boolean;
   products?: RecommendedProduct[];
 }
 

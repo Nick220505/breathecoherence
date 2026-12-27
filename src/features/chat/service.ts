@@ -3,7 +3,7 @@ import 'server-only';
 import { createHmac } from 'node:crypto';
 import { isIPv6 } from 'node:net';
 
-import { generateText, Output } from 'ai';
+import { Output, streamText } from 'ai';
 import type { Locale } from 'next-intl';
 
 import { appointmentService } from '@/features/appointments/service';
@@ -31,7 +31,7 @@ import { createSystemPrompt } from './prompts';
 import { chatRepository } from './repository';
 import type {
   ChatCustomerOrders,
-  ChatResponse,
+  ChatEvent,
   ChatVisitor,
   RecommendedProduct,
 } from './types';
@@ -172,11 +172,12 @@ export const chatService = {
       throw new ChatDailyLimitError();
   },
 
-  async processChat(
+  /** Fails before the first event unless the assistant already said something. */
+  async *processChat(
     { message, chatHistory }: ChatRequest,
     locale: Locale,
     visitor: ChatVisitor,
-  ): Promise<ChatResponse> {
+  ): AsyncGenerator<ChatEvent, void> {
     await this.enforceUsageLimits(visitor);
 
     const { customerId } = visitor;
@@ -189,8 +190,9 @@ export const chatService = {
     );
 
     let answer: ChatAnswer;
+    let modelError: unknown;
     try {
-      const { output } = await generateText({
+      const result = streamText({
         model,
         instructions: createSystemPrompt({
           locale,
@@ -203,10 +205,21 @@ export const chatService = {
         messages: [...chatHistory, { role: 'user', content: message }],
         output: Output.object({ schema: chatAnswerSchema }),
         timeout: { totalMs: 20_000 },
+        onError: ({ error }) => {
+          modelError = error;
+        },
       });
-      answer = output;
+      let sentLength = 0;
+      for await (const { response = '' } of result.partialOutputStream) {
+        const text = response.trimStart().slice(sentLength);
+        if (!text) continue;
+
+        sentLength += text.length;
+        yield { type: 'text', text };
+      }
+      answer = await result.output;
     } catch (error) {
-      reportError('Error processing chat:', error);
+      reportError('Error processing chat:', modelError ?? error);
       throw new ChatProcessingError();
     }
 
@@ -218,6 +231,6 @@ export const chatService = {
     if (!response && recommendedProducts.length === 0)
       throw new ChatProcessingError();
 
-    return { response, recommendedProducts };
+    yield { type: 'answer', answer: { response, recommendedProducts } };
   },
 };

@@ -10,6 +10,7 @@ import {
   ProductFetchError,
 } from '@/features/chat/errors';
 import { chatService } from '@/features/chat/service';
+import type { ChatEvent } from '@/features/chat/types';
 
 import { POST } from './route';
 
@@ -28,23 +29,41 @@ vi.mock('@/features/chat/service', () => ({
   chatService: { processChat: vi.fn() },
 }));
 
+const answerEvent: ChatEvent = {
+  type: 'answer',
+  answer: {
+    response: 'Here are some product recommendations',
+    recommendedProducts: [
+      {
+        id: 'prod-1',
+        name: 'Product 1',
+        priceCents: 10_000,
+        stock: 5,
+        imageUrl: null,
+        category: { name: 'Electronics', slug: null },
+      },
+    ],
+  },
+};
+
+const mockEvents = (events: ChatEvent[], error?: Error) => {
+  vi.mocked(chatService.processChat).mockImplementation(async function* () {
+    yield* events;
+    if (error) throw error;
+  });
+};
+
+const parseEvents = (body: string): unknown[] =>
+  body
+    .trimEnd()
+    .split('\n')
+    .map((line) => JSON.parse(line));
+
 describe('Chat API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(authService.getSession).mockResolvedValue(null);
-    vi.mocked(chatService.processChat).mockResolvedValue({
-      response: 'Here are some product recommendations',
-      recommendedProducts: [
-        {
-          id: 'prod-1',
-          name: 'Product 1',
-          priceCents: 10_000,
-          stock: 5,
-          imageUrl: null,
-          category: { name: 'Electronics', slug: null },
-        },
-      ],
-    });
+    mockEvents([{ type: 'text', text: 'Here are' }, answerEvent]);
   });
 
   test('processes chat request (public endpoint)', async () => {
@@ -61,9 +80,13 @@ describe('Chat API Route', () => {
         });
 
         expect(response.status).toBe(200);
-        const json = await response.json();
-        expect(json).toHaveProperty('response');
-        expect(json).toHaveProperty('recommendedProducts');
+        expect(response.headers.get('content-type')).toBe(
+          'application/x-ndjson; charset=utf-8',
+        );
+        expect(parseEvents(await response.text())).toEqual([
+          { type: 'text', text: 'Here are' },
+          answerEvent,
+        ]);
         expect(chatService.processChat).toHaveBeenCalledWith(
           expect.objectContaining({ message: 'Show me some products' }),
           'es',
@@ -226,7 +249,7 @@ describe('Chat API Route', () => {
     { error: new ChatDailyLimitError(), status: 503 },
   ])('answers $status with $error.name', async ({ error, status }) => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.mocked(chatService.processChat).mockRejectedValue(error);
+    mockEvents([], error);
 
     await testApiHandler({
       appHandler: { POST },
@@ -249,9 +272,7 @@ describe('Chat API Route', () => {
   });
 
   test('handles ProductFetchError', async () => {
-    vi.mocked(chatService.processChat).mockRejectedValue(
-      new ProductFetchError(),
-    );
+    mockEvents([], new ProductFetchError());
 
     await testApiHandler({
       appHandler: { POST },
@@ -273,9 +294,7 @@ describe('Chat API Route', () => {
   });
 
   test('handles ChatProcessingError', async () => {
-    vi.mocked(chatService.processChat).mockRejectedValue(
-      new ChatProcessingError(),
-    );
+    mockEvents([], new ChatProcessingError());
 
     await testApiHandler({
       appHandler: { POST },
@@ -296,10 +315,43 @@ describe('Chat API Route', () => {
     });
   });
 
+  test('closes without the whole answer when the assistant stops halfway', async () => {
+    mockEvents([{ type: 'text', text: 'Here are' }], new ChatProcessingError());
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ message: 'Hello', chatHistory: [] }),
+        });
+
+        expect(response.status).toBe(200);
+        expect(parseEvents(await response.text())).toEqual([
+          { type: 'text', text: 'Here are' },
+        ]);
+      },
+    });
+  });
+
+  test('handles an assistant that says nothing', async () => {
+    mockEvents([]);
+
+    await testApiHandler({
+      appHandler: { POST },
+      test: async ({ fetch }) => {
+        const response = await fetch({
+          method: 'POST',
+          body: JSON.stringify({ message: 'Hello', chatHistory: [] }),
+        });
+
+        expect(response.status).toBe(500);
+      },
+    });
+  });
+
   test('handles generic service errors', async () => {
-    vi.mocked(chatService.processChat).mockRejectedValue(
-      new Error('Unexpected error'),
-    );
+    mockEvents([], new Error('Unexpected error'));
 
     await testApiHandler({
       appHandler: { POST },

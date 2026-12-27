@@ -4,7 +4,12 @@ import { chatUsage } from '@/features/chat/schema';
 import type { Order } from '@/features/orders/schema';
 
 import { expect, test } from '../fixtures';
-import { ASSISTANT_OUTAGE, ORDERS_QUESTION } from '../services/settings';
+import {
+  ASSISTANT_INTERRUPTION,
+  ASSISTANT_OUTAGE,
+  ORDERS_QUESTION,
+  SLOW_ANSWER,
+} from '../services/settings';
 import { seedOfLife } from '../support/catalog';
 import { createOrder, db } from '../support/database';
 
@@ -25,6 +30,36 @@ test('the assistant answers and recommends a product', async ({ page }) => {
     .getByRole('link', { name: `View Details: ${seedOfLife.name}` })
     .click();
   await expect(page).toHaveURL(`/en/store/product/${seedOfLife.id}`);
+});
+
+test('the answer appears while the assistant writes it', async ({ page }) => {
+  await page.goto('/en');
+  await page.getByRole('button', { name: 'Open chat' }).click();
+  const input = page.getByPlaceholder('Type your message...');
+  await input.fill(`${SLOW_ANSWER} with the product ${seedOfLife.id}`);
+  await input.press('Enter');
+
+  await expect(page.getByText(/^You asked:/)).toBeVisible();
+  await expect(input).toBeDisabled();
+  await expect(page.getByText('Recommended Products:')).toBeHidden();
+
+  await expect(page.getByText('Recommended Products:')).toBeVisible();
+  await expect(page.getByText(/^You asked:/)).toHaveCount(1);
+  await expect(input).toBeFocused();
+});
+
+test('the chat removes an answer that stops halfway', async ({ page }) => {
+  await page.goto('/en');
+  await page.getByRole('button', { name: 'Open chat' }).click();
+  const input = page.getByPlaceholder('Type your message...');
+  await input.fill(ASSISTANT_INTERRUPTION);
+  await input.press('Enter');
+
+  await expect(
+    page.getByText('The assistant is temporarily unavailable.'),
+  ).toBeVisible();
+  await expect(page.getByText(/^You asked:/)).toBeHidden();
+  await expect(input).toHaveValue(ASSISTANT_INTERRUPTION);
 });
 
 test('the chat shows the page behind it when a phone opens a product', async ({
@@ -106,7 +141,8 @@ test('the assistant knows the orders of the customer', async ({
     const answer = await page.request.post('/api/chat?locale=es', {
       data: { message: ORDERS_QUESTION, chatHistory: [] },
     });
-    const { response } = await answer.json();
+    const lastEvent = (await answer.text()).trimEnd().split('\n').at(-1);
+    const { response } = JSON.parse(lastEvent ?? '').answer;
     if (totalOrders === states.length)
       for (const [, text] of states) expect(response).toContain(text);
     else expect(response.split('\n')).toHaveLength(10);
