@@ -64,6 +64,7 @@ export function buildScriptPolicy(photoOrigins: string[]): string {
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
+    'frame-ancestors': ["'self'"],
     'report-uri': [SCRIPT_POLICY_REPORTS_PATH],
   };
 

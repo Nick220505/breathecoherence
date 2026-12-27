@@ -21,6 +21,11 @@ test('allows the scripts of the site and of the payment providers only', () => {
   expect(getDirective('img-src')).toContain('https://photos.test');
 });
 
+test('no other site can show the pages inside its own', () => {
+  expect(getDirective('frame-ancestors')).toBe("frame-ancestors 'self'");
+  expect(getDirective('object-src')).toBe("object-src 'none'");
+});
+
 test('allows eval only in development, where React needs it', () => {
   vi.stubEnv('NODE_ENV', 'development');
   expect(getDirective('script-src')).toContain("'unsafe-eval'");

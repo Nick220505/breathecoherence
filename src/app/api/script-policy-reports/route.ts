@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { scriptPolicyReportSchema } from '@/lib/script-policy';
 
 /**
- * Log something that the script policy of the site would block
+ * Log something that the script policy of the site blocked
  * @description Public endpoint that browsers call by themselves. It only writes a line in the server log.
  * @response 204
  * @openapi
