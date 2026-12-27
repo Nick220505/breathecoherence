@@ -16,6 +16,10 @@ export const createUserSchema = z.object({
 
 export type CreateUser = z.infer<typeof createUserSchema>;
 
+export const newUserFieldsSchema = z
+  .strictObject({ emailVerified: z.literal(true) })
+  .optional();
+
 export const updateUserSchema = z.object({
   name: z.string().trim().min(1),
   email: z.email(),
@@ -26,10 +30,18 @@ export type UpdateUser = z.infer<typeof updateUserSchema>;
 
 export const adminUserUpdateSchema = z.object({
   userId: z.string().min(1),
-  data: updateUserSchema.pick({ name: true, role: true }).partial(),
+  data: z.strictObject(updateUserSchema.shape).partial(),
 });
 
 export type AdminUserUpdate = z.infer<typeof adminUserUpdateSchema>;
+
+export const updatedUserSchema = updateUserSchema.extend({
+  id: z.string(),
+  name: z.string(),
+  locale: localeSchema.nullish(),
+});
+
+export type UpdatedUser = z.infer<typeof updatedUserSchema>;
 
 export const setUserRoleSchema = z.object({
   userId: z.string().min(1),

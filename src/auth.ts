@@ -29,6 +29,10 @@ import {
   getAccountExistsEmailSubject,
 } from '@/components/email-templates/account-exists-email';
 import {
+  EmailChangedEmail,
+  getEmailChangedEmailSubject,
+} from '@/components/email-templates/email-changed-email';
+import {
   getInvitationEmailSubject,
   InvitationEmail,
 } from '@/components/email-templates/invitation-email';
@@ -86,10 +90,12 @@ import { userService } from '@/features/users/service';
 import {
   adminUserUpdateSchema,
   createUserSchema,
+  newUserFieldsSchema,
   localeSchema,
   removeUserSchema,
   setUserRoleSchema,
   suspendUserSchema,
+  updatedUserSchema,
   updateProfileSchema,
 } from '@/features/users/validators';
 import { getPathname } from '@/i18n/navigation';
@@ -113,6 +119,7 @@ const unsentEmailError = defineRequestState<
   EmailNotSentError | TooManyRequestsError | null
 >(() => null);
 const signInEmailHash = defineRequestState<string | null>(() => null);
+const previousEmail = defineRequestState<string | null>(() => null);
 
 const sendRequiredEmail = async (email: Parameters<typeof sendEmail>[0]) => {
   try {
@@ -290,6 +297,53 @@ const inviteCreatedUser = async ({
     });
   } catch (error) {
     reportError('Error sending an invitation:', error);
+  }
+};
+
+/**
+ * The person proves nothing when an administrator changes the email, so the
+ * old address is told and whoever was signed in has to sign in again.
+ */
+const reportEmailChange = async ({
+  path,
+  context: { returned, session, internalAdapter },
+}: AnsweredEndpointContext) => {
+  if (path !== '/admin/update-user' || !session) return;
+
+  const oldEmail = await previousEmail.get();
+  const { success, data: person } = updatedUserSchema.safeParse(returned);
+  if (!success || !oldEmail || person.email === oldEmail) return;
+
+  const { id, name, email, role } = person;
+  const isCustomer = role === 'USER';
+  await activityService.record({
+    action: 'USER_EMAIL_CHANGED',
+    staffId: session.user.id,
+    entityId: id,
+    entityName: isCustomer ? undefined : name,
+    previousValue: isCustomer ? undefined : oldEmail,
+    newValue: isCustomer ? undefined : email,
+  });
+
+  const openSessions = await internalAdapter.listSessions(id);
+  const otherTokens = openSessions
+    .map(({ token }) => token)
+    .filter((token) => token !== session.session.token);
+  if (otherTokens.length > 0) await internalAdapter.deleteSessions(otherTokens);
+
+  const locale = resolveLocale(person.locale);
+  try {
+    await sendEmail({
+      to: oldEmail,
+      subject: await getEmailChangedEmailSubject(COMPANY_NAME, locale),
+      react: await EmailChangedEmail({
+        companyName: COMPANY_NAME,
+        name,
+        locale,
+      }),
+    });
+  } catch (error) {
+    reportError('Error sending the notice of a changed email:', error);
   }
 };
 
@@ -530,9 +584,10 @@ export const auth = betterAuth({
 
       if (ctx.path === '/admin/create-user') {
         const { name } = parseBody(
-          createUserSchema
-            .pick({ name: true })
-            .extend({ password: z.never().optional() }),
+          createUserSchema.pick({ name: true }).extend({
+            password: z.never().optional(),
+            data: newUserFieldsSchema,
+          }),
           ctx.body,
         );
         return { context: { body: { name } } };
@@ -540,8 +595,13 @@ export const auth = betterAuth({
 
       if (ctx.path === '/admin/update-user') {
         const {
-          data: { name },
+          userId,
+          data: { name, email },
         } = parseBody(adminUserUpdateSchema, ctx.body);
+        if (email) {
+          const person = await ctx.context.internalAdapter.findUserById(userId);
+          await previousEmail.set(person?.email ?? null);
+        }
         return { context: { body: { data: { name } } } };
       }
 
@@ -563,6 +623,7 @@ export const auth = betterAuth({
 
       await acceptSignIn(ctx);
       await inviteCreatedUser(ctx);
+      await reportEmailChange(ctx);
 
       const emailError = await unsentEmailError.get();
       if (!emailError) return;

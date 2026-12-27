@@ -42,6 +42,11 @@ vi.mock('@/components/email-templates/account-exists-email', () => ({
   AccountExistsEmail: () => null,
 }));
 
+vi.mock('@/components/email-templates/email-changed-email', () => ({
+  getEmailChangedEmailSubject: () => 'email-changed',
+  EmailChangedEmail: () => null,
+}));
+
 vi.mock('@/components/email-templates/invitation-email', () => ({
   getInvitationEmailSubject: () => 'invitation',
   InvitationEmail: () => null,
@@ -512,37 +517,130 @@ describe('administration', () => {
     );
   });
 
-  test.each([
-    {
-      path: '/admin/ban-user',
-      getBody: (userId: string) => ({ userId }),
-    },
-    {
-      path: '/admin/update-user',
-      getBody: (userId: string) => ({ userId, data: { banned: true } }),
-    },
-  ])(
-    '$path does not suspend a customer with an upcoming appointment',
-    async ({ path, getBody }) => {
-      const { send } = await signInAsAdmin();
-      const customer = await createTestUser('USER');
-      const therapist = await createTestUser('THERAPIST');
-      await db.insert(therapeuticAppointments).values({
-        therapistId: therapist.id,
-        customerId: customer.id,
-        appointmentDate: '2999-01-07',
-        hour: 10,
-        priceCents: 1_000,
-      });
+  test('a customer with an upcoming appointment cannot be suspended', async () => {
+    const { send } = await signInAsAdmin();
+    const customer = await createTestUser('USER');
+    const therapist = await createTestUser('THERAPIST');
+    await db.insert(therapeuticAppointments).values({
+      therapistId: therapist.id,
+      customerId: customer.id,
+      appointmentDate: '2999-01-07',
+      hour: 10,
+      priceCents: 1_000,
+    });
 
-      const { status, answer } = await send(path, getBody(customer.id));
+    const { status, answer } = await send('/admin/ban-user', {
+      userId: customer.id,
+    });
 
-      expect(status).toBe(409);
-      expect(answer.code).toBe('UserHasUpcomingAppointmentsError');
-      expect(await findUser(customer.id)).toMatchObject({ banned: false });
-      expect(await db.$count(activityLogs)).toBe(0);
-    },
-  );
+    expect(status).toBe(409);
+    expect(answer.code).toBe('UserHasUpcomingAppointmentsError');
+    expect(await findUser(customer.id)).toMatchObject({ banned: false });
+    expect(await db.$count(activityLogs)).toBe(0);
+  });
+
+  test.each<object>([
+    { emailVerified: false },
+    { twoFactorEnabled: false },
+    { banned: true },
+    { name: 'New name', createdAt: '2020-01-01' },
+  ])('an administrator cannot write %o in an account', async (data) => {
+    const { send } = await signInAsAdmin();
+    const { user } = await signInAs('EMPLOYEE');
+    const before = await findUser(user.id);
+
+    const update = await send('/admin/update-user', { userId: user.id, data });
+    const creation = await send('/admin/create-user', {
+      name: 'Camila',
+      email: EMAIL,
+      role: 'USER',
+      data,
+    });
+
+    expect([update.status, creation.status]).toEqual([400, 400]);
+    expect(await findUser(user.id)).toEqual(before);
+    expect(await db.$count(users)).toBe(2);
+  });
+
+  test('changing the email of the staff is recorded, announced and closes its sessions', async () => {
+    const { user: admin, send } = await signInAsAdmin();
+    const { user, send: sendAsEmployee } = await signInAs('EMPLOYEE');
+    mockSendEmail.mockClear();
+
+    const { status } = await send('/admin/update-user', {
+      userId: user.id,
+      data: { name: user.name, email: 'New@Example.com', role: 'EMPLOYEE' },
+    });
+
+    expect(status).toBe(200);
+    expect(await db.select().from(activityLogs)).toEqual([
+      expect.objectContaining({
+        action: 'USER_EMAIL_CHANGED',
+        staffId: admin.id,
+        entityId: user.id,
+        entityName: user.name,
+        previousValue: user.email,
+        newValue: 'new@example.com',
+      }),
+    ]);
+    expect(mockSendEmail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: user.email, subject: 'email-changed' }),
+    );
+    expect((await sendAsEmployee('/get-session')).answer).toBeNull();
+    expect((await send('/get-session')).answer).not.toBeNull();
+  });
+
+  test('the activity does not store the addresses of a customer', async () => {
+    const { send } = await signInAsAdmin();
+    const customer = await createTestUser('USER');
+    mockSendEmail.mockRejectedValueOnce(new Error('Resend is down'));
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const { status } = await send('/admin/update-user', {
+      userId: customer.id,
+      data: { email: EMAIL },
+    });
+
+    expect(status).toBe(200);
+    expect(await db.select().from(activityLogs)).toEqual([
+      expect.objectContaining({
+        action: 'USER_EMAIL_CHANGED',
+        entityName: null,
+        previousValue: null,
+        newValue: null,
+      }),
+    ]);
+    expect(consoleErrorSpy).toHaveBeenCalledOnce();
+    consoleErrorSpy.mockRestore();
+  });
+
+  test('administrators who change their own email stay in this browser', async () => {
+    const { user, send } = await signInAsAdmin();
+
+    await send('/admin/update-user', {
+      userId: user.id,
+      data: { email: EMAIL },
+    });
+
+    expect((await send('/get-session')).answer.user.email).toBe(EMAIL);
+  });
+
+  test('saving the same email changes nothing', async () => {
+    const { send } = await signInAsAdmin();
+    const { user, send: sendAsEmployee } = await signInAs('EMPLOYEE');
+    mockSendEmail.mockClear();
+
+    await send('/admin/update-user', {
+      userId: user.id,
+      data: { name: 'New name', email: user.email },
+    });
+
+    expect(await db.$count(activityLogs)).toBe(0);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect((await sendAsEmployee('/get-session')).answer).not.toBeNull();
+  });
 
   test('the activity of a suspended customer does not store the name', async () => {
     const { send } = await signInAsAdmin();

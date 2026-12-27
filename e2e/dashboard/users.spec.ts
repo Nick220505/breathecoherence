@@ -49,6 +49,35 @@ test('an administrator creates, promotes and deletes a user', async ({
   await expect(getRow(page, email)).toHaveCount(0);
 });
 
+test('changing the email of a person closes the account and tells the old address', async ({
+  page,
+  signIn,
+  openWindow,
+}) => {
+  const person = await createUser({ name: 'Emma Email', role: 'EMPLOYEE' });
+  const personPage = await openWindow();
+  await signIn(personPage, person);
+  const newEmail = `${crypto.randomUUID()}@example.com`;
+
+  await page.goto('/en/dashboard/users');
+  await getRow(page, person.email)
+    .getByRole('button', { name: 'Edit user' })
+    .click();
+  const form = page.getByRole('dialog');
+  await form.getByLabel('Email').fill(newEmail);
+  await form.getByRole('button', { name: 'Save Changes' }).click();
+  await expect(page.getByText('User Updated')).toBeVisible();
+  await waitForEmail(person.email, /^The email of your .* account changed$/);
+
+  await personPage.goto('/en/account');
+  await expect(personPage).toHaveURL('/en/login');
+
+  await page.goto('/en/dashboard/activity');
+  await expect(
+    page.getByRole('row').filter({ hasText: newEmail }),
+  ).toContainText(person.email);
+});
+
 test('a new user creates their own password from the invitation', async ({
   page,
   openWindow,

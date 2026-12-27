@@ -29,6 +29,8 @@ export function ActivityTable({ entries }: Readonly<ActivityTableProps>) {
   ) => {
     if (value === null) return '-';
     switch (action) {
+      case 'USER_EMAIL_CHANGED':
+        return value;
       case 'ORDER_STATUS_CHANGED':
       case 'RETURN_REVIEWED':
       case 'USER_ROLE_CHANGED':

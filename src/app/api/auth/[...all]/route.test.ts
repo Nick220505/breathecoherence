@@ -31,6 +31,7 @@ interface TranslationOptions {
   locale: Locale;
   namespace:
     | 'AccountExistsEmail'
+    | 'EmailChangedEmail'
     | 'EmailLayout'
     | 'InvitationEmail'
     | 'VerificationEmail';
