@@ -1075,6 +1075,7 @@ describe('paymentService.capturePayPalOrder', () => {
 
     expect(confirmation.status).toBe('PAID');
     expect(consoleErrorSpy).toHaveBeenCalledWith(
+      '%s',
       'PayPal order confirmation email failed:',
       expect.anything(),
     );
