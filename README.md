@@ -57,7 +57,7 @@ Breathe Coherence is an internationalized e-commerce application built with the 
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 26, the version that Vercel and CI use (`engines` in `package.json`)
 - npm
 - A PostgreSQL database
 - Accounts or API keys for Stripe, PayPal, Resend, DeepL, and Gemini as needed
