@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { botCheckService } from '@/features/bot-check/service';
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
@@ -20,6 +22,9 @@ const mockCreateTaxCalculation = vi.hoisted(() => vi.fn());
 const mockListTaxLines = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/bot-check/service', () => ({
+  botCheckService: { rejectBots: vi.fn() },
+}));
 vi.mock('@/features/orders/service', () => ({
   orderService: {
     create: vi.fn(),
@@ -363,6 +368,18 @@ describe('checkoutService', () => {
       },
     };
 
+    test('a bot cannot try cards', async () => {
+      vi.mocked(botCheckService.rejectBots).mockRejectedValueOnce(
+        new BotDetectedError(),
+      );
+
+      await expect(
+        checkoutService.createCardPayment('user-1', paymentIntentRequest, 'es'),
+      ).rejects.toThrow(BotDetectedError);
+      expect(orderService.create).not.toHaveBeenCalled();
+      expect(mockCreatePaymentIntent).not.toHaveBeenCalled();
+    });
+
     test('charges the server-side total', async () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
 
@@ -436,6 +453,18 @@ describe('checkoutService', () => {
         orderNotes: 'Ring twice',
       },
     };
+
+    test('a bot cannot create PayPal orders', async () => {
+      vi.mocked(botCheckService.rejectBots).mockRejectedValueOnce(
+        new BotDetectedError(),
+      );
+
+      await expect(
+        checkoutService.createPayPalPayment('user-1', paymentIntentRequest),
+      ).rejects.toThrow(BotDetectedError);
+      expect(orderService.create).not.toHaveBeenCalled();
+      expect(mockPayPalCreateOrder).not.toHaveBeenCalled();
+    });
 
     test('creates the PayPal order with the server-side total and order link', async () => {
       mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');

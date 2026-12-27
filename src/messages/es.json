@@ -52,7 +52,8 @@
       "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo.",
       "EmailNotSentError": "No pudimos enviarte el correo para continuar. Inténtalo de nuevo en unos momentos.",
       "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra.",
-      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo."
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo.",
+      "BotDetectedError": "No pudimos confirmar que eres una persona, así que no creamos tu cuenta. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
     }
   },
   "LoginForm": {
@@ -135,7 +136,8 @@
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida"
     },
     "errors": {
-      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo."
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo.",
+      "BotDetectedError": "No pudimos confirmar que eres una persona, así que no enviamos el código. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
     }
   },
   "ResetPasswordPage": {
@@ -519,7 +521,8 @@
       "stateRequired": "Elige tu estado",
       "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)",
       "tooLong": "Este texto es demasiado largo"
-    }
+    },
+    "BotDetectedError": "No pudimos confirmar que eres una persona, así que no te cobramos. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
   },
   "CheckoutGuestNotice": {
     "title": "Inicia sesión para comprar",
@@ -1228,7 +1231,8 @@
       "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
       "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
       "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
-      "TooManyRequestsError": "Intentaste pagar demasiadas veces, así que no te cobramos. Espera una hora e inténtalo de nuevo."
+      "TooManyRequestsError": "Intentaste pagar demasiadas veces, así que no te cobramos. Espera una hora e inténtalo de nuevo.",
+      "BotDetectedError": "No pudimos confirmar que eres una persona, así que no te cobramos. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
     }
   },
   "ProductLoading": {

@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { Locale } from 'next-intl';
 
+import { botCheckService } from '@/features/bot-check/service';
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import {
   toDeliveryDetails,
@@ -135,6 +136,8 @@ export const checkoutService = {
     { items, totalCents, shippingDetails }: CheckoutRequest,
     locale: Locale,
   ): Promise<PaymentIntentResponse> {
+    await botCheckService.rejectBots();
+
     const order = await this.createOrder({
       userId,
       items,
@@ -176,6 +179,8 @@ export const checkoutService = {
     userId: string,
     { items, totalCents, shippingDetails }: CheckoutRequest,
   ): Promise<PayPalOrderResponse> {
+    await botCheckService.rejectBots();
+
     const order = await this.createOrder({
       userId,
       items,

@@ -9,6 +9,8 @@ import { therapeuticAppointments } from '@/features/appointments/schema';
 import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { botCheckService } from '@/features/bot-check/service';
 import { orders } from '@/features/orders/schema';
 import { requestLimits } from '@/features/request-limits/constants';
 import { requestCounts } from '@/features/request-limits/schema';
@@ -27,6 +29,10 @@ vi.mock('next/server', async (importOriginal) => ({
 
 vi.mock('@/features/auth/leaked-passwords', () => ({
   isLeakedPassword: vi.fn(),
+}));
+
+vi.mock('@/features/bot-check/service', () => ({
+  botCheckService: { rejectBots: vi.fn() },
 }));
 
 vi.mock('@/lib/email', () => ({ sendEmail: mockSendEmail }));
@@ -805,6 +811,24 @@ describe('two-step sign-in', () => {
 
     expect(answer.twoFactorRedirect).toBe(true);
     expect((await visitor('/get-session')).answer).toBeNull();
+  });
+});
+
+describe('bot check', () => {
+  test.each([
+    { path: '/sign-up/email', body: registration },
+    { path: '/email-otp/request-password-reset', body: { email: EMAIL } },
+  ])('a bot gets no email from $path', async ({ path, body }) => {
+    vi.mocked(botCheckService.rejectBots).mockRejectedValueOnce(
+      new BotDetectedError(),
+    );
+
+    const { status, answer } = await openBrowser()(path, body);
+
+    expect(status).toBe(403);
+    expect(answer).toMatchObject({ code: 'BotDetectedError' });
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(await db.$count(users)).toBe(0);
   });
 });
 

@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots';
+import { withBotId } from 'botid/next/config';
 import createNextIntlPlugin from 'next-intl/plugin';
 
 import { buildScriptPolicy } from './src/lib/script-policy';
@@ -69,4 +70,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default withNextIntl(nextConfig);
+/** The scripts of the check go through this site, but only Vercel answers them. */
+const isBotCheckOn = process.env.NEXT_PUBLIC_BOT_CHECK === 'on';
+
+export default withNextIntl(isBotCheckOn ? withBotId(nextConfig) : nextConfig);

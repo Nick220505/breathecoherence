@@ -52,7 +52,8 @@
       "FAILED_TO_CREATE_USER": "We could not create your account. Please try again.",
       "EmailNotSentError": "We could not send you the email to continue. Please try again in a few moments.",
       "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one.",
-      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so your account was not created. Turn off your ad blocker or try another browser."
     }
   },
   "LoginForm": {
@@ -135,7 +136,8 @@
       "emailInvalid": "Please enter a valid email address"
     },
     "errors": {
-      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so we did not send the code. Turn off your ad blocker or try another browser."
     }
   },
   "ResetPasswordPage": {
@@ -519,7 +521,8 @@
       "stateRequired": "Choose your state",
       "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)",
       "tooLong": "This text is too long"
-    }
+    },
+    "BotDetectedError": "We could not confirm that you are a person, so you were not charged. Turn off your ad blocker or try another browser."
   },
   "CheckoutGuestNotice": {
     "title": "Sign in to buy",
@@ -1228,7 +1231,8 @@
       "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
       "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
       "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
-      "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again."
+      "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so you were not charged. Turn off your ad blocker or try another browser."
     }
   },
   "ProductLoading": {
