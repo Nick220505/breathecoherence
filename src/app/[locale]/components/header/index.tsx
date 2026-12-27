@@ -6,6 +6,7 @@ import { LanguageToggleLoading } from './language-toggle-loading';
 import { LocaleSaver } from './locale-saver';
 import { Logo } from './logo';
 import { MobileMenu } from './mobile-menu';
+import { NavigationCategories } from './navigation-categories';
 import { NavigationItems } from './navigation-items';
 import { NotificationBell } from './notification-bell';
 import { SessionRefresher } from './session-refresher';
@@ -37,7 +38,11 @@ export function Header() {
           <NotificationBell />
           <UserMenu />
           <CartButton />
-          <MobileMenu navigationItems={<NavigationItems />} />
+          <MobileMenu
+            navigationItems={
+              <NavigationItems categories={<NavigationCategories />} />
+            }
+          />
         </div>
       </div>
     </header>

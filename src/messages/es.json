@@ -999,11 +999,12 @@
     "description": "Enlaces de navegación",
     "open": "Abrir menú"
   },
+  "NavigationCategories": {
+    "label": "Categorías de la tienda"
+  },
   "NavigationItems": {
+    "store": "Tienda",
     "appointments": "Citas",
-    "error": {
-      "loadCategories": "Categorías no disponibles"
-    },
     "label": "Navegación principal"
   },
   "TherapeuticAppointmentsPage": {

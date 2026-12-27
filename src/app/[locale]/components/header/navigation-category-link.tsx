@@ -8,20 +8,19 @@ import {
   getCategoryParam,
 } from '@/features/categories/category-link';
 import { Link } from '@/i18n/navigation';
+import { cn } from '@/lib/utils';
 
-import { getNavigationLinkClassName } from './navigation-styles';
-
-interface NavigationCategoryButtonProps {
+interface NavigationCategoryLinkProps {
   categoryKey: string;
   categoryName: string;
   locale: Locale;
 }
 
-export function NavigationCategoryButton({
+export function NavigationCategoryLink({
   categoryKey,
   categoryName,
   locale,
-}: Readonly<NavigationCategoryButtonProps>) {
+}: Readonly<NavigationCategoryLinkProps>) {
   const searchParams = useSearchParams();
   const isActive = searchParams.get(getCategoryParam(locale)) === categoryKey;
 
@@ -29,7 +28,12 @@ export function NavigationCategoryButton({
     <Link
       href={getCategoryHref(locale, categoryKey)}
       aria-current={isActive ? 'page' : undefined}
-      className={getNavigationLinkClassName(isActive)}
+      className={cn(
+        'focus-visible:ring-ring/50 flex rounded-lg px-3 py-2.5 transition-colors outline-none focus-visible:ring-[3px]',
+        isActive
+          ? 'text-brand font-medium'
+          : 'text-foreground/80 hover:text-foreground hover:bg-accent',
+      )}
     >
       {categoryName}
     </Link>

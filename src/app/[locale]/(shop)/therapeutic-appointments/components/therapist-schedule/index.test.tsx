@@ -249,7 +249,9 @@ describe('TherapistSchedule', () => {
       expect(screen.getAllByText('noOpenHours')).toHaveLength(5),
     );
     expect(toast.error).toHaveBeenCalledWith('slotUnavailable');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
+    );
   });
 
   test('explains that the customer has too many appointments', async () => {

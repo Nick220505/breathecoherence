@@ -3,7 +3,7 @@
     "description": "Sacred geometry, flower essences and therapeutic appointments.",
     "rights": "All rights reserved.",
     "shop": {
-      "title": "Shop",
+      "title": "Store",
       "all": "All products",
       "sacredGeometry": "Sacred geometry",
       "flowerEssences": "Flower essences",
@@ -999,11 +999,12 @@
     "description": "Navigation links",
     "open": "Open menu"
   },
+  "NavigationCategories": {
+    "label": "Store categories"
+  },
   "NavigationItems": {
+    "store": "Store",
     "appointments": "Appointments",
-    "error": {
-      "loadCategories": "Categories unavailable"
-    },
     "label": "Main navigation"
   },
   "TherapeuticAppointmentsPage": {

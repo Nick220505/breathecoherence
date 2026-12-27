@@ -123,11 +123,8 @@ test('the store has its chat and footer again after the dashboard', async ({
   await expect(chatButton).toBeHidden();
   await expect(footer).toBeHidden();
 
-  await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Flower Essence' })
-    .click();
-  await expect(page).toHaveURL('/en/store?category=flower-essence');
+  await page.getByRole('banner').getByRole('link', { name: 'Store' }).click();
+  await expect(page).toHaveURL('/en/store');
   await expect(chatButton).toBeVisible();
   await expect(footer).toBeVisible();
 

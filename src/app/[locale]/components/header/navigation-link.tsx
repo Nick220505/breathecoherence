@@ -5,7 +5,7 @@ import { Link, usePathname } from '@/i18n/navigation';
 import { getNavigationLinkClassName } from './navigation-styles';
 
 interface NavigationLinkProps {
-  href: '/therapeutic-appointments' | '/dashboard';
+  href: '/store' | '/therapeutic-appointments' | '/dashboard';
   children: React.ReactNode;
 }
 
@@ -18,7 +18,7 @@ export function NavigationLink({
   return (
     <Link
       href={href}
-      aria-current={isActive ? 'page' : undefined}
+      aria-current={isActive ? 'true' : undefined}
       className={getNavigationLinkClassName(isActive)}
     >
       {children}

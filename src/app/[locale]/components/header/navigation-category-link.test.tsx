@@ -1,7 +1,7 @@
 import { render, screen, cleanup } from '@testing-library/react';
 import { describe, expect, test, afterEach, vi } from 'vitest';
 
-import { NavigationCategoryButton } from './navigation-category-button';
+import { NavigationCategoryLink } from './navigation-category-link';
 
 vi.mock('next/navigation', () => ({
   useSearchParams: () => ({
@@ -19,10 +19,10 @@ afterEach(() => {
   cleanup();
 });
 
-describe('NavigationCategoryButton', () => {
-  test('renders category button with name', () => {
+describe('NavigationCategoryLink', () => {
+  test('renders the name of the category', () => {
     render(
-      <NavigationCategoryButton
+      <NavigationCategoryLink
         categoryKey="flower-essence"
         categoryName="Esencia floral"
         locale="es"
@@ -32,9 +32,9 @@ describe('NavigationCategoryButton', () => {
     expect(screen.getByText('Esencia floral')).toBeInTheDocument();
   });
 
-  test('renders button with correct href', () => {
+  test('links to the category in the store', () => {
     render(
-      <NavigationCategoryButton
+      <NavigationCategoryLink
         categoryKey="flower-essence"
         categoryName="Esencia floral"
         locale="es"
