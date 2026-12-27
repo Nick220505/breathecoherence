@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw/http';
 
 import {
   ASSISTANT_OUTAGE,
+  DRAWING_URL,
   LEAKED_PASSWORD,
   ORDERS_QUESTION,
   PHOTOS_URL,
@@ -130,6 +131,12 @@ const photoHandlers = [
       for (const url of urls) state.photos.delete(url);
       return HttpResponse.json(null);
     },
+  ),
+  http.get(DRAWING_URL, () =>
+    HttpResponse.text(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"/>',
+      { headers: { 'Content-Type': 'image/svg+xml' } },
+    ),
   ),
   http.get(`${PHOTOS_URL}/*`, ({ request }) => {
     const photo = state.photos.get(request.url);
