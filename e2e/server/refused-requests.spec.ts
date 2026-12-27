@@ -5,7 +5,7 @@ import type { UserRole } from '@/features/auth/types';
 import { orderItems } from '@/features/orders/schema';
 
 import { expect, test } from '../fixtures';
-import { SITE_URL } from '../services/settings';
+import { DRAWING_URL, SITE_URL } from '../services/settings';
 import { catalog, essences, seedOfLife } from '../support/catalog';
 import { createOrder, createUser, db } from '../support/database';
 import { PASSWORD } from '../support/users';
@@ -210,6 +210,16 @@ const signInAs = async (request: APIRequestContext, role: UserRole) => {
   ).toBeOK();
   return user;
 };
+
+test('the store does not show a drawing that could run code', async ({
+  request,
+}) => {
+  const drawing = await request.get('/_next/image', {
+    params: { url: DRAWING_URL, w: '640', q: '75' },
+  });
+  expect(drawing.status()).toBe(400);
+  expect(await drawing.text()).not.toContain('<svg');
+});
 
 test('a visitor cannot use the private endpoints', async ({ request }) => {
   for (const endpoint of endpoints)

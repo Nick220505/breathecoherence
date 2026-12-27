@@ -7,6 +7,8 @@ export const SERVICES_URL = `http://127.0.0.1:${SERVICES_PORT}`;
 
 export const PHOTOS_URL =
   'https://wbym38f3xx6p9res.public.blob.vercel-storage.com';
+/** A drawing that somebody left in the photo store. */
+export const DRAWING_URL = `${PHOTOS_URL}/products/drawing.svg`;
 export const LEAKED_PASSWORD = 'password-from-a-public-leak';
 export const UNREACHABLE_EMAIL_PREFIX = 'unreachable';
 export const NO_PAYMENTS_EMAIL_PREFIX = 'no-payments';
