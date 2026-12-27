@@ -20,6 +20,17 @@ test('keeps few connections and closes the ones that are not used', async () => 
   });
 });
 
+test('checks the certificate of a remote database', async () => {
+  vi.stubEnv(
+    'DATABASE_URL',
+    'postgresql://app:password@db.example.com/store?sslmode=require',
+  );
+
+  const { db } = await import('./drizzle');
+
+  expect(db.$client.options.ssl).toBe('verify-full');
+});
+
 test('gives Better Auth the tables that it reads', async () => {
   const { db } = await import('./drizzle');
 

@@ -16,6 +16,8 @@ import {
   verifications,
 } from '@/features/auth/schema';
 
+import { getVerifiedDatabaseUrl } from './database-url';
+
 const databaseUrl = process.env.DATABASE_URL;
 
 if (!databaseUrl) {
@@ -30,7 +32,7 @@ const MAX_CONNECTIONS = 5;
 const IDLE_TIMEOUT_SECONDS = 20;
 const MAX_LIFETIME_SECONDS = 30 * 60;
 
-const client = postgres(databaseUrl, {
+const client = postgres(getVerifiedDatabaseUrl(databaseUrl), {
   max: MAX_CONNECTIONS,
   idle_timeout: IDLE_TIMEOUT_SECONDS,
   max_lifetime: MAX_LIFETIME_SECONDS,
