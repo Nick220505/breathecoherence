@@ -70,6 +70,20 @@ describe('ChatMessages', () => {
     expect(screen.getAllByTestId('chat-message')).toHaveLength(2);
   });
 
+  test('replaces the typing indicator with the answer, silent until it is complete', () => {
+    render(
+      <ChatMessages
+        messages={[mockMessages[0], { ...mockMessages[1], isUnfinished: true }]}
+        isTyping={true}
+        onSuggestionSelect={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('typing-indicator')).not.toBeInTheDocument();
+    expect(screen.getByText('Hi there!').closest('[inert]')).not.toBeNull();
+    expect(screen.getByText('Hello').closest('[inert]')).toBeNull();
+  });
+
   test('names the conversation and announces new messages', () => {
     render(
       <ChatMessages

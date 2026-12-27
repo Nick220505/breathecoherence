@@ -1,18 +1,22 @@
 import { createHash } from 'node:crypto';
 
+import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 
 import {
+  ASSISTANT_INTERRUPTION,
   ASSISTANT_OUTAGE,
   DRAWING_URL,
   LEAKED_PASSWORD,
   ORDERS_QUESTION,
   PHOTOS_URL,
+  SLOW_ANSWER,
   UNREACHABLE_EMAIL_PREFIX,
 } from './settings.ts';
 import { state } from './state.ts';
 
 const HASH_PREFIX_LENGTH = 5;
+const ANSWER_PAUSE = 2_000;
 
 const leakedHash = createHash('sha1')
   .update(LEAKED_PASSWORD)
@@ -57,6 +61,31 @@ const translationHandlers = [
   }),
 ];
 
+const writeAnswer = (pieces: string[], pause: number) =>
+  new ReadableStream<string>({
+    async start(controller) {
+      for (const [index, text] of pieces.entries()) {
+        if (index > 0) await delay(pause);
+        const part = {
+          candidates: [
+            {
+              content: { role: 'model', parts: [{ text }] },
+              index: 0,
+              ...(index > 0 && { finishReason: 'STOP' }),
+            },
+          ],
+          usageMetadata: {
+            promptTokenCount: 1,
+            candidatesTokenCount: 1,
+            totalTokenCount: 2,
+          },
+        };
+        controller.enqueue(`data: ${JSON.stringify(part)}\n\n`);
+      }
+      controller.close();
+    },
+  });
+
 const assistantHandlers = [
   http.post<
     { model: string },
@@ -85,23 +114,17 @@ const assistantHandlers = [
           : `You asked: **${question}**`,
         recommendedProductIds: productId ? [productId] : [],
       };
-      return HttpResponse.json({
-        candidates: [
-          {
-            content: {
-              role: 'model',
-              parts: [{ text: JSON.stringify(answer) }],
-            },
-            finishReason: 'STOP',
-            index: 0,
-          },
-        ],
-        usageMetadata: {
-          promptTokenCount: 1,
-          candidatesTokenCount: 1,
-          totalTokenCount: 2,
-        },
-      });
+      const text = JSON.stringify(answer);
+      const start = text.slice(0, text.length / 3);
+      const isInterrupted = question.includes(ASSISTANT_INTERRUPTION);
+      const pieces = isInterrupted
+        ? [start]
+        : [start, text.slice(start.length)];
+      const pause = question.includes(SLOW_ANSWER) ? ANSWER_PAUSE : 0;
+      return new HttpResponse(
+        writeAnswer(pieces, pause).pipeThrough(new TextEncoderStream()),
+        { headers: { 'Content-Type': 'text/event-stream' } },
+      );
     },
   ),
 ];

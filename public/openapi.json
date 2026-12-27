@@ -282,6 +282,61 @@
         },
         "required": ["currentPassword", "newPassword", "confirmPassword"]
       },
+      "ChatAnswerEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["answer"]
+          },
+          "answer": {
+            "type": "object",
+            "properties": {
+              "response": {
+                "type": "string"
+              },
+              "recommendedProducts": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "priceCents": {
+                      "type": "number"
+                    },
+                    "stock": {
+                      "type": "number"
+                    },
+                    "imageUrl": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "category": {
+                      "type": "object",
+                      "nullable": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "priceCents",
+                    "stock",
+                    "imageUrl",
+                    "category"
+                  ]
+                }
+              }
+            },
+            "required": ["response", "recommendedProducts"]
+          }
+        },
+        "required": ["type", "answer"]
+      },
       "chatAnswerSchema": {
         "type": "object",
         "properties": {
@@ -296,6 +351,78 @@
           }
         },
         "required": ["response", "recommendedProductIds"]
+      },
+      "ChatEvent": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["text"]
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": ["type", "text"]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["answer"]
+              },
+              "answer": {
+                "type": "object",
+                "properties": {
+                  "response": {
+                    "type": "string"
+                  },
+                  "recommendedProducts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "priceCents": {
+                          "type": "number"
+                        },
+                        "stock": {
+                          "type": "number"
+                        },
+                        "imageUrl": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "category": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "name",
+                        "priceCents",
+                        "stock",
+                        "imageUrl",
+                        "category"
+                      ]
+                    }
+                  }
+                },
+                "required": ["response", "recommendedProducts"]
+              }
+            },
+            "required": ["type", "answer"]
+          }
+        ]
       },
       "chatHistoryMessageSchema": {
         "type": "object",
@@ -402,6 +529,19 @@
           }
         },
         "required": ["response", "recommendedProducts"]
+      },
+      "ChatTextEvent": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["text"]
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "text"]
       },
       "Checkout": {
         "type": "object",
@@ -3123,7 +3263,7 @@
       "post": {
         "operationId": "post-chat",
         "summary": "AI chat endpoint",
-        "description": "Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`). Limited per visitor and per day.",
+        "description": "Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`). Limited per visitor and per day. The answer is sent while it is written, one JSON event per line: `text` events with the next piece of the answer, and an `answer` event at the end with the whole answer and its products. An answer that fails halfway closes without the `answer` event.",
         "tags": ["Chat"],
         "parameters": [],
         "requestBody": {
@@ -3137,11 +3277,11 @@
         },
         "responses": {
           "200": {
-            "description": "Answer of the assistant and the catalog products that it recommends",
+            "description": "Pieces of the answer, and the whole answer with the catalog products that it recommends",
             "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ChatResponse"
+              "application/x-ndjson": {
+                "x-oai-itemSchema": {
+                  "$ref": "#/components/schemas/ChatEvent"
                 }
               }
             }

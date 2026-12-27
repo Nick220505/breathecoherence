@@ -28,6 +28,7 @@ export function ChatMessages({
 }: ChatMessagesProps) {
   const t = useTranslations('ChatMessages');
   const hasQuestions = messages.some(({ role }) => role === 'user');
+  const isAnswerVisible = messages.some(({ isUnfinished }) => isUnfinished);
 
   return (
     <MessageScrollerProvider
@@ -41,6 +42,7 @@ export function ChatMessages({
                 key={message.id}
                 messageId={message.id}
                 scrollAnchor={message.role === 'user'}
+                inert={message.isUnfinished}
               >
                 <ChatMessage message={message} />
               </MessageScrollerItem>
@@ -50,7 +52,7 @@ export function ChatMessages({
                 <ChatSuggestions onSelect={onSuggestionSelect} />
               </MessageScrollerItem>
             )}
-            {isTyping && (
+            {isTyping && !isAnswerVisible && (
               <MessageScrollerItem>
                 <TypingIndicator />
               </MessageScrollerItem>

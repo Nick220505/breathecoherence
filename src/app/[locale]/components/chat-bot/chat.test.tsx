@@ -11,6 +11,7 @@ import {
   type Mock,
 } from 'vitest';
 
+import type { ChatEvent, RecommendedProduct } from '@/features/chat/types';
 import {
   chatRequestSchema,
   type ChatMessageForm,
@@ -68,6 +69,15 @@ vi.mock('./chat-window', () => ({
   ),
 }));
 
+const aspen: RecommendedProduct = {
+  id: '1',
+  name: 'Aspen',
+  priceCents: 1_999,
+  stock: 3,
+  imageUrl: null,
+  category: null,
+};
+
 const signInAs = (userId: string | null) => {
   mockUseSession.mockReturnValue({
     data: userId ? { user: { id: userId } } : null,
@@ -75,13 +85,14 @@ const signInAs = (userId: string | null) => {
   });
 };
 
+const buildStream = (events: ChatEvent[]) =>
+  new Response(events.map((event) => `${JSON.stringify(event)}\n`).join(''));
+
 const buildAnswer = (
   response: string,
-  recommendedProducts: unknown[] = [],
-) => ({
-  ok: true,
-  json: async () => ({ response, recommendedProducts }),
-});
+  recommendedProducts: RecommendedProduct[] = [],
+) =>
+  buildStream([{ type: 'answer', answer: { response, recommendedProducts } }]);
 
 const ask = async (user: UserEvent, question: string) => {
   const input = screen.getByPlaceholderText('chat-message');
@@ -127,10 +138,7 @@ describe('Chat', () => {
   });
 
   test('sends the message and clears the input', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ response: 'Hello!', recommendedProducts: [] }),
-    });
+    const fetchMock = vi.fn().mockResolvedValue(buildAnswer('Hello!'));
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
 
@@ -144,10 +152,11 @@ describe('Chat', () => {
   });
 
   test('shows the localized controlled error when the AI provider fails', async () => {
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: false,
-      json: async () => ({ errorCode: 'ChatProcessingError' }),
-    });
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValue(
+        Response.json({ errorCode: 'ChatProcessingError' }, { status: 500 }),
+      );
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
 
@@ -215,7 +224,7 @@ describe('Chat', () => {
   test('sends the product names when the previous answer had no text', async () => {
     const fetchMock = vi
       .fn()
-      .mockResolvedValueOnce(buildAnswer('', [{ id: '1', name: 'Aspen' }]))
+      .mockResolvedValueOnce(buildAnswer('', [aspen]))
       .mockResolvedValueOnce(buildAnswer('It is $19.99.'));
     vi.stubGlobal('fetch', fetchMock);
     const user = userEvent.setup();
@@ -232,6 +241,51 @@ describe('Chat', () => {
       { role: 'user', content: 'What helps with fear?' },
       { role: 'assistant', content: 'Aspen' },
     ]);
+  });
+
+  test('shows the answer while it is written and replaces it with the whole one', async () => {
+    const { readable, writable } = new TransformStream<
+      Uint8Array<ArrayBuffer>
+    >();
+    const writer = writable.getWriter();
+    const send = (text: string) => writer.write(new TextEncoder().encode(text));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(readable)));
+    const user = userEvent.setup();
+
+    render(<Chat />);
+    await ask(user, 'What helps with fear?');
+    await send('{"type":"text","text":"Aspen "}\n{"type":"text",');
+    expect(await screen.findByText('Aspen')).toBeInTheDocument();
+    await send('"text":"helps"}\n');
+    expect(await screen.findByText('Aspen helps')).toBeInTheDocument();
+    await send(
+      '{"type":"answer","answer":{"response":"Aspen helps.","recommendedProducts":[]}}\n',
+    );
+    await writer.close();
+
+    expect(await screen.findByText('Aspen helps.')).toBeInTheDocument();
+    expect(screen.queryByText('Aspen helps')).not.toBeInTheDocument();
+  });
+
+  test('removes an answer that stopped halfway and gives the question back', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValue(buildStream([{ type: 'text', text: 'Aspen hel' }])),
+    );
+    const user = userEvent.setup();
+
+    render(<Chat />);
+    await ask(user, 'What helps with fear?');
+
+    expect(await screen.findByText('ChatProcessingError')).toBeInTheDocument();
+    expect(screen.queryByText('Aspen hel')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText('chat-message')).toHaveValue(
+        'What helps with fear?',
+      ),
+    );
   });
 
   test('starts a new conversation and ignores an answer that was on its way', async () => {

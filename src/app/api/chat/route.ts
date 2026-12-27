@@ -9,8 +9,8 @@ import {
   ChatVisitorLimitError,
   ProductFetchError,
 } from '@/features/chat/errors';
+import { createEventStream } from '@/features/chat/events';
 import { chatService } from '@/features/chat/service';
-import type { ChatResponse } from '@/features/chat/types';
 import { chatRequestSchema } from '@/features/chat/validators';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
@@ -23,10 +23,11 @@ const getIpAddress = (request: NextRequest): string =>
 
 /**
  * AI chat endpoint
- * @description Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`). Limited per visitor and per day.
+ * @description Process public chat messages for product recommendations and support. Signed-in customers may receive their own order status context. Accepts an optional `locale` query parameter (`en` or `es`). Limited per visitor and per day. The answer is sent while it is written, one JSON event per line: `text` events with the next piece of the answer, and an `answer` event at the end with the whole answer and its products. An answer that fails halfway closes without the `answer` event.
  * @body ChatRequest
- * @response ChatResponse
- * @responseDescription Answer of the assistant and the catalog products that it recommends
+ * @response ChatEvent
+ * @responseDescription Pieces of the answer, and the whole answer with the catalog products that it recommends
+ * @responseContentType application/x-ndjson
  * @openapi
  */
 export async function POST(request: NextRequest) {
@@ -44,13 +45,21 @@ export async function POST(request: NextRequest) {
     const locale = getRequestLocale(request);
     const session = await authService.getSession();
     const userId = session?.user.id;
-    const chatResponse = await chatService.processChat(data, locale, {
+    const events = chatService.processChat(data, locale, {
       userId,
       customerId: session?.user.role === 'USER' ? userId : undefined,
       ipAddress: getIpAddress(request),
     });
 
-    return NextResponse.json<ChatResponse>(chatResponse);
+    const { value: firstEvent, done } = await events.next();
+    if (done) throw new ChatProcessingError();
+
+    return new NextResponse(createEventStream(firstEvent, events), {
+      headers: {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Cache-Control': 'no-store',
+      },
+    });
   } catch (error) {
     if (
       error instanceof ChatVisitorLimitError ||
