@@ -32,6 +32,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'LocaleLayout',
   'LoginPage',
   'MonthlyTotalsTable',
+  'NavigationCategories',
   'NavigationItems',
   'OpenGraphImage',
   'OrderConfirmationEmail',

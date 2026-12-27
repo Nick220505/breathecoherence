@@ -42,7 +42,7 @@ describe('AdminDashboardLink', () => {
   test('is marked on every page of the dashboard', () => {
     render(<AdminDashboardLink />);
 
-    expect(screen.getByRole('link', { current: 'page' })).toHaveAttribute(
+    expect(screen.getByRole('link', { current: true })).toHaveAttribute(
       'href',
       '/dashboard',
     );

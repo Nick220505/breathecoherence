@@ -34,10 +34,12 @@ test('a visitor goes from the home page to a product', async ({ page }) => {
 });
 
 test('a visitor sees only the products of one category', async ({ page }) => {
-  await page.goto('/en/store');
+  await page.goto('/en');
+  await page.getByRole('banner').getByRole('link', { name: 'Store' }).click();
+  await expect(page).toHaveURL('/en/store');
   await page
-    .getByRole('banner')
-    .getByRole('link', { name: 'Flower Essence' })
+    .getByRole('main')
+    .getByRole('link', { name: 'Flower Essence', exact: true })
     .click();
 
   await expect(page).toHaveURL('/en/store?category=flower-essence');
@@ -133,6 +135,11 @@ test.describe('on a phone', () => {
     await expect(
       page.getByRole('heading', { name: 'Therapeutic Appointments' }),
     ).toBeVisible();
+
+    await page.getByRole('button', { name: 'Open menu' }).click();
+    await menu.getByRole('link', { name: 'Flower Essence' }).click();
+    await expect(page).toHaveURL('/en/store?category=flower-essence');
+    await expect(menu).toBeHidden();
   });
 });
 
