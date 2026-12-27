@@ -45,14 +45,10 @@ export default function StorePage({
   searchParams,
 }: PageProps<'/[locale]/store'>) {
   return (
-    <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
-      <div className="container mx-auto px-4 py-12">
-        <div className="space-y-12">
-          <Suspense fallback={<StoreLoading />}>
-            <StoreCatalog searchParams={searchParams} />
-          </Suspense>
-        </div>
-      </div>
+    <div className="page-container space-y-8 pt-10 pb-16 sm:pt-12 sm:pb-24">
+      <Suspense fallback={<StoreLoading />}>
+        <StoreCatalog searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

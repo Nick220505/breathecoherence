@@ -3,9 +3,11 @@ import { getLocale } from 'next-intl/server';
 
 import { getPageAlternates } from '@/lib/site-metadata';
 
-import { CTASection } from './components/cta-section';
-import { FeaturesSection } from './components/features-section';
-import { HeroSection } from './components/hero-section';
+import { AppointmentsSection } from './components/home/appointments-section';
+import { CollectionsSection } from './components/home/collections-section';
+import { CustomBlendSection } from './components/home/custom-blend-section';
+import { FeaturedProducts } from './components/home/featured-products';
+import { HeroSection } from './components/home/hero-section';
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = await getLocale();
@@ -15,10 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function HomePage() {
   return (
-    <div className="flex min-h-screen flex-col">
+    <>
       <HeroSection />
-      <FeaturesSection />
-      <CTASection />
-    </div>
+      <CollectionsSection />
+      <FeaturedProducts />
+      <CustomBlendSection />
+      <AppointmentsSection />
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from 'next-intl/server';
 
+import { PageHeader } from '@/components/page-header';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Card,
@@ -86,8 +87,8 @@ export default async function ReportsPage({
   ];
 
   return (
-    <div className="space-y-6">
-      <h1 className="text-3xl font-bold">{t('title')}</h1>
+    <div className="space-y-8">
+      <PageHeader title={t('title')} />
 
       <Card>
         <CardHeader>
@@ -99,7 +100,7 @@ export default async function ReportsPage({
         </CardContent>
       </Card>
 
-      <h2 className="text-2xl font-bold">{t('incomeAndTax')}</h2>
+      <h2 className="pt-4 text-2xl font-medium">{t('incomeAndTax')}</h2>
 
       {!success && (
         <Alert variant="destructive">
@@ -111,27 +112,29 @@ export default async function ReportsPage({
         period={filter.period}
         dateRange={{ startDate: report.startDate, endDate: report.endDate }}
       />
-      <p className="text-muted-foreground text-sm">
-        {t('coveredDates', {
-          startDate: formatDay(report.startDate),
-          endDate: formatDay(report.endDate),
-        })}
-      </p>
-      <p className="text-muted-foreground text-sm">{t('orderDateNotice')}</p>
-
-      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-        {figures.map(({ title, cents, description }) => (
-          <Card key={title}>
-            <CardHeader>
-              <CardTitle>{title}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2">
-              <p className="text-3xl font-bold">{formatMoney(cents, locale)}</p>
-              <p className="text-muted-foreground text-sm">{description}</p>
-            </CardContent>
-          </Card>
-        ))}
+      <div className="text-muted-foreground space-y-1 text-sm">
+        <p>
+          {t('coveredDates', {
+            startDate: formatDay(report.startDate),
+            endDate: formatDay(report.endDate),
+          })}
+        </p>
+        <p>{t('orderDateNotice')}</p>
       </div>
+
+      <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {figures.map(({ title, cents, description }) => (
+          <div key={title} className="bg-card rounded-2xl border p-5">
+            <dt className="text-sm font-medium">{title}</dt>
+            <dd className="font-heading mt-3 text-3xl font-medium tabular-nums">
+              {formatMoney(cents, locale)}
+            </dd>
+            <dd className="text-muted-foreground mt-2 text-sm">
+              {description}
+            </dd>
+          </div>
+        ))}
+      </dl>
 
       <Card>
         <CardHeader>

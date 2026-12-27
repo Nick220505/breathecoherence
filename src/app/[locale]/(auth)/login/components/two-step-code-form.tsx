@@ -61,7 +61,7 @@ export function TwoStepCodeForm({ onCancel }: Readonly<TwoStepCodeFormProps>) {
 
   return (
     <form className="space-y-6" onSubmit={verifyCode}>
-      <h2 className="text-center text-lg font-semibold">{t('title')}</h2>
+      <h2 className="text-xl font-medium">{t('title')}</h2>
       <FieldGroup>
         <Controller
           control={form.control}
@@ -99,8 +99,8 @@ export function TwoStepCodeForm({ onCancel }: Readonly<TwoStepCodeFormProps>) {
         />
       </FieldGroup>
       <Button
-        variant="brand"
         type="submit"
+        size="lg"
         disabled={isSubmitting}
         className="w-full"
       >

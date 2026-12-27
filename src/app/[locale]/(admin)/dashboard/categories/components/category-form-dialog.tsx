@@ -2,7 +2,6 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Info, Tags } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -115,7 +114,6 @@ export function CategoryFormDialog({
               control={form.control}
               name="name"
               label={t('name')}
-              icon={Tags}
               placeholder={t('placeholder.name')}
             />
 
@@ -125,7 +123,6 @@ export function CategoryFormDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="category-description">
-                    <Info className="size-4" />
                     {t('description')}
                   </FieldLabel>
                   <Textarea

@@ -15,10 +15,8 @@ export default function VerifyPage({
   searchParams,
 }: PageProps<'/[locale]/verify'>) {
   return (
-    <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
-      <Suspense fallback={<VerificationLoading />}>
-        <VerificationContent searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense fallback={<VerificationLoading />}>
+      <VerificationContent searchParams={searchParams} />
+    </Suspense>
   );
 }

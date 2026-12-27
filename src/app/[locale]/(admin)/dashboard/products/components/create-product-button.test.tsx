@@ -18,6 +18,7 @@ vi.mock('./product-form-dialog', () => ({
   }) => (
     <div data-testid="product-form-dialog">
       <div>Dialog open: {open.toString()}</div>
+      <input aria-label="Name" />
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>
   ),
@@ -57,6 +58,21 @@ describe('CreateProductButton', () => {
     const closeButton = screen.getByText('Close');
     await user.click(closeButton);
 
-    expect(screen.queryByTestId('product-form-dialog')).not.toBeInTheDocument();
+    expect(screen.getByTestId('product-form-dialog')).toHaveTextContent(
+      'Dialog open: false',
+    );
+  });
+
+  test('starts with an empty form every time it opens', async () => {
+    const user = userEvent.setup();
+    render(<CreateProductButton categories={[]} />);
+    const button = screen.getByRole('button', { name: 'addProduct' });
+
+    await user.click(button);
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Rose');
+    await user.click(screen.getByText('Close'));
+    await user.click(button);
+
+    expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('');
   });
 });

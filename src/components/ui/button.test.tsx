@@ -60,7 +60,7 @@ describe('Button', () => {
       </Button>,
     );
 
-    expect(screen.getByRole('button')).toHaveClass('size-9', 'text-brand');
+    expect(screen.getByRole('button')).toHaveClass('size-10', 'text-brand');
     expect(screen.getByRole('button')).not.toHaveClass('px-4');
     expect(screen.getByRole('button')).not.toHaveClass('bg-primary');
   });

@@ -94,7 +94,7 @@ export function ServiceDemandChart({
             <LabelList
               dataKey="highestValue"
               position="top"
-              className="text-sm font-bold"
+              className="text-sm font-medium"
             />
           </Bar>
         </BarChart>

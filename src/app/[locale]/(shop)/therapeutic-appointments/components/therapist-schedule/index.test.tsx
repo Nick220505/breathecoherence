@@ -63,26 +63,22 @@ afterEach(() => {
 });
 
 describe('TherapistSchedule', () => {
-  test('shows available and unavailable labels in read-only mode', () => {
+  test('shows the open hours without buttons to people who cannot book', () => {
     renderSchedule();
 
-    expect(screen.getAllByText('available')).toHaveLength(1);
-    expect(screen.getAllByText('unavailable')).toHaveLength(49);
+    expect(screen.getByText('09:00')).toBeInTheDocument();
+    expect(screen.getAllByText('noOpenHours')).toHaveLength(4);
     expect(
-      screen.queryByRole('button', { name: /days\.1 9:00/i }),
+      screen.queryByRole('button', { name: /09:00/ }),
     ).not.toBeInTheDocument();
   });
 
-  test('offers only weekdays between 7:00 and 17:00', () => {
+  test('offers only weekdays', () => {
     renderSchedule();
 
     expect(screen.getByText('Friday')).toBeInTheDocument();
     expect(screen.queryByText('Saturday')).not.toBeInTheDocument();
     expect(screen.queryByText('Sunday')).not.toBeInTheDocument();
-    expect(screen.getByText('07:00')).toBeInTheDocument();
-    expect(screen.getByText('16:00')).toBeInTheDocument();
-    expect(screen.queryByText('06:00')).not.toBeInTheDocument();
-    expect(screen.queryByText('17:00')).not.toBeInTheDocument();
   });
 
   test('navigates between calendar weeks without going back to past ones', async () => {
@@ -112,7 +108,7 @@ describe('TherapistSchedule', () => {
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(
-      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+      screen.getByRole('button', { name: /Monday 09:00, available/ }),
     ).toBeInTheDocument();
 
     slots = [];
@@ -121,7 +117,7 @@ describe('TherapistSchedule', () => {
     });
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(screen.getAllByText('unavailable')).toHaveLength(50);
+    expect(screen.getAllByText('noOpenHours')).toHaveLength(5);
   });
 
   test('stops asking for slots while the tab is hidden', async () => {
@@ -166,7 +162,7 @@ describe('TherapistSchedule', () => {
 
     await user.click(
       screen.getByRole('button', {
-        name: /days\.1 9:00, available/i,
+        name: /Monday 09:00, available/,
       }),
     );
 
@@ -179,7 +175,7 @@ describe('TherapistSchedule', () => {
     await user.click(screen.getByRole('button', { name: 'confirm' }));
 
     await waitFor(() =>
-      expect(screen.getByText('occupied')).toBeInTheDocument(),
+      expect(screen.getAllByText('noOpenHours')).toHaveLength(5),
     );
     expect(toast.success).toHaveBeenCalledWith('bookingConfirmed');
     expect(fetchMock).toHaveBeenCalledWith(
@@ -214,14 +210,16 @@ describe('TherapistSchedule', () => {
     renderSchedule({ isBookable: true });
 
     await user.click(
-      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+      screen.getByRole('button', { name: /Monday 09:00, available/ }),
     );
     await user.click(screen.getByRole('button', { name: 'confirm' }));
-    expect(await screen.findByText('occupied')).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getAllByText('noOpenHours')).toHaveLength(5),
+    );
 
     await act(async () => latePoll.resolve(Response.json(slots)));
 
-    expect(screen.getByText('occupied')).toBeInTheDocument();
+    expect(screen.getAllByText('noOpenHours')).toHaveLength(5);
   });
 
   test('shows the current state when another customer took the hour first', async () => {
@@ -243,12 +241,12 @@ describe('TherapistSchedule', () => {
     renderSchedule({ isBookable: true });
 
     await user.click(
-      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+      screen.getByRole('button', { name: /Monday 09:00, available/ }),
     );
     await user.click(screen.getByRole('button', { name: 'confirm' }));
 
     await waitFor(() =>
-      expect(screen.getByText('occupied')).toBeInTheDocument(),
+      expect(screen.getAllByText('noOpenHours')).toHaveLength(5),
     );
     expect(toast.error).toHaveBeenCalledWith('slotUnavailable');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -267,7 +265,7 @@ describe('TherapistSchedule', () => {
     renderSchedule({ isBookable: true });
 
     await user.click(
-      screen.getByRole('button', { name: /days\.1 9:00, available/i }),
+      screen.getByRole('button', { name: /Monday 09:00, available/ }),
     );
     await user.click(screen.getByRole('button', { name: 'confirm' }));
 
@@ -278,23 +276,23 @@ describe('TherapistSchedule', () => {
     );
   });
 
-  test('shows booked slots without exposing customer details', () => {
+  test('hides the hours that are booked', () => {
     slots = [{ ...availableSlot, status: 'BOOKED' }];
     renderSchedule({ isBookable: true });
 
-    expect(screen.getByText('occupied')).toBeInTheDocument();
+    expect(screen.getAllByText('noOpenHours')).toHaveLength(5);
     expect(
-      screen.queryByRole('button', { name: /days\.1 9:00/i }),
+      screen.queryByRole('button', { name: /Monday 09:00/ }),
     ).not.toBeInTheDocument();
   });
 
-  test('shows blocked hours as unavailable', () => {
+  test('hides the hours that are blocked', () => {
     slots = [{ ...availableSlot, status: 'BLOCKED' }];
     renderSchedule({ isBookable: true });
 
-    expect(screen.getAllByText('unavailable')).toHaveLength(50);
+    expect(screen.getAllByText('noOpenHours')).toHaveLength(5);
     expect(
-      screen.queryByRole('button', { name: /days\.1 9:00/i }),
+      screen.queryByRole('button', { name: /Monday 09:00/ }),
     ).not.toBeInTheDocument();
   });
 
@@ -302,6 +300,6 @@ describe('TherapistSchedule', () => {
     slots = [{ ...availableSlot, therapistId: 'therapist-2' }];
     renderSchedule({ isBookable: true });
 
-    expect(screen.getAllByText('unavailable')).toHaveLength(50);
+    expect(screen.getAllByText('noOpenHours')).toHaveLength(5);
   });
 });

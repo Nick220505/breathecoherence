@@ -1,9 +1,9 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 
 import { WORKING_HOURS } from '@/features/appointments/constants';
 import { formatHour } from '@/features/appointments/dates';
-import { formatCalendarDate, formatWeekday } from '@/lib/format-date';
+import { formatShortDay, formatWeekday } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 
 interface CalendarGridProps {
@@ -24,7 +24,7 @@ export function CalendarGrid({
     <div
       aria-busy={isLoading}
       className={cn(
-        'overflow-x-auto rounded-lg border transition-opacity',
+        'relative overflow-x-auto rounded-2xl border transition-opacity',
         isLoading && 'pointer-events-none opacity-50',
       )}
     >
@@ -36,25 +36,27 @@ export function CalendarGrid({
             : `repeat(${dates.length + 1}, minmax(0, 1fr))`,
         }}
       >
-        <div className="bg-muted border-b p-3" />
+        <div />
         {dates.map((date) => (
           <div
             key={date}
-            className="bg-muted border-b border-l p-3 text-center font-medium"
+            className="border-l px-2 py-3 text-center font-medium"
           >
             <span className="block">{formatWeekday(date, locale)}</span>
-            <span className="text-muted-foreground text-sm">
-              {formatCalendarDate(date, locale, 'long')}
+            <span className="text-muted-foreground text-sm font-normal">
+              {formatShortDay(date, locale)}
             </span>
           </div>
         ))}
         {WORKING_HOURS.map((hour) => (
           <div key={hour} className="contents">
-            <div className="bg-muted border-b p-3 text-center text-sm font-medium">
+            <div className="text-muted-foreground flex items-center justify-center border-t p-2 text-sm tabular-nums">
               {formatHour(hour)}
             </div>
             {dates.map((date) => (
-              <Fragment key={date}>{renderSlot(date, hour)}</Fragment>
+              <div key={date} className="grid min-w-0 border-t border-l p-1">
+                {renderSlot(date, hour)}
+              </div>
             ))}
           </div>
         ))}

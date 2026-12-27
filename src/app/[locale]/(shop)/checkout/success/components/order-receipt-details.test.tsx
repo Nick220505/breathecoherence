@@ -48,14 +48,12 @@ describe('OrderReceiptDetails', () => {
   test('shows what the customer paid', () => {
     renderDetails({ receipt });
 
-    expect(screen.getByText('#1a2b3c4d')).toBeVisible();
     expect(
       screen.getAllByRole('term').map(({ textContent }) => textContent),
-    ).toEqual(['Subtotal', 'Sales tax', 'Total Amount']);
+    ).toEqual(['Order ID', 'Status', 'Subtotal', 'Sales tax', 'Total Amount']);
     expect(
       screen.getAllByRole('definition').map(({ textContent }) => textContent),
-    ).toEqual(['$19.99', '$1.20', '$21.19']);
-    expect(screen.getByText('Paid')).toBeVisible();
+    ).toEqual(['#1a2b3c4d', 'Paid', '$19.99', '$1.20', '$21.19']);
   });
 
   test.each([

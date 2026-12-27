@@ -1,4 +1,3 @@
-import { CalendarDays } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -21,18 +20,15 @@ export function AppointmentCard({
   const locale = useLocale();
 
   return (
-    <article className="bg-card hover:bg-muted/30 flex flex-col justify-between gap-4 rounded-xl border p-4 transition-colors sm:flex-row sm:items-center">
-      <div className="flex items-center gap-3">
-        <span className="bg-primary/10 text-brand flex h-11 w-11 shrink-0 items-center justify-center rounded-lg">
-          <CalendarDays className="h-5 w-5" />
-        </span>
-        <div>
-          <h3 className="font-medium">{appointment.therapistName}</h3>
-          <p className="text-muted-foreground text-sm">
-            {formatCalendarDate(appointment.appointmentDate, locale)} ·{' '}
-            {formatHour(appointment.hour)}
-          </p>
-        </div>
+    <article className="bg-card flex flex-col justify-between gap-4 rounded-2xl border p-5 sm:flex-row sm:items-center">
+      <div>
+        <h3 className="font-heading text-lg font-medium">
+          {appointment.therapistName}
+        </h3>
+        <p className="text-muted-foreground">
+          {formatCalendarDate(appointment.appointmentDate, locale)} ·{' '}
+          {formatHour(appointment.hour)}
+        </p>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={onReschedule}>

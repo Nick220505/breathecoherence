@@ -61,8 +61,7 @@ test('a sold out product cannot be bought', async ({ page, createProduct }) => {
 
 test('an essence needs a base before it goes to the cart', async ({ page }) => {
   await page.goto(`/en/store/product/${essences[0].id}`);
-  await page.getByRole('combobox', { name: 'Base' }).click();
-  await page.getByRole('option', { name: 'Water' }).click();
+  await page.getByRole('radio', { name: 'Water' }).click();
   await page.getByRole('button', { name: 'Add to Cart' }).click();
 
   await page.getByRole('button', { name: 'Open cart, 1 item' }).click();
@@ -75,19 +74,16 @@ test('an essence needs a base before it goes to the cart', async ({ page }) => {
 
 test('a visitor creates a custom blend', async ({ page }) => {
   await page.goto('/en/store/custom-blend');
-  const add = page.getByRole('button', { name: 'Add Custom Blend to Cart' });
+  const add = page.getByRole('button', { name: 'Add blend to cart' });
   await expect(add).toBeDisabled();
 
-  await page.getByRole('combobox', { name: 'Choose Your Base' }).click();
-  await page.getByRole('option', { name: 'Brandy' }).click();
-  await page.getByRole('combobox', { name: 'Essence 1' }).click();
+  await page.getByRole('radio', { name: 'Brandy' }).click();
   await expect(
-    page.getByRole('option', { name: `${soldOutEssence.name} (Out of stock)` }),
+    page.getByRole('button', { name: `${soldOutEssence.name} (Out of stock)` }),
   ).toBeDisabled();
-  await page.getByRole('option', { name: 'Agrimony' }).click();
-  await expect(page.getByRole('listbox')).toBeHidden();
-  await page.getByRole('combobox', { name: 'Essence 2' }).click();
-  await page.getByRole('option', { name: 'Aspen' }).click();
+  await page.getByRole('button', { name: 'Agrimony' }).click();
+  await expect(add).toBeDisabled();
+  await page.getByRole('button', { name: 'Aspen' }).click();
   await add.click();
 
   await page.getByRole('button', { name: 'Open cart, 1 item' }).click();

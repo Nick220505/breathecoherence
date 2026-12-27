@@ -1,4 +1,3 @@
-import { Package } from 'lucide-react';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -17,38 +16,32 @@ export async function ProductStockChart() {
   const stockStatuses = stockData.map(getStockStatus);
   const countByStatus = (status: StockStatus) =>
     stockStatuses.filter((stockStatus) => stockStatus === status).length;
+  const statusCounts = [
+    { label: t('inStock'), count: countByStatus('IN_STOCK') },
+    { label: t('lowStock'), count: countByStatus('LOW_STOCK') },
+    { label: t('outOfStock'), count: countByStatus('OUT_OF_STOCK') },
+  ];
 
   return (
     <Card>
       <AutoRefresh />
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-base font-medium">{t('title')}</CardTitle>
-        <Package className="text-muted-foreground h-4 w-4" />
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('title')}</h2>
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          <div className="grid grid-cols-3 gap-4 text-center">
-            <div className="space-y-2">
-              <p className="text-success-foreground text-sm font-medium">
-                {t('inStock')}
-              </p>
-              <p className="text-2xl font-bold">{countByStatus('IN_STOCK')}</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-warning-foreground text-sm font-medium">
-                {t('lowStock')}
-              </p>
-              <p className="text-2xl font-bold">{countByStatus('LOW_STOCK')}</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-destructive text-sm font-medium">
-                {t('outOfStock')}
-              </p>
-              <p className="text-2xl font-bold">
-                {countByStatus('OUT_OF_STOCK')}
-              </p>
-            </div>
-          </div>
+        <div className="space-y-6">
+          <dl className="grid grid-cols-3 gap-4">
+            {statusCounts.map(({ label, count }) => (
+              <div key={label} className="flex flex-col-reverse">
+                <dt className="text-muted-foreground text-sm">{label}</dt>
+                <dd className="font-heading text-2xl font-medium tabular-nums">
+                  {count}
+                </dd>
+              </div>
+            ))}
+          </dl>
 
           <ProductStockBarChart data={stockData} />
         </div>

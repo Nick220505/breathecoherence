@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useForm, useWatch } from 'react-hook-form';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
-import { Card } from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
 import { STORE_STATE } from '@/features/checkout/constants';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import {
@@ -103,7 +102,10 @@ export function Checkout() {
     items: checkoutItems,
     subtotalCents: total,
     shippingAddress: { address, city, state, postalCode },
-    isEnabled: Boolean(session) && !isStorePickup && state === STORE_STATE,
+    isEnabled:
+      (isSessionPending || Boolean(session)) &&
+      !isStorePickup &&
+      state === STORE_STATE,
   });
 
   const checkoutTotals = calculateCheckoutTotals({
@@ -170,53 +172,44 @@ export function Checkout() {
   }
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="enter-rise mx-auto max-w-6xl">
-        <div className="mb-8 flex items-center gap-2">
-          <Lock className="text-success-foreground h-5 w-5" />
-          <h1 className="text-brand-gradient text-3xl font-bold">
-            {t('title')}
-          </h1>
+    <div className="page-container space-y-8 pt-8 pb-16 sm:pt-12 sm:pb-24">
+      <PageHeader title={t('title')} />
+
+      <div className="space-y-4 empty:hidden">
+        {!isSessionPending && !session && <CheckoutGuestNotice />}
+        <CartChangesNotice onDismiss={handleCartChangesDismiss} />
+      </div>
+
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-12">
+        <div className="lg:order-last">
+          <CheckoutOrderSummary
+            totals={checkoutTotals}
+            isCalculatingTax={deliveryTax.isCalculating}
+          />
         </div>
 
-        <div className="mb-8 space-y-4">
-          {!isSessionPending && !session && <CheckoutGuestNotice />}
-          <CartChangesNotice onDismiss={handleCartChangesDismiss} />
-        </div>
+        <div className="space-y-10">
+          <form onSubmit={submitPhysicalOrder}>
+            <ShippingFormFields form={form} />
+          </form>
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-          <div className="space-y-8 lg:col-span-2">
-            <Card className="bg-card/50 p-6 shadow-lg backdrop-blur-lg">
-              <form onSubmit={submitPhysicalOrder} className="space-y-6">
-                <ShippingFormFields form={form} />
-              </form>
-            </Card>
-
-            <CheckoutPaymentMethod
-              cardPaymentError={cardPaymentError}
-              onCardPaymentErrorChange={setCardPaymentError}
-              onPrepareCardPayment={prepareCardPayment}
-              form={form}
-              isCalculatingTax={deliveryTax.isCalculating}
-              taxError={
-                deliveryTax.failure && getFailureMessage(deliveryTax.failure)
-              }
-              onTaxRetry={deliveryTax.retry}
-              items={checkoutItems}
-              totalCents={checkoutTotals.totalCents}
-              paymentMethod={paymentMethod}
-              onPaymentMethodChange={handlePaymentMethodChange}
-              physicalOrderError={physicalOrderError}
-              onPlacePhysicalOrder={() => void submitPhysicalOrder()}
-            />
-          </div>
-
-          <div className="lg:col-span-1">
-            <CheckoutOrderSummary
-              totals={checkoutTotals}
-              isCalculatingTax={deliveryTax.isCalculating}
-            />
-          </div>
+          <CheckoutPaymentMethod
+            cardPaymentError={cardPaymentError}
+            onCardPaymentErrorChange={setCardPaymentError}
+            onPrepareCardPayment={prepareCardPayment}
+            form={form}
+            isCalculatingTax={deliveryTax.isCalculating}
+            taxError={
+              deliveryTax.failure && getFailureMessage(deliveryTax.failure)
+            }
+            onTaxRetry={deliveryTax.retry}
+            items={checkoutItems}
+            totalCents={checkoutTotals.totalCents}
+            paymentMethod={paymentMethod}
+            onPaymentMethodChange={handlePaymentMethodChange}
+            physicalOrderError={physicalOrderError}
+            onPlacePhysicalOrder={() => void submitPhysicalOrder()}
+          />
         </div>
       </div>
     </div>

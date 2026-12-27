@@ -10,7 +10,7 @@ import { ScheduleBlockDialog } from './schedule-block-dialog';
 const openDialog = (
   props: Partial<React.ComponentProps<typeof ScheduleBlockDialog>> = {},
 ) => {
-  const onClose = vi.fn();
+  const onOpenChange = vi.fn();
   const onConfirm = vi.fn();
   render(
     <NextIntlClientProvider locale="en" messages={en}>
@@ -20,13 +20,14 @@ const openDialog = (
         dayHours={[9, 10, 11]}
         isBlocked={false}
         isSaving={false}
-        onClose={onClose}
+        open
+        onOpenChange={onOpenChange}
         onConfirm={onConfirm}
         {...props}
       />
     </NextIntlClientProvider>,
   );
-  return { onClose, onConfirm, user: userEvent.setup() };
+  return { onOpenChange, onConfirm, user: userEvent.setup() };
 };
 
 afterEach(() => {
@@ -75,25 +76,25 @@ describe('ScheduleBlockDialog', () => {
   });
 
   test('cannot be changed or closed while it is saving', async () => {
-    const { onClose, onConfirm, user } = openDialog({ isSaving: true });
+    const { onOpenChange, onConfirm, user } = openDialog({ isSaving: true });
 
     for (const name of ['Cancel', 'Block all free hours', 'Block this hour']) {
       expect(screen.getByRole('button', { name })).toBeDisabled();
     }
     await user.keyboard('{Escape}');
 
-    expect(onClose).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
     expect(onConfirm).not.toHaveBeenCalled();
   });
 
   test.each(['Cancel', 'Close'])(
     'changes nothing with the button "%s"',
     async (name) => {
-      const { onClose, onConfirm, user } = openDialog();
+      const { onOpenChange, onConfirm, user } = openDialog();
 
       await user.click(screen.getByRole('button', { name }));
 
-      expect(onClose).toHaveBeenCalledOnce();
+      expect(onOpenChange).toHaveBeenCalledOnce();
       expect(onConfirm).not.toHaveBeenCalled();
     },
   );

@@ -22,7 +22,6 @@ describe('AccountLoading', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: en.AccountPage.title }),
     ).toBeVisible();
-    expect(screen.getByText(en.AccountPage.description)).toBeVisible();
     expect(
       container.querySelector('[data-slot="skeleton"]'),
     ).toBeInTheDocument();

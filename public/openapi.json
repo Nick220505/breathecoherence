@@ -381,12 +381,23 @@
                 "stock": {
                   "type": "number"
                 },
+                "imageUrl": {
+                  "type": "string",
+                  "nullable": true
+                },
                 "category": {
                   "type": "object",
                   "nullable": true
                 }
               },
-              "required": ["id", "name", "priceCents", "stock", "category"]
+              "required": [
+                "id",
+                "name",
+                "priceCents",
+                "stock",
+                "imageUrl",
+                "category"
+              ]
             }
           }
         },
@@ -1991,6 +2002,10 @@
           "stock": {
             "type": "number"
           },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
           "category": {
             "type": "object",
             "properties": {
@@ -2004,7 +2019,14 @@
             "nullable": true
           }
         },
-        "required": ["id", "name", "priceCents", "stock", "category"]
+        "required": [
+          "id",
+          "name",
+          "priceCents",
+          "stock",
+          "imageUrl",
+          "category"
+        ]
       },
       "RefundAction": {
         "type": "object",

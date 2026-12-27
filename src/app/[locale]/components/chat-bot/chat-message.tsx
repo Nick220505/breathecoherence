@@ -17,17 +17,17 @@ export function ChatMessage({ message }: ChatMessageProps) {
   return (
     <div
       className={cn(
-        'enter-from-right flex flex-col',
+        'enter-rise flex flex-col',
         isAssistant ? 'items-start' : 'items-end',
       )}
     >
       <div
         className={cn(
-          'rounded-lg p-3',
-          message.products?.length ? 'w-full' : 'max-w-[80%]',
+          'rounded-2xl px-4 py-3',
+          message.products?.length ? 'w-full' : 'max-w-[85%]',
           isAssistant
-            ? 'bg-secondary text-secondary-foreground'
-            : 'bg-primary text-primary-foreground',
+            ? 'bg-muted text-foreground rounded-bl-md'
+            : 'bg-primary text-primary-foreground rounded-br-md',
         )}
       >
         <div className="space-y-2 wrap-break-word [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
@@ -35,7 +35,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
         </div>
         {message.products && message.products.length > 0 && (
           <div className="mt-4 space-y-2">
-            <p className="font-semibold">{t('recommendedProducts')}</p>
+            <p className="text-sm font-medium">{t('recommendedProducts')}</p>
             {message.products.map((product) => (
               <ProductRecommendation key={product.id} product={product} />
             ))}

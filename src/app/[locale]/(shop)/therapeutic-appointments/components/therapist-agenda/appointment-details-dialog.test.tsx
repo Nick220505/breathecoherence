@@ -8,7 +8,7 @@ import en from '@/messages/en.json';
 import { AppointmentDetailsDialog } from './appointment-details-dialog';
 
 const openDialog = () => {
-  const onClose = vi.fn();
+  const onOpenChange = vi.fn();
   render(
     <NextIntlClientProvider locale="en" messages={en}>
       <AppointmentDetailsDialog
@@ -19,11 +19,12 @@ const openDialog = () => {
           customerName: 'Casey Customer',
           customerEmail: 'casey@example.com',
         }}
-        onClose={onClose}
+        open
+        onOpenChange={onOpenChange}
       />
     </NextIntlClientProvider>,
   );
-  return { onClose, user: userEvent.setup() };
+  return { onOpenChange, user: userEvent.setup() };
 };
 
 afterEach(() => {
@@ -61,10 +62,11 @@ describe('AppointmentDetailsDialog', () => {
         user.keyboard('{Escape}'),
     },
   ])('closes with $way', async ({ close }) => {
-    const { onClose, user } = openDialog();
+    const { onOpenChange, user } = openDialog();
 
     await close(user);
 
-    expect(onClose).toHaveBeenCalledOnce();
+    expect(onOpenChange).toHaveBeenCalledOnce();
+    expect(onOpenChange.mock.calls[0][0]).toBe(false);
   });
 });

@@ -34,6 +34,7 @@ vi.mock('@/features/appointments/service', () => ({
     getTherapistAppointmentsForWeek: vi.fn(),
   },
 }));
+vi.mock('./appointment-facts', () => ({ AppointmentFacts: () => null }));
 vi.mock('./therapist-agenda', () => ({
   TherapistAgenda: ({ therapistId }: { therapistId: string }) => (
     <p>agenda of {therapistId}</p>

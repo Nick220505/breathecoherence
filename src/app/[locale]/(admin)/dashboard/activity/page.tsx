@@ -1,20 +1,15 @@
 import type { Metadata } from 'next';
 import { getLocale, getTranslations } from 'next-intl/server';
 
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { PageHeader } from '@/components/page-header';
+import { TablePagination } from '@/components/table-pagination';
+import { Card, CardContent } from '@/components/ui/card';
 import { activityService } from '@/features/activity/service';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { redirect } from '@/i18n/navigation';
 import { pageNumberSchema } from '@/lib/pagination';
 
-import { TablePagination } from '../components/table-pagination';
 import { ActivityTable } from './components/activity-table';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -42,21 +37,18 @@ export default async function ActivityPage({
   } = await activityService.getPage(pageNumberSchema.parse(requestedPage));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>
-          <h1>{t('title')}</h1>
-        </CardTitle>
-        <CardDescription>{t('description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <ActivityTable entries={entries} />
-        <TablePagination
-          pathname="/dashboard/activity"
-          page={page}
-          pageCount={pageCount}
-        />
-      </CardContent>
-    </Card>
+    <div className="space-y-8">
+      <PageHeader title={t('title')} description={t('description')} />
+      <Card className="py-2">
+        <CardContent className="px-3">
+          <ActivityTable entries={entries} />
+          <TablePagination
+            pathname="/dashboard/activity"
+            page={page}
+            pageCount={pageCount}
+          />
+        </CardContent>
+      </Card>
+    </div>
   );
 }

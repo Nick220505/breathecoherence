@@ -11,6 +11,6 @@ describe('LanguageToggleLoading', () => {
 
     expect(container.querySelector('svg')).toBeInTheDocument();
     expect(container.firstElementChild).toHaveAttribute('aria-hidden', 'true');
-    expect(container.firstElementChild).toHaveClass('h-9', 'w-9');
+    expect(container.firstElementChild).toHaveClass('size-10');
   });
 });

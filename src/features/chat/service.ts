@@ -124,13 +124,14 @@ const getRecommendedProducts = (
     const product = products.find(({ id }) => id === recommendedId);
     if (!product) return [];
 
-    const { id, name, priceCents, stock, category } = product;
+    const { id, name, priceCents, stock, imageUrl, category } = product;
     return [
       {
         id,
         name,
         priceCents,
         stock,
+        imageUrl,
         category: category && {
           name: category.name,
           slug: category.slug,

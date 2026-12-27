@@ -1,56 +1,70 @@
-import { render, screen, cleanup } from '@testing-library/react';
-import { describe, expect, test, afterEach, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { createTranslator } from 'next-intl';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import type { LocalizedCategory } from '@/features/categories/types';
+import en from '@/messages/en.json';
 
 import { StoreHeader } from './store-header';
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => key,
+  getLocale: () => Promise.resolve('en'),
+  getTranslations: (namespace: 'StoreHeader') =>
+    Promise.resolve(
+      createTranslator({ locale: 'en', messages: en, namespace }),
+    ),
+}));
+vi.mock('@/i18n/navigation', () => ({
+  Link: ({
+    href,
+    children,
+    ...props
+  }: Omit<React.ComponentProps<'a'>, 'href'> & { href: unknown }) => (
+    <a {...props} href={typeof href === 'string' ? href : JSON.stringify(href)}>
+      {children}
+    </a>
+  ),
 }));
 
-afterEach(() => {
-  cleanup();
-});
+const category: LocalizedCategory = {
+  id: 'category-1',
+  name: 'Flower Essence',
+  defaultName: 'Flower Essence',
+  description: 'Drops made from flowers',
+  slug: 'flower-essence',
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
+};
+
+const getCurrentTab = () =>
+  screen
+    .getAllByRole('link')
+    .filter((link) => link.getAttribute('aria-current') === 'page')
+    .map(({ textContent }) => textContent);
+
+afterEach(cleanup);
 
 describe('StoreHeader', () => {
-  test('renders default store title when no category', async () => {
-    render(await StoreHeader({}));
+  test('presents the whole store with a link to each category', async () => {
+    render(await StoreHeader({ categories: [category] }));
 
-    expect(screen.getByText('title')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Store' }),
+    ).toBeVisible();
+    expect(screen.getByText(en.StoreHeader.subtitle)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: 'Flower Essence' }).getAttribute('href'),
+    ).toContain('flower-essence');
+    expect(getCurrentTab()).toEqual(['All']);
   });
 
-  test('renders default subtitle when no category', async () => {
-    render(await StoreHeader({}));
+  test('presents the open category', async () => {
+    render(await StoreHeader({ categories: [category], category }));
 
-    expect(screen.getByText('subtitle')).toBeInTheDocument();
-  });
-
-  test('renders category name when category is provided', async () => {
-    const mockCategory = {
-      id: '1',
-      name: 'Test Category',
-      description: 'Test description',
-      slug: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    render(await StoreHeader({ category: mockCategory }));
-
-    expect(screen.getByText('Test Category')).toBeInTheDocument();
-  });
-
-  test('renders category description when category is provided', async () => {
-    const mockCategory = {
-      id: '1',
-      name: 'Test Category',
-      description: 'Test description',
-      slug: null,
-      createdAt: new Date(),
-      updatedAt: new Date(),
-    };
-
-    render(await StoreHeader({ category: mockCategory }));
-
-    expect(screen.getByText('Test description')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Flower Essence' }),
+    ).toBeVisible();
+    expect(screen.getByText('Drops made from flowers')).toBeVisible();
+    expect(getCurrentTab()).toEqual(['Flower Essence']);
   });
 });

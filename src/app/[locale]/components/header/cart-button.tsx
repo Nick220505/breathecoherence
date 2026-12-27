@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingBag } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { getCartLineId } from '@/features/products/cart-lines';
+import { subscribeToCartPanel } from '@/features/products/cart-panel';
 import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
@@ -39,9 +40,11 @@ export function CartButton() {
     void refreshCart(locale);
   }, [refreshCart, locale]);
 
-  const handleCheckout = () => {
+  useEffect(() => subscribeToCartPanel(() => setIsCartOpen(true)), []);
+
+  const leaveTo = (href: '/checkout' | '/store') => {
     setIsCartOpen(false);
-    router.push('/checkout');
+    router.push(href);
   };
 
   return (
@@ -49,82 +52,73 @@ export function CartButton() {
       <SheetTrigger
         render={
           <Button
-            variant="outline"
+            variant="ghost"
             size="icon"
-            className="bg-background/50 hover:bg-background/80 relative duration-300 motion-safe:hover:scale-110 motion-safe:active:scale-90"
+            className="relative"
             aria-label={t('open', { count: totalItems })}
           />
         }
       >
-        <span className="bg-primary text-primary-foreground motion-safe:animate-in motion-safe:zoom-in-0 absolute -top-2 -right-2 flex h-5 w-5 items-center justify-center rounded-full text-xs">
-          {totalItems}
-        </span>
-        <ShoppingCart className="h-5 w-5" />
+        <ShoppingBag className="size-5" />
+        {totalItems > 0 && (
+          <span
+            key={totalItems}
+            className="bg-primary text-primary-foreground motion-safe:animate-in motion-safe:zoom-in-50 absolute top-0 right-0 flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-[0.6875rem] leading-none font-semibold tabular-nums"
+          >
+            {totalItems}
+          </span>
+        )}
       </SheetTrigger>
-      <SheetContent className="bg-background/95 fixed top-0 right-0 flex h-full w-full flex-col border-l backdrop-blur-lg sm:max-w-md">
-        <SheetHeader>
-          <SheetTitle className="text-brand-gradient text-2xl font-bold">
-            {t('title')}
-          </SheetTitle>
-          <SheetDescription className="text-muted-foreground">
-            {t('description')}
-          </SheetDescription>
+      <SheetContent className="w-full gap-0 sm:max-w-md">
+        <SheetHeader className="border-b">
+          <SheetTitle>{t('title')}</SheetTitle>
+          <SheetDescription>{t('description')}</SheetDescription>
         </SheetHeader>
-        <div className="flex min-h-0 flex-1 flex-col px-4 pb-4">
-          <div className="flex-1 space-y-4 overflow-y-auto">
-            <CartChangesNotice />
-            {cart.length === 0 ? (
-              <Empty className="enter-zoom h-full">
-                <EmptyHeader>
-                  <EmptyMedia>
-                    <ShoppingCart />
-                  </EmptyMedia>
-                  <EmptyTitle>{t('empty')}</EmptyTitle>
-                </EmptyHeader>
-                <EmptyContent>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      setIsCartOpen(false);
-                      router.push('/store');
-                    }}
-                  >
-                    {t('browse')}
-                  </Button>
-                </EmptyContent>
-              </Empty>
-            ) : (
-              <div>
-                {cart.map((item) => (
-                  <CartLine key={getCartLineId(item)} item={item} />
-                ))}
-              </div>
-            )}
-          </div>
-
-          {cart.length > 0 && (
-            <div className="enter-rise mt-4 space-y-4 border-t pt-4">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{t('subtotal')}</span>
-                  <span className="text-lg font-bold">
-                    {formatMoney(total, locale)}
-                  </span>
-                </div>
-                <p className="text-muted-foreground text-sm">
-                  {t('taxAtCheckout')}
-                </p>
-              </div>
-              <Button
-                variant="brand"
-                onClick={handleCheckout}
-                className="w-full transform shadow-lg transition-all duration-300 hover:scale-[1.02] hover:shadow-xl"
-              >
-                {t('checkout')}
-              </Button>
-            </div>
+        <div className="min-h-0 flex-1 overflow-y-auto px-5">
+          <CartChangesNotice className="mt-5" />
+          {cart.length === 0 ? (
+            <Empty className="h-full">
+              <EmptyHeader>
+                <EmptyMedia>
+                  <ShoppingBag />
+                </EmptyMedia>
+                <EmptyTitle>{t('empty')}</EmptyTitle>
+              </EmptyHeader>
+              <EmptyContent>
+                <Button onClick={() => leaveTo('/store')}>{t('browse')}</Button>
+              </EmptyContent>
+            </Empty>
+          ) : (
+            <ul className="divide-y">
+              {cart.map((item) => (
+                <CartLine key={getCartLineId(item)} item={item} />
+              ))}
+            </ul>
           )}
         </div>
+
+        {cart.length > 0 && (
+          <div className="bg-muted/60 space-y-4 border-t p-5">
+            <div>
+              <div className="flex items-baseline justify-between gap-4">
+                <span className="font-medium">{t('subtotal')}</span>
+                <span className="font-heading text-2xl font-medium tabular-nums">
+                  {formatMoney(total, locale)}
+                </span>
+              </div>
+              <p className="text-muted-foreground text-sm">
+                {t('taxAtCheckout')}
+              </p>
+            </div>
+            <Button
+              size="lg"
+              onClick={() => leaveTo('/checkout')}
+              className="w-full"
+            >
+              {t('checkout')}
+            </Button>
+          </div>
+        )}
       </SheetContent>
     </Sheet>
   );

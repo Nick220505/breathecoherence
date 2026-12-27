@@ -11,6 +11,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
+import { useDialogItem } from '@/components/use-dialog-item';
 import { WORKING_DAYS, WORKING_HOURS } from '@/features/appointments/constants';
 import {
   addCalendarDays,
@@ -87,9 +88,9 @@ export function TherapistAgenda({
   const [isSavingBlocks, startSavingBlocks] = useTransition();
   const [view, setView] = useState<'DAY' | 'WEEK'>('WEEK');
   const [selectedDate, setSelectedDate] = useState(initialDate);
-  const [selectedAppointment, setSelectedAppointment] =
-    useState<TherapistAppointmentDetails | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
+  const details = useDialogItem<TherapistAppointmentDetails>();
+  const blocking = useDialogItem<SelectedSlot>();
+  const selectedSlot = blocking.item;
   const weekStart = getWeekStart(selectedDate);
 
   const { week, isLoading, hasError, refresh } = usePolledWeek({
@@ -173,7 +174,7 @@ export function TherapistAgenda({
         console.error('Error updating therapist schedule blocks:', error);
         toast.error(t('blockError'));
       } finally {
-        setSelectedSlot(null);
+        blocking.close();
         refresh();
       }
     });
@@ -228,18 +229,18 @@ export function TherapistAgenda({
               status={getSlotStatus(date, hour)}
               appointment={getAppointment(date, hour)}
               isDayView={isDayView}
-              onAppointmentSelect={setSelectedAppointment}
+              onAppointmentSelect={details.show}
               onHourSelect={(isBlocked) =>
-                setSelectedSlot({ date, hour, isBlocked })
+                blocking.show({ date, hour, isBlocked })
               }
             />
           )}
         />
       </CardContent>
-      {selectedAppointment && (
+      {details.item && (
         <AppointmentDetailsDialog
-          appointment={selectedAppointment}
-          onClose={() => setSelectedAppointment(null)}
+          appointment={details.item}
+          {...details.dialogProps}
         />
       )}
       {selectedSlot && (
@@ -253,8 +254,8 @@ export function TherapistAgenda({
           )}
           isBlocked={selectedSlot.isBlocked}
           isSaving={isSavingBlocks}
-          onClose={() => setSelectedSlot(null)}
           onConfirm={saveBlocks}
+          {...blocking.dialogProps}
         />
       )}
     </Card>

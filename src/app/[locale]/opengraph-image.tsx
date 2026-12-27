@@ -40,7 +40,7 @@ const drawImage = async ({ title, description }: ImageTexts) => {
         width: '100%',
         height: '100%',
         padding: '0 88px',
-        backgroundImage: 'linear-gradient(120deg, #faf5ff, #eff6ff)',
+        backgroundColor: '#f7f7fc',
       }}
     >
       <div
@@ -59,14 +59,12 @@ const drawImage = async ({ title, description }: ImageTexts) => {
             fontSize: 68,
             lineHeight: 1.15,
             letterSpacing: -1.5,
-            color: 'transparent',
-            backgroundImage: 'linear-gradient(90deg, #9333ea, #2563eb)',
-            backgroundClip: 'text',
+            color: '#5240bf',
           }}
         >
           {title}
         </div>
-        <div style={{ fontSize: 32, lineHeight: 1.45, color: '#52525b' }}>
+        <div style={{ fontSize: 32, lineHeight: 1.45, color: '#565468' }}>
           {description}
         </div>
       </div>

@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import { createTranslator } from 'next-intl';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import en from '@/messages/en.json';
@@ -27,7 +27,11 @@ afterEach(() => {
 
 describe('LoginPage', () => {
   test('explains what the form is for', async () => {
-    render(await LoginPage());
+    render(
+      <NextIntlClientProvider locale="en" messages={en}>
+        {await LoginPage()}
+      </NextIntlClientProvider>,
+    );
 
     expect(screen.getByText('Sign In')).toBeVisible();
     expect(screen.getByText('Access your account')).toBeVisible();

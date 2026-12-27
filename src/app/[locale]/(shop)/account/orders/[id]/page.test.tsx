@@ -110,7 +110,7 @@ const openPage = async ({
 };
 
 const getAmount = (label: string) =>
-  screen.getByText(label, { selector: 'span' }).nextElementSibling;
+  screen.getByText(label, { selector: 'dt' }).nextElementSibling;
 
 describe('OrderDetailPage', () => {
   beforeEach(() => {
@@ -132,7 +132,7 @@ describe('OrderDetailPage', () => {
     );
     expect(screen.getByText('#1a2b3c4d')).toBeVisible();
     expect(
-      screen.getByRole('heading', { level: 3, name: 'Rose Quartz' }),
+      screen.getByRole('heading', { level: 2, name: 'Rose Quartz' }),
     ).toBeVisible();
     expect(screen.getByText('Quantity: 2')).toBeVisible();
     expect(getAmount('Subtotal')).toHaveTextContent('$50.00');
@@ -285,19 +285,21 @@ describe('OrderDetailPage', () => {
       },
     });
 
-    expect(
-      screen.getByRole('img', { name: 'Rose Quartz' }).getAttribute('src'),
-    ).toContain('flower-essence.svg');
-    expect(
-      screen.getByRole('img', { name: 'Olive' }).getAttribute('src'),
-    ).toContain('olive.webp');
+    const [drawing, photo] = screen
+      .getAllByRole('listitem')
+      .filter((listItem) => listItem.querySelector('h2'));
+    expect(drawing.querySelector('svg')).toBeInTheDocument();
+    expect(drawing.querySelector('img')).not.toBeInTheDocument();
+    expect(photo.querySelector('img')?.getAttribute('src')).toContain(
+      'olive.webp',
+    );
   });
 
   test('goes back to the list', async () => {
     await openPage();
 
     expect(
-      screen.getByRole('link', { name: 'Back to Orders' }),
+      screen.getByRole('link', { name: en.OrderDetailPage.orders }),
     ).toHaveAttribute('href', '/account/orders');
   });
 

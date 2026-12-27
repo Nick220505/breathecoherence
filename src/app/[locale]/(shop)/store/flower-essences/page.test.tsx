@@ -45,7 +45,7 @@ describe('FlowerEssencesPage', () => {
     expect(
       screen.getByRole('heading', {
         level: 1,
-        name: 'Understanding Flower Essences',
+        name: 'Understanding flower essences',
       }),
     ).toBeVisible();
     expect(
@@ -83,7 +83,7 @@ describe('FlowerEssencesPage', () => {
 
   test('tells the search engines about both languages', async () => {
     expect(await generateMetadata()).toEqual({
-      title: 'Understanding Flower Essences',
+      title: 'Understanding flower essences',
       description: en.FlowerEssencesPage.metadataDescription,
       alternates: {
         canonical: 'https://www.breathecoherence.com/en/store/flower-essences',

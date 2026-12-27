@@ -31,7 +31,7 @@ export function CalendarNavigation({
         disabled={isPreviousDisabled}
         onClick={onPrevious}
       >
-        <ChevronLeft className="h-4 w-4" />
+        <ChevronLeft />
       </Button>
       {children}
       <Button
@@ -41,7 +41,7 @@ export function CalendarNavigation({
         disabled={isNextDisabled}
         onClick={onNext}
       >
-        <ChevronRight className="h-4 w-4" />
+        <ChevronRight />
       </Button>
     </div>
   );

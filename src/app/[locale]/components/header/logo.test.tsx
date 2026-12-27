@@ -4,14 +4,8 @@ import { describe, expect, test, afterEach, vi } from 'vitest';
 import { Logo } from './logo';
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
-  ),
-}));
-
-vi.mock('next/image', () => ({
-  default: ({ src, alt }: { src: string; alt: string }) => (
-    <div data-testid="mock-image" data-src={src} data-alt={alt} />
+  Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
+    <a {...props}>{children}</a>
   ),
 }));
 
@@ -28,11 +22,11 @@ describe('Logo', () => {
     expect(link).toHaveAttribute('href', '/');
   });
 
-  test('renders logo image', () => {
+  test('is named after the shop', () => {
     render(<Logo />);
 
-    const image = screen.getByTestId('mock-image');
-    expect(image).toBeInTheDocument();
-    expect(image).toHaveAttribute('data-alt', 'Breathe Coherence');
+    expect(
+      screen.getByRole('link', { name: 'Breathe Coherence' }),
+    ).toBeInTheDocument();
   });
 });

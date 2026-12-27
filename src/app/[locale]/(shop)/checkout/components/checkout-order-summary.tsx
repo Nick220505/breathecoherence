@@ -1,11 +1,11 @@
 'use client';
 
-import Image from 'next/image';
+import { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderItemName } from '@/components/order-item-name';
-import { Card } from '@/components/ui/card';
-import { Separator } from '@/components/ui/separator';
+import { ProductImage } from '@/components/product-image';
 import type { CheckoutTotals } from '@/features/checkout/types';
 import {
   getCartLineId,
@@ -14,6 +14,7 @@ import {
 } from '@/features/products/cart-lines';
 import { useCart } from '@/features/products/use-cart';
 import { formatMoney } from '@/lib/money';
+import { cn } from '@/lib/utils';
 
 interface CheckoutOrderSummaryProps {
   totals: CheckoutTotals;
@@ -27,84 +28,93 @@ export function CheckoutOrderSummary({
   const t = useTranslations('CheckoutOrderSummary');
   const locale = useLocale();
   const { cart: cartItems = [] } = useCart();
+  const detailsId = useId();
+  const [isOpen, setIsOpen] = useState(false);
   const { subtotalCents, taxCents, totalCents } = totals;
   const pendingTaxText = isCalculatingTax
     ? t('calculatingTax')
     : t('taxPending');
 
   return (
-    <Card className="bg-card/50 sticky top-24 p-6 shadow-lg backdrop-blur-lg">
-      <h2 className="mb-4 text-xl font-semibold">{t('orderSummary')}</h2>
-      <div className="space-y-4">
-        {cartItems.map((item) => (
-          <div key={getCartLineId(item)} className="flex gap-4">
-            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-md border-2 border-dashed">
-              {item.imageUrl ? (
-                <Image
-                  fill
+    <section className="bg-card rounded-2xl border lg:sticky lg:top-24">
+      <h2 className="text-xl font-medium max-lg:hidden lg:px-6 lg:pt-6">
+        {t('orderSummary')}
+      </h2>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-controls={detailsId}
+        onClick={() => setIsOpen(!isOpen)}
+        className="focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-2xl px-5 py-4 text-left font-medium outline-none focus-visible:ring-[3px] lg:hidden"
+      >
+        {isOpen ? t('hideOrder') : t('showOrder')}
+        <ChevronDown
+          className={cn('size-4 transition-transform', isOpen && 'rotate-180')}
+        />
+        <span className="font-heading ml-auto text-xl tabular-nums">
+          {formatMoney(totalCents, locale)}
+        </span>
+      </button>
+      <div
+        id={detailsId}
+        className={cn('space-y-5 px-5 pb-5 lg:p-6', !isOpen && 'max-lg:hidden')}
+      >
+        <ul className="space-y-4">
+          {cartItems.map((item) => {
+            const base = getLineBase(item);
+
+            return (
+              <li key={getCartLineId(item)} className="flex gap-4">
+                <ProductImage
+                  productId={item.id}
+                  imageUrl={item.imageUrl}
+                  isEssence={base !== null}
                   sizes="64px"
-                  alt={item.name}
-                  src={item.imageUrl}
-                  className="object-cover"
+                  className="size-16"
                 />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                  <div className="text-muted-foreground/50 h-6 w-6">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2"
-                    >
-                      <rect width="18" height="18" x="3" y="3" rx="2" ry="2" />
-                      <circle cx="9" cy="9" r="2" />
-                      <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" />
-                    </svg>
-                  </div>
+                <div className="min-w-0 flex-1">
+                  <h3 className="font-sans leading-snug font-medium">
+                    <OrderItemName
+                      item={{
+                        productName: item.name,
+                        essenceNames: getEssenceNames(item),
+                        base,
+                      }}
+                    />
+                  </h3>
+                  <p className="text-muted-foreground text-sm">
+                    {t('quantity', { quantity: item.quantity })}
+                  </p>
                 </div>
-              )}
-            </div>
-            <div className="min-w-0 flex-1">
-              <h3 className="leading-tight font-medium">
-                <OrderItemName
-                  item={{
-                    productName: item.name,
-                    essenceNames: getEssenceNames(item),
-                    base: getLineBase(item),
-                  }}
-                />
-              </h3>
-              <p className="text-muted-foreground mt-1 text-sm">
-                x{item.quantity}
-              </p>
-              <p className="mt-1 text-sm font-medium">
-                {formatMoney(item.priceCents * item.quantity, locale)}
-              </p>
-            </div>
-          </div>
-        ))}
+                <p className="font-medium tabular-nums">
+                  {formatMoney(item.priceCents * item.quantity, locale)}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
 
-        <Separator />
-
-        <div className="space-y-2">
-          <div className="flex justify-between text-sm">
-            <span>{t('subtotal')}</span>
-            <span>{formatMoney(subtotalCents, locale)}</span>
+        <dl className="space-y-2 border-t pt-5 text-sm tabular-nums">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t('subtotal')}</dt>
+            <dd>{formatMoney(subtotalCents, locale)}</dd>
           </div>
-          <div className="flex justify-between gap-4 text-sm">
-            <span>{t('tax')}</span>
-            <span aria-live="polite" className="text-right">
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">{t('tax')}</dt>
+            <dd aria-live="polite" className="text-right">
               {taxCents === null
                 ? pendingTaxText
                 : formatMoney(taxCents, locale)}
-            </span>
+            </dd>
           </div>
-          <div className="flex justify-between text-lg font-bold">
-            <span>{taxCents === null ? t('totalBeforeTax') : t('total')}</span>
-            <span>{formatMoney(totalCents, locale)}</span>
+          <div className="flex items-baseline justify-between gap-4 border-t pt-4 text-base font-medium">
+            <dt>{taxCents === null ? t('totalBeforeTax') : t('total')}</dt>
+            <dd className="font-heading text-2xl">
+              {formatMoney(totalCents, locale)}
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
-    </Card>
+    </section>
   );
 }

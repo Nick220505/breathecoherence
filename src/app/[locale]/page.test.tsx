@@ -12,25 +12,31 @@ vi.mock('@/i18n/navigation', () => ({
     `/${locale}${href}`,
 }));
 
-vi.mock('./components/hero-section', () => ({
+vi.mock('./components/home/hero-section', () => ({
   HeroSection: () => <h1>Hero</h1>,
 }));
-vi.mock('./components/features-section', () => ({
-  FeaturesSection: () => <h2>Features</h2>,
+vi.mock('./components/home/collections-section', () => ({
+  CollectionsSection: () => <h2>Collections</h2>,
 }));
-vi.mock('./components/cta-section', () => ({
-  CTASection: () => <h2>Call to action</h2>,
+vi.mock('./components/home/featured-products', () => ({
+  FeaturedProducts: () => <h2>Featured</h2>,
+}));
+vi.mock('./components/home/custom-blend-section', () => ({
+  CustomBlendSection: () => <h2>Blend</h2>,
+}));
+vi.mock('./components/home/appointments-section', () => ({
+  AppointmentsSection: () => <h2>Appointments</h2>,
 }));
 
 afterEach(cleanup);
 
 describe('HomePage', () => {
-  test('introduces the shop, then its features and the call to action', () => {
+  test('introduces the shop, then its products, the blends and the appointments', () => {
     render(<HomePage />);
 
     expect(
       screen.getAllByRole('heading').map((heading) => heading.textContent),
-    ).toEqual(['Hero', 'Features', 'Call to action']);
+    ).toEqual(['Hero', 'Collections', 'Featured', 'Blend', 'Appointments']);
   });
 
   test('tells search engines which address belongs to each language', async () => {

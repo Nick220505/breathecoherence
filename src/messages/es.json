@@ -1,9 +1,23 @@
 {
   "Footer": {
+    "description": "Geometría sagrada, esencias florales y citas terapéuticas.",
     "rights": "Todos los derechos reservados.",
-    "nav": {
-      "sacredGeometry": "Geometría Sagrada",
-      "flowerEssences": "Esencias Florales"
+    "shop": {
+      "title": "Tienda",
+      "all": "Todos los productos",
+      "sacredGeometry": "Geometría sagrada",
+      "flowerEssences": "Esencias florales",
+      "customBlend": "Mezcla personalizada"
+    },
+    "discover": {
+      "title": "Descubre",
+      "aboutEssences": "Sobre las esencias florales",
+      "appointments": "Citas"
+    },
+    "account": {
+      "title": "Tu cuenta",
+      "profile": "Mi cuenta",
+      "orders": "Mis pedidos"
     }
   },
   "RegisterPage": {
@@ -23,12 +37,6 @@
     "confirmPassword": "Confirmar Contraseña",
     "haveAccount": "¿Ya tienes una cuenta?",
     "login": "Iniciar sesión",
-    "placeholder": {
-      "name": "Ingresa tu nombre completo",
-      "email": "Ingresa tu correo electrónico",
-      "password": "Ingresa tu contraseña",
-      "confirmPassword": "Confirma tu contraseña"
-    },
     "error": "El registro falló. Por favor, inténtalo de nuevo.",
     "validation": {
       "nameRequired": "El nombre es obligatorio",
@@ -53,10 +61,6 @@
     "password": "Contraseña",
     "noAccount": "¿No tienes una cuenta?",
     "register": "Regístrate",
-    "placeholder": {
-      "email": "Ingresa tu correo electrónico",
-      "password": "Ingresa tu contraseña"
-    },
     "error": "Error al iniciar sesión. Por favor, inténtalo de nuevo.",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida",
@@ -119,9 +123,6 @@
   },
   "ForgotPasswordForm": {
     "email": "Correo Electrónico",
-    "placeholder": {
-      "email": "Ingresa tu correo electrónico"
-    },
     "submit": "Enviar Código",
     "loading": "Enviando",
     "error": "No pudimos enviar el código. Por favor, inténtalo de nuevo.",
@@ -141,10 +142,6 @@
     "code": "Código de restablecimiento",
     "password": "Nueva Contraseña",
     "confirmPassword": "Confirmar Nueva Contraseña",
-    "placeholder": {
-      "password": "Ingresa tu nueva contraseña",
-      "confirmPassword": "Confirma tu nueva contraseña"
-    },
     "submit": "Restablecer Contraseña",
     "loading": "Restableciendo",
     "success": "Tu contraseña fue restablecida. Ya puedes iniciar sesión.",
@@ -189,13 +186,27 @@
     }
   },
   "StoreHeader": {
-    "title": "Nuestros Productos",
-    "categoryTitle": "Colección de {name}",
-    "subtitle": "Descubre nuestra colección seleccionada de formas geométricas sagradas y esencias florales sanadoras, diseñadas para mejorar tu bienestar espiritual y emocional."
+    "title": "Tienda",
+    "categoryTitle": "{name}",
+    "subtitle": "Figuras de geometría sagrada y esencias florales, con disponibilidad en tiempo real.",
+    "categories": "Categorías de productos",
+    "all": "Todo"
   },
   "StoreContent": {
+    "search": "Buscar por nombre o uso",
+    "count": "{count, plural, one {# producto} other {# productos}}",
+    "results": "Productos",
+    "sort": {
+      "label": "Ordenar por",
+      "recommended": "Recomendados",
+      "priceAscending": "Precio: de menor a mayor",
+      "priceDescending": "Precio: de mayor a menor",
+      "name": "Nombre"
+    },
     "noProducts": "No se encontraron productos",
-    "tryAdjusting": "Intenta ajustar tus filtros o vuelve más tarde para ver nuevos artículos."
+    "checkLater": "Todavía no hay nada aquí. Vuelve más tarde.",
+    "tryAnotherSearch": "Prueba con otra palabra o vuelve a ver todo.",
+    "clearSearch": "Borrar búsqueda"
   },
   "StockStatusBadge": {
     "outOfStock": "Sin stock",
@@ -208,14 +219,12 @@
     "maxQuantityReached": "Cantidad máxima alcanzada"
   },
   "CustomBlendCard": {
-    "title": "Crea Tu Mezcla Personalizada",
-    "subtitle": "Esencia Floral Personalizada",
-    "description": "Diseña tu propia mezcla única de esencias florales adaptada a tus necesidades específicas. Selecciona de nuestra colección curada para crear un remedio personalizado que resuene con tu camino.",
-    "cta": "Crear Tu Mezcla",
-    "imageAlt": "Botella de mezcla personalizada con flores"
+    "title": "Crea tu propia mezcla",
+    "description": "De dos a siete esencias en un frasco, en brandy o en agua.",
+    "cta": "Empezar"
   },
   "ProductCard": {
-    "viewDetails": "Ver Detalles"
+    "price": "Precio:"
   },
   "ProductsPage": {
     "title": "Gestión de Productos"
@@ -224,17 +233,7 @@
     "addProduct": "Agregar Producto"
   },
   "ProductsLoading": {
-    "title": "Gestión de Productos",
-    "addProduct": "Agregar Producto",
-    "image": "Imagen",
-    "name": "Nombre",
-    "category": "Categoría",
-    "price": "Precio",
-    "stock": "Stock",
-    "createdAt": "Creado en",
-    "updatedAt": "Actualizado en",
-    "actions": "Acciones",
-    "minStock": "Stock mínimo"
+    "title": "Gestión de Productos"
   },
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Eliminar Producto",
@@ -365,7 +364,7 @@
     "backToStore": "Volver a la Tienda"
   },
   "FlowerEssencesPage": {
-    "title": "Entendiendo las Esencias Florales",
+    "title": "Entender las esencias florales",
     "introduction": "Las esencias florales son preparaciones naturales extraídas de flores específicas en su hábitat natural, cuidadosamente elaboradas para mantener su pureza y energía. Estas esencias son conocidas por su capacidad para armonizar y equilibrar nuestro cuerpo energético, actuando como vibración y conciencia líquida.",
     "energy": {
       "title": "Energía y Vibración",
@@ -376,8 +375,9 @@
       "description": "Las esencias florales trabajan de manera sutil pero profunda, facilitando la conexión con nuestras emociones y fomentando una mayor comprensión y claridad interior. Al usarlas, se promueve la armonización de los centros energéticos del cuerpo, lo que puede resultar en una mejora general del estado emocional y mental."
     },
     "benefits": "El uso de esencias florales es una forma natural y consciente de trabajar con nuestras energías internas, permitiendo que la vibración de la flor se entrelace con nuestra propia frecuencia, y guiándonos hacia un estado de mayor paz y equilibrio.",
-    "cta": "Explora Nuestras Esencias Florales",
-    "metadataDescription": "Conoce qué son las esencias florales, cómo se preparan y cómo se usan."
+    "cta": "Ver nuestras esencias florales",
+    "metadataDescription": "Conoce qué son las esencias florales, cómo se preparan y cómo se usan.",
+    "store": "Tienda"
   },
   "DashboardPage": {
     "title": "Panel de Control",
@@ -469,13 +469,8 @@
     "noSales": "No hay ventas en este período"
   },
   "AppointmentsCard": {
-    "upcoming": "Próximas citas (desde hoy)",
+    "upcoming": "Próximas citas",
     "currentMonth": "Citas de este mes"
-  },
-  "DashboardFrame": {
-    "openNavigation": "Abrir menú de navegación",
-    "navigationTitle": "Menú de navegación",
-    "navigationDescription": "Enlaces de navegación del panel de administración"
   },
   "ProductsCard": {
     "productsLabel": "Productos"
@@ -494,7 +489,7 @@
     "metadataDescription": "Completa tu compra de forma segura con tarjeta, PayPal o paga en nuestro punto físico."
   },
   "Checkout": {
-    "title": "Pago Seguro",
+    "title": "Finalizar compra",
     "physicalOrderError": "No pudimos crear tu pedido. Inténtalo nuevamente.",
     "cardPaymentError": "No pudimos iniciar el pago con tarjeta, por lo que no se realizó ningún cargo. Inténtalo de nuevo o elige otro método de pago.",
     "deliveryDetailsError": "No pudimos guardar tus detalles de entrega, por lo que no se realizó ningún cargo a tu tarjeta. Inténtalo de nuevo.",
@@ -531,7 +526,7 @@
     "continueShopping": "Continuar Comprando"
   },
   "CheckoutLoading": {
-    "title": "Pago Seguro"
+    "title": "Finalizar compra"
   },
   "CheckoutOrderSummary": {
     "orderSummary": "Resumen del Pedido",
@@ -540,7 +535,10 @@
     "taxPending": "Según tu dirección",
     "calculatingTax": "Calculando",
     "totalBeforeTax": "Total antes de impuestos",
-    "total": "Total"
+    "total": "Total",
+    "quantity": "Cantidad: {quantity}",
+    "showOrder": "Ver pedido",
+    "hideOrder": "Ocultar pedido"
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Método de Pago",
@@ -548,15 +546,17 @@
     "cardPayment": "Pago con Tarjeta",
     "paypal": "PayPal",
     "physicalPayment": "Pago en punto físico",
-    "physicalPaymentDescription": "Realiza tu pedido ahora y paga cuando lo recojas en nuestro punto físico. Lo reservamos durante {days} días.",
     "placePhysicalOrder": "Realizar Pedido",
-    "placingPhysicalOrder": "Realizando pedido"
+    "placingPhysicalOrder": "Realizando pedido",
+    "cardDescription": "Paga ahora con tarjeta de débito o crédito.",
+    "paypalDescription": "Paga desde tu cuenta de PayPal.",
+    "physicalDescription": "Reserva ahora y paga cuando lo recojas. Lo guardamos {days} días."
   },
   "ChatBot": {
     "loadError": "No pudimos abrir el chat. Revisa tu conexión e inténtalo de nuevo."
   },
   "Chat": {
-    "welcome": "¡Bienvenido al asistente de Breathe Coherence! 👋\n\nPuedo ayudarte con:\n\n**Productos**\n- Productos de Geometría Sagrada y remedios florales de Bach\n- Información, precios y recomendaciones\n\n**Citas terapéuticas**\n- Cómo agendar y consultar los horarios disponibles en el calendario\n- Las citas cuestan $50 USD y se pagan en efectivo el día de la cita\n\n**Punto físico**\n- Horario de atención: 7:00–18:00, hora del Este de Florida\n\n¿En qué puedo ayudarte?",
+    "welcome": "¡Bienvenido al asistente de Breathe Coherence!\n\nPuedo ayudarte a elegir un producto, encontrar horas libres para una cita o revisar un pedido. ¿Qué buscas?",
     "error": "No pudimos responder tu mensaje. Revisa tu conexión e inténtalo de nuevo.",
     "ChatProcessingError": "El asistente no está disponible temporalmente. Inténtalo de nuevo en unos momentos.",
     "ChatVisitorLimitError": "Enviaste muchos mensajes en poco tiempo. Inténtalo de nuevo en una hora.",
@@ -604,11 +604,7 @@
     "deleteTooltip": "Eliminar categoría"
   },
   "CategoriesLoading": {
-    "title": "Gestión de Categorías",
-    "name": "Nombre",
-    "description": "Descripción",
-    "createdAt": "Creado en",
-    "updatedAt": "Actualizado en"
+    "title": "Gestión de Categorías"
   },
   "CategoryFormDialog": {
     "create": {
@@ -721,14 +717,7 @@
     }
   },
   "UsersLoading": {
-    "title": "Gestión de Usuarios",
-    "addUser": "Agregar Usuario",
-    "name": "Nombre",
-    "email": "Correo Electrónico",
-    "role": "Rol",
-    "createdAt": "Creado en",
-    "updatedAt": "Actualizado en",
-    "actions": "Acciones"
+    "title": "Gestión de Usuarios"
   },
   "CreateUserDialog": {
     "addUser": "Agregar Usuario",
@@ -886,14 +875,7 @@
     "title": "Gestión de Pedidos"
   },
   "OrdersLoading": {
-    "title": "Gestión de Pedidos",
-    "customerEmail": "Correo del Cliente",
-    "total": "Total",
-    "status": "Estado",
-    "createdAt": "Creado en",
-    "actions": "Acciones",
-    "paymentMethod": "Método de Pago",
-    "itemCount": "Unidades"
+    "title": "Gestión de Pedidos"
   },
   "AdminDashboardLink": {
     "dashboard": "Panel de Control"
@@ -918,7 +900,8 @@
     "base": {
       "brandy": "Brandy",
       "water": "Agua"
-    }
+    },
+    "unitPrice": "{price} c/u"
   },
   "CartChangesNotice": {
     "title": "Tu carrito cambió",
@@ -934,7 +917,6 @@
     "orderDetails": "Detalles del Pedido",
     "viewOrder": "Ver Pedido",
     "viewAllOrders": "Ver Todos los Pedidos",
-    "continueShopping": "Continuar Comprando",
     "backToStore": "Volver a la Tienda"
   },
   "SuccessHeading": {
@@ -970,12 +952,6 @@
     "loading": "Cargando",
     "title": "Confirmación del Pedido"
   },
-  "CTASection": {
-    "title": "¿Listo para Comenzar tu Viaje?",
-    "description": "Únete a nosotros en la exploración de la intersección entre la geometría sagrada y la sanación natural.",
-    "shop": "Comprar Ahora",
-    "signin": "Iniciar Sesión"
-  },
   "DashboardError": {
     "title": "¡Algo salió mal!",
     "tryAgain": "Intentar de nuevo",
@@ -985,53 +961,35 @@
     "loading": "Cargando"
   },
   "CustomBlendForm": {
-    "title": "Crea Tu Mezcla Personalizada",
-    "subtitle": "Esencia Floral Personalizada",
-    "description": "Diseña tu propia mezcla única de hasta 7 esencias florales. Elige al menos 2 esencias para comenzar.",
+    "figureHint": "Tus esencias aparecerán aquí.",
+    "selected": "{count} de {max} esencias",
+    "essences": {
+      "title": "Escoge tus esencias",
+      "description": "Al menos dos y hasta siete."
+    },
+    "search": "Buscar por nombre o uso",
+    "noResults": "Ninguna esencia coincide con tu búsqueda.",
     "whatsappHelp": "¿Necesitas ayuda para elegir tus esencias? Contáctanos por WhatsApp para una consulta personalizada.",
-    "learnMore": "Aprende Más Sobre las Esencias Florales",
     "base": {
-      "label": "Elige Tu Base",
       "brandy": "Brandy",
-      "water": "Agua",
-      "placeholder": "Selecciona una base"
+      "water": "Agua"
     },
-    "essence": {
-      "label": "Esencia {number}",
-      "outOfStock": "{name} (Sin stock)"
-    },
-    "addToCart": "Agregar Mezcla Personalizada al Carrito",
-    "addingToCart": "Agregando al carrito",
-    "selectOption": "Selecciona una esencia",
-    "skipOption": "Ninguna (opcional)",
+    "addToCart": "Agregar mezcla al carrito",
     "backToStore": "Volver a la Tienda",
-    "imageAlt": "Botella de mezcla personalizada con flores",
     "cart": {
       "name": "Mezcla Personalizada ({essences})",
       "description": "Base: {base}, Esencias: {essences}"
     },
     "notEnoughEssences": "Ahora no hay suficientes esencias con stock para crear una mezcla. Vuelve a intentarlo más tarde.",
-    "allUnitsInCart": "Tu carrito ya tiene todas las unidades disponibles de una de estas esencias."
-  },
-  "FeaturesSection": {
-    "title": "Por Qué Elegirnos",
-    "geometry": {
-      "title": "Geometría Sagrada",
-      "description": "Formas geométricas artesanales que encarnan patrones universales de la creación."
-    },
-    "essences": {
-      "title": "Esencias Florales",
-      "description": "Esencias naturales puras que promueven el bienestar emocional y espiritual."
-    },
-    "harmony": {
-      "title": "Armonía Holística",
-      "description": "La mezcla perfecta de forma y esencia para un alineamiento espiritual completo."
-    }
+    "allUnitsInCart": "Tu carrito ya tiene todas las unidades disponibles de una de estas esencias.",
+    "added": "{name} está en tu carrito",
+    "viewCart": "Ver carrito"
   },
   "HeroSection": {
-    "title": "Geometría Sagrada & Esencias Sanadoras",
-    "subtitle": "Descubre la perfecta armonía entre las formas geométricas sagradas y el poder sanador de las esencias florales.",
-    "cta": "Explora Nuestra Colección"
+    "title": "Geometría sagrada y esencias florales",
+    "subtitle": "Formas para mirar con calma, esencias que puedes mezclar a tu manera y citas de una hora con un terapeuta.",
+    "shop": "Ver la colección",
+    "book": "Reservar una cita"
   },
   "VerificationLoading": {
     "loading": "Cargando"
@@ -1042,10 +1000,11 @@
     "open": "Abrir menú"
   },
   "NavigationItems": {
-    "appointments": "Citas Terapéuticas",
+    "appointments": "Citas",
     "error": {
       "loadCategories": "Categorías no disponibles"
-    }
+    },
+    "label": "Navegación principal"
   },
   "TherapeuticAppointmentsPage": {
     "title": "Citas Terapéuticas",
@@ -1064,20 +1023,7 @@
   "TherapistSchedule": {
     "previousWeek": "Semana anterior",
     "nextWeek": "Siguiente semana",
-    "timezone": "Los horarios de las citas corresponden a la hora del Este de Florida.",
     "availabilityError": "No se pudo actualizar la disponibilidad. Las reservas están temporalmente deshabilitadas."
-  },
-  "ScheduleSlot": {
-    "days": {
-      "1": "Lunes",
-      "2": "Martes",
-      "3": "Miércoles",
-      "4": "Jueves",
-      "5": "Viernes"
-    },
-    "available": "Disponible",
-    "unavailable": "No disponible",
-    "occupied": "Ocupado"
   },
   "BookingDialog": {
     "confirmTitle": "Confirma tu cita",
@@ -1119,7 +1065,7 @@
   },
   "WeeklyScheduleForm": {
     "title": "Mi jornada semanal",
-    "description": "Marca las horas en que atiendes cada semana, de lunes a viernes entre las 7:00 y las 17:00. Las citas ya reservadas no cambian.",
+    "description": "Marca las horas que trabajas cada semana, de lunes a viernes entre las 7:00 y las 17:00. Selecciona un día para cambiar todas sus horas. Las citas ya reservadas no cambian.",
     "notSavedYet": "Todavía no has publicado tu jornada. Revísala y guárdala para que los clientes puedan reservar contigo.",
     "days": {
       "1": "Lunes",
@@ -1166,7 +1112,8 @@
     "notes": "Notas del Pedido",
     "paymentIncomplete": "No hemos registrado ningún pago para este pedido. Si acabas de pagar, espera unos minutos y recarga la página. Si no terminaste la compra, no se te cobró este pedido.",
     "reservedUntil": "Tus productos están reservados hasta el {date}. Págalos cuando los recojas en nuestro punto físico. Después de ese día, el pedido se cancela automáticamente.",
-    "paidWithoutStock": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos."
+    "paidWithoutStock": "Recibimos tu pago, pero un artículo se agotó antes de que pudiéramos confirmar tu pedido. No vuelvas a pagar. Contáctanos y te ayudaremos.",
+    "orders": "Pedidos"
   },
   "RequestReturnButton": {
     "request": "Solicitar devolución o cambio",
@@ -1237,10 +1184,7 @@
     "units": "{quantity} ×"
   },
   "OrderDetailLoading": {
-    "backToOrders": "Volver a los Pedidos",
-    "title": "Detalles del Pedido",
-    "quantity": "Cantidad",
-    "total": "Total"
+    "title": "Detalles del Pedido"
   },
   "OrderHistoryPage": {
     "title": "Historial de Pedidos",
@@ -1248,23 +1192,12 @@
     "noOrdersTitle": "Aún Sin Pedidos",
     "noOrdersMessage": "Aún no has realizado pedidos. Comienza a comprar para verlos aquí.",
     "browseProducts": "Explorar Productos",
-    "orderId": "ID del Pedido",
-    "date": "Fecha",
-    "status": "Estado",
-    "total": "Total",
-    "actions": "Acciones",
     "viewDetails": "Ver Detalles",
-    "paymentMethod": "Método de Pago"
+    "itemCount": "{count, plural, one {# artículo} other {# artículos}}"
   },
   "OrderHistoryLoading": {
     "title": "Historial de Pedidos",
-    "subtitle": "Ver y rastrear tus pedidos",
-    "orderId": "ID del Pedido",
-    "date": "Fecha",
-    "paymentMethod": "Método de Pago",
-    "status": "Estado",
-    "total": "Total",
-    "actions": "Acciones"
+    "subtitle": "Ver y rastrear tus pedidos"
   },
   "PayPalPaymentButton": {
     "completeForm": "Por favor completa el formulario para proceder con el pago",
@@ -1290,20 +1223,13 @@
     "loading": "Cargando"
   },
   "ProductDetails": {
-    "backToStore": "Volver a la Tienda"
-  },
-  "ProductPurchase": {
-    "selectOption": "Selecciona una opción",
-    "base": {
-      "label": "Base",
-      "brandy": "Brandy",
-      "water": "Agua"
-    },
-    "outOfStock": "Sin stock"
+    "learnMore": "¿No conoces las esencias? <link>Lee qué son</link>.",
+    "createBlend": "¿Quieres combinar varias? <link>Crea tu propia mezcla</link>.",
+    "illustration": "Ilustración, no es una foto del producto."
   },
   "ShippingFormFields": {
     "shippingInfo": "Información de Envío",
-    "orderNotes": "Notas del Pedido",
+    "orderNotes": "Notas del pedido (opcional)",
     "name": "Nombre Completo *",
     "email": "Correo Electrónico *",
     "address": "Dirección *",
@@ -1311,14 +1237,9 @@
     "city": "Ciudad *",
     "zipCode": "Código ZIP *",
     "placeholder": {
-      "name": "Ingresa tu nombre completo",
-      "email": "Ingresa tu correo electrónico",
-      "address": "Ingresa tu dirección de envío",
-      "state": "Selecciona un Estado",
-      "city": "Ingresa tu ciudad",
-      "zipCode": "Ingresa el código ZIP",
-      "orderNotes": "Notas sobre tu pedido, ej. notas especiales para la entrega"
-    }
+      "state": "Selecciona un Estado"
+    },
+    "requiredHint": "Los campos con * son obligatorios."
   },
   "SidebarNav": {
     "dashboard": "Panel de Control",
@@ -1327,10 +1248,8 @@
     "orders": "Pedidos",
     "reports": "Reportes",
     "users": "Usuarios",
-    "activity": "Actividad"
-  },
-  "SidebarHeader": {
-    "panel": "Panel de Control"
+    "activity": "Actividad",
+    "label": "Navegación del panel"
   },
   "UserMenu": {
     "signout": "Cerrar Sesión",
@@ -1432,7 +1351,6 @@
   "CustomerAppointments": {
     "title": "Mis citas",
     "description": "Administra tus próximas citas terapéuticas.",
-    "appointmentCount": "{count, plural, one {# cita próxima} other {# citas próximas}}",
     "empty": "No tienes próximas citas.",
     "book": "Agendar una cita"
   },
@@ -1471,15 +1389,6 @@
     "title": "Mi cuenta",
     "welcome": "Te damos la bienvenida, {name}",
     "description": "Administra tus citas, tus datos personales y la seguridad de tu cuenta desde un solo lugar.",
-    "quickLinks": "Secciones de la cuenta",
-    "appointmentsLink": "Mis citas",
-    "appointmentsHint": "Consulta o cambia tus próximas citas",
-    "profileLink": "Datos personales",
-    "profileHint": "Mantén tu perfil actualizado",
-    "emailLink": "Correo electrónico",
-    "emailHint": "Administra el correo para iniciar sesión",
-    "securityLink": "Contraseña y seguridad",
-    "securityHint": "Protege tu cuenta",
     "profileTitle": "Datos personales",
     "profileDescription": "Actualiza el nombre asociado a tu cuenta.",
     "emailTitle": "Correo electrónico",
@@ -1490,8 +1399,7 @@
     "twoStepDescription": "Además de tu contraseña, entra con un código de una app en tu teléfono."
   },
   "AccountLoading": {
-    "title": "Mi cuenta",
-    "description": "Administra tus citas, tus datos personales y la seguridad de tu cuenta desde un solo lugar."
+    "title": "Mi cuenta"
   },
   "AccountForm": {
     "name": "Nombre",
@@ -1661,16 +1569,6 @@
     "title": "Estado de Pedidos",
     "noOrders": "Todavía no hay pedidos."
   },
-  "OrderStatusPieChart": {
-    "status": {
-      "pending": "Pendiente",
-      "paid": "Pagado",
-      "shipped": "Enviado",
-      "returned": "Devuelto",
-      "cancelled": "Cancelado"
-    },
-    "orderCount": "{count, plural, one {# pedido} other {# pedidos}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Stock de Productos",
     "inStock": "En Stock",
@@ -1734,7 +1632,8 @@
   },
   "LocaleLayout": {
     "title": "Breathe Coherence - Tienda de Geometría Sagrada y Esencias Florales",
-    "description": "Descubre nuestra colección de objetos de geometría sagrada y esencias florales sanadoras."
+    "description": "Descubre nuestra colección de objetos de geometría sagrada y esencias florales sanadoras.",
+    "skipToContent": "Saltar al contenido"
   },
   "OpenGraphImage": {
     "title": "Geometría Sagrada y Esencias Sanadoras",
@@ -1882,9 +1781,122 @@
   },
   "CustomBlendPage": {
     "title": "Mezcla Personalizada de Esencias Florales",
-    "description": "Diseña tu propia mezcla de 2 a 7 esencias florales y elige su base."
+    "description": "Diseña tu propia mezcla de 2 a 7 esencias florales y elige su base.",
+    "store": "Tienda",
+    "heading": "Crea tu propia mezcla",
+    "introduction": "Elige la base y de dos a siete esencias. Cada esencia enciende un círculo de la figura.",
+    "learnMore": "Sobre las esencias florales"
   },
   "VerifyPage": {
     "title": "Verifica Tu Correo"
+  },
+  "BreathingFigure": {
+    "breatheIn": "Inhala",
+    "breatheOut": "Exhala",
+    "pause": "Pausar la animación de respiración",
+    "play": "Reproducir la animación de respiración"
+  },
+  "CollectionsSection": {
+    "title": "Qué puedes encontrar aquí",
+    "geometry": {
+      "title": "Geometría sagrada",
+      "description": "Figuras hechas con círculos y líneas rectas, para tu casa o tu consulta."
+    },
+    "essences": {
+      "title": "Esencias florales",
+      "description": "Esencias individuales en base de brandy o de agua."
+    },
+    "appointments": {
+      "title": "Citas",
+      "description": "Una hora con un terapeuta, el día que te convenga."
+    }
+  },
+  "FeaturedProducts": {
+    "title": "De la tienda",
+    "viewAll": "Ver todo"
+  },
+  "CustomBlendSection": {
+    "title": "Siete círculos, siete esencias",
+    "description": "Crea una esencia floral que sea solo tuya. Combina de dos a siete esencias en un frasco por {price}.",
+    "imageAlt": "Flor violeta",
+    "steps": {
+      "base": {
+        "title": "Elige la base",
+        "description": "Brandy o agua."
+      },
+      "essences": {
+        "title": "Escoge tus esencias",
+        "description": "De dos a siete. Lee para qué es cada una mientras eliges."
+      },
+      "order": {
+        "title": "Agrégala al carrito",
+        "description": "Pídela sola o con otros productos."
+      }
+    },
+    "cta": "Crear tu mezcla",
+    "learnMore": "Conocer las esencias florales"
+  },
+  "AppointmentsSection": {
+    "title": "Una hora para ti",
+    "description": "Elige un terapeuta, escoge una de las horas libres y confirma. Puedes cambiar o cancelar la cita desde tu cuenta.",
+    "cta": "Ver horas libres",
+    "length": "Una hora, individual",
+    "schedule": "De lunes a viernes, de {opening} a {closing} (hora de Florida)",
+    "price": "{price}, en efectivo el día de la cita"
+  },
+  "Breadcrumbs": {
+    "label": "Ruta de navegación"
+  },
+  "BaseChoice": {
+    "label": "Elige la base",
+    "brandy": {
+      "name": "Brandy",
+      "description": "Contiene alcohol"
+    },
+    "water": {
+      "name": "Agua",
+      "description": "Sin alcohol"
+    }
+  },
+  "ProductPage": {
+    "store": "Tienda"
+  },
+  "RelatedProducts": {
+    "title": "También te puede gustar"
+  },
+  "EssenceOption": {
+    "outOfStock": "{name} (Sin stock)",
+    "soldOut": "Sin stock"
+  },
+  "AccountNavigation": {
+    "label": "Secciones de la cuenta",
+    "settings": "Ajustes",
+    "orders": "Pedidos"
+  },
+  "ScheduleDay": {
+    "available": "Disponible",
+    "noOpenHours": "Sin horas libres",
+    "openHours": "Horas libres del {weekday}"
+  },
+  "AppointmentFacts": {
+    "length": "Una hora, atención individual",
+    "price": "{price}, en efectivo el día de la cita",
+    "timeZone": "Hora del Este (Florida)"
+  },
+  "ProductPurchase": {
+    "outOfStock": "Sin stock",
+    "baseRequired": "Elige brandy o agua antes de agregarlo al carrito.",
+    "taxAtCheckout": "El impuesto se calcula al pagar.",
+    "added": "{name} está en tu carrito",
+    "viewCart": "Ver carrito"
+  },
+  "AuthCard": {
+    "tagline": "Geometría sagrada, esencias florales y citas terapéuticas."
+  },
+  "ChatSuggestions": {
+    "label": "Preguntas sugeridas",
+    "essences": "¿Qué esencias florales tienen?",
+    "blend": "¿Cómo creo mi propia mezcla?",
+    "appointments": "¿Cómo reservo una cita?"
   }
 }

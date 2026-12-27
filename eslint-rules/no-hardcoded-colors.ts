@@ -27,7 +27,7 @@ export const noHardcodedColors: Rule.RuleModule = {
     },
     messages: {
       hardcodedBrandColor:
-        'Use `{{replacement}}` instead of `{{color}}`, so the brand changes in one place (src/app/globals.css). Gradients have `bg-brand-gradient`, `text-brand-gradient` and the `brand` variant of Button.',
+        'Use `{{replacement}}` instead of `{{color}}`, so the brand changes in one place (src/app/globals.css).',
       hardcodedThemeColor:
         'Use {{replacement}} instead of `{{color}}`. The colors of src/app/globals.css can be read in light and dark mode.',
     },

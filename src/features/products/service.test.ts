@@ -365,6 +365,7 @@ describe('ProductService', () => {
         description: 'A protective pendant',
         priceCents: 2125,
         stock: 0,
+        imageUrl: null,
         category,
       };
       vi.mocked(productRepository.findCatalog).mockResolvedValue([

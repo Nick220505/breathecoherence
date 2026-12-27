@@ -30,7 +30,7 @@ function EmptyMedia({ className, ...props }: React.ComponentProps<'div'>) {
     <div
       data-slot="empty-media"
       className={cn(
-        "bg-muted text-muted-foreground mb-2 flex size-12 shrink-0 items-center justify-center rounded-lg [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-6",
+        "bg-primary/10 text-brand mb-2 flex size-14 shrink-0 items-center justify-center rounded-full [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-6",
         className,
       )}
       {...props}
@@ -42,7 +42,7 @@ function EmptyTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="empty-title"
-      className={cn('text-xl font-semibold tracking-tight', className)}
+      className={cn('font-heading text-xl font-medium', className)}
       {...props}
     />
   );

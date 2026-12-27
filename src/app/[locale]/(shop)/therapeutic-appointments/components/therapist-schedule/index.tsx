@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { FormError } from '@/components/form-error';
+import { useDialogItem } from '@/components/use-dialog-item';
 import { WORKING_DAYS } from '@/features/appointments/constants';
 import { addCalendarDays } from '@/features/appointments/dates';
 import type {
@@ -11,12 +13,12 @@ import type {
   ScheduledAppointmentSlot,
 } from '@/features/appointments/types';
 import { formatCalendarDate } from '@/lib/format-date';
+import { cn } from '@/lib/utils';
 
-import { CalendarGrid } from '../calendar-grid';
 import { CalendarNavigation } from '../calendar-navigation';
 import { usePolledWeek } from '../use-polled-week';
 import { BookingDialog } from './booking-dialog';
-import { ScheduleSlot } from './schedule-slot';
+import { ScheduleDay } from './schedule-day';
 
 interface TherapistScheduleProps {
   therapistId: string;
@@ -56,9 +58,7 @@ export function TherapistSchedule({
   const t = useTranslations('TherapistSchedule');
   const locale = useLocale();
   const [weekStart, setWeekStart] = useState(initialWeekStart);
-  const [selectedSlot, setSelectedSlot] = useState<AppointmentSlot | null>(
-    null,
-  );
+  const booking = useDialogItem<AppointmentSlot>();
   const {
     week: slots,
     setWeek: setSlots,
@@ -73,20 +73,21 @@ export function TherapistSchedule({
     loadWeek: loadWeekSlots,
   });
 
-  const weekDates = WORKING_DAYS.map((day) =>
-    addCalendarDays(weekStart, day - 1),
+  const openSlots = slots.filter(
+    (slot) => slot.therapistId === therapistId && slot.status === 'AVAILABLE',
   );
+  const weekDays = WORKING_DAYS.map((day) => {
+    const date = addCalendarDays(weekStart, day - 1);
+    const hours = openSlots
+      .filter((slot) => slot.appointmentDate === date)
+      .map(({ hour }) => hour)
+      .toSorted((firstHour, secondHour) => firstHour - secondHour);
 
-  const getSlotStatus = (date: string, hour: number) =>
-    slots.find(
-      (slot) =>
-        slot.therapistId === therapistId &&
-        slot.appointmentDate === date &&
-        slot.hour === hour,
-    )?.status;
+    return { date, hours };
+  });
 
   const closeAndRefresh = () => {
-    setSelectedSlot(null);
+    booking.close();
     refresh();
   };
 
@@ -104,52 +105,56 @@ export function TherapistSchedule({
   };
 
   return (
-    <div className="space-y-6">
-      {isUnavailable && (
-        <p className="text-destructive text-sm" role="alert">
-          {t('availabilityError')}
-        </p>
-      )}
-      <p className="text-muted-foreground text-sm">{t('timezone')}</p>
-      <CalendarNavigation
-        previousLabel={t('previousWeek')}
-        nextLabel={t('nextWeek')}
-        isPreviousDisabled={weekStart <= initialWeekStart}
-        isNextDisabled={addCalendarDays(weekStart, 7) > lastBookableDate}
-        onPrevious={() => setWeekStart(addCalendarDays(weekStart, -7))}
-        onNext={() => setWeekStart(addCalendarDays(weekStart, 7))}
+    <section className="bg-card space-y-6 rounded-3xl border p-5 sm:p-8">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h2 className="text-2xl font-medium">{therapistName}</h2>
+        <CalendarNavigation
+          previousLabel={t('previousWeek')}
+          nextLabel={t('nextWeek')}
+          isPreviousDisabled={weekStart <= initialWeekStart}
+          isNextDisabled={addCalendarDays(weekStart, 7) > lastBookableDate}
+          onPrevious={() => setWeekStart(addCalendarDays(weekStart, -7))}
+          onNext={() => setWeekStart(addCalendarDays(weekStart, 7))}
+        >
+          <p className="text-center font-medium" aria-live="polite">
+            {formatCalendarDate(weekDays[0].date, locale)} -{' '}
+            {formatCalendarDate(weekDays[4].date, locale)}
+          </p>
+        </CalendarNavigation>
+      </div>
+      {isUnavailable && <FormError message={t('availabilityError')} />}
+      <ul
+        aria-busy={isLoading}
+        className={cn(
+          'grid transition-opacity max-md:divide-y md:grid-cols-5 md:gap-3',
+          isLoading && 'pointer-events-none opacity-50',
+        )}
       >
-        <p className="text-center font-medium">
-          {formatCalendarDate(weekDates[0], locale, 'full')} -{' '}
-          {formatCalendarDate(weekDates[4], locale, 'full')}
-        </p>
-      </CalendarNavigation>
-      <CalendarGrid
-        dates={weekDates}
-        isLoading={isLoading}
-        renderSlot={(appointmentDate, hour) => (
-          <ScheduleSlot
-            date={appointmentDate}
-            hour={hour}
-            status={getSlotStatus(appointmentDate, hour)}
+        {weekDays.map(({ date, hours }) => (
+          <ScheduleDay
+            key={date}
+            date={date}
+            hours={hours}
             isBookable={isBookable}
             isDisabled={isUnavailable}
-            onSelect={() =>
-              setSelectedSlot({ therapistId, appointmentDate, hour })
+            onSelect={(hour) =>
+              booking.show({ therapistId, appointmentDate: date, hour })
             }
           />
-        )}
-      />
-      <BookingDialog
-        slot={selectedSlot}
-        therapistName={therapistName}
-        customerName={customerName}
-        customerEmail={customerEmail}
-        isUnavailable={isUnavailable}
-        onClose={() => setSelectedSlot(null)}
-        onBooked={showBooking}
-        onSlotTaken={closeAndRefresh}
-      />
-    </div>
+        ))}
+      </ul>
+      {booking.item && (
+        <BookingDialog
+          slot={booking.item}
+          therapistName={therapistName}
+          customerName={customerName}
+          customerEmail={customerEmail}
+          isUnavailable={isUnavailable}
+          onBooked={showBooking}
+          onSlotTaken={closeAndRefresh}
+          {...booking.dialogProps}
+        />
+      )}
+    </section>
   );
 }

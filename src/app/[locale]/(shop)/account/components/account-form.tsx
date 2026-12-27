@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, User } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
@@ -65,7 +65,6 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
         control={form.control}
         name="name"
         label={t('name')}
-        icon={User}
         autoComplete="name"
         disabled={isPending}
       />
@@ -73,9 +72,9 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
       {feedback === 'success' && (
         <p
           role="status"
-          className="bg-success text-success-foreground flex items-center gap-2 rounded-md p-3 text-sm"
+          className="bg-success text-success-foreground flex items-center gap-2 rounded-lg p-3 text-sm"
         >
-          <Check className="h-4 w-4" />
+          <Check className="size-4" />
           {t('success')}
         </p>
       )}

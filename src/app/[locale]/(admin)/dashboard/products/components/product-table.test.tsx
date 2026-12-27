@@ -131,7 +131,7 @@ describe('ProductTable', () => {
     expect(screen.getByText('$20.00')).toBeInTheDocument();
   });
 
-  test('shows the photo of a product or the picture of its category', () => {
+  test('shows the photo of a product or a drawing when it has none', () => {
     render(
       <ProductTable
         products={mockProducts}
@@ -146,10 +146,10 @@ describe('ProductTable', () => {
         .getAllByTestId('image-mock')
         .map((image) => image.getAttribute('data-src'))
         .toSorted(),
-    ).toEqual([
-      '/products/default.svg',
-      'https://store.public.blob.vercel-storage.com/products/a.webp',
-    ]);
+    ).toEqual(['https://store.public.blob.vercel-storage.com/products/a.webp']);
+    expect(document.querySelectorAll('td > div > svg')).toHaveLength(
+      mockProducts.length - 1,
+    );
   });
 
   test('shows out of stock badge for zero stock', () => {

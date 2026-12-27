@@ -14,13 +14,12 @@ import {
   EmptyTitle,
 } from '@/components/ui/empty';
 import { Link } from '@/i18n/navigation';
-import { cn } from '@/lib/utils';
 
 export function CheckoutEmptyCart() {
   const t = useTranslations('CheckoutEmptyCart');
 
   return (
-    <div className="enter-rise container mx-auto px-4 py-24">
+    <div className="page-container py-20">
       <div className="mx-auto max-w-md">
         <CartChangesNotice />
       </div>
@@ -35,10 +34,7 @@ export function CheckoutEmptyCart() {
           <EmptyDescription>{t('emptyCartMessage')}</EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
-          <Link
-            href="/store"
-            className={cn(buttonVariants({ variant: 'brand' }), 'px-8')}
-          >
+          <Link href="/store" className={buttonVariants()}>
             {t('continueShopping')}
           </Link>
         </EmptyContent>

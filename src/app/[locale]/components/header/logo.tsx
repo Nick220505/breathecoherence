@@ -1,20 +1,23 @@
-import Image from 'next/image';
-
+import { BrandMark } from '@/components/brand-mark';
 import { Link } from '@/i18n/navigation';
+import { COMPANY_NAME } from '@/lib/site';
 
 export function Logo() {
   return (
-    <div className="relative">
-      <Link href="/" className="flex items-center">
-        <Image
-          src="/images/BC-logo-180x60.png"
-          alt="Breathe Coherence"
-          width={120}
-          height={40}
-          className="transition-transform duration-300 dark:invert"
-          loading="eager"
-        />
-      </Link>
-    </div>
+    <Link
+      href="/"
+      aria-label={COMPANY_NAME}
+      className="focus-visible:ring-ring/50 flex items-center gap-2 rounded-lg outline-none focus-visible:ring-[3px]"
+    >
+      <BrandMark className="text-brand h-11 w-auto" />
+      <span
+        aria-hidden="true"
+        className="font-heading flex flex-col text-base leading-[1.05] font-medium"
+      >
+        {COMPANY_NAME.split(' ').map((word) => (
+          <span key={word}>{word}</span>
+        ))}
+      </span>
+    </Link>
   );
 }

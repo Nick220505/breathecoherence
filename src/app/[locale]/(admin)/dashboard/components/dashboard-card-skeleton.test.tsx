@@ -19,6 +19,6 @@ describe('DashboardCardSkeleton', () => {
     const { container } = render(<DashboardCardSkeleton />);
 
     const skeletons = container.querySelectorAll('[data-slot="skeleton"]');
-    expect(skeletons.length).toBe(3);
+    expect(skeletons.length).toBe(2);
   });
 });

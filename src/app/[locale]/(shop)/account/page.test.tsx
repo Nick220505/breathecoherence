@@ -105,26 +105,6 @@ describe('AccountPage', () => {
     expect(screen.queryByText(/second step/)).not.toBeInTheDocument();
   });
 
-  test.each(['USER', 'EMPLOYEE'])(
-    'links to sections that exist for the role %s',
-    async (role) => {
-      signInAs(role);
-      vi.mocked(appointmentService.getUpcomingForCustomer).mockResolvedValue(
-        [],
-      );
-
-      const { container } = render(await AccountPage());
-
-      const targets = screen
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href'));
-      expect(targets.includes('#appointments')).toBe(role === 'USER');
-      for (const target of targets) {
-        expect(container.querySelector(`section${target}`)).not.toBeNull();
-      }
-    },
-  );
-
   test.each([
     { twoFactorEnabled: true, text: 'second step on' },
     { twoFactorEnabled: false, text: 'second step off' },

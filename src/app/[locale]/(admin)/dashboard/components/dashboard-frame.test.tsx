@@ -1,13 +1,11 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { createTranslator, NextIntlClientProvider } from 'next-intl';
+import { cleanup, render, screen } from '@testing-library/react';
+import { NextIntlClientProvider, useTranslations } from 'next-intl';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { getSharedMessages } from '@/i18n/client-messages';
 import en from '@/messages/en.json';
 
 import { DashboardFrame } from './dashboard-frame';
-import { SidebarHeader } from './sidebar-header';
 
 const { mockGetSession, mockRedirect } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
@@ -17,10 +15,6 @@ const { mockGetSession, mockRedirect } = vi.hoisted(() => ({
 vi.mock('next-intl/server', () => ({
   getLocale: () => Promise.resolve('en'),
   getMessages: () => Promise.resolve(en),
-  getTranslations: (namespace: 'DashboardFrame') =>
-    Promise.resolve(
-      createTranslator({ locale: 'en', messages: en, namespace }),
-    ),
 }));
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
@@ -32,14 +26,16 @@ vi.mock('@/features/auth/service', () => ({
   authService: { getSession: mockGetSession },
 }));
 vi.mock('./sidebar', () => ({ Sidebar: () => null }));
-vi.mock('./mobile-sidebar', () => ({
-  MobileSidebar: () => <a href="#orders">Orders</a>,
-}));
+
+const SidebarNav = () => {
+  const t = useTranslations('SidebarNav');
+  return <p>{t('products')}</p>;
+};
 
 const openDashboard = async () =>
   render(
     <NextIntlClientProvider locale="en" messages={getSharedMessages(en)}>
-      {await DashboardFrame({ children: <SidebarHeader /> })}
+      {await DashboardFrame({ children: <SidebarNav /> })}
     </NextIntlClientProvider>,
   );
 
@@ -54,29 +50,8 @@ describe('DashboardFrame', () => {
 
     await openDashboard();
 
-    expect(screen.getByRole('main')).toHaveTextContent(en.SidebarHeader.panel);
+    expect(screen.getByText(en.SidebarNav.products)).toBeVisible();
     expect(mockRedirect).not.toHaveBeenCalled();
-  });
-
-  test('opens and closes the navigation of a small screen', async () => {
-    const user = userEvent.setup();
-    mockGetSession.mockResolvedValue({ user: { role: 'EMPLOYEE' } });
-    await openDashboard();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-
-    await user.click(
-      screen.getByRole('button', { name: 'Open navigation menu' }),
-    );
-
-    expect(
-      await screen.findByRole('dialog', { name: 'Navigation Menu' }),
-    ).toHaveAccessibleDescription('Admin panel navigation links');
-    expect(screen.getByRole('link', { name: 'Orders' })).toBeVisible();
-
-    await user.click(screen.getByRole('button', { name: 'Close' }));
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument(),
-    );
   });
 
   test.each([
@@ -100,6 +75,6 @@ describe('DashboardFrame', () => {
       href,
       locale: 'en',
     });
-    expect(screen.queryByRole('main')).not.toBeInTheDocument();
+    expect(screen.queryByText(en.SidebarNav.products)).not.toBeInTheDocument();
   });
 });

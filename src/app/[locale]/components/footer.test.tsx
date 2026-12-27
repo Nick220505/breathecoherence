@@ -1,68 +1,59 @@
-import { render, screen, cleanup } from '@testing-library/react';
-import { describe, expect, test, afterEach, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { createTranslator } from 'next-intl';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import en from '@/messages/en.json';
 
 import { Footer } from './footer';
 
 vi.mock('next-intl/server', () => ({
-  getTranslations: async () => (key: string) => key,
+  getLocale: () => Promise.resolve('en'),
+  getTranslations: (namespace: 'Footer') =>
+    Promise.resolve(
+      createTranslator({ locale: 'en', messages: en, namespace }),
+    ),
 }));
-
 vi.mock('@/lib/current-year', () => ({
-  getCurrentYear: async () => 2027,
+  getCurrentYear: () => Promise.resolve(2027),
 }));
-
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: unknown }) => (
-    <a href={typeof href === 'string' ? href : JSON.stringify(href)}>
+  Link: ({
+    children,
+    href,
+    ...props
+  }: Omit<React.ComponentProps<'a'>, 'href'> & { href: unknown }) => (
+    <a {...props} href={typeof href === 'string' ? href : JSON.stringify(href)}>
       {children}
     </a>
   ),
 }));
 
-vi.mock('next/image', () => ({
-  default: ({ src, alt }: { src: string; alt: string }) => (
-    <div data-testid="mock-image" data-src={src} data-alt={alt} />
-  ),
-}));
+const getHref = (name: string) =>
+  screen.getByRole('link', { name }).getAttribute('href');
 
-afterEach(() => {
-  cleanup();
-});
+afterEach(cleanup);
 
 describe('Footer', () => {
-  test('renders footer with copyright', async () => {
+  test('shows the year and leads back to the start', async () => {
     render(await Footer());
 
-    expect(
-      screen.getByText((content) =>
-        content.includes('2027 Breathe Coherence.'),
-      ),
-    ).toBeInTheDocument();
-  });
-
-  test('renders navigation links', async () => {
-    render(await Footer());
-
-    expect(screen.getByText('nav.sacredGeometry')).toBeInTheDocument();
-    expect(screen.getByText('nav.flowerEssences')).toBeInTheDocument();
+    expect(screen.getByText(/2027 Breathe Coherence\./)).toBeVisible();
+    expect(getHref('Breathe Coherence')).toBe('/');
   });
 
   test('links to the categories by a value that survives a rename', async () => {
     render(await Footer());
 
-    expect(
-      screen.getByText('nav.sacredGeometry').closest('a')?.getAttribute('href'),
-    ).toContain('sacred-geometry');
-    expect(
-      screen.getByText('nav.flowerEssences').closest('a')?.getAttribute('href'),
-    ).toContain('flower-essence');
+    expect(getHref('Sacred geometry')).toContain('sacred-geometry');
+    expect(getHref('Flower essences')).toContain('flower-essence');
   });
 
-  test('renders logo link', async () => {
+  test('links to the other parts of the shop', async () => {
     render(await Footer());
 
-    const logo = screen.getByTestId('mock-image');
-    expect(logo).toBeInTheDocument();
-    expect(logo).toHaveAttribute('data-alt', 'Breathe Coherence');
+    expect(getHref('Custom blend')).toBe('/store/custom-blend');
+    expect(getHref('About flower essences')).toBe('/store/flower-essences');
+    expect(getHref('Appointments')).toBe('/therapeutic-appointments');
+    expect(getHref('My orders')).toBe('/account/orders');
   });
 });

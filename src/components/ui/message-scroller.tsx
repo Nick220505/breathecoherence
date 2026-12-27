@@ -81,7 +81,7 @@ function MessageScrollerButton({
         'absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full shadow-lg transition-[translate,opacity] duration-200 data-[active=false]:pointer-events-none data-[active=false]:translate-y-full data-[active=false]:opacity-0',
         className,
       )}
-      render={<Button variant="brand" size="icon" />}
+      render={<Button size="icon" />}
       {...props}
     />
   );

@@ -1,74 +1,52 @@
-'use client';
-
 import Image from 'next/image';
+import { ArrowRight } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { buttonVariants } from '@/components/ui/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { CUSTOM_BLEND_PRICE_CENTS } from '@/features/products/constants';
+  CUSTOM_BLEND_IMAGE_PATH,
+  CUSTOM_BLEND_PRICE_CENTS,
+} from '@/features/products/constants';
 import { Link } from '@/i18n/navigation';
 import { formatMoney } from '@/lib/money';
-import { cn } from '@/lib/utils';
 
 export function CustomBlendCard() {
   const t = useTranslations('CustomBlendCard');
   const locale = useLocale();
 
   return (
-    <Link href="/store/custom-blend">
-      <Card className="group border-brand-500/20 from-brand-500/10 via-brand-accent-500/10 to-brand-500/10 transform cursor-pointer overflow-hidden bg-linear-to-br shadow-lg backdrop-blur-xs transition-all duration-300 hover:-translate-y-1 hover:shadow-xl">
-        <CardHeader className="border-brand-500/10 border-b">
-          <CardTitle className="text-brand-gradient flex items-center gap-3 text-lg md:text-xl">
-            <span
-              aria-hidden="true"
-              className="inline-block text-2xl text-pink-500 transition-transform duration-300 group-hover:scale-110 md:text-3xl dark:text-pink-400"
-            >
-              🌿
-            </span>
+    <article className="group bg-brand-accent-900 text-brand-accent-50 relative flex h-full overflow-hidden rounded-2xl">
+      <div className="relative z-10 flex max-w-[54%] flex-col items-start gap-3 py-6 pl-6 sm:max-w-[62%] sm:p-8">
+        <h3 className="text-2xl leading-tight font-medium sm:text-3xl">
+          <Link
+            href="/store/custom-blend"
+            className="focus-visible:after:ring-pollen outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-[3px] focus-visible:after:ring-inset"
+          >
             {t('title')}
-          </CardTitle>
-          <CardDescription className="text-muted-foreground text-sm">
-            {t('subtitle')}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="relative overflow-hidden rounded-lg transition-shadow duration-300 group-hover:shadow-2xl">
-            <Image
-              src="/images/custom-blend.jpg"
-              alt={t('imageAlt')}
-              width={400}
-              height={400}
-              className="aspect-square w-full transform rounded-lg object-cover transition-transform duration-300 group-hover:scale-105"
-              loading="eager"
-              sizes="(max-width: 768px) 100vw, 400px"
-            />
-            <div className="absolute inset-0 bg-linear-to-t from-black/20 to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-          </div>
-          <p className="text-muted-foreground text-sm leading-relaxed">
-            {t('description')}
-          </p>
-        </CardContent>
-        <CardFooter className="xs:flex-row border-brand-500/10 flex flex-col items-center justify-between border-t">
-          <span className="text-brand-gradient text-2xl font-bold">
+          </Link>
+        </h3>
+        <p className="text-brand-accent-100 text-sm leading-relaxed text-pretty sm:text-base">
+          {t('description')}
+        </p>
+        <p className="font-heading mt-auto flex flex-wrap items-center gap-x-4 gap-y-1 pt-4 text-lg">
+          <span className="tabular-nums">
             {formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)}
           </span>
-          <span
-            className={cn(
-              buttonVariants({ variant: 'brand', size: 'lg' }),
-              'shadow-lg transition-all duration-300 group-hover:shadow-xl',
-            )}
-          >
+          <span className="text-pollen inline-flex items-center gap-1.5 font-medium">
             {t('cta')}
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
           </span>
-        </CardFooter>
-      </Card>
-    </Link>
+        </p>
+      </div>
+      <div className="absolute top-1/2 -right-20 size-60 -translate-y-1/2 overflow-hidden rounded-full sm:-right-14 sm:size-80">
+        <Image
+          src={CUSTOM_BLEND_IMAGE_PATH}
+          alt=""
+          fill
+          sizes="320px"
+          loading="eager"
+          className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
+        />
+      </div>
+    </article>
   );
 }

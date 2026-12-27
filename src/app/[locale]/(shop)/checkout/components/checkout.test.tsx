@@ -325,6 +325,17 @@ describe('Checkout tax', () => {
     expect(screen.getByText('pay with card')).toBeEnabled();
   });
 
+  test('waits for the tax while the session is loading', async () => {
+    mockUseSession.mockReturnValue({ data: null, isPending: true });
+    renderFilledCheckout();
+    quoteTax(140);
+    fireEvent.click(screen.getByText('move to Florida'));
+    expect(screen.getByText('pay with card')).toBeDisabled();
+
+    expect(await findTax('140')).toBeVisible();
+    expect(screen.getByText('pay with card')).toBeEnabled();
+  });
+
   test('asks for the tax again when the server finds another total', async () => {
     renderFilledCheckout();
     quoteTax(120);

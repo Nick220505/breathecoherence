@@ -66,6 +66,7 @@ const buildProduct = (
   description: 'Para miedos vagos e inexplicables.',
   priceCents: 1_999,
   stock: 12,
+  imageUrl: null,
   category: {
     id: 'category-1',
     name: 'Esencia Floral',
@@ -259,6 +260,7 @@ describe('ChatService', () => {
         name: 'Loto',
         priceCents: 1_999,
         stock: 0,
+        imageUrl: null,
         category: null,
       },
       {
@@ -266,6 +268,7 @@ describe('ChatService', () => {
         name: 'Esencia de Álamo',
         priceCents: 1_999,
         stock: 12,
+        imageUrl: null,
         category: { name: 'Esencia Floral', slug: 'flower-essence' },
       },
     ]);

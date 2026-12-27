@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { Edit, Trash2 } from 'lucide-react';
+import { Pencil, Trash2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
@@ -18,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDialogItem } from '@/components/use-dialog-item';
 import type { Category } from '@/features/categories/schema';
 import { formatDate } from '@/lib/format-date';
 
@@ -35,10 +35,8 @@ export function CategoryTable({
 }: Readonly<CategoryTableProps>) {
   const t = useTranslations('CategoryTable');
   const locale = useLocale();
-  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
-  const [deletingCategory, setDeletingCategory] = useState<Category | null>(
-    null,
-  );
+  const editing = useDialogItem<Category>();
+  const deleting = useDialogItem<Category>();
 
   return (
     <>
@@ -63,18 +61,19 @@ export function CategoryTable({
               <TableCell>{formatDate(category.updatedAt, locale)}</TableCell>
               {canManageCategories && (
                 <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1">
                     <Tooltip>
                       <TooltipTrigger
                         render={
                           <Button
-                            size="icon"
+                            variant="ghost"
+                            size="icon-sm"
                             aria-label={t('editTooltip')}
-                            onClick={() => setEditingCategory(category)}
+                            onClick={() => editing.show(category)}
                           />
                         }
                       >
-                        <Edit className="h-4 w-4" />
+                        <Pencil />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('editTooltip')}</p>
@@ -84,14 +83,15 @@ export function CategoryTable({
                       <TooltipTrigger
                         render={
                           <Button
-                            variant="destructive"
-                            size="icon"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-destructive"
                             aria-label={t('deleteTooltip')}
-                            onClick={() => setDeletingCategory(category)}
+                            onClick={() => deleting.show(category)}
                           />
                         }
                       >
-                        <Trash2 className="h-4 w-4" />
+                        <Trash2 />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('deleteTooltip')}</p>
@@ -105,19 +105,19 @@ export function CategoryTable({
         </TableBody>
       </Table>
 
-      {editingCategory && (
+      {editing.item && (
         <CategoryFormDialog
-          category={editingCategory}
-          open={!!editingCategory}
-          onOpenChange={(open) => !open && setEditingCategory(null)}
+          key={editing.item.id}
+          category={editing.item}
+          {...editing.dialogProps}
         />
       )}
 
-      {deletingCategory && (
+      {deleting.item && (
         <DeleteCategoryDialog
-          category={deletingCategory}
-          open={!!deletingCategory}
-          onOpenChange={(open) => !open && setDeletingCategory(null)}
+          key={deleting.item.id}
+          category={deleting.item}
+          {...deleting.dialogProps}
         />
       )}
     </>

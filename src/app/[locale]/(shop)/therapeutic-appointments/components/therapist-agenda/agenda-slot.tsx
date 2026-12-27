@@ -31,7 +31,7 @@ export function AgendaSlot({
   const locale = useLocale();
   const slotLabel = `${formatWeekday(date, locale)} ${formatHour(hour)}`;
   const cellClassName =
-    'border-b border-l p-3 text-center text-sm transition-colors';
+    'focus-visible:ring-ring/50 min-h-11 min-w-0 rounded-lg px-2 text-center text-sm outline-none transition-colors focus-visible:ring-[3px]';
 
   if (appointment) {
     return (
@@ -39,11 +39,11 @@ export function AgendaSlot({
         type="button"
         aria-label={`${slotLabel}, ${appointment.customerName}`}
         onClick={() => onAppointmentSelect(appointment)}
-        className={`${cellClassName} bg-primary/15 hover:bg-primary/25 truncate font-medium`}
+        className={`${cellClassName} bg-primary text-primary-foreground hover:bg-primary/90 truncate py-1 font-medium`}
       >
         {appointment.customerName}
         {isDayView && (
-          <span className="text-muted-foreground block truncate font-normal">
+          <span className="block truncate font-normal opacity-90">
             {appointment.customerEmail}
           </span>
         )}
@@ -59,7 +59,7 @@ export function AgendaSlot({
         onClick={() => onHourSelect(true)}
         className={`${cellClassName} bg-warning text-warning-foreground hover:bg-warning/70 flex items-center justify-center gap-1`}
       >
-        <Lock className="h-3.5 w-3.5" />
+        <Lock className="size-3.5" />
         {t('blocked')}
       </button>
     );
@@ -79,8 +79,8 @@ export function AgendaSlot({
   }
 
   return (
-    <div className={`${cellClassName} text-muted-foreground`}>
-      {t('unavailable')}
+    <div className="bg-muted/50 min-h-11 rounded-lg">
+      <span className="sr-only">{t('unavailable')}</span>
     </div>
   );
 }

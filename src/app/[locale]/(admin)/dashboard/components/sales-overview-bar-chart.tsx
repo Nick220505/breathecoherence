@@ -71,20 +71,18 @@ export function SalesOverviewBarChart({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-muted-foreground text-sm font-medium">
-            {t('productSales')}
-          </p>
-          <p className="text-2xl font-bold">
+          <p className="text-muted-foreground text-sm">{t('productSales')}</p>
+          <p className="font-heading text-3xl font-medium tabular-nums">
             {formatMoney(totalRevenueCents, locale)}
           </p>
         </div>
-        <div className="flex gap-2" role="group" aria-label={t('period')}>
+        <div className="flex gap-1" role="group" aria-label={t('period')}>
           {periodOptions.map((periodOption) => (
             <Button
               key={periodOption.value}
               type="button"
               size="sm"
-              variant={period === periodOption.value ? 'default' : 'outline'}
+              variant={period === periodOption.value ? 'secondary' : 'ghost'}
               aria-pressed={period === periodOption.value}
               onClick={() => setPeriod(periodOption.value)}
             >
@@ -124,6 +122,7 @@ export function SalesOverviewBarChart({
             dataKey="revenue"
             fill="var(--color-revenue)"
             radius={[4, 4, 0, 0]}
+            maxBarSize={40}
           />
           <Bar dataKey="orders" hide />
         </BarChart>

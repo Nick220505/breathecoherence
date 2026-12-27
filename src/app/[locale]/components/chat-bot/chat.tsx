@@ -32,6 +32,7 @@ export function Chat() {
   const { data: session, isPending: isSessionPending } =
     authClient.useSession();
   const [isOpen, setIsOpen] = useState(true);
+  const [shouldReturnFocus, setShouldReturnFocus] = useState(false);
   const [conversation, setConversation] = useState<Conversation>({
     id: 0,
     messages: [],
@@ -159,7 +160,18 @@ export function Chat() {
     }
   };
 
-  if (!isOpen) return <ChatButton onClick={() => setIsOpen(true)} />;
+  const handleClose = (returnFocus: boolean) => {
+    setShouldReturnFocus(returnFocus);
+    setIsOpen(false);
+  };
+
+  if (!isOpen)
+    return (
+      <ChatButton
+        shouldTakeFocus={shouldReturnFocus}
+        onClick={() => setIsOpen(true)}
+      />
+    );
 
   return (
     <ChatWindow
@@ -167,7 +179,7 @@ export function Chat() {
       conversationId={conversation.id}
       messages={messages}
       isTyping={conversation.isTyping}
-      onClose={() => setIsOpen(false)}
+      onClose={handleClose}
       onNewConversation={handleNewConversation}
       onSubmit={handleSubmit}
     />

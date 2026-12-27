@@ -17,7 +17,7 @@ test('a customer books, moves and cancels an appointment', async ({
   const therapist = await createTherapist([9, 10]);
   const calendar = await openNextWeek(page, therapist.name);
   await calendar
-    .getByRole('button', { name: 'Monday 9:00, Available' })
+    .getByRole('button', { name: 'Monday 09:00, Available' })
     .click();
   const confirmation = page.getByRole('dialog');
   await expect(confirmation.getByText('$50.00')).toBeVisible();
@@ -27,12 +27,16 @@ test('a customer books, moves and cancels an appointment', async ({
   await expect(
     page.getByText('Your appointment has been confirmed.'),
   ).toBeVisible();
-  await expect(calendar.getByText('Occupied')).toBeVisible();
+  await expect(
+    calendar.getByRole('button', { name: 'Monday 09:00, Available' }),
+  ).toBeHidden();
   await waitForEmail(customer.email, /is confirmed/);
   await waitForEmail(therapist.email, /Carla Customer/);
 
   await page.goto('/en/account');
-  await expect(page.getByText('1 upcoming appointment')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: therapist.name }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Reschedule' }).click();
   const change = page.getByRole('dialog');
   await change.getByLabel('Date').fill('');
@@ -71,12 +75,12 @@ test('a customer returns to the account and sees the new appointment', async ({
 
   await page
     .getByRole('banner')
-    .getByRole('link', { name: 'Therapeutic Appointments' })
+    .getByRole('link', { name: 'Appointments' })
     .click();
   await expect(page).toHaveURL('/en/therapeutic-appointments');
   const calendar = await showNextWeek(page, therapist.name);
   await calendar
-    .getByRole('button', { name: 'Monday 9:00, Available' })
+    .getByRole('button', { name: 'Monday 09:00, Available' })
     .click();
   await page.getByRole('button', { name: 'Confirm appointment' }).click();
   await expect(
@@ -86,7 +90,6 @@ test('a customer returns to the account and sees the new appointment', async ({
   await page.getByRole('button', { name: 'Open user menu' }).click();
   await page.getByRole('menuitem', { name: 'My account' }).click();
   await expect(page).toHaveURL('/en/account');
-  await expect(page.getByText('1 upcoming appointment')).toBeVisible();
   await expect(
     page.getByRole('heading', { name: therapist.name }),
   ).toBeVisible();
@@ -104,7 +107,7 @@ test('two customers cannot book the same hour', async ({
   for (const window of [page, otherPage]) {
     const calendar = await openNextWeek(window, therapist.name);
     await calendar
-      .getByRole('button', { name: 'Monday 9:00, Available' })
+      .getByRole('button', { name: 'Monday 09:00, Available' })
       .click();
   }
   await page.getByRole('button', { name: 'Confirm appointment' }).click();
@@ -143,10 +146,8 @@ test('a customer has a limit of upcoming appointments', async ({
 test('a visitor sees the hours but signs in to book', async ({ page }) => {
   const therapist = await createTherapist([9]);
   const calendar = await openNextWeek(page, therapist.name);
-  await expect(calendar.getByText('Available').first()).toBeVisible();
-  await expect(calendar.getByRole('button', { name: /Available/ })).toHaveCount(
-    0,
-  );
+  await expect(calendar.getByText('09:00').first()).toBeVisible();
+  await expect(calendar.getByRole('button', { name: /09:00/ })).toHaveCount(0);
   await calendar.getByRole('button', { name: 'Previous week' }).click();
   await page.getByRole('main').getByRole('link', { name: 'Sign in' }).click();
   await expect(page).toHaveURL('/en/login');
@@ -211,7 +212,7 @@ test('a therapist sees who booked and receives the notice', async ({
   await signIn(customerPage, customer);
   const calendar = await openNextWeek(customerPage, therapist.name);
   await calendar
-    .getByRole('button', { name: 'Monday 9:00, Available' })
+    .getByRole('button', { name: 'Monday 09:00, Available' })
     .click();
   await customerPage
     .getByRole('button', { name: 'Confirm appointment' })

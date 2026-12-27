@@ -1,5 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 
+import { PageHeader } from '@/components/page-header';
+
 import { ChartSkeleton } from './components/chart-skeleton';
 import { DashboardCardSkeleton } from './components/dashboard-card-skeleton';
 
@@ -7,16 +9,16 @@ export default async function DashboardLoading() {
   const t = await getTranslations('DashboardLoading');
 
   return (
-    <div className="container mx-auto space-y-8 py-10">
-      <h1 className="text-3xl font-bold">{t('title')}</h1>
+    <div className="space-y-8">
+      <PageHeader title={t('title')} />
 
-      <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
-        {Array.from({ length: 5 }, (_, index) => (
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3 2xl:grid-cols-6">
+        {Array.from({ length: 6 }, (_, index) => (
           <DashboardCardSkeleton key={index} />
         ))}
       </div>
 
-      <div className="grid grid-cols-1 gap-x-6 gap-y-8 lg:grid-cols-2">
+      <div className="grid gap-6 xl:grid-cols-[3fr_2fr]">
         {Array.from({ length: 4 }, (_, index) => (
           <ChartSkeleton key={index} />
         ))}

@@ -16,21 +16,16 @@ const essenceValues = {
 
 const addBlend = async (page: Page, names: string[]) => {
   await page.goto('/en/store/custom-blend');
-  await page.getByRole('combobox', { name: 'Choose Your Base' }).click();
-  await page.getByRole('option', { name: 'Water' }).click();
-  for (const [index, name] of names.entries()) {
-    await page.getByRole('combobox', { name: `Essence ${index + 1}` }).click();
-    await page.getByRole('option', { name, exact: true }).click();
-    await expect(page.getByRole('listbox')).toBeHidden();
-  }
-  await page.getByRole('button', { name: 'Add Custom Blend to Cart' }).click();
+  await page.getByRole('radio', { name: 'Water' }).click();
+  for (const name of names)
+    await page.getByRole('button', { name, exact: true }).click();
+  await page.getByRole('button', { name: 'Add blend to cart' }).click();
 };
 
 test('a customer orders a blend and an essence', async ({ page, customer }) => {
   await addBlend(page, [essences[2].name, essences[3].name]);
   await page.goto(`/en/store/product/${essences[0].id}`);
-  await page.getByRole('combobox', { name: 'Base' }).click();
-  await page.getByRole('option', { name: 'Brandy' }).click();
+  await page.getByRole('radio', { name: 'Brandy' }).click();
   await page.getByRole('button', { name: 'Add to Cart' }).click();
   await expect(
     page.getByRole('button', { name: 'Open cart, 2 items' }),
@@ -65,8 +60,7 @@ test('a blend leaves the cart when one of its essences does', async ({
 
 test('an old cart is repaired', async ({ page }) => {
   await page.goto(`/en/store/product/${essences[0].id}`);
-  await page.getByRole('combobox', { name: 'Base' }).click();
-  await page.getByRole('option', { name: 'Brandy' }).click();
+  await page.getByRole('radio', { name: 'Brandy' }).click();
   await page.getByRole('button', { name: 'Add to Cart' }).click();
   await expect(
     page.getByRole('button', { name: 'Open cart, 1 item' }),

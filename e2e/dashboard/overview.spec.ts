@@ -36,8 +36,6 @@ test('the charts explain each value', async ({ page }) => {
   await expect(
     page.locator('.recharts-tooltip-wrapper').first(),
   ).toBeAttached();
-  await page.locator('.recharts-pie-sector').first().hover({ force: true });
-  await expect(page.getByText(/\d+ orders? \(/).first()).toBeVisible();
 });
 
 test('the staff chooses the period of the report', async ({ page }) => {
@@ -106,13 +104,34 @@ test.describe('on a phone', () => {
   test('the staff moves with the dashboard menu', async ({ page }) => {
     await page.goto('/en/dashboard');
     await page
-      .getByRole('main')
-      .getByRole('button', { name: /navigation/i })
-      .click();
-    await page
-      .getByRole('dialog')
+      .getByRole('navigation', { name: 'Dashboard' })
       .getByRole('link', { name: 'Orders' })
       .click();
     await expect(page).toHaveURL('/en/dashboard/orders');
   });
+});
+
+test('the store has its chat and footer again after the dashboard', async ({
+  page,
+}) => {
+  const chatButton = page.getByRole('button', { name: 'Open chat' });
+  const footer = page.getByRole('contentinfo');
+  await page.goto('/en/dashboard');
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
+  ).toBeVisible();
+  await expect(chatButton).toBeHidden();
+  await expect(footer).toBeHidden();
+
+  await page
+    .getByRole('banner')
+    .getByRole('link', { name: 'Flower Essence' })
+    .click();
+  await expect(page).toHaveURL('/en/store?category=flower-essence');
+  await expect(chatButton).toBeVisible();
+  await expect(footer).toBeVisible();
+
+  await page.goBack();
+  await expect(page).toHaveURL('/en/dashboard');
+  await expect(chatButton).toBeHidden();
 });

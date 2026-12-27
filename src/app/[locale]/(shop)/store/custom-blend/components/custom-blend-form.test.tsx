@@ -1,10 +1,4 @@
-import {
-  cleanup,
-  render,
-  screen,
-  waitFor,
-  within,
-} from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -73,18 +67,14 @@ const renderForm = (flowerEssences = essences) => {
   return userEvent.setup({ pointerEventsCheck: 0 });
 };
 
-const choose = async (
-  user: ReturnType<typeof userEvent.setup>,
-  field: RegExp,
-  option: string,
-) => {
-  await user.click(screen.getByRole('combobox', { name: field }));
-  await user.click(await screen.findByRole('option', { name: option }));
-};
+const chooseBase = (user: ReturnType<typeof userEvent.setup>, name: RegExp) =>
+  user.click(screen.getByRole('radio', { name }));
+
+const getEssence = (name: string) => screen.getByRole('button', { name });
 
 const getAddButton = () =>
   screen.getByRole('button', {
-    name: 'Agregar Mezcla Personalizada al Carrito',
+    name: es.CustomBlendForm.addToCart,
   });
 
 describe('CustomBlendForm', () => {
@@ -99,14 +89,11 @@ describe('CustomBlendForm', () => {
 
   test('adds a blend with its base and its essences', async () => {
     const user = renderForm();
-    expect(
-      screen.getByRole('combobox', { name: /Elige Tu Base/ }),
-    ).toHaveTextContent('Selecciona una base');
     expect(getAddButton()).toBeDisabled();
 
-    await choose(user, /Elige Tu Base/, 'Agua');
-    await choose(user, /Esencia 1/, 'Olivo');
-    await choose(user, /Esencia 2/, 'Álamo');
+    await chooseBase(user, /Agua/);
+    await user.click(getEssence('Olivo'));
+    await user.click(getEssence('Álamo'));
     await user.click(getAddButton());
 
     expect(mockAddToCart).toHaveBeenCalledExactlyOnceWith(
@@ -124,51 +111,53 @@ describe('CustomBlendForm', () => {
     );
   });
 
-  test('does not let the customer choose an essence without stock', async () => {
-    const user = renderForm();
+  test('does not let the customer choose an essence without stock', () => {
+    renderForm();
 
-    await user.click(screen.getByRole('combobox', { name: /Esencia 1/ }));
-
-    expect(
-      await screen.findByRole('option', { name: 'Haya (Sin stock)' }),
-    ).toHaveAttribute('aria-disabled', 'true');
+    expect(getEssence('Haya (Sin stock)')).toBeDisabled();
   });
 
-  test('clears an optional essence', async () => {
-    const user = renderForm();
-    const optionalEssence = screen.getByRole('combobox', { name: /Esencia 3/ });
-
-    await choose(user, /Esencia 3/, 'Olivo');
-    expect(optionalEssence).toHaveTextContent('Olivo');
-    await choose(user, /Esencia 3/, 'Ninguna (opcional)');
-
-    expect(optionalEssence).toHaveTextContent('Ninguna (opcional)');
-    await user.click(screen.getByRole('combobox', { name: /Esencia 1/ }));
-    const options = await screen.findByRole('listbox');
-    expect(
-      within(options).getByRole('option', { name: 'Olivo' }),
-    ).not.toHaveAttribute('aria-disabled');
-  });
-
-  test('adds a blend after clearing an optional essence', async () => {
+  test('takes an essence out of the blend', async () => {
     const user = renderForm([...essences, buildEssence('cherry', 'Cerezo', 5)]);
 
-    await choose(user, /Elige Tu Base/, 'Agua');
-    await choose(user, /Esencia 1/, 'Olivo');
-    await choose(user, /Esencia 2/, 'Álamo');
-    await choose(user, /Esencia 3/, 'Cerezo');
-    await choose(user, /Esencia 3/, 'Ninguna (opcional)');
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('option', { name: 'Ninguna (opcional)' }),
-      ).not.toBeInTheDocument(),
-    );
+    await chooseBase(user, /Agua/);
+    await user.click(getEssence('Olivo'));
+    await user.click(getEssence('Cerezo'));
+    await user.click(getEssence('Álamo'));
+    expect(getEssence('Cerezo')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(getEssence('Cerezo'));
 
-    expect(getAddButton()).toBeEnabled();
+    expect(getEssence('Cerezo')).toHaveAttribute('aria-pressed', 'false');
     await user.click(getAddButton());
     expect(mockAddToCart).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ name: 'Mezcla Personalizada (Olivo, Álamo)' }),
     );
+  });
+
+  test('stops at seven essences', async () => {
+    const user = renderForm(
+      Array.from({ length: 8 }, (_, index) =>
+        buildEssence(`essence-${index}`, `Flor ${index}`, 5),
+      ),
+    );
+
+    for (let index = 0; index < 7; index += 1) {
+      await user.click(getEssence(`Flor ${index}`));
+    }
+
+    expect(getEssence('Flor 7')).toBeDisabled();
+    expect(getEssence('Flor 0')).toBeEnabled();
+  });
+
+  test('finds an essence by its name', async () => {
+    const user = renderForm();
+
+    await user.type(screen.getByRole('searchbox'), 'alamo');
+
+    expect(getEssence('Álamo')).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Olivo' }),
+    ).not.toBeInTheDocument();
   });
 
   test('explains that there are not enough essences', () => {
@@ -183,9 +172,9 @@ describe('CustomBlendForm', () => {
     mockCanAddToCart.mockReturnValue(false);
     const user = renderForm();
 
-    await choose(user, /Elige Tu Base/, 'Brandy');
-    await choose(user, /Esencia 1/, 'Olivo');
-    await choose(user, /Esencia 2/, 'Álamo');
+    await chooseBase(user, /Brandy/);
+    await user.click(getEssence('Olivo'));
+    await user.click(getEssence('Álamo'));
 
     expect(screen.getByRole('status')).toHaveTextContent(
       'Tu carrito ya tiene todas las unidades disponibles',

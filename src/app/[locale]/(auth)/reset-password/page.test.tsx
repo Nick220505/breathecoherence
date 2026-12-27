@@ -1,6 +1,6 @@
 import { use } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
-import { createTranslator } from 'next-intl';
+import { createTranslator, NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import en from '@/messages/en.json';
@@ -31,10 +31,12 @@ afterEach(cleanup);
 describe('ResetPasswordPage', () => {
   test('shows its title until the address is read', async () => {
     render(
-      await ResetPasswordPage({
-        params: Promise.resolve({ locale: 'en' }),
-        searchParams: new Promise(() => {}),
-      }),
+      <NextIntlClientProvider locale="en" messages={en}>
+        {await ResetPasswordPage({
+          params: Promise.resolve({ locale: 'en' }),
+          searchParams: new Promise(() => {}),
+        })}
+      </NextIntlClientProvider>,
     );
 
     expect(screen.getByText('Reset Password')).toBeVisible();

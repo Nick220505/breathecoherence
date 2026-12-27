@@ -88,12 +88,16 @@ describe('OrderHistoryPage', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Order History' }),
     ).toBeVisible();
-    const row = screen.getByRole('row', { name: /#1a2b3c4d/ });
+    const row = screen.getByRole('listitem');
+    expect(row).toHaveTextContent('#1a2b3c4d');
+    expect(row).toHaveTextContent('1 item');
     expect(row).toHaveTextContent('Dec 1, 2026');
     expect(row).toHaveTextContent('Card');
     expect(row).toHaveTextContent('Paid');
     expect(row).toHaveTextContent('$21.19');
-    expect(screen.getByRole('link', { name: 'View Details' })).toHaveAttribute(
+    expect(
+      screen.getByRole('link', { name: en.OrderHistoryPage.viewDetails }),
+    ).toHaveAttribute(
       'href',
       '/account/orders/1a2b3c4d-0000-0000-0000-000000000000',
     );
@@ -115,7 +119,7 @@ describe('OrderHistoryPage', () => {
     expect(
       screen.getByRole('link', { name: 'Browse Products' }),
     ).toHaveAttribute('href', '/store');
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 
   test('sends a visitor to sign in without loading any order', async () => {

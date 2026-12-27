@@ -18,7 +18,7 @@ import {
   ALREADY_PAID_CARD,
   DECLINED_CARD,
 } from '../support/payment-scripts';
-import { fillAddress, goToCheckoutWith } from '../support/shopping';
+import { fillAddress, getAmount, goToCheckoutWith } from '../support/shopping';
 
 type Method = 'card' | 'PayPal' | 'in person';
 
@@ -96,14 +96,14 @@ for (const method of methods) {
     await page.unroute(endpoints[method]);
     await pay(page, method);
     await expect(page).toHaveURL(/checkout\/success/);
-    await expect(page.getByText(seedOfLifeTotals[method])).toBeVisible();
+    await expect(getAmount(page, seedOfLifeTotals[method])).toBeVisible();
   });
 
   test(`paying ${method} needs an open session`, async ({ page }) => {
     await goToCheckoutWith(page, seedOfLife.id);
     await fillAddress(page);
     await chooseMethod(page, method);
-    await expect(page.getByText(seedOfLifeTotals[method])).toBeVisible();
+    await expect(getAmount(page, seedOfLifeTotals[method])).toBeVisible();
     await page.context().clearCookies();
     await pay(page, method);
     await expect(
@@ -119,13 +119,13 @@ for (const method of methods) {
     await goToCheckoutWith(page, product.id);
     await fillAddress(page);
     await chooseMethod(page, method);
-    await expect(page.getByText(originalPriceTotals[method])).toBeVisible();
+    await expect(getAmount(page, originalPriceTotals[method])).toBeVisible();
     await changeProduct(product.id, { priceCents: 2_000 });
     await pay(page, method);
     await expect(
       page.getByText(/^The price of your order changed/),
     ).toBeVisible();
-    await expect(page.getByText(changedPriceTotals[method])).toBeVisible();
+    await expect(getAmount(page, changedPriceTotals[method])).toBeVisible();
   });
 }
 

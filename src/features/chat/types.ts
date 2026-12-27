@@ -10,6 +10,7 @@ export interface RecommendedProduct {
   name: string;
   priceCents: number;
   stock: number;
+  imageUrl: string | null;
   category: Pick<Category, 'name' | 'slug'> | null;
 }
 

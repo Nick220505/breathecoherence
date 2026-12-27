@@ -26,7 +26,7 @@ test('booking explains that the server did not answer', async ({
   await disconnect(page, '/api/therapeutic-appointments/**');
   const calendar = await openNextWeek(page, therapist.name);
   await calendar
-    .getByRole('button', { name: 'Monday 9:00, Available' })
+    .getByRole('button', { name: 'Monday 09:00, Available' })
     .click();
   await page.getByRole('button', { name: 'Confirm appointment' }).click();
   await expect(
@@ -101,7 +101,7 @@ test('changing an appointment explains what went wrong', async ({
       .first(),
   ).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('1 upcoming appointment')).toBeVisible();
+  await expect(page.getByText(therapist.name)).toBeVisible();
 });
 
 test('an appointment that was already cancelled does not change', async ({

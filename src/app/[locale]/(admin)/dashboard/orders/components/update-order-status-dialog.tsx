@@ -2,7 +2,7 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Package } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -137,13 +137,13 @@ export function UpdateOrderStatusDialog({
           <div className="space-y-4">
             {paymentWarning && (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <AlertCircle />
                 <AlertDescription>{paymentWarning}</AlertDescription>
               </Alert>
             )}
             {order.status === 'PAID' && hasReturns && (
               <Alert>
-                <AlertCircle className="h-4 w-4" />
+                <AlertCircle />
                 <AlertDescription>{t('returnsWarning')}</AlertDescription>
               </Alert>
             )}
@@ -154,7 +154,6 @@ export function UpdateOrderStatusDialog({
               render={({ field, fieldState }) => (
                 <Field data-invalid={fieldState.invalid}>
                   <FieldLabel htmlFor="order-status">
-                    <Package className="size-4" />
                     {t('statusLabel')}
                   </FieldLabel>
                   <Select

@@ -1,90 +1,146 @@
 'use client';
 
-import { SearchX } from 'lucide-react';
-import { useTranslations } from 'next-intl';
+import { useId, useState } from 'react';
+import { Search, SearchX } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 
+import { ProductCard } from '@/components/product-card';
+import { Button } from '@/components/ui/button';
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty';
+import { Input } from '@/components/ui/input';
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from '@/components/ui/native-select';
 import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
 import type { Category } from '@/features/categories/schema';
 import type { LocalizedProduct } from '@/features/products/types';
-import { cn } from '@/lib/utils';
 
+import {
+  arrangeProducts,
+  isProductSort,
+  PRODUCT_SORTS,
+  type ProductSort,
+} from './arrange-products';
 import { CustomBlendCard } from './product/custom-blend-card';
-import { ProductCard } from './product/product-card';
-import { ProductSkeleton } from './product/product-skeleton';
+
+const PRELOADED_IMAGE_COUNT = 2;
 
 interface StoreContentProps {
   products: LocalizedProduct[];
   category?: Category;
-  isLoading: boolean;
 }
 
 export function StoreContent({
   products,
   category,
-  isLoading,
 }: Readonly<StoreContentProps>) {
   const t = useTranslations('StoreContent');
-  const showCustomBlend = !category || category.slug === FLOWER_ESSENCE_SLUG;
+  const locale = useLocale();
+  const searchId = useId();
+  const sortId = useId();
+  const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<ProductSort>('recommended');
 
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-        {showCustomBlend && <ProductSkeleton />}
-        {Array.from({ length: 5 }).map((_, i) => (
-          <ProductSkeleton key={`skeleton-${i}`} />
-        ))}
-      </div>
-    );
-  }
+  const visibleProducts = arrangeProducts(products, { search, sort, locale });
+  const showCustomBlend =
+    search === '' && (!category || category.slug === FLOWER_ESSENCE_SLUG);
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
-      {showCustomBlend && (
-        <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-          <CustomBlendCard />
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b pb-6">
+        <div className="relative w-full sm:w-80">
+          <label htmlFor={searchId} className="sr-only">
+            {t('search')}
+          </label>
+          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2" />
+          <Input
+            id={searchId}
+            type="search"
+            value={search}
+            placeholder={t('search')}
+            onChange={(event) => setSearch(event.target.value)}
+            className="pl-10"
+          />
         </div>
-      )}
-      {products.length === 0 && (
-        <Empty
-          className={cn(
-            'min-h-[50vh]',
-            showCustomBlend ? 'lg:col-span-2' : 'col-span-full',
-          )}
-        >
-          <EmptyHeader>
-            <EmptyMedia>
-              <SearchX />
-            </EmptyMedia>
-            <EmptyTitle>
-              <h2>{t('noProducts')}</h2>
-            </EmptyTitle>
-            <EmptyDescription>{t('tryAdjusting')}</EmptyDescription>
-          </EmptyHeader>
-        </Empty>
-      )}
-      {products.map((product, index) => (
-        <div
-          key={product.id}
-          className={cn(
-            'animate-in fade-in slide-in-from-bottom-4 duration-500',
-            {
-              1: 'delay-100',
-              2: 'delay-200',
-              3: 'delay-300',
-              4: 'delay-400',
-            }[index] ?? (index >= 5 ? 'delay-500' : ''),
-          )}
-        >
-          <ProductCard product={product} index={index} />
+        <div className="flex flex-1 items-center justify-between gap-4 sm:flex-none">
+          <p className="text-muted-foreground text-sm" aria-live="polite">
+            {t('count', { count: visibleProducts.length })}
+          </p>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor={sortId}
+              className="text-muted-foreground max-xs:sr-only text-sm"
+            >
+              {t('sort.label')}
+            </label>
+            <NativeSelect
+              id={sortId}
+              value={sort}
+              onChange={({ target }) => {
+                if (isProductSort(target.value)) setSort(target.value);
+              }}
+            >
+              {PRODUCT_SORTS.map((option) => (
+                <NativeSelectOption key={option} value={option}>
+                  {t(`sort.${option}`)}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
         </div>
-      ))}
+      </div>
+
+      <h2 className="sr-only">{t('results')}</h2>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+        {showCustomBlend && (
+          <div className="col-span-2">
+            <CustomBlendCard />
+          </div>
+        )}
+        {visibleProducts.length === 0 && (
+          <Empty
+            className={
+              showCustomBlend
+                ? 'col-span-2 md:col-span-full lg:col-span-2'
+                : 'col-span-full min-h-[40vh]'
+            }
+          >
+            <EmptyHeader>
+              <EmptyMedia>
+                <SearchX />
+              </EmptyMedia>
+              <EmptyTitle>
+                <h2>{t('noProducts')}</h2>
+              </EmptyTitle>
+              <EmptyDescription>
+                {search === '' ? t('checkLater') : t('tryAnotherSearch')}
+              </EmptyDescription>
+            </EmptyHeader>
+            {search !== '' && (
+              <EmptyContent>
+                <Button variant="outline" onClick={() => setSearch('')}>
+                  {t('clearSearch')}
+                </Button>
+              </EmptyContent>
+            )}
+          </Empty>
+        )}
+        {visibleProducts.map((product, index) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            isPreloaded={index < PRELOADED_IMAGE_COUNT}
+          />
+        ))}
+      </div>
     </div>
   );
 }

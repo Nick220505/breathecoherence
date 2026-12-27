@@ -2,7 +2,6 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
@@ -89,7 +88,6 @@ export function ChangePasswordForm() {
         control={form.control}
         name="currentPassword"
         label={t('currentPassword')}
-        icon={Lock}
         type="password"
         autoComplete="current-password"
         disabled={isPending}
@@ -100,7 +98,6 @@ export function ChangePasswordForm() {
         name="newPassword"
         deps={['confirmPassword']}
         label={t('newPassword')}
-        icon={Lock}
         type="password"
         autoComplete="new-password"
         disabled={isPending}
@@ -112,7 +109,6 @@ export function ChangePasswordForm() {
         label={t('confirmPassword')}
         type="password"
         autoComplete="new-password"
-        icon={Shield}
         disabled={isPending}
       />
 

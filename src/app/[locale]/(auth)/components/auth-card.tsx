@@ -1,17 +1,10 @@
-import Image from 'next/image';
+import { useTranslations } from 'next-intl';
 
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import { Link } from '@/i18n/navigation';
-import { COMPANY_NAME } from '@/lib/site';
+import { GeometryFigure } from '@/components/product-image/geometry-figure';
 
 interface AuthCardProps {
-  title?: string;
-  description?: string;
+  title: string;
+  description: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -20,38 +13,26 @@ export function AuthCard({
   description,
   children,
 }: Readonly<AuthCardProps>) {
-  return (
-    <div className="from-background via-background/80 to-background flex min-h-screen items-center justify-center bg-linear-to-b px-4">
-      <div className="w-full max-w-[450px]">
-        <Link
-          href="/"
-          className="text-muted-foreground hover:text-foreground mb-12 flex items-center justify-center gap-2 transition-colors"
-        >
-          <div className="relative h-24 w-72">
-            <Image
-              src="/images/BC-logo-transp-120.png"
-              alt={COMPANY_NAME}
-              fill
-              sizes="(max-width: 288px) 100vw, 288px"
-              className="object-contain transition-all duration-300 hover:scale-105 dark:invert"
-              loading="eager"
-            />
-          </div>
-        </Link>
+  const t = useTranslations('AuthCard');
 
-        <div className="border-brand-500/10 dark:bg-background/50 overflow-hidden rounded-2xl border bg-white/10 py-6 shadow-xl backdrop-blur-lg">
-          {title && (
-            <CardHeader className="space-y-2 pb-6">
-              <CardTitle className="text-brand-gradient text-center text-3xl font-bold">
-                {title}
-              </CardTitle>
-              <CardDescription className="text-muted-foreground text-center">
-                {description}
-              </CardDescription>
-            </CardHeader>
-          )}
-          <CardContent>{children}</CardContent>
+  return (
+    <div className="grid min-h-[calc(100dvh-4rem)] lg:grid-cols-2">
+      <div className="flex justify-center px-4 py-12 sm:py-20 lg:items-center">
+        <div className="enter-rise w-full max-w-sm space-y-8">
+          <div className="space-y-2">
+            <h1 className="text-3xl font-medium sm:text-4xl">{title}</h1>
+            <p className="text-muted-foreground text-pretty">{description}</p>
+          </div>
+          {children}
         </div>
+      </div>
+      <div className="bg-brand-900 flex flex-col items-center justify-center gap-8 rounded-l-[2.5rem] p-12 max-lg:hidden">
+        <div className="size-[min(32rem,55vh)]">
+          <GeometryFigure productId="flower-of-life" />
+        </div>
+        <p className="font-heading max-w-md text-center text-2xl text-balance text-white">
+          {t('tagline')}
+        </p>
       </div>
     </div>
   );

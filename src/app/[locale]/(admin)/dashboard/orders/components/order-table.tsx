@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { ClipboardList, Edit } from 'lucide-react';
+import { ClipboardList, Pencil } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderStateBadge } from '@/components/order-state-badge';
@@ -20,6 +19,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useDialogItem } from '@/components/use-dialog-item';
 import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type { OrderWithUser } from '@/features/orders/types';
 import { formatDate } from '@/lib/format-date';
@@ -36,9 +36,9 @@ interface OrderTableProps {
 export function OrderTable({ orders }: Readonly<OrderTableProps>) {
   const t = useTranslations('OrderTable');
   const locale = useLocale();
-  const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
-  const [viewingOrderId, setViewingOrderId] = useState<string | null>(null);
-  const updatingOrder = orders.find((order) => order.id === updatingOrderId);
+  const updating = useDialogItem<string>();
+  const viewing = useDialogItem<string>();
+  const updatingOrder = orders.find((order) => order.id === updating.item);
 
   return (
     <>
@@ -73,7 +73,9 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                   #{order.id.slice(0, 8)}
                 </p>
               </TableCell>
-              <TableCell>{formatMoney(order.totalCents, locale)}</TableCell>
+              <TableCell className="tabular-nums">
+                {formatMoney(order.totalCents, locale)}
+              </TableCell>
               <TableCell>
                 <PaymentMethodLabel paymentMethod={order.paymentMethod} />
               </TableCell>
@@ -84,19 +86,19 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
               <TableCell>{order.itemCount}</TableCell>
               <TableCell>{formatDate(order.createdAt, locale)}</TableCell>
               <TableCell className="text-right">
-                <div className="flex items-center justify-end gap-2">
+                <div className="flex items-center justify-end gap-1">
                   <Tooltip>
                     <TooltipTrigger
                       render={
                         <Button
-                          size="icon"
-                          variant="outline"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={t('detailsTooltip')}
-                          onClick={() => setViewingOrderId(order.id)}
+                          onClick={() => viewing.show(order.id)}
                         />
                       }
                     >
-                      <ClipboardList className="h-4 w-4" />
+                      <ClipboardList />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('detailsTooltip')}</p>
@@ -106,14 +108,15 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
                     <TooltipTrigger
                       render={
                         <Button
-                          size="icon"
+                          variant="ghost"
+                          size="icon-sm"
                           aria-label={t('editTooltip')}
                           disabled={getNextOrderStatuses(order).length === 0}
-                          onClick={() => setUpdatingOrderId(order.id)}
+                          onClick={() => updating.show(order.id)}
                         />
                       }
                     >
-                      <Edit className="h-4 w-4" />
+                      <Pencil />
                     </TooltipTrigger>
                     <TooltipContent>
                       <p>{t('editTooltip')}</p>
@@ -126,19 +129,19 @@ export function OrderTable({ orders }: Readonly<OrderTableProps>) {
         </TableBody>
       </Table>
 
-      {viewingOrderId && (
+      {viewing.item && (
         <OrderDetailsDialog
-          orderId={viewingOrderId}
-          open={!!viewingOrderId}
-          onOpenChange={(open) => !open && setViewingOrderId(null)}
+          key={viewing.item}
+          orderId={viewing.item}
+          {...viewing.dialogProps}
         />
       )}
 
       {updatingOrder && (
         <UpdateOrderStatusDialog
+          key={updatingOrder.id}
           order={updatingOrder}
-          open={!!updatingOrder}
-          onOpenChange={(open) => !open && setUpdatingOrderId(null)}
+          {...updating.dialogProps}
         />
       )}
     </>

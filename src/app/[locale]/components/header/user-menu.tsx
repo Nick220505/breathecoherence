@@ -43,25 +43,22 @@ export function UserMenu() {
           <Button
             variant="ghost"
             size="icon"
-            className="overflow-hidden rounded-full motion-safe:hover:scale-110 motion-safe:active:scale-90"
+            className="overflow-hidden"
             aria-label={session ? t('open') : t('openGuest')}
           />
         }
       >
         {session ? (
-          <Avatar className="h-8 w-8">
-            <AvatarFallback className="from-brand-600 to-brand-accent-600 bg-linear-to-br text-white">
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-primary text-primary-foreground">
               {session.user.name[0]}
             </AvatarFallback>
           </Avatar>
         ) : (
-          <CircleUserRound className="size-6" />
+          <CircleUserRound className="size-5" />
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="bg-background/95 w-56 backdrop-blur-lg"
-      >
+      <DropdownMenuContent align="end" className="w-56">
         {session?.user ? (
           <>
             <DropdownMenuLinkItem
@@ -72,7 +69,7 @@ export function UserMenu() {
                 />
               }
             >
-              <User className="h-4 w-4" />
+              <User className="size-4" />
               <span className="font-medium">{t('account')}</span>
             </DropdownMenuLinkItem>
             <DropdownMenuLinkItem
@@ -83,14 +80,14 @@ export function UserMenu() {
                 />
               }
             >
-              <Package className="h-4 w-4" />
+              <Package className="size-4" />
               {t('orders')}
             </DropdownMenuLinkItem>
             <DropdownMenuItem
               variant="destructive"
               onClick={() => void handleSignOut()}
             >
-              <LogOut className="h-4 w-4" />
+              <LogOut className="size-4" />
               {t('signout')}
             </DropdownMenuItem>
           </>
@@ -104,7 +101,7 @@ export function UserMenu() {
                 />
               }
             >
-              <User className="h-4 w-4" />
+              <User className="size-4" />
               {t('login')}
             </DropdownMenuLinkItem>
             <DropdownMenuLinkItem
@@ -115,7 +112,7 @@ export function UserMenu() {
                 />
               }
             >
-              <User className="h-4 w-4" />
+              <User className="size-4" />
               {t('register')}
             </DropdownMenuLinkItem>
           </>
