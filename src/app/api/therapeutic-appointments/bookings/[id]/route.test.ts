@@ -10,6 +10,7 @@ import {
   AppointmentSlotUnavailableError,
 } from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 
 import { PATCH } from './route';
 
@@ -149,9 +150,12 @@ describe('Therapeutic appointment booking management API', () => {
     });
   });
 
-  test('returns conflict when the requested slot is unavailable', async () => {
+  test.each([
+    { error: new AppointmentSlotUnavailableError(), status: 409 },
+    { error: new TooManyRequestsError(), status: 429 },
+  ])('answers $status to $error.name', async ({ error, status }) => {
     vi.mocked(appointmentService.manageCustomerBooking).mockRejectedValue(
-      new AppointmentSlotUnavailableError(),
+      error,
     );
 
     await testApiHandler({
@@ -163,7 +167,8 @@ describe('Therapeutic appointment booking management API', () => {
           body: JSON.stringify({ action: 'cancel' }),
         });
 
-        expect(response.status).toBe(409);
+        expect(response.status).toBe(status);
+        expect(await response.json()).toMatchObject({ errorCode: error.name });
       },
     });
   });

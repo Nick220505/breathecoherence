@@ -91,13 +91,18 @@ describe('useAppointmentChange', () => {
       errorCode: 'AppointmentSlotUnavailableError',
       outcome: 'SLOT_UNAVAILABLE',
     },
+    {
+      errorCode: 'TooManyRequestsError',
+      status: 429,
+      outcome: 'TOO_MANY_REQUESTS',
+    },
     { errorCode: 'AppointmentNotFoundError', outcome: 'FAILED' },
     { errorCode: undefined, outcome: 'FAILED' },
   ])(
     'answers $outcome to the error $errorCode and saves nothing',
-    async ({ errorCode, outcome }) => {
+    async ({ errorCode, status = 409, outcome }) => {
       mockFetch.mockResolvedValue(
-        Response.json({ error: 'Rejected', errorCode }, { status: 409 }),
+        Response.json({ error: 'Rejected', errorCode }, { status }),
       );
 
       await change();

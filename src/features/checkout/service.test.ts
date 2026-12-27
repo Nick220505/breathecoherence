@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { requestLimitService } from '@/features/request-limits/service';
 import { PayPalApiError } from '@/lib/paypal/errors';
 
 import {
@@ -27,6 +29,9 @@ vi.mock('@/features/orders/service', () => ({
 }));
 vi.mock('@/features/products/service', () => ({
   productService: { validateCartItems: vi.fn() },
+}));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
 }));
 vi.mock('@/lib/stripe', () => ({
   stripe: {
@@ -171,7 +176,7 @@ describe('checkoutService', () => {
 
   describe('getTaxQuote', () => {
     test('gives the tax of the county of delivery', async () => {
-      const taxQuote = await checkoutService.getTaxQuote({
+      const taxQuote = await checkoutService.getTaxQuote('user-1', {
         items: [customBlendItem],
         shippingAddress: {
           address: '1 Main Street',
@@ -183,6 +188,29 @@ describe('checkoutService', () => {
 
       expect(taxQuote).toEqual({ taxCents: 140 });
       expect(orderService.create).not.toHaveBeenCalled();
+      expect(requestLimitService.enforce).toHaveBeenCalledExactlyOnceWith(
+        'tax-calculation',
+        'user-1',
+      );
+    });
+
+    test('does not pay for a calculation over the limit', async () => {
+      vi.mocked(requestLimitService.enforce).mockRejectedValueOnce(
+        new TooManyRequestsError(),
+      );
+
+      await expect(
+        checkoutService.getTaxQuote('user-1', {
+          items: [customBlendItem],
+          shippingAddress: {
+            address: '1 Main Street',
+            city: 'Miami',
+            state: 'FL',
+            postalCode: '33101',
+          },
+        }),
+      ).rejects.toThrow(TooManyRequestsError);
+      expect(mockCreateTaxCalculation).not.toHaveBeenCalled();
     });
   });
 

@@ -7,7 +7,10 @@ import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
 type AppointmentChangeOutcome =
-  ManageAppointmentResult['action'] | 'SLOT_UNAVAILABLE' | 'FAILED';
+  | ManageAppointmentResult['action']
+  | 'SLOT_UNAVAILABLE'
+  | 'TOO_MANY_REQUESTS'
+  | 'FAILED';
 
 const requestAppointmentChange = async (
   appointmentId: string,
@@ -25,6 +28,8 @@ const requestAppointmentChange = async (
     );
 
     if (!response.ok) {
+      if (response.status === 429) return 'TOO_MANY_REQUESTS';
+
       const { errorCode }: ErrorResponse = await response.json();
       return errorCode === 'AppointmentSlotUnavailableError'
         ? 'SLOT_UNAVAILABLE'
@@ -59,7 +64,7 @@ export function useAppointmentChange(
         change,
       );
       showOutcome(outcome);
-      if (outcome === 'SLOT_UNAVAILABLE' || outcome === 'FAILED') return;
+      if (outcome !== 'CANCELLED' && outcome !== 'RESCHEDULED') return;
 
       startSaving(() => {
         onSaved();

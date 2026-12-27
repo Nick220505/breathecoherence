@@ -81,7 +81,9 @@ export function RescheduleAppointmentDialog({
       else if (outcome === 'SLOT_UNAVAILABLE') {
         toast.error(t('slotUnavailable'));
         reload();
-      } else toast.error(t('changeError'));
+      } else if (outcome === 'TOO_MANY_REQUESTS')
+        toast.error(t('tooManyRequests'));
+      else toast.error(t('changeError'));
     });
   });
 

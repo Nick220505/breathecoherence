@@ -3293,7 +3293,7 @@
       "post": {
         "operationId": "post-checkout-tax",
         "summary": "Calculate the sales tax of a delivery",
-        "description": "Calculate the sales tax of the cart for a delivery address before the order is created",
+        "description": "Calculate the sales tax of the cart for a delivery address before the order is created. The calculations of a customer are limited.",
         "tags": ["Checkout"],
         "parameters": [],
         "requestBody": {

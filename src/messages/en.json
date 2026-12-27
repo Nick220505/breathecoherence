@@ -504,6 +504,7 @@
     "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
     "TooManyReservationsError": "You already have {maxOrders} orders waiting for payment at our physical location. Pay for one of them or ask us to cancel it before you place another.",
     "ReservationTooLargeError": "You can reserve up to {maxUnits} units per order to pay at our physical location. Reduce the quantity or pay online.",
+    "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again.",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -1037,7 +1038,8 @@
     "bookingConfirmed": "Your appointment has been confirmed.",
     "bookingError": "Could not book this appointment. Please try again.",
     "slotUnavailable": "This time was just booked or is no longer available.",
-    "tooManyAppointments": "You already have {count} upcoming appointments. Attend or cancel one before you book another."
+    "tooManyAppointments": "You already have {count} upcoming appointments. Attend or cancel one before you book another.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "TherapistAgenda": {
     "title": "My agenda",
@@ -1217,7 +1219,8 @@
       "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
       "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
       "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
-      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store."
+      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
+      "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again."
     }
   },
   "ProductLoading": {
@@ -1367,7 +1370,8 @@
     "slotUnavailable": "That time is no longer available. Choose another time.",
     "saving": "Saving",
     "cancelled": "Appointment cancelled.",
-    "changeError": "Could not update the appointment. Please try again."
+    "changeError": "Could not update the appointment. Please try again.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reschedule appointment",
@@ -1384,7 +1388,8 @@
     "close": "Close",
     "saving": "Saving",
     "rescheduled": "Appointment rescheduled.",
-    "changeError": "Could not update the appointment. Please try again."
+    "changeError": "Could not update the appointment. Please try again.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "AccountPage": {
     "title": "My account",

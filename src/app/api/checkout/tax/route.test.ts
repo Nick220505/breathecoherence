@@ -7,6 +7,7 @@ import {
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 import {
   TaxAddressNotFoundError,
   TaxCalculationFailedError,
@@ -61,7 +62,10 @@ describe('Checkout tax API Route', () => {
       status: 200,
       body: { taxCents: 154 },
     });
-    expect(checkoutService.getTaxQuote).toHaveBeenCalledWith(quoteRequest);
+    expect(checkoutService.getTaxQuote).toHaveBeenCalledWith(
+      'user-1',
+      quoteRequest,
+    );
   });
 
   test('needs a session, because every calculation costs money', async () => {
@@ -89,6 +93,7 @@ describe('Checkout tax API Route', () => {
     { error: new TaxAddressNotFoundError(), status: 400 },
     { error: new InsufficientStockError(), status: 409 },
     { error: new TaxCalculationFailedError(), status: 502 },
+    { error: new TooManyRequestsError(), status: 429 },
   ])('answers $status to $error.name', async ({ error, status }) => {
     vi.mocked(checkoutService.getTaxQuote).mockRejectedValue(error);
 

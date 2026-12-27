@@ -14,6 +14,7 @@ import type {
   TaxQuoteRequest,
 } from '@/features/orders/validators';
 import { productService } from '@/features/products/service';
+import { requestLimitService } from '@/features/request-limits/service';
 import { taxService } from '@/features/taxes/service';
 import { reportError } from '@/lib/error-alerts';
 import { paypal } from '@/lib/paypal';
@@ -36,10 +37,15 @@ import type {
 } from './types';
 
 export const checkoutService = {
-  async getTaxQuote({
-    items,
-    shippingAddress: { postalCode, ...shippingAddress },
-  }: TaxQuoteRequest): Promise<TaxQuote> {
+  async getTaxQuote(
+    userId: string,
+    {
+      items,
+      shippingAddress: { postalCode, ...shippingAddress },
+    }: TaxQuoteRequest,
+  ): Promise<TaxQuote> {
+    await requestLimitService.enforce('tax-calculation', userId);
+
     const validatedItems = await productService.validateCartItems(items);
     const { stateTaxCents, countyTaxCents } = await taxService.calculate({
       items: validatedItems,
@@ -55,6 +61,8 @@ export const checkoutService = {
     totalCents: expectedTotalCents,
     ...orderDetails
   }: CheckoutOrderInput): Promise<Order> {
+    await requestLimitService.enforce('payment', orderDetails.userId);
+
     const validatedItems = await productService.validateCartItems(items);
     const { itemTaxCents, ...salesTax } = await taxService.calculate({
       items: validatedItems,

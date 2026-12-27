@@ -41,6 +41,8 @@ export function CancelAppointmentDialog({
       if (outcome === 'CANCELLED') toast.success(t('cancelled'));
       else if (outcome === 'SLOT_UNAVAILABLE')
         toast.error(t('slotUnavailable'));
+      else if (outcome === 'TOO_MANY_REQUESTS')
+        toast.error(t('tooManyRequests'));
       else toast.error(t('changeError'));
     });
   };
