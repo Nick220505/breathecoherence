@@ -74,9 +74,11 @@ export async function sendErrorAlert(
   }
 }
 
-export function reportError(title: string, error?: unknown): void {
+/** The title can include an id from a request, so it stays on one line of the log. */
+export function reportError(message: string, error?: unknown): void {
+  const title = message.replaceAll(/\n|\r/g, '');
   if (error === undefined) console.error(title);
-  else console.error(title, error);
+  else console.error('%s', title, error);
 
   if (!process.env.ALERT_EMAIL) return;
 

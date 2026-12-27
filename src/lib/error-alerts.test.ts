@@ -1,3 +1,5 @@
+import { format } from 'node:util';
+
 import { after } from 'next/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -111,11 +113,24 @@ describe('reportError', () => {
     reportError('Error doing something', error);
 
     expect(consoleError).toHaveBeenCalledExactlyOnceWith(
+      '%s',
       'Error doing something',
       error,
     );
     expect(after).toHaveBeenCalledTimes(1);
     expect(sendEmail).not.toHaveBeenCalled();
+  });
+
+  test('an id from outside cannot change or add a line of the log', () => {
+    const error = new Error('broken');
+    reportError('Payment %o\r\nOrder paid', error);
+    reportError('Payment %o\r\nOrder paid');
+
+    const lines = consoleError.mock.calls.map((values) => format(...values));
+    expect(lines).toEqual([
+      `Payment %oOrder paid ${format(error)}`,
+      'Payment %oOrder paid',
+    ]);
   });
 
   test('never throws, even outside a request', () => {
