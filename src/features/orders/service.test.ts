@@ -7,6 +7,8 @@ import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
 import type { OrderRefund } from '@/features/refunds/types';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { requestLimitService } from '@/features/request-limits/service';
 import { taxService } from '@/features/taxes/service';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
@@ -83,6 +85,9 @@ vi.mock('@/features/products/service', () => ({
   productService: {
     getNames: vi.fn(),
   },
+}));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
 }));
 vi.mock('@/features/taxes/service', () => ({
   taxService: { calculate: vi.fn() },
@@ -623,6 +628,21 @@ describe('OrderService', () => {
           taxCounty: null,
           itemTaxCents: [0],
         });
+    });
+
+    test('does not calculate the tax over the limit', async () => {
+      vi.mocked(requestLimitService.enforce).mockRejectedValueOnce(
+        new TooManyRequestsError(),
+      );
+
+      await expect(
+        orderService.updateCardDelivery('order-1', 'user-1', checkout),
+      ).rejects.toThrow(TooManyRequestsError);
+      expect(requestLimitService.enforce).toHaveBeenCalledWith(
+        'tax-calculation',
+        'user-1',
+      );
+      expect(taxService.calculate).not.toHaveBeenCalled();
     });
 
     test('saves the latest details of the own order', async () => {

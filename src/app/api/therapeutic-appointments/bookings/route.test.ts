@@ -6,6 +6,7 @@ import {
   TooManyAppointmentsError,
 } from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 
 import { POST } from './route';
 
@@ -121,9 +122,10 @@ describe('Therapeutic appointment bookings API', () => {
   });
 
   test.each([
-    new AppointmentSlotUnavailableError(),
-    new TooManyAppointmentsError(),
-  ])('answers a conflict with $name', async (error) => {
+    { error: new AppointmentSlotUnavailableError(), status: 409 },
+    { error: new TooManyAppointmentsError(), status: 409 },
+    { error: new TooManyRequestsError(), status: 429 },
+  ])('answers $status to $error.name', async ({ error, status }) => {
     vi.mocked(appointmentService.createBooking).mockRejectedValue(error);
 
     await testApiHandler({
@@ -134,7 +136,7 @@ describe('Therapeutic appointment bookings API', () => {
           body: JSON.stringify(validAppointment),
         });
 
-        expect(response.status).toBe(409);
+        expect(response.status).toBe(status);
         expect(await response.json()).toMatchObject({ errorCode: error.name });
       },
     });

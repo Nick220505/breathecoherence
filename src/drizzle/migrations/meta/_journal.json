@@ -225,6 +225,13 @@
       "when": 1798244399261,
       "tag": "0031_order_sales_tax",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798391766389,
+      "tag": "0032_request_limits",
+      "breakpoints": true
     }
   ]
 }

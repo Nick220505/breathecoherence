@@ -890,6 +890,12 @@ export async function DELETE(
 
 ---
 
+## Request Limits
+
+`requestLimitService.enforce(action, userId)` from `src/features/request-limits/service.ts` counts the requests of an account in `request_counts` and throws `TooManyRequestsError`, which a route answers with 429. The limits are in `src/features/request-limits/constants.ts`: calculations of the sales tax, orders of any payment method, and appointments that are booked, moved or cancelled. Call it at the start of a service method that a signed in customer can repeat and that costs money or sends an email, with a new action when none fits, and give the form a text for the error. The assistant has its own limits, because visitors without an account use it too.
+
+---
+
 ## AI Chatbot Integration
 
 The platform includes an AI chatbot powered by Google Gemini:

@@ -504,6 +504,7 @@
     "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
     "TooManyReservationsError": "Ya tienes {maxOrders} pedidos pendientes de pago en nuestro local. Paga uno o pídenos cancelarlo antes de hacer otro.",
     "ReservationTooLargeError": "Puedes reservar hasta {maxUnits} unidades por pedido para pagar en nuestro local. Reduce la cantidad o paga en línea.",
+    "TooManyRequestsError": "Intentaste pagar demasiadas veces, así que no te cobramos. Espera una hora e inténtalo de nuevo.",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -1037,7 +1038,8 @@
     "bookingConfirmed": "Tu cita quedó confirmada.",
     "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
     "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
-    "tooManyAppointments": "Ya tienes {count} citas próximas. Asiste a una o cancélala antes de reservar otra."
+    "tooManyAppointments": "Ya tienes {count} citas próximas. Asiste a una o cancélala antes de reservar otra.",
+    "tooManyRequests": "Cambiaste tus citas demasiadas veces hoy. Inténtalo de nuevo mañana o contáctanos."
   },
   "TherapistAgenda": {
     "title": "Mi agenda",
@@ -1217,7 +1219,8 @@
       "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
       "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
       "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
-      "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda."
+      "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
+      "TooManyRequestsError": "Intentaste pagar demasiadas veces, así que no te cobramos. Espera una hora e inténtalo de nuevo."
     }
   },
   "ProductLoading": {
@@ -1367,7 +1370,8 @@
     "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
     "saving": "Guardando",
     "cancelled": "Cita cancelada.",
-    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo.",
+    "tooManyRequests": "Cambiaste tus citas demasiadas veces hoy. Inténtalo de nuevo mañana o contáctanos."
   },
   "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reprogramar cita",
@@ -1384,7 +1388,8 @@
     "close": "Cerrar",
     "saving": "Guardando",
     "rescheduled": "Cita reprogramada.",
-    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo.",
+    "tooManyRequests": "Cambiaste tus citas demasiadas veces hoy. Inténtalo de nuevo mañana o contáctanos."
   },
   "AccountPage": {
     "title": "Mi cuenta",

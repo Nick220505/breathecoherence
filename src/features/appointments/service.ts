@@ -6,6 +6,7 @@ import {
   AppointmentEmail,
   getAppointmentEmailSubject,
 } from '@/components/email-templates/appointment-email';
+import { requestLimitService } from '@/features/request-limits/service';
 import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
@@ -365,6 +366,8 @@ export const appointmentService = {
     customerId: string,
     locale: Locale,
   ): Promise<AppointmentBookingConfirmation> {
+    await requestLimitService.enforce('appointment-change', customerId);
+
     if (!isBookableHour(appointmentDate, hour))
       throw new AppointmentSlotUnavailableError();
 
@@ -408,6 +411,8 @@ export const appointmentService = {
     change: CustomerAppointmentChange;
     locale: Locale;
   }): Promise<ManageAppointmentResult> {
+    await requestLimitService.enforce('appointment-change', customerId);
+
     const currentAppointment =
       await appointmentRepository.findBookingForCustomer({
         appointmentId,

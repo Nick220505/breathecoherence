@@ -11,6 +11,7 @@ import {
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 import {
   TaxAddressNotFoundError,
   TaxCalculationFailedError,
@@ -246,6 +247,7 @@ describe('PayPal Create Order API Route', () => {
     [new ProductBaseRequiredError(), 400],
     [new TaxAddressNotFoundError(), 400],
     [new TaxCalculationFailedError(), 502],
+    [new TooManyRequestsError(), 429],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createPayPalPayment).mockRejectedValue(error);
 

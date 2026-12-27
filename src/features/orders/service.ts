@@ -16,6 +16,7 @@ import { calculateSubtotal } from '@/features/checkout/pricing';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
+import { requestLimitService } from '@/features/request-limits/service';
 import { taxService } from '@/features/taxes/service';
 import { userService } from '@/features/users/service';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
@@ -312,6 +313,8 @@ export const orderService = {
     userId: string,
     data: Checkout,
   ): Promise<void> {
+    await requestLimitService.enforce('tax-calculation', userId);
+
     const order = await this.getById(id, userId);
     const deliveryDetails = toDeliveryDetails(data);
     const taxCounty = await getUpdatedTaxCounty(order, deliveryDetails);
