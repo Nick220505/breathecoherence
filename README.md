@@ -170,7 +170,7 @@ The transactions and row locks of the repositories are tested against a real
 PostgreSQL database (`src/features/**/*.database.test.ts`):
 
 ```bash
-docker run -d --name breathecoherence-test -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=breathecoherence_test postgres:17
+docker run -d --name breathecoherence-test -p 127.0.0.1:5432:5432 -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=breathecoherence_test postgres:18
 npm run test:database
 ```
 
