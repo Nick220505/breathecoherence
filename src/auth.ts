@@ -111,6 +111,12 @@ import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
 
 const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 
+const { VERCEL_ENV } = process.env;
+const environment =
+  VERCEL_ENV === 'production' || VERCEL_ENV === 'preview'
+    ? VERCEL_ENV
+    : 'development';
+
 const NEW_PASSWORD_PATHS = [
   '/sign-up/email',
   '/change-password',
@@ -363,11 +369,11 @@ const reportEmailChange = async ({
 export const auth = betterAuth({
   appName: COMPANY_NAME,
   baseURL: {
-    allowedHosts: AUTH_ALLOWED_HOSTS,
+    allowedHosts: AUTH_ALLOWED_HOSTS[environment],
     fallback: PRODUCTION_URL,
   },
   disabledPaths:
-    process.env.VERCEL_ENV === 'production'
+    environment === 'production'
       ? [...UNUSED_AUTH_PATHS, ...API_REFERENCE_PATHS]
       : UNUSED_AUTH_PATHS,
   database: drizzleAdapter(db, {

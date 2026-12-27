@@ -12,15 +12,13 @@ import {
   VERIFICATION_CODE_LENGTH,
 } from './constants';
 
-test('people can sign in on the real site and on their own computer', () => {
-  expect(AUTH_ALLOWED_HOSTS).toContain(new URL(PRODUCTION_URL).host);
-  expect(AUTH_ALLOWED_HOSTS).toContain('localhost:*');
+test('the real site only trusts itself', () => {
+  expect(AUTH_ALLOWED_HOSTS.production).toEqual([new URL(PRODUCTION_URL).host]);
 });
 
-test('no other site can use the sign-in', () => {
-  const wildcardHosts = AUTH_ALLOWED_HOSTS.filter((host) => host.includes('*'));
-
-  expect(wildcardHosts).toEqual(['localhost:*']);
+test('only a computer in development accepts any port', () => {
+  expect(AUTH_ALLOWED_HOSTS.development).toEqual(['localhost:*']);
+  expect(AUTH_ALLOWED_HOSTS.preview.join()).not.toContain('*');
 });
 
 test('a password has at least 8 characters and fits a long phrase', () => {

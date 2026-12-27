@@ -1074,6 +1074,47 @@ describe('API reference', () => {
   });
 });
 
+describe('trusted sites', () => {
+  const REAL_SITE = 'https://www.breathecoherence.com';
+  const STAGING = 'https://breathecoherence-stg.vercel.app';
+
+  const signInFrom = async (
+    environment: string,
+    site: string,
+    page: string,
+  ) => {
+    vi.stubEnv('VERCEL_ENV', environment);
+    vi.resetModules();
+    const { auth: environmentAuth } = await import('@/auth');
+    vi.unstubAllEnvs();
+    const context = await environmentAuth.$context;
+    context.skipOriginCheck = false;
+
+    const { status } = await environmentAuth.handler(
+      new Request(`${site}/api/auth/sign-in/email`, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          origin: page,
+          cookie: 'visited=yes',
+        },
+        body: JSON.stringify(signIn),
+      }),
+    );
+    return status;
+  };
+
+  test.each([
+    ['production', REAL_SITE, STAGING],
+    ['production', REAL_SITE, ORIGIN],
+    ['preview', STAGING, ORIGIN],
+    ['development', ORIGIN, STAGING],
+  ])('%s at %s refuses a page of %s', async (environment, site, otherSite) => {
+    expect(await signInFrom(environment, site, site)).toBe(401);
+    expect(await signInFrom(environment, site, otherSite)).toBe(403);
+  });
+});
+
 describe('email change', () => {
   test('replaces a registration that nobody confirmed', async () => {
     await openBrowser()('/sign-up/email', registration);
