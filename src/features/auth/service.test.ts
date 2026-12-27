@@ -35,10 +35,15 @@ describe('authService.getSession', () => {
     expect(await getSessionOf({ role: 'EMPLOYEE', banned: true })).toBeNull();
   });
 
-  test.each([false, null])(
-    'an administrator without two-step sign-in (%s) has the access of a customer',
-    async (twoFactorEnabled) => {
-      const session = await getSessionOf({ role: 'ADMIN', twoFactorEnabled });
+  test.each([
+    { role: 'ADMIN', twoFactorEnabled: false },
+    { role: 'ADMIN', twoFactorEnabled: null },
+    { role: 'EMPLOYEE', twoFactorEnabled: false },
+    { role: 'THERAPIST', twoFactorEnabled: false },
+  ])(
+    '$role has the access of a customer when two-step sign-in is $twoFactorEnabled',
+    async (user) => {
+      const session = await getSessionOf(user);
 
       expect(session?.user.role).toBe('USER');
       expect(session?.isTwoStepSetupPending).toBe(true);
@@ -47,8 +52,8 @@ describe('authService.getSession', () => {
 
   test.each([
     { role: 'ADMIN', twoFactorEnabled: true },
-    { role: 'EMPLOYEE', twoFactorEnabled: false },
-    { role: 'THERAPIST', twoFactorEnabled: false },
+    { role: 'EMPLOYEE', twoFactorEnabled: true },
+    { role: 'THERAPIST', twoFactorEnabled: true },
     { role: 'USER', twoFactorEnabled: false },
   ])('$role keeps the role', async (user) => {
     const session = await getSessionOf(user);
