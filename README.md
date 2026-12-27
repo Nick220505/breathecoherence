@@ -188,6 +188,14 @@ npm run test:browser
 npm run test:browser:coverage  # also check that 80% is covered
 ```
 
+The simulated services use the next port, 3101. A run always starts its own
+store and stops when its port is taken, so it never tests the code of another
+folder. To run two at once, give the second one its own port and database:
+
+```bash
+E2E_PORT=3200 TEST_DATABASE_URL="postgresql://postgres:postgres@127.0.0.1:5432/second_test" npm run test:browser
+```
+
 The report is saved in `coverage/browser-tests/index.html`. No test reaches an
 outside service: Stripe, PayPal, Resend, DeepL, Gemini and Vercel Blob are
 simulated in `e2e/services/`, so no real keys are needed.

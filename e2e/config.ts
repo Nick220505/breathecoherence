@@ -8,7 +8,7 @@ import {
 
 import { getTestDatabaseUrl } from '../src/test/database/test-database';
 import { SERVER_COVERAGE_FOLDER } from './coverage/options';
-import { SITE_URL, testCredentials } from './services/settings';
+import { SITE_PORT, SITE_URL, testCredentials } from './services/settings';
 
 const NEXT = 'node_modules/next/dist/bin/next';
 /** One store answers every test, so more of them at once only make it slow. */
@@ -48,9 +48,9 @@ export function createConfig({
       trace: 'on-first-retry',
     },
     webServer: {
-      command: `node ${NEXT} build && node --import ./e2e/services/start.ts ${NEXT} start -p 3100`,
+      command: `node ${NEXT} build && node --import ./e2e/services/start.ts ${NEXT} start -p ${SITE_PORT}`,
       url: `${SITE_URL}/en/login`,
-      reuseExistingServer: !process.env.CI && !isCoverageRun,
+      reuseExistingServer: false,
       timeout: 300_000,
       stdout: 'pipe',
       env: {
