@@ -88,6 +88,21 @@ describe('ActivityTable', () => {
       cells: ['Ana', 'Account suspended', 'Camila', '-', '-'],
     },
     {
+      entry: {
+        action: 'USER_EMAIL_CHANGED',
+        entityName: 'Camila',
+        previousValue: 'old@example.com',
+        newValue: 'new@example.com',
+      },
+      cells: [
+        'Ana',
+        'Account email',
+        'Camila',
+        'old@example.com',
+        'new@example.com',
+      ],
+    },
+    {
       entry: { action: 'USER_REACTIVATED' },
       cells: ['Ana', 'Account reactivated', 'Account #abcdefgh', '-', '-'],
     },

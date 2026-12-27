@@ -682,7 +682,8 @@
       "USER_ROLE_CHANGED": "Rol",
       "USER_DELETED": "Cuenta eliminada",
       "USER_SUSPENDED": "Cuenta suspendida",
-      "USER_REACTIVATED": "Cuenta reactivada"
+      "USER_REACTIVATED": "Cuenta reactivada",
+      "USER_EMAIL_CHANGED": "Correo de la cuenta"
     },
     "values": {
       "PENDING": "Pendiente",
@@ -1697,6 +1698,12 @@
     "instructions": "Creamos una cuenta de {companyName} para ti con este correo. Para entrar, primero crea tu contraseña: escribe este correo en la página del botón y te enviaremos un código.",
     "createPassword": "Crear mi contraseña",
     "ignore": "Si no esperabas esta cuenta, ignora este correo. Nadie puede entrar sin una contraseña."
+  },
+  "EmailChangedEmail": {
+    "subject": "El correo de tu cuenta de {companyName} cambió",
+    "heading": "Hola, {name}",
+    "explanation": "Un administrador de {companyName} cambió el correo de tu cuenta, así que esta dirección ya no la abre. Entra con el correo nuevo. Por tu seguridad, la sesión se cerró en todos los dispositivos.",
+    "notRequested": "Si no lo pediste, comunícate con nosotros lo antes posible."
   },
   "AccountExistsEmail": {
     "subject": "Ya tienes una cuenta en {companyName}",

@@ -682,7 +682,8 @@
       "USER_ROLE_CHANGED": "Role",
       "USER_DELETED": "Account deleted",
       "USER_SUSPENDED": "Account suspended",
-      "USER_REACTIVATED": "Account reactivated"
+      "USER_REACTIVATED": "Account reactivated",
+      "USER_EMAIL_CHANGED": "Account email"
     },
     "values": {
       "PENDING": "Pending",
@@ -1697,6 +1698,12 @@
     "instructions": "We created a {companyName} account for you with this email. To sign in, create your password first: write this email on the page of the button and we will send you a code.",
     "createPassword": "Create my password",
     "ignore": "If you were not expecting this account, ignore this email. Nobody can sign in without a password."
+  },
+  "EmailChangedEmail": {
+    "subject": "The email of your {companyName} account changed",
+    "heading": "Hello, {name}",
+    "explanation": "An administrator of {companyName} changed the email of your account, so this address no longer opens it. Sign in with the new email. For your safety, the account was signed out on every device.",
+    "notRequested": "If you did not ask for it, contact us as soon as possible."
   },
   "AccountExistsEmail": {
     "subject": "You already have a {companyName} account",

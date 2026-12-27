@@ -232,6 +232,13 @@
       "when": 1798391766389,
       "tag": "0032_request_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798392848647,
+      "tag": "0033_staff_email_changes",
+      "breakpoints": true
     }
   ]
 }
