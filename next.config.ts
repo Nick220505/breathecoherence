@@ -27,6 +27,8 @@ const isCoverageBuild = Boolean(process.env.E2E_COVERAGE);
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
   { key: 'X-Content-Type-Options', value: 'nosniff' },
+  // PayPal opens a window that has to talk to the page.
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   {
     key: 'Permissions-Policy',
@@ -35,14 +37,16 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   headers: () => [
     { source: '/:path*', headers: securityHeaders },
     {
-      source: '/((?!_next/image).*)',
+      // The API references load their viewer from another site. Production does
+      // not serve them.
+      source: '/((?!_next/image|api-docs|api/auth/reference).*)',
       headers: [
-        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
         {
-          key: 'Content-Security-Policy-Report-Only',
+          key: 'Content-Security-Policy',
           value: buildScriptPolicy(
             [stagingPhotosUrl, productionPhotosUrl].map(
               (photosUrl) => new URL(photosUrl).origin,

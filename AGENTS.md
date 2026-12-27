@@ -596,8 +596,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 - **SQL injection:** Use Drizzle's parameterized queries (never string concatenation)
 - **XSS prevention:** React escapes by default, but sanitize user HTML if needed
 - **Payment data:** Never store full credit card numbers - use Stripe tokens
-- **Response headers:** `next.config.ts` sends the security headers of every page. Other sites cannot show ours inside a frame. The enforced content security policy only has `frame-ancestors`. `/_next/image` keeps the stricter policy from `images.contentSecurityPolicy`.
-- **Script policy:** `src/lib/script-policy.ts` lists the sites that pages may load scripts, images and frames from. It is sent as `Content-Security-Policy-Report-Only`: nothing is blocked, and each browser reports what would be to `/api/script-policy-reports`, which writes a `Script policy:` line in the log. When you add an external service, add its host there. `src/instrumentation-client.ts` turns off the `eval` that Zod tries in the browser, which the policy does not allow. Inline scripts are allowed because prerendered pages cannot have a nonce per request.
+- **Response headers:** `next.config.ts` sends the security headers of every page. Other sites cannot show ours inside a frame. `Cross-Origin-Opener-Policy` allows the window that PayPal opens. The API references (`/api-docs` and `/api/auth/reference`), which production does not serve, have no script policy. `/_next/image` keeps the stricter policy from `images.contentSecurityPolicy`.
+- **Script policy:** `src/lib/script-policy.ts` lists the sites that pages may load scripts, images and frames from. It is sent as `Content-Security-Policy`, so the browser blocks everything else and reports it to `/api/script-policy-reports`, which writes a `Script policy:` line in the log. When you add an external service, add its host there or it will not work. `src/instrumentation-client.ts` turns off the `eval` that Zod tries in the browser, which the policy does not allow. Inline scripts are allowed because prerendered pages cannot have a nonce per request.
 
 ---
 

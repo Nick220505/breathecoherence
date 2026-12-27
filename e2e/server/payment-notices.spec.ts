@@ -117,7 +117,7 @@ test('a customer cannot read the payment or the order of another', async ({
   expect(customer.role).toBe('USER');
 });
 
-test('the browser can report a script that the policy would block', async ({
+test('the browser can report a script that the policy blocked', async ({
   request,
 }) => {
   const report = await request.post('/api/script-policy-reports', {
