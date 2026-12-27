@@ -221,6 +221,11 @@ the production build and the browser tests. It also fails when a schema change
 has no migration, or when the test suite or the browser tests cover less than
 80%. It only uses placeholder keys.
 
+`.github/workflows/security.yml` runs at the same moments and every Monday. It
+analyzes the code with CodeQL, fails a pull request that adds a dependency with a
+known high or critical vulnerability, and checks the installed dependencies and
+their signatures.
+
 ## Project Structure
 
 ```text
