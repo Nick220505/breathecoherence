@@ -127,6 +127,12 @@ describe('BookingDialog', () => {
       slotTakenCalls: 0,
     },
     {
+      errorCode: 'TooManyRequestsError',
+      message:
+        'You changed your appointments too many times today. Please try again tomorrow or contact us.',
+      slotTakenCalls: 0,
+    },
+    {
       errorCode: undefined,
       message: 'Could not book this appointment. Please try again.',
       slotTakenCalls: 0,

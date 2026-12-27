@@ -10,6 +10,7 @@ import type { ManageAppointmentResult } from '@/features/appointments/types';
 import { customerAppointmentChangeSchema } from '@/features/appointments/validators';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
@@ -64,6 +65,12 @@ export async function PATCH(
 
     return NextResponse.json<ManageAppointmentResult>(appointment);
   } catch (error) {
+    if (error instanceof TooManyRequestsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 429 },
+      );
+    }
     if (error instanceof AppointmentNotFoundError) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message },

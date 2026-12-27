@@ -51,7 +51,9 @@
       "PASSWORD_TOO_LONG": "Password is too long",
       "FAILED_TO_CREATE_USER": "We could not create your account. Please try again.",
       "EmailNotSentError": "We could not send you the email to continue. Please try again in a few moments.",
-      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one."
+      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so your account was not created. Turn off your ad blocker or try another browser."
     }
   },
   "LoginForm": {
@@ -70,7 +72,8 @@
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password",
       "BANNED_USER": "Your account has been suspended. Please contact support.",
-      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments."
+      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments.",
+      "TooManyRequestsError": "Too many attempts to sign in. Wait 15 minutes and try again, or reset your password."
     }
   },
   "TwoStepCodeForm": {
@@ -112,7 +115,8 @@
     "errors": {
       "INVALID_OTP": "Invalid verification code",
       "OTP_EXPIRED": "The verification code has expired. Request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     },
     "alreadyConfirmed": "This email was already confirmed. Sign in to continue.",
     "existingAccount": "If you already had an account with this email, we sent you instructions to sign in."
@@ -130,6 +134,10 @@
     "login": "Sign in",
     "validation": {
       "emailInvalid": "Please enter a valid email address"
+    },
+    "errors": {
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so we did not send the code. Turn off your ad blocker or try another browser."
     }
   },
   "ResetPasswordPage": {
@@ -504,6 +512,7 @@
     "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
     "TooManyReservationsError": "You already have {maxOrders} orders waiting for payment at our physical location. Pay for one of them or ask us to cancel it before you place another.",
     "ReservationTooLargeError": "You can reserve up to {maxUnits} units per order to pay at our physical location. Reduce the quantity or pay online.",
+    "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again.",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
@@ -512,7 +521,8 @@
       "stateRequired": "Choose your state",
       "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)",
       "tooLong": "This text is too long"
-    }
+    },
+    "BotDetectedError": "We could not confirm that you are a person, so you were not charged. Turn off your ad blocker or try another browser."
   },
   "CheckoutGuestNotice": {
     "title": "Sign in to buy",
@@ -675,7 +685,8 @@
       "USER_ROLE_CHANGED": "Role",
       "USER_DELETED": "Account deleted",
       "USER_SUSPENDED": "Account suspended",
-      "USER_REACTIVATED": "Account reactivated"
+      "USER_REACTIVATED": "Account reactivated",
+      "USER_EMAIL_CHANGED": "Account email"
     },
     "values": {
       "PENDING": "Pending",
@@ -1015,6 +1026,7 @@
     "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
     "therapistDescription": "Check your agenda, block specific hours and define the hours you work each week.",
     "signInToBook": "<link>Sign in</link> to book one of the available hours.",
+    "setUpTwoSteps": "Set up two-step sign-in in <link>My account</link> to use the tools of the staff.",
     "empty": "There are no therapists with published hours yet."
   },
   "AppointmentsLoading": {
@@ -1037,7 +1049,8 @@
     "bookingConfirmed": "Your appointment has been confirmed.",
     "bookingError": "Could not book this appointment. Please try again.",
     "slotUnavailable": "This time was just booked or is no longer available.",
-    "tooManyAppointments": "You already have {count} upcoming appointments. Attend or cancel one before you book another."
+    "tooManyAppointments": "You already have {count} upcoming appointments. Attend or cancel one before you book another.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "TherapistAgenda": {
     "title": "My agenda",
@@ -1217,7 +1230,9 @@
       "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
       "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
       "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
-      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store."
+      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
+      "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so you were not charged. Turn off your ad blocker or try another browser."
     }
   },
   "ProductLoading": {
@@ -1367,7 +1382,8 @@
     "slotUnavailable": "That time is no longer available. Choose another time.",
     "saving": "Saving",
     "cancelled": "Appointment cancelled.",
-    "changeError": "Could not update the appointment. Please try again."
+    "changeError": "Could not update the appointment. Please try again.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reschedule appointment",
@@ -1384,7 +1400,8 @@
     "close": "Close",
     "saving": "Saving",
     "rescheduled": "Appointment rescheduled.",
-    "changeError": "Could not update the appointment. Please try again."
+    "changeError": "Could not update the appointment. Please try again.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "AccountPage": {
     "title": "My account",
@@ -1421,6 +1438,9 @@
     "validation": {
       "emailInvalid": "Enter a valid email address.",
       "sameEmail": "This is already your email address."
+    },
+    "errors": {
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "ConfirmCurrentEmailForm": {
@@ -1436,7 +1456,8 @@
     "errors": {
       "INVALID_OTP": "Invalid confirmation code.",
       "OTP_EXPIRED": "The confirmation code has expired. Request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "ConfirmEmailChangeForm": {
@@ -1479,7 +1500,7 @@
     }
   },
   "TwoStepSignIn": {
-    "required": "Set it up to open the dashboard. Administrators need it to protect the orders and the data of the customers.",
+    "required": "Set it up to use the tools of the staff. It protects the orders, the appointments and the data of the customers.",
     "enabled": "Two-step sign-in is on.",
     "disabled": "Two-step sign-in is off.",
     "enable": "Set up",
@@ -1487,7 +1508,7 @@
     "disable": "Turn off",
     "enableHint": "Enter your password to start.",
     "newCodesHint": "The codes you saved before will stop working.",
-    "disableHint": "To change your phone, turn it off and set it up again. Administrators cannot open the dashboard while it is off.",
+    "disableHint": "To change your phone, turn it off and set it up again. You cannot use the tools of the staff while it is off.",
     "enabledSuccess": "Two-step sign-in is on. Your other devices were signed out.",
     "disabledSuccess": "Two-step sign-in is off."
   },
@@ -1682,6 +1703,12 @@
     "instructions": "We created a {companyName} account for you with this email. To sign in, create your password first: write this email on the page of the button and we will send you a code.",
     "createPassword": "Create my password",
     "ignore": "If you were not expecting this account, ignore this email. Nobody can sign in without a password."
+  },
+  "EmailChangedEmail": {
+    "subject": "The email of your {companyName} account changed",
+    "heading": "Hello, {name}",
+    "explanation": "An administrator of {companyName} changed the email of your account, so this address no longer opens it. Sign in with the new email. For your safety, the account was signed out on every device.",
+    "notRequested": "If you did not ask for it, contact us as soon as possible."
   },
   "AccountExistsEmail": {
     "subject": "You already have a {companyName} account",

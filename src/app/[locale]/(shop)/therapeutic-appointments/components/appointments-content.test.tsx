@@ -113,6 +113,22 @@ describe('AppointmentsContent', () => {
     ).not.toHaveBeenCalled();
   });
 
+  test('asks the staff for the second step before showing its tools', async () => {
+    mockGetSession.mockResolvedValue({
+      user: { id: 'therapist-1', role: 'USER' },
+      isTwoStepSetupPending: true,
+    });
+
+    render(await AppointmentsContent());
+
+    expect(screen.getByRole('link', { name: 'setUpTwoSteps' })).toHaveAttribute(
+      'href',
+      '/account',
+    );
+    expect(screen.getByText('therapist-1 bookable: false')).toBeInTheDocument();
+    expect(screen.queryByText(/agenda of/)).not.toBeInTheDocument();
+  });
+
   test('invites visitors to sign in before booking', async () => {
     mockGetSession.mockResolvedValue(null);
 

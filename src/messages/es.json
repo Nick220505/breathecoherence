@@ -51,7 +51,9 @@
       "PASSWORD_TOO_LONG": "La contraseña es demasiado larga",
       "FAILED_TO_CREATE_USER": "No pudimos crear tu cuenta. Por favor, inténtalo de nuevo.",
       "EmailNotSentError": "No pudimos enviarte el correo para continuar. Inténtalo de nuevo en unos momentos.",
-      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra."
+      "PASSWORD_COMPROMISED": "Esta contraseña aparece en una filtración de datos pública. Elige otra.",
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo.",
+      "BotDetectedError": "No pudimos confirmar que eres una persona, así que no creamos tu cuenta. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
     }
   },
   "LoginForm": {
@@ -70,7 +72,8 @@
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Correo electrónico o contraseña incorrectos",
       "BANNED_USER": "Tu cuenta ha sido suspendida. Por favor, contacta con soporte.",
-      "EmailNotSentError": "No pudimos enviarte el correo con el código. Inténtalo de nuevo en unos momentos."
+      "EmailNotSentError": "No pudimos enviarte el correo con el código. Inténtalo de nuevo en unos momentos.",
+      "TooManyRequestsError": "Demasiados intentos de inicio de sesión. Espera 15 minutos e inténtalo de nuevo, o restablece tu contraseña."
     }
   },
   "TwoStepCodeForm": {
@@ -112,7 +115,8 @@
     "errors": {
       "INVALID_OTP": "Código de verificación inválido",
       "OTP_EXPIRED": "El código de verificación ha expirado. Solicita uno nuevo.",
-      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo.",
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo."
     },
     "alreadyConfirmed": "Este correo ya estaba confirmado. Inicia sesión para continuar.",
     "existingAccount": "Si ya tenías una cuenta con este correo, te enviamos las instrucciones para entrar."
@@ -130,6 +134,10 @@
     "login": "Iniciar sesión",
     "validation": {
       "emailInvalid": "Por favor, introduce una dirección de correo electrónico válida"
+    },
+    "errors": {
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo.",
+      "BotDetectedError": "No pudimos confirmar que eres una persona, así que no enviamos el código. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
     }
   },
   "ResetPasswordPage": {
@@ -504,6 +512,7 @@
     "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
     "TooManyReservationsError": "Ya tienes {maxOrders} pedidos pendientes de pago en nuestro local. Paga uno o pídenos cancelarlo antes de hacer otro.",
     "ReservationTooLargeError": "Puedes reservar hasta {maxUnits} unidades por pedido para pagar en nuestro local. Reduce la cantidad o paga en línea.",
+    "TooManyRequestsError": "Intentaste pagar demasiadas veces, así que no te cobramos. Espera una hora e inténtalo de nuevo.",
     "validation": {
       "nameMin": "El nombre debe tener al menos 2 caracteres",
       "emailInvalid": "Dirección de correo electrónico inválida",
@@ -512,7 +521,8 @@
       "stateRequired": "Elige tu estado",
       "zipInvalid": "Código ZIP inválido (ej., 12345 o 12345-6789)",
       "tooLong": "Este texto es demasiado largo"
-    }
+    },
+    "BotDetectedError": "No pudimos confirmar que eres una persona, así que no te cobramos. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
   },
   "CheckoutGuestNotice": {
     "title": "Inicia sesión para comprar",
@@ -675,7 +685,8 @@
       "USER_ROLE_CHANGED": "Rol",
       "USER_DELETED": "Cuenta eliminada",
       "USER_SUSPENDED": "Cuenta suspendida",
-      "USER_REACTIVATED": "Cuenta reactivada"
+      "USER_REACTIVATED": "Cuenta reactivada",
+      "USER_EMAIL_CHANGED": "Correo de la cuenta"
     },
     "values": {
       "PENDING": "Pendiente",
@@ -1015,6 +1026,7 @@
     "description": "Reserva una cita de una hora de lunes a viernes, entre las 7:00 y las 17:00.",
     "therapistDescription": "Consulta tu agenda, bloquea horas puntuales y define las horas en que atiendes cada semana.",
     "signInToBook": "<link>Inicia sesión</link> para reservar una de las horas disponibles.",
+    "setUpTwoSteps": "Activa el inicio de sesión en dos pasos en <link>Mi cuenta</link> para usar las herramientas del personal.",
     "empty": "Todavía no hay terapeutas con horarios publicados."
   },
   "AppointmentsLoading": {
@@ -1037,7 +1049,8 @@
     "bookingConfirmed": "Tu cita quedó confirmada.",
     "bookingError": "No se pudo reservar la cita. Inténtalo de nuevo.",
     "slotUnavailable": "Este horario acaba de reservarse o ya no está disponible.",
-    "tooManyAppointments": "Ya tienes {count} citas próximas. Asiste a una o cancélala antes de reservar otra."
+    "tooManyAppointments": "Ya tienes {count} citas próximas. Asiste a una o cancélala antes de reservar otra.",
+    "tooManyRequests": "Cambiaste tus citas demasiadas veces hoy. Inténtalo de nuevo mañana o contáctanos."
   },
   "TherapistAgenda": {
     "title": "Mi agenda",
@@ -1217,7 +1230,9 @@
       "InsufficientStockError": "No hay suficiente stock de uno de los productos de tu carrito. Actualiza tu carrito para continuar.",
       "ProductNotFoundError": "Uno de los productos de tu carrito ya no está disponible. Elimínalo para continuar.",
       "CheckoutTotalChangedError": "El precio de tu pedido cambió. Actualizamos tu carrito. Revisa el nuevo total antes de pagar.",
-      "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda."
+      "ProductBaseRequiredError": "A una esencia floral de tu carrito le falta la base. Elimínala y agrégala de nuevo desde la tienda.",
+      "TooManyRequestsError": "Intentaste pagar demasiadas veces, así que no te cobramos. Espera una hora e inténtalo de nuevo.",
+      "BotDetectedError": "No pudimos confirmar que eres una persona, así que no te cobramos. Desactiva tu bloqueador de anuncios o prueba con otro navegador."
     }
   },
   "ProductLoading": {
@@ -1367,7 +1382,8 @@
     "slotUnavailable": "Ese horario ya no está disponible. Elige otro.",
     "saving": "Guardando",
     "cancelled": "Cita cancelada.",
-    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo.",
+    "tooManyRequests": "Cambiaste tus citas demasiadas veces hoy. Inténtalo de nuevo mañana o contáctanos."
   },
   "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reprogramar cita",
@@ -1384,7 +1400,8 @@
     "close": "Cerrar",
     "saving": "Guardando",
     "rescheduled": "Cita reprogramada.",
-    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo."
+    "changeError": "No se pudo actualizar la cita. Inténtalo de nuevo.",
+    "tooManyRequests": "Cambiaste tus citas demasiadas veces hoy. Inténtalo de nuevo mañana o contáctanos."
   },
   "AccountPage": {
     "title": "Mi cuenta",
@@ -1421,6 +1438,9 @@
     "validation": {
       "emailInvalid": "Ingresa un correo electrónico válido.",
       "sameEmail": "Este ya es tu correo electrónico."
+    },
+    "errors": {
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo."
     }
   },
   "ConfirmCurrentEmailForm": {
@@ -1436,7 +1456,8 @@
     "errors": {
       "INVALID_OTP": "Código de confirmación inválido.",
       "OTP_EXPIRED": "El código de confirmación ha expirado. Solicita uno nuevo.",
-      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo."
+      "TOO_MANY_ATTEMPTS": "Demasiados intentos. Solicita un código nuevo.",
+      "TooManyRequestsError": "Ya enviamos varios códigos a este correo. Usa el último o espera una hora e inténtalo de nuevo."
     }
   },
   "ConfirmEmailChangeForm": {
@@ -1479,7 +1500,7 @@
     }
   },
   "TwoStepSignIn": {
-    "required": "Actívalo para abrir el panel de control. Los administradores lo necesitan para proteger los pedidos y los datos de los clientes.",
+    "required": "Actívalo para usar las herramientas del personal. Protege los pedidos, las citas y los datos de los clientes.",
     "enabled": "El inicio de sesión en dos pasos está activado.",
     "disabled": "El inicio de sesión en dos pasos está desactivado.",
     "enable": "Activar",
@@ -1487,7 +1508,7 @@
     "disable": "Desactivar",
     "enableHint": "Escribe tu contraseña para empezar.",
     "newCodesHint": "Los códigos que guardaste antes dejarán de funcionar.",
-    "disableHint": "Para cambiar de teléfono, desactívalo y actívalo de nuevo. Los administradores no pueden abrir el panel mientras esté desactivado.",
+    "disableHint": "Para cambiar de teléfono, desactívalo y actívalo de nuevo. No puedes usar las herramientas del personal mientras esté desactivado.",
     "enabledSuccess": "El inicio de sesión en dos pasos está activado. Cerramos la sesión en tus otros dispositivos.",
     "disabledSuccess": "El inicio de sesión en dos pasos está desactivado."
   },
@@ -1682,6 +1703,12 @@
     "instructions": "Creamos una cuenta de {companyName} para ti con este correo. Para entrar, primero crea tu contraseña: escribe este correo en la página del botón y te enviaremos un código.",
     "createPassword": "Crear mi contraseña",
     "ignore": "Si no esperabas esta cuenta, ignora este correo. Nadie puede entrar sin una contraseña."
+  },
+  "EmailChangedEmail": {
+    "subject": "El correo de tu cuenta de {companyName} cambió",
+    "heading": "Hola, {name}",
+    "explanation": "Un administrador de {companyName} cambió el correo de tu cuenta, así que esta dirección ya no la abre. Entra con el correo nuevo. Por tu seguridad, la sesión se cerró en todos los dispositivos.",
+    "notRequested": "Si no lo pediste, comunícate con nosotros lo antes posible."
   },
   "AccountExistsEmail": {
     "subject": "Ya tienes una cuenta en {companyName}",

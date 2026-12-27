@@ -31,6 +31,7 @@ interface TranslationOptions {
   locale: Locale;
   namespace:
     | 'AccountExistsEmail'
+    | 'EmailChangedEmail'
     | 'EmailLayout'
     | 'InvitationEmail'
     | 'VerificationEmail';
@@ -83,6 +84,12 @@ vi.mock('@/features/activity/service', () => ({
 }));
 vi.mock('@/features/auth/leaked-passwords', () => ({
   isLeakedPassword: () => Promise.resolve(false),
+}));
+vi.mock('@/features/bot-check/service', () => ({
+  botCheckService: { rejectBots: vi.fn() },
+}));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn(), reset: vi.fn() },
 }));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/features/users/repository', () => ({

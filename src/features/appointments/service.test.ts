@@ -4,6 +4,8 @@ import {
   AppointmentEmail,
   getAppointmentEmailSubject,
 } from '@/components/email-templates/appointment-email';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { requestLimitService } from '@/features/request-limits/service';
 import { userService } from '@/features/users/service';
 import { sendEmail } from '@/lib/email';
 
@@ -23,6 +25,9 @@ import type { AppointmentEmailRecord } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
+}));
 vi.mock('@/features/users/service', () => ({
   userService: { updateLocale: vi.fn() },
 }));
@@ -938,4 +943,46 @@ describe('AppointmentService', () => {
       consoleErrorSpy.mockRestore();
     });
   });
+
+  test.each([
+    {
+      change: 'book',
+      request: () =>
+        appointmentService.createBooking(
+          {
+            therapistId: 'therapist-1',
+            appointmentDate: '2027-01-04',
+            hour: 9,
+          },
+          'customer-1',
+          'en',
+        ),
+    },
+    {
+      change: 'cancel',
+      request: () =>
+        appointmentService.manageCustomerBooking({
+          appointmentId: 'appointment-1',
+          customerId: 'customer-1',
+          change: { action: 'cancel' },
+          locale: 'en',
+        }),
+    },
+  ])(
+    'a customer over the limit cannot $change an appointment',
+    async ({ request }) => {
+      vi.mocked(requestLimitService.enforce).mockRejectedValueOnce(
+        new TooManyRequestsError(),
+      );
+
+      await expect(request()).rejects.toThrow(TooManyRequestsError);
+      expect(requestLimitService.enforce).toHaveBeenCalledExactlyOnceWith(
+        'appointment-change',
+        'customer-1',
+      );
+      expect(appointmentRepository.createBooking).not.toHaveBeenCalled();
+      expect(appointmentRepository.cancelBooking).not.toHaveBeenCalled();
+      expect(sendEmail).not.toHaveBeenCalled();
+    },
+  );
 });

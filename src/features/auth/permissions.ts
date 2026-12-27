@@ -5,7 +5,7 @@ import type { UserRole } from './types';
 
 export const userRoles = ['USER', 'EMPLOYEE', 'THERAPIST', 'ADMIN'] as const;
 
-/** An administrator has no more access than a customer until this is false. */
+/** The staff has no more access than a customer until this is false. */
 export function isTwoStepSetupPending({
   role,
   twoFactorEnabled,
@@ -13,7 +13,7 @@ export function isTwoStepSetupPending({
   role?: string | null;
   twoFactorEnabled?: boolean | null;
 }): boolean {
-  return role === 'ADMIN' && !twoFactorEnabled;
+  return Boolean(role) && role !== 'USER' && !twoFactorEnabled;
 }
 
 export const accessControl = createAccessControl({

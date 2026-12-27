@@ -31,8 +31,13 @@ export async function AppointmentsContent() {
   const user = session?.user;
   const therapistId =
     user && hasPermission(user.role, { schedule: ['manage'] }) ? user.id : null;
+  const isSetupPending = session?.isTwoStepSetupPending ?? false;
   const customer =
-    user && hasPermission(user.role, { appointment: ['book'] }) ? user : null;
+    user &&
+    !isSetupPending &&
+    hasPermission(user.role, { appointment: ['book'] })
+      ? user
+      : null;
   const [schedules, slots, therapistAppointments] = await Promise.all([
     appointmentService.getPublicSchedules(),
     appointmentService.getSlotsForWeek(weekStart),
@@ -64,6 +69,20 @@ export async function AppointmentsContent() {
             link: (chunks) => (
               <Link
                 href="/login"
+                className="text-brand font-medium underline underline-offset-4"
+              >
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
+      )}
+      {isSetupPending && (
+        <p className="bg-primary/5 rounded-2xl px-5 py-4">
+          {t.rich('setUpTwoSteps', {
+            link: (chunks) => (
+              <Link
+                href="/account"
                 className="text-brand font-medium underline underline-offset-4"
               >
                 {chunks}

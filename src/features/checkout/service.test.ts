@@ -1,8 +1,12 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { botCheckService } from '@/features/bot-check/service';
 import { OrderEmailSendFailedError } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { requestLimitService } from '@/features/request-limits/service';
 import { PayPalApiError } from '@/lib/paypal/errors';
 
 import {
@@ -18,6 +22,9 @@ const mockCreateTaxCalculation = vi.hoisted(() => vi.fn());
 const mockListTaxLines = vi.hoisted(() => vi.fn());
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/bot-check/service', () => ({
+  botCheckService: { rejectBots: vi.fn() },
+}));
 vi.mock('@/features/orders/service', () => ({
   orderService: {
     create: vi.fn(),
@@ -27,6 +34,9 @@ vi.mock('@/features/orders/service', () => ({
 }));
 vi.mock('@/features/products/service', () => ({
   productService: { validateCartItems: vi.fn() },
+}));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
 }));
 vi.mock('@/lib/stripe', () => ({
   stripe: {
@@ -171,7 +181,7 @@ describe('checkoutService', () => {
 
   describe('getTaxQuote', () => {
     test('gives the tax of the county of delivery', async () => {
-      const taxQuote = await checkoutService.getTaxQuote({
+      const taxQuote = await checkoutService.getTaxQuote('user-1', {
         items: [customBlendItem],
         shippingAddress: {
           address: '1 Main Street',
@@ -183,6 +193,29 @@ describe('checkoutService', () => {
 
       expect(taxQuote).toEqual({ taxCents: 140 });
       expect(orderService.create).not.toHaveBeenCalled();
+      expect(requestLimitService.enforce).toHaveBeenCalledExactlyOnceWith(
+        'tax-calculation',
+        'user-1',
+      );
+    });
+
+    test('does not pay for a calculation over the limit', async () => {
+      vi.mocked(requestLimitService.enforce).mockRejectedValueOnce(
+        new TooManyRequestsError(),
+      );
+
+      await expect(
+        checkoutService.getTaxQuote('user-1', {
+          items: [customBlendItem],
+          shippingAddress: {
+            address: '1 Main Street',
+            city: 'Miami',
+            state: 'FL',
+            postalCode: '33101',
+          },
+        }),
+      ).rejects.toThrow(TooManyRequestsError);
+      expect(mockCreateTaxCalculation).not.toHaveBeenCalled();
     });
   });
 
@@ -335,6 +368,18 @@ describe('checkoutService', () => {
       },
     };
 
+    test('a bot cannot try cards', async () => {
+      vi.mocked(botCheckService.rejectBots).mockRejectedValueOnce(
+        new BotDetectedError(),
+      );
+
+      await expect(
+        checkoutService.createCardPayment('user-1', paymentIntentRequest, 'es'),
+      ).rejects.toThrow(BotDetectedError);
+      expect(orderService.create).not.toHaveBeenCalled();
+      expect(mockCreatePaymentIntent).not.toHaveBeenCalled();
+    });
+
     test('charges the server-side total', async () => {
       mockCreatePaymentIntent.mockResolvedValue({ client_secret: 'secret_1' });
 
@@ -408,6 +453,18 @@ describe('checkoutService', () => {
         orderNotes: 'Ring twice',
       },
     };
+
+    test('a bot cannot create PayPal orders', async () => {
+      vi.mocked(botCheckService.rejectBots).mockRejectedValueOnce(
+        new BotDetectedError(),
+      );
+
+      await expect(
+        checkoutService.createPayPalPayment('user-1', paymentIntentRequest),
+      ).rejects.toThrow(BotDetectedError);
+      expect(orderService.create).not.toHaveBeenCalled();
+      expect(mockPayPalCreateOrder).not.toHaveBeenCalled();
+    });
 
     test('creates the PayPal order with the server-side total and order link', async () => {
       mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');

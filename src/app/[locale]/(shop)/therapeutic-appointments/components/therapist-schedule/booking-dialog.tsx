@@ -72,6 +72,8 @@ export function BookingDialog({
             toast.error(
               t('tooManyAppointments', { count: MAX_UPCOMING_APPOINTMENTS }),
             );
+          } else if (errorResponse.errorCode === 'TooManyRequestsError') {
+            toast.error(t('tooManyRequests'));
           } else {
             toast.error(t('bookingError'));
           }

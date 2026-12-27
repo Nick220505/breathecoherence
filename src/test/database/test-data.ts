@@ -13,11 +13,12 @@ import {
   type Product,
   type ProductInsert,
 } from '@/features/products/schema';
+import { requestCounts } from '@/features/request-limits/schema';
 import { db } from '@/lib/drizzle';
 
 export async function resetDatabase(): Promise<void> {
   await db.execute(
-    sql`truncate table ${activityLogs}, ${users}, ${categories}, ${products} restart identity cascade`,
+    sql`truncate table ${activityLogs}, ${users}, ${categories}, ${products}, ${requestCounts} restart identity cascade`,
   );
 }
 

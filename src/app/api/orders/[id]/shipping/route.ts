@@ -10,6 +10,7 @@ import {
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { checkoutSchema } from '@/features/orders/validators';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 import {
   TaxAddressNotFoundError,
   TaxCalculationFailedError,
@@ -55,6 +56,12 @@ export async function PUT(
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
+    if (error instanceof TooManyRequestsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 429 },
+      );
+    }
     if (error instanceof OrderNotFoundError) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

@@ -12,7 +12,7 @@ import {
   UNREACHABLE_EMAIL_PREFIX,
 } from '../services/settings';
 import { seedOfLife } from '../support/catalog';
-import { db } from '../support/database';
+import { db, useUpRequests } from '../support/database';
 import {
   ACCEPTED_CARD,
   ALREADY_PAID_CARD,
@@ -108,6 +108,21 @@ for (const method of methods) {
     await pay(page, method);
     await expect(
       page.getByText('Please sign in to your account to place your order.'),
+    ).toBeVisible();
+  });
+
+  test(`paying ${method} has a limit for each customer`, async ({
+    page,
+    customer,
+  }) => {
+    await goToCheckoutWith(page, seedOfLife.id);
+    await fillAddress(page);
+    await chooseMethod(page, method);
+    await expect(getAmount(page, seedOfLifeTotals[method])).toBeVisible();
+    await useUpRequests('payment', customer.id);
+    await pay(page, method);
+    await expect(
+      page.getByText(/^You tried to pay too many times/),
     ).toBeVisible();
   });
 

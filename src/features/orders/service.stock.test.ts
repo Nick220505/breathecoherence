@@ -53,6 +53,9 @@ vi.mock('@/features/activity/service', () => ({
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({ appointmentService: {} }));
 vi.mock('@/features/products/service', () => ({ productService: {} }));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
+}));
 vi.mock('@/features/taxes/service', () => ({
   taxService: {
     calculate: () =>

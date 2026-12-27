@@ -3,6 +3,13 @@ export const VERIFICATION_CODE_EXPIRY_SECONDS = 30 * 60;
 export const VERIFICATION_CODE_ALLOWED_ATTEMPTS = 3;
 export const PENDING_REGISTRATION_COOKIE = 'pending_registration';
 export const PENDING_REGISTRATION_EXPIRY_SECONDS = 7 * 24 * 60 * 60;
+export const KNOWN_BROWSER_COOKIE = 'known_browser';
+export const KNOWN_BROWSER_EXPIRY_SECONDS = 365 * 24 * 60 * 60;
+export const CODE_EMAIL_PATHS = [
+  '/sign-up/email',
+  '/email-otp/request-password-reset',
+  '/email-otp/send-verification-otp',
+];
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_NAME_LENGTH = 100;
 export const MAX_PASSWORD_LENGTH = 128;

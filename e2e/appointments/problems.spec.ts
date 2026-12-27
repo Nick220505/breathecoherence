@@ -13,7 +13,11 @@ import {
   nextMonday,
   openNextWeek,
 } from '../support/appointments';
-import { createAppointment, createUser } from '../support/database';
+import {
+  createAppointment,
+  createUser,
+  useUpRequests,
+} from '../support/database';
 import { disconnect } from '../support/network';
 
 const AVAILABILITY = '**/api/therapeutic-appointments/availability*';
@@ -49,6 +53,33 @@ test('nobody books while the hours cannot be checked', async ({
     calendar.getByText(/^Could not refresh availability/),
   ).toBeVisible();
   expect(customer.role).toBe('USER');
+});
+
+test('a customer has a limit of changes', async ({ page, customer }) => {
+  const limitMessage = page.getByText(
+    /^You changed your appointments too many times today/,
+  );
+  const therapist = await createTherapist([9, 10]);
+  await createAppointment({
+    therapistId: therapist.id,
+    customerId: customer.id,
+    appointmentDate: nextMonday,
+    hour: 9,
+  });
+  await useUpRequests('appointment-change', customer.id);
+
+  await page.goto('/en/account');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('button', { name: 'Confirm cancellation' }).click();
+  await expect(limitMessage).toBeVisible();
+
+  await page.goto('/en/account');
+  await page.getByRole('button', { name: 'Reschedule' }).click();
+  const change = page.getByRole('dialog');
+  await change.getByLabel('Date').fill(addCalendarDays(nextMonday, 1));
+  await change.getByLabel('Available time').selectOption('10:00');
+  await change.getByRole('button', { name: 'Confirm new time' }).click();
+  await expect(limitMessage).toBeVisible();
 });
 
 test('changing an appointment explains what went wrong', async ({
@@ -139,9 +170,9 @@ const openAgendaDay = async (page: Page) => {
   await page.getByRole('button', { name: 'Next week' }).first().click();
 };
 
-test('the agenda explains what went wrong', async ({ page, signIn }) => {
+test('the agenda explains what went wrong', async ({ page, signInStaff }) => {
   const therapist = await createTherapist([9, 10]);
-  await signIn(page, therapist);
+  await signInStaff(page, therapist);
   await openAgendaDay(page);
   await page.getByRole('button', { name: 'Monday 09:00, Available' }).click();
   await createAppointment({
@@ -179,7 +210,10 @@ test('the agenda explains what went wrong', async ({ page, signIn }) => {
 test.describe('on a phone', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test('a therapist reads the agenda day by day', async ({ page, signIn }) => {
+  test('a therapist reads the agenda day by day', async ({
+    page,
+    signInStaff,
+  }) => {
     const therapist = await createTherapist([9]);
     const customer = await createUser({ name: 'Carla Customer' });
     const today = getCurrentDateInFlorida();
@@ -193,7 +227,7 @@ test.describe('on a phone', () => {
       appointmentDate: addCalendarDays(firstDay, 7),
       hour: 9,
     });
-    await signIn(page, therapist);
+    await signInStaff(page, therapist);
     await openAgendaDay(page);
     await page.getByRole('button', { name: 'Day', exact: true }).click();
     await expect(page.getByText(customer.email)).toBeVisible();

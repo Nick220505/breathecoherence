@@ -105,6 +105,9 @@ PAYPAL_CLIENT_SECRET="your_paypal_client_secret"
 PAYPAL_WEBHOOK_ID="your_paypal_webhook_id"
 PAYPAL_ENV="sandbox"
 
+# Optional: "on" asks Vercel BotID whether a person sent the request
+NEXT_PUBLIC_BOT_CHECK=""
+
 BLOB_READ_WRITE_TOKEN="your_vercel_blob_read_write_token"
 ```
 
@@ -121,6 +124,7 @@ Notes:
 - `ALERT_EMAIL` receives an email when something fails on the server, such as a payment that could not be confirmed. The same error is sent at most once a day, and nothing is sent without this variable. `VERCEL_ENV`, which Vercel sets, tells the environments apart.
 - When the server starts, `src/lib/environment.ts` checks that every variable is set. A missing one is logged and sent to `ALERT_EMAIL`, but the app keeps working without that feature.
 - `PAYPAL_WEBHOOK_ID` is required for the `/api/paypal/webhooks` endpoint. In the PayPal developer dashboard, open the app of each environment, add a webhook with the URL of that endpoint and the events `PAYMENT.CAPTURE.COMPLETED`, `PAYMENT.CAPTURE.REFUNDED`, `PAYMENT.REFUND.FAILED` and `CUSTOMER.DISPUTE.CREATED`, and copy the ID it gets.
+- `NEXT_PUBLIC_BOT_CHECK=on` checks with Vercel BotID (the free level) that a person, and not a program, creates an account, asks to reset a password or starts a card or PayPal payment. It only works on Vercel, needs a new deployment to change, and is off without it. Turn on OpenID Connect in the security settings of the Vercel project, then try it in Preview first and buy something there: a browser that blocks the script of the check sends no proof, so it cannot pay while the check is on. An outage of the check lets everyone through.
 - `PAYPAL_ENV=live` selects the production PayPal API; leaving it unset or setting any other value uses the PayPal sandbox.
 - Product photos are stored in a public Vercel Blob store. On Vercel, connecting the store to the project adds `BLOB_STORE_ID` and no token is needed. Anywhere else, set `BLOB_READ_WRITE_TOKEN`. There is one store per environment, because replacing a photo deletes the earlier file: `breathecoherence-staging` (Preview) and `breathecoherence-production` (Production). `next.config.ts` lists the host of each store, so a new store needs its host there too. Without a store the app works, but a new photo cannot be saved.
 - `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.

@@ -16,6 +16,10 @@ import {
   type OrderItem,
 } from '@/features/orders/schema';
 import { payments, type PaymentInsert } from '@/features/payments/schema';
+import { requestLimits } from '@/features/request-limits/constants';
+import { getCounter } from '@/features/request-limits/counters';
+import { requestCounts } from '@/features/request-limits/schema';
+import type { LimitedAction } from '@/features/request-limits/types';
 import { getTestDatabaseUrl } from '@/test/database/test-database';
 
 import { PASSWORD } from './users';
@@ -48,6 +52,23 @@ export async function createUser(
     password: await passwordHash,
   });
   return user;
+}
+
+/** The next request of that kind is over the limit of the person. */
+export async function useUpRequests(
+  action: LimitedAction,
+  requester: string,
+): Promise<void> {
+  const [limit] = requestLimits[action];
+  const values = {
+    counter: getCounter(action, requester, limit),
+    requestCount: limit.maxRequests,
+    periodStartedAt: new Date(),
+  };
+  await db
+    .insert(requestCounts)
+    .values(values)
+    .onConflictDoUpdate({ target: requestCounts.counter, set: values });
 }
 
 interface NewOrder extends Partial<Order> {

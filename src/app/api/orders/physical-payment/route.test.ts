@@ -11,6 +11,7 @@ import {
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 
 import { POST } from './route';
 
@@ -133,6 +134,7 @@ describe('Physical payment API Route', () => {
     [new TooManyReservationsError(), 409],
     [new ReservationTooLargeError(), 409],
     [new ProductBaseRequiredError(), 400],
+    [new TooManyRequestsError(), 429],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createPhysicalOrder).mockRejectedValue(error);
 

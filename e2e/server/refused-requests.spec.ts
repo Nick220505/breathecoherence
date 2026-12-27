@@ -8,6 +8,7 @@ import { expect, test } from '../fixtures';
 import { DRAWING_URL, SITE_URL } from '../services/settings';
 import { catalog, essences, seedOfLife } from '../support/catalog';
 import { createOrder, createUser, db } from '../support/database';
+import { turnOnTwoSteps } from '../support/two-step';
 import { PASSWORD } from '../support/users';
 
 const checkout = {
@@ -199,8 +200,6 @@ const signInAs = async (request: APIRequestContext, role: UserRole) => {
   const user = await createUser({
     name: `Test ${role}`,
     role,
-    // An administrator without the second step cannot use the dashboard.
-    twoFactorEnabled: false,
   });
   await expect(
     await request.post('/api/auth/sign-in/email', {
@@ -208,6 +207,7 @@ const signInAs = async (request: APIRequestContext, role: UserRole) => {
       headers: { Origin: SITE_URL },
     }),
   ).toBeOK();
+  if (role !== 'USER') await turnOnTwoSteps(request);
   return user;
 };
 

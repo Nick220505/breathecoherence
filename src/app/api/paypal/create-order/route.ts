@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import { BotDetectedError } from '@/features/bot-check/errors';
 import {
   CheckoutTotalChangedError,
   PayPalPaymentCreationFailedError,
@@ -14,6 +15,7 @@ import {
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 import {
   TaxAddressNotFoundError,
   TaxCalculationFailedError,
@@ -57,6 +59,18 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<PayPalOrderResponse>(payPalOrder);
   } catch (error) {
+    if (error instanceof BotDetectedError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 403 },
+      );
+    }
+    if (error instanceof TooManyRequestsError) {
+      return NextResponse.json<ErrorResponse>(
+        { error: error.message, errorCode: error.name },
+        { status: 429 },
+      );
+    }
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },

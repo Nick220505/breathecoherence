@@ -225,6 +225,20 @@
       "when": 1798244399261,
       "tag": "0031_order_sales_tax",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1798391766389,
+      "tag": "0032_request_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1798392848647,
+      "tag": "0033_staff_email_changes",
+      "breakpoints": true
     }
   ]
 }

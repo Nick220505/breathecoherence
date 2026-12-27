@@ -19,11 +19,14 @@ import {
 import { replaceBrowserServices } from './support/browser-services';
 import { catalog } from './support/catalog';
 import { createUser } from './support/database';
+import { turnOnTwoSteps } from './support/two-step';
 import { getSessionFile, PASSWORD, type StaffRole } from './support/users';
 
 interface Fixtures {
   /** Signs a user in, in the browser window of that page. */
   signIn: (page: Page, user: Pick<User, 'email'>) => Promise<void>;
+  /** The same for the staff, who need the second step to do their work. */
+  signInStaff: (page: Page, user: Pick<User, 'email'>) => Promise<void>;
   /** A new customer that is already signed in on `page`. */
   customer: User;
   /** Opens another browser window, for a visitor or a member of the staff. */
@@ -96,9 +99,16 @@ export const test = base.extend<Fixtures>({
   signIn: async ({}, provide) =>
     provide(async (page, { email }) => {
       const response = await page.request.post('/api/auth/sign-in/email', {
+        headers: { Origin: SITE_URL },
         data: { email, password: PASSWORD },
       });
       await expect(response).toBeOK();
+    }),
+
+  signInStaff: async ({ signIn }, provide) =>
+    provide(async (page, user) => {
+      await signIn(page, user);
+      await turnOnTwoSteps(page.request);
     }),
 
   customer: async ({ page, signIn }, provide) => {

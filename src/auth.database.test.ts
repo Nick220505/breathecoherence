@@ -9,7 +9,11 @@ import { therapeuticAppointments } from '@/features/appointments/schema';
 import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { botCheckService } from '@/features/bot-check/service';
 import { orders } from '@/features/orders/schema';
+import { requestLimits } from '@/features/request-limits/constants';
+import { requestCounts } from '@/features/request-limits/schema';
 import { db } from '@/lib/drizzle';
 import { getAuthenticatorCode } from '@/test/authenticator-app';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
@@ -27,6 +31,10 @@ vi.mock('@/features/auth/leaked-passwords', () => ({
   isLeakedPassword: vi.fn(),
 }));
 
+vi.mock('@/features/bot-check/service', () => ({
+  botCheckService: { rejectBots: vi.fn() },
+}));
+
 vi.mock('@/lib/email', () => ({ sendEmail: mockSendEmail }));
 
 vi.mock('@/components/email-templates/verification-email', () => ({
@@ -38,6 +46,11 @@ vi.mock('@/components/email-templates/verification-email', () => ({
 vi.mock('@/components/email-templates/account-exists-email', () => ({
   getAccountExistsEmailSubject: () => 'account-exists',
   AccountExistsEmail: () => null,
+}));
+
+vi.mock('@/components/email-templates/email-changed-email', () => ({
+  getEmailChangedEmailSubject: () => 'email-changed',
+  EmailChangedEmail: () => null,
 }));
 
 vi.mock('@/components/email-templates/invitation-email', () => ({
@@ -510,37 +523,130 @@ describe('administration', () => {
     );
   });
 
-  test.each([
-    {
-      path: '/admin/ban-user',
-      getBody: (userId: string) => ({ userId }),
-    },
-    {
-      path: '/admin/update-user',
-      getBody: (userId: string) => ({ userId, data: { banned: true } }),
-    },
-  ])(
-    '$path does not suspend a customer with an upcoming appointment',
-    async ({ path, getBody }) => {
-      const { send } = await signInAsAdmin();
-      const customer = await createTestUser('USER');
-      const therapist = await createTestUser('THERAPIST');
-      await db.insert(therapeuticAppointments).values({
-        therapistId: therapist.id,
-        customerId: customer.id,
-        appointmentDate: '2999-01-07',
-        hour: 10,
-        priceCents: 1_000,
-      });
+  test('a customer with an upcoming appointment cannot be suspended', async () => {
+    const { send } = await signInAsAdmin();
+    const customer = await createTestUser('USER');
+    const therapist = await createTestUser('THERAPIST');
+    await db.insert(therapeuticAppointments).values({
+      therapistId: therapist.id,
+      customerId: customer.id,
+      appointmentDate: '2999-01-07',
+      hour: 10,
+      priceCents: 1_000,
+    });
 
-      const { status, answer } = await send(path, getBody(customer.id));
+    const { status, answer } = await send('/admin/ban-user', {
+      userId: customer.id,
+    });
 
-      expect(status).toBe(409);
-      expect(answer.code).toBe('UserHasUpcomingAppointmentsError');
-      expect(await findUser(customer.id)).toMatchObject({ banned: false });
-      expect(await db.$count(activityLogs)).toBe(0);
-    },
-  );
+    expect(status).toBe(409);
+    expect(answer.code).toBe('UserHasUpcomingAppointmentsError');
+    expect(await findUser(customer.id)).toMatchObject({ banned: false });
+    expect(await db.$count(activityLogs)).toBe(0);
+  });
+
+  test.each<object>([
+    { emailVerified: false },
+    { twoFactorEnabled: false },
+    { banned: true },
+    { name: 'New name', createdAt: '2020-01-01' },
+  ])('an administrator cannot write %o in an account', async (data) => {
+    const { send } = await signInAsAdmin();
+    const { user } = await signInAs('EMPLOYEE');
+    const before = await findUser(user.id);
+
+    const update = await send('/admin/update-user', { userId: user.id, data });
+    const creation = await send('/admin/create-user', {
+      name: 'Camila',
+      email: EMAIL,
+      role: 'USER',
+      data,
+    });
+
+    expect([update.status, creation.status]).toEqual([400, 400]);
+    expect(await findUser(user.id)).toEqual(before);
+    expect(await db.$count(users)).toBe(2);
+  });
+
+  test('changing the email of the staff is recorded, announced and closes its sessions', async () => {
+    const { user: admin, send } = await signInAsAdmin();
+    const { user, send: sendAsEmployee } = await signInAs('EMPLOYEE');
+    mockSendEmail.mockClear();
+
+    const { status } = await send('/admin/update-user', {
+      userId: user.id,
+      data: { name: user.name, email: 'New@Example.com', role: 'EMPLOYEE' },
+    });
+
+    expect(status).toBe(200);
+    expect(await db.select().from(activityLogs)).toEqual([
+      expect.objectContaining({
+        action: 'USER_EMAIL_CHANGED',
+        staffId: admin.id,
+        entityId: user.id,
+        entityName: user.name,
+        previousValue: user.email,
+        newValue: 'new@example.com',
+      }),
+    ]);
+    expect(mockSendEmail).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ to: user.email, subject: 'email-changed' }),
+    );
+    expect((await sendAsEmployee('/get-session')).answer).toBeNull();
+    expect((await send('/get-session')).answer).not.toBeNull();
+  });
+
+  test('the activity does not store the addresses of a customer', async () => {
+    const { send } = await signInAsAdmin();
+    const customer = await createTestUser('USER');
+    mockSendEmail.mockRejectedValueOnce(new Error('Resend is down'));
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    const { status } = await send('/admin/update-user', {
+      userId: customer.id,
+      data: { email: EMAIL },
+    });
+
+    expect(status).toBe(200);
+    expect(await db.select().from(activityLogs)).toEqual([
+      expect.objectContaining({
+        action: 'USER_EMAIL_CHANGED',
+        entityName: null,
+        previousValue: null,
+        newValue: null,
+      }),
+    ]);
+    expect(consoleErrorSpy).toHaveBeenCalledOnce();
+    consoleErrorSpy.mockRestore();
+  });
+
+  test('administrators who change their own email stay in this browser', async () => {
+    const { user, send } = await signInAsAdmin();
+
+    await send('/admin/update-user', {
+      userId: user.id,
+      data: { email: EMAIL },
+    });
+
+    expect((await send('/get-session')).answer.user.email).toBe(EMAIL);
+  });
+
+  test('saving the same email changes nothing', async () => {
+    const { send } = await signInAsAdmin();
+    const { user, send: sendAsEmployee } = await signInAs('EMPLOYEE');
+    mockSendEmail.mockClear();
+
+    await send('/admin/update-user', {
+      userId: user.id,
+      data: { name: 'New name', email: user.email },
+    });
+
+    expect(await db.$count(activityLogs)).toBe(0);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect((await sendAsEmployee('/get-session')).answer).not.toBeNull();
+  });
 
   test('the activity of a suspended customer does not store the name', async () => {
     const { send } = await signInAsAdmin();
@@ -705,6 +811,192 @@ describe('two-step sign-in', () => {
 
     expect(answer.twoFactorRedirect).toBe(true);
     expect((await visitor('/get-session')).answer).toBeNull();
+  });
+});
+
+describe('bot check', () => {
+  test.each([
+    { path: '/sign-up/email', body: registration },
+    { path: '/email-otp/request-password-reset', body: { email: EMAIL } },
+  ])('a bot gets no email from $path', async ({ path, body }) => {
+    vi.mocked(botCheckService.rejectBots).mockRejectedValueOnce(
+      new BotDetectedError(),
+    );
+
+    const { status, answer } = await openBrowser()(path, body);
+
+    expect(status).toBe(403);
+    expect(answer).toMatchObject({ code: 'BotDetectedError' });
+    expect(mockSendEmail).not.toHaveBeenCalled();
+    expect(await db.$count(users)).toBe(0);
+  });
+});
+
+describe('request limits', () => {
+  const [{ maxRequests: maxSignIns }] = requestLimits['sign-in'];
+  const [{ maxRequests: maxCodes }] = requestLimits['code-email'];
+  const tooManyRequests = {
+    status: 429,
+    answer: { code: 'TooManyRequestsError' },
+  };
+
+  const guessPassword = async (
+    email: string,
+    attempts: number = maxSignIns,
+  ) => {
+    const answers = [];
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const { status } = await openBrowser()('/sign-in/email', {
+        email,
+        password: `wrong-password-${attempt}`,
+      });
+      answers.push(status);
+    }
+    return answers;
+  };
+
+  test('a password cannot be guessed from many browsers', async () => {
+    const { user } = await signInAs('USER');
+
+    const answers = await guessPassword(user.email);
+    const correct = await openBrowser()('/sign-in/email', {
+      email: user.email.toUpperCase(),
+      password: PASSWORD,
+    });
+
+    expect(new Set(answers)).toEqual(new Set([401]));
+    expect(correct).toMatchObject(tooManyRequests);
+  });
+
+  test('the limit does not reveal which emails have an account', async () => {
+    const { user } = await signInAs('USER');
+
+    await guessPassword(user.email);
+    await guessPassword('nobody@example.com');
+    const [existing] = await guessPassword(user.email, 1);
+    const [unknown] = await guessPassword('nobody@example.com', 1);
+
+    expect(existing).toBe(429);
+    expect(unknown).toBe(429);
+  });
+
+  test('a stranger cannot lock out the browser of the owner', async () => {
+    const { user, send } = await signInAs('USER');
+    const credentials = { email: user.email, password: PASSWORD };
+    await guessPassword(user.email);
+
+    await send('/sign-out', {});
+    const owner = await send('/sign-in/email', credentials);
+    const stranger = await openBrowser()('/sign-in/email', credentials);
+
+    expect(owner.status).toBe(200);
+    expect(stranger).toMatchObject(tooManyRequests);
+  });
+
+  test('a known browser has a limit too, and only for its own account', async () => {
+    const { user, send } = await signInAs('USER');
+    const { user: victim } = await signInAs('USER');
+    const guess = (email: string) =>
+      send('/sign-in/email', { email, password: 'wrong-password' });
+
+    await guessPassword(victim.email);
+    expect(await guess(victim.email)).toMatchObject(tooManyRequests);
+
+    for (let attempt = 0; attempt < maxSignIns; attempt += 1)
+      expect((await guess(user.email)).status).toBe(401);
+    expect(await guess(user.email)).toMatchObject(tooManyRequests);
+  });
+
+  test('a new password opens the account again', async () => {
+    const { user } = await signInAs('USER');
+    await guessPassword(user.email);
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    const password = 'another-password';
+    await visitor('/email-otp/reset-password', {
+      email: user.email,
+      otp,
+      password,
+    });
+
+    const { status } = await visitor('/sign-in/email', {
+      email: user.email,
+      password,
+    });
+
+    expect(status).toBe(200);
+  });
+
+  test('signing in starts the count again', async () => {
+    const { user } = await signInAs('USER');
+    const credentials = { email: user.email, password: PASSWORD };
+
+    await guessPassword(user.email, maxSignIns - 1);
+    expect((await openBrowser()('/sign-in/email', credentials)).status).toBe(
+      200,
+    );
+    const answers = await guessPassword(user.email, maxSignIns - 1);
+
+    expect(new Set(answers)).toEqual(new Set([401]));
+  });
+
+  test('an email receives a few codes in an hour, from any form', async () => {
+    const { user } = await signInAs('USER');
+    const request = (email: string) =>
+      openBrowser()('/email-otp/request-password-reset', { email });
+
+    for (let code = 0; code < maxCodes; code += 1) await request(user.email);
+    mockSendEmail.mockClear();
+
+    const answers = [
+      await request(user.email),
+      await openBrowser()('/email-otp/send-verification-otp', {
+        email: user.email,
+        type: 'email-verification',
+      }),
+      await openBrowser()('/sign-up/email', {
+        ...registration,
+        email: user.email,
+      }),
+    ];
+
+    for (const answer of answers) expect(answer).toMatchObject(tooManyRequests);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  test('signing in without confirming the email counts its codes', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    for (let code = 1; code < maxCodes; code += 1)
+      expect((await openBrowser()('/sign-in/email', signIn)).answer.code).toBe(
+        'EMAIL_NOT_VERIFIED',
+      );
+    mockSendEmail.mockClear();
+
+    const { answer } = await openBrowser()('/sign-in/email', signIn);
+
+    expect(answer.code).toBe('TooManyRequestsError');
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  test('changing the email cannot fill the inbox of somebody else', async () => {
+    const { send } = await signInAs('USER');
+    const requestChange = () =>
+      send('/email-otp/request-email-change', { newEmail: EMAIL, otp: '0' });
+
+    for (let code = 0; code < maxCodes; code += 1)
+      expect((await requestChange()).status).toBe(400);
+
+    expect(await requestChange()).toMatchObject(tooManyRequests);
+  });
+
+  test('the counters do not keep the email', async () => {
+    await openBrowser()('/sign-up/email', registration);
+
+    const counters = await db.select().from(requestCounts);
+
+    expect(counters).not.toHaveLength(0);
+    expect(JSON.stringify(counters)).not.toContain(EMAIL);
   });
 });
 

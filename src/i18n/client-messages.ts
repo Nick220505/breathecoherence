@@ -22,6 +22,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'CustomBlendSection',
   'DashboardLoading',
   'DashboardPage',
+  'EmailChangedEmail',
   'EmailLayout',
   'FeaturedProducts',
   'Footer',

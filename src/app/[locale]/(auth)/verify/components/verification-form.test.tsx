@@ -150,6 +150,20 @@ describe('VerificationForm', () => {
     );
   });
 
+  test('says when the email already received several codes', async () => {
+    const user = userEvent.setup();
+    mockSend.mockResolvedValue({ error: { code: 'TooManyRequestsError' } });
+    render(<VerificationForm email="camila@example.com" />);
+
+    await user.click(screen.getByRole('button', { name: 'resend' }));
+
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'errors.TooManyRequestsError',
+      ),
+    );
+  });
+
   test('says when another code could not be sent', async () => {
     const user = userEvent.setup();
     mockSend.mockRejectedValue(new Error('offline'));

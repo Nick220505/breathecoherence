@@ -97,7 +97,11 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
         });
 
         if (error) {
-          toast.error(t('resendError'));
+          toast.error(
+            error.code && t.has(`errors.${error.code}`)
+              ? t(`errors.${error.code}`)
+              : t('resendError'),
+          );
           return;
         }
 

@@ -1,11 +1,15 @@
 import type { Page } from '@playwright/test';
 
+import { requestLimits } from '@/features/request-limits/constants';
+
 import { expect, test } from '../fixtures';
 import { SITE_URL } from '../services/settings';
+import { getAddressHeaders } from '../support/address';
 import { getAuthenticatorCode } from '../support/authenticator';
 import { createUser } from '../support/database';
 import { disconnect } from '../support/network';
 import { waitForCode } from '../support/services';
+import { turnOnTwoSteps } from '../support/two-step';
 import { PASSWORD } from '../support/users';
 
 const fillSignInForm = async (page: Page, email: string) => {
@@ -59,6 +63,39 @@ test('signing in explains that the server did not answer', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('the forms explain the limits of an account', async ({ page }) => {
+  const { email } = await createUser({ name: 'Lucas Locked' });
+  const guess = () =>
+    page.request.post('/api/auth/sign-in/email', {
+      headers: { Origin: SITE_URL, ...getAddressHeaders() },
+      data: { email, password: 'wrong-password' },
+    });
+  const [{ maxRequests: maxSignIns }] = requestLimits['sign-in'];
+  for (let attempt = 0; attempt < maxSignIns; attempt += 1)
+    expect((await guess()).status()).toBe(401);
+
+  await fillSignInForm(page, email);
+  await expect(page.getByText(/^Too many attempts to sign in/)).toBeVisible();
+
+  const [{ maxRequests: maxCodes }] = requestLimits['code-email'];
+  for (let code = 0; code < maxCodes; code += 1)
+    await expect(
+      await page.request.post('/api/auth/email-otp/request-password-reset', {
+        headers: { Origin: SITE_URL, ...getAddressHeaders() },
+        data: { email },
+      }),
+    ).toBeOK();
+  await page.goto('/en/forgot-password');
+  await page
+    .getByRole('main')
+    .getByRole('textbox', { name: 'Email' })
+    .fill(email);
+  await page.getByRole('button', { name: 'Send Reset Code' }).click();
+  await expect(
+    page.getByText(/^We already sent several codes to this email/),
+  ).toBeVisible();
+});
+
 test('resetting a password explains what is wrong', async ({ page }) => {
   const { email } = await createUser({ name: 'Flora Forgot' });
   await page.goto('/en/forgot-password');
@@ -104,19 +141,7 @@ test('the second step accepts the code of the app', async ({
   const employee = await createUser({ name: 'Elsa', role: 'EMPLOYEE' });
   const setupPage = await openWindow();
   await signIn(setupPage, employee);
-  const response = await setupPage.request.post('/api/auth/two-factor/enable', {
-    headers: { Origin: SITE_URL },
-    data: { password: PASSWORD },
-  });
-  await expect(response).toBeOK();
-  const { totpURI }: { totpURI: string } = await response.json();
-  const key = new URL(totpURI).searchParams.get('secret') ?? '';
-  await expect(
-    await setupPage.request.post('/api/auth/two-factor/verify-totp', {
-      headers: { Origin: SITE_URL },
-      data: { code: getAuthenticatorCode(key) },
-    }),
-  ).toBeOK();
+  const key = await turnOnTwoSteps(setupPage.request);
 
   await fillSignInForm(page, employee.email);
   await expect(
