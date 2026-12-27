@@ -4,7 +4,16 @@ import createNextIntlPlugin from 'next-intl/plugin';
 
 import { buildScriptPolicy } from './src/lib/script-policy';
 
-const withNextIntl = createNextIntlPlugin();
+const withNextIntl = createNextIntlPlugin({
+  experimental: {
+    messages: {
+      path: './src/messages',
+      format: 'json',
+      locales: 'infer',
+      precompile: true,
+    },
+  },
+});
 
 const stagingPhotosUrl =
   'https://wbym38f3xx6p9res.public.blob.vercel-storage.com/products/**';
