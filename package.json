@@ -111,5 +111,12 @@
     "@esbuild-kit/core-utils": {
       "esbuild": "^0.25.12"
     }
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "@swc/core": false,
+    "core-js": false,
+    "esbuild": false,
+    "fsevents": false
   }
 }
