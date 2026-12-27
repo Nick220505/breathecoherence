@@ -9,6 +9,7 @@ import { FormError } from '@/components/form-error';
 import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { MAX_NAME_LENGTH } from '@/features/auth/constants';
 import { registerSchema, type Register } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -87,6 +88,7 @@ export function RegisterForm() {
       <TextField
         control={form.control}
         name="name"
+        maxLength={MAX_NAME_LENGTH}
         label={t('name')}
         autoComplete="name"
         disabled={isPending}

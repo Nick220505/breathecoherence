@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { userRoles } from '@/features/auth/permissions';
+import { nameSchema } from '@/features/auth/validators';
 import { routing } from '@/i18n/routing';
 
 const MAX_SUSPENSION_REASON_LENGTH = 200;
@@ -9,7 +10,7 @@ const roleSchema = z.enum(userRoles);
 export const localeSchema = z.enum(routing.locales);
 
 export const createUserSchema = z.object({
-  name: z.string().trim().min(1),
+  name: nameSchema,
   email: z.email(),
   role: roleSchema,
 });
@@ -17,7 +18,7 @@ export const createUserSchema = z.object({
 export type CreateUser = z.infer<typeof createUserSchema>;
 
 export const updateUserSchema = z.object({
-  name: z.string().trim().min(1),
+  name: nameSchema,
   email: z.email(),
   role: roleSchema,
 });
@@ -57,7 +58,7 @@ export const removeUserSchema = z.object({
 export type RemoveUser = z.infer<typeof removeUserSchema>;
 
 export const updateProfileSchema = z.object({
-  name: z.string().trim().min(1),
+  name: nameSchema,
 });
 
 export type UpdateProfile = z.infer<typeof updateProfileSchema>;

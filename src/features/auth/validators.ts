@@ -1,11 +1,13 @@
 import { z } from 'zod';
 
 import {
+  MAX_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   VERIFICATION_CODE_LENGTH,
 } from './constants';
 
+export const nameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH);
 const passwordSchema = z.string().min(MIN_PASSWORD_LENGTH);
 export const newPasswordSchema = passwordSchema.max(MAX_PASSWORD_LENGTH);
 const verificationCodeSchema = z.string().length(VERIFICATION_CODE_LENGTH);
@@ -31,7 +33,7 @@ export type CurrentPassword = z.infer<typeof currentPasswordSchema>;
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(1),
+    name: nameSchema,
     email: z.email(),
     password: passwordSchema,
     confirmPassword: passwordSchema,
@@ -43,7 +45,7 @@ export const registerSchema = z
 export type Register = z.infer<typeof registerSchema>;
 
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1),
+  name: nameSchema,
   email: z.email(),
   password: newPasswordSchema,
 });

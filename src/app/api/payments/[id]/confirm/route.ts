@@ -4,6 +4,7 @@ import { authService } from '@/features/auth/service';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
@@ -57,7 +58,10 @@ export async function POST(
         { status: 404 },
       );
     }
-    if (error instanceof InsufficientStockError) {
+    if (
+      error instanceof InsufficientStockError ||
+      error instanceof PaymentAmountMismatchError
+    ) {
       return NextResponse.json<ErrorResponse>(
         { error: error.message, errorCode: error.name },
         { status: 409 },

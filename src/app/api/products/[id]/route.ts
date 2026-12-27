@@ -11,6 +11,7 @@ import {
 } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
+import type { PublicProduct } from '@/features/products/types';
 import {
   updateProductSchema,
   updateProductStatusSchema,
@@ -23,7 +24,7 @@ import type { ErrorResponse } from '@/lib/types';
  * Get product by ID
  * @description Retrieve a single product on sale by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
- * @response Product
+ * @response PublicProduct
  * @responseDescription Product details
  * @openapi
  */
@@ -37,7 +38,7 @@ export async function GET(
 
     const product = await productService.getActiveById(id, locale);
 
-    return NextResponse.json<Product>(product);
+    return NextResponse.json<PublicProduct>(product);
   } catch (error) {
     if (error instanceof ProductNotFoundError) {
       return NextResponse.json<ErrorResponse>(

@@ -4,6 +4,7 @@ export const VERIFICATION_CODE_ALLOWED_ATTEMPTS = 3;
 export const PENDING_REGISTRATION_COOKIE = 'pending_registration';
 export const PENDING_REGISTRATION_EXPIRY_SECONDS = 7 * 24 * 60 * 60;
 export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_NAME_LENGTH = 100;
 export const MAX_PASSWORD_LENGTH = 128;
 export const UNUSED_AUTH_PATHS = [
   '/account-info',

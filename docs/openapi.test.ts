@@ -8,7 +8,7 @@ import { categories } from '../src/features/categories/schema';
 import { products } from '../src/features/products/schema';
 import handwrittenSpec from './openapi-schemas.json';
 
-const specPath = path.resolve(import.meta.dirname, '../public/openapi.json');
+const specPath = path.resolve(import.meta.dirname, './openapi.json');
 const referencePattern = /"\$ref":\s*"#\/([^"]+)"/g;
 
 const columnSchemas: Record<string, object> = {
@@ -34,6 +34,17 @@ const getTableSchema = (table: Table) => {
     required: columns.map(([name]) => name),
   };
 };
+
+const withoutColumn = (
+  { properties, required, ...schema }: ReturnType<typeof getTableSchema>,
+  column: string,
+) => ({
+  ...schema,
+  properties: Object.fromEntries(
+    Object.entries(properties).filter(([name]) => name !== column),
+  ),
+  required: required.filter((name) => name !== column),
+});
 
 const hasDefinition = (spec: unknown, reference: string) => {
   let node = spec;
@@ -65,6 +76,7 @@ describe('OpenAPI specification', () => {
     expect(handwrittenSpec.components.schemas).toEqual({
       Category: getTableSchema(categories),
       Product: getTableSchema(products),
+      PublicProduct: withoutColumn(getTableSchema(products), 'minStock'),
     });
   });
 });

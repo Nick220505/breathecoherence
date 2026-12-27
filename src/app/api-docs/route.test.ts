@@ -7,20 +7,20 @@ afterEach(() => {
 });
 
 describe('API documentation page', () => {
-  test('does not exist in production', () => {
+  test('does not exist in production', async () => {
     vi.stubEnv('NODE_ENV', 'production');
 
-    expect(GET().status).toBe(404);
+    expect((await GET()).status).toBe(404);
   });
 
   test('shows the description of the API during development', async () => {
     vi.stubEnv('NODE_ENV', 'development');
 
-    const response = GET();
+    const response = await GET();
     const html = await response.text();
 
     expect(response.status).toBe(200);
     expect(html).toContain('BreatheCoherence API');
-    expect(html).toContain('/openapi.json');
+    expect(html).toContain('Confirm a card payment');
   });
 });

@@ -4,6 +4,7 @@ import type { Locale } from 'next-intl';
 import type Stripe from 'stripe';
 
 import { hasPermission } from '@/features/auth/permissions';
+import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
 import { getOrderReceipt } from '@/features/checkout/pricing';
 import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
@@ -87,8 +88,9 @@ export const paymentService = {
     );
 
     if (paymentIntent.status === 'succeeded') {
-      const paidOrder = await confirmPayment(
-        toCardPayment(paymentIntent, metadata.orderId),
+      const paidOrder = await confirmCardPayment(
+        paymentIntent,
+        metadata.orderId,
       );
 
       try {
@@ -242,7 +244,7 @@ export const paymentService = {
     try {
       event = stripe.webhooks.constructEvent(payload, signature, webhookSecret);
     } catch (error) {
-      reportError('Webhook signature verification failed:', error);
+      console.warn('Webhook signature verification failed:', error);
       throw new InvalidWebhookSignatureError();
     }
 
@@ -280,7 +282,7 @@ export const paymentService = {
       body: payload,
     });
     if (!isAuthentic) {
-      reportError('PayPal webhook signature verification failed');
+      console.warn('PayPal webhook signature verification failed');
       throw new InvalidWebhookSignatureError();
     }
 
@@ -323,11 +325,10 @@ export const paymentService = {
     }
 
     try {
-      const order = await confirmPayment(
-        toCardPayment(paymentIntent, metadata.orderId),
-      );
+      const order = await confirmCardPayment(paymentIntent, metadata.orderId);
       await this.sendCardConfirmationEmail(order, metadata);
     } catch (error) {
+      if (error instanceof PaymentAmountMismatchError) return;
       if (error instanceof OrderNotFoundError) {
         reportError(
           `Stripe payment succeeded for missing order ${metadata.orderId} (payment intent ${paymentIntent.id}); manual review required.`,
@@ -597,6 +598,23 @@ const confirmPayment = async (
     reportError(
       `${payment.provider} payment ${payment.providerPaymentId} arrived for the cancelled order ${paidOrder.id}. Refund it in the dashboard of the provider.`,
     );
+  return paidOrder;
+};
+
+const confirmCardPayment = async (
+  paymentIntent: Stripe.PaymentIntent,
+  orderId: string,
+): Promise<OrderWithItemsAndProducts> => {
+  const { totalCents } = await orderService.getById(orderId);
+  const { id, amount_received: amountCents, currency } = paymentIntent;
+  if (currency !== CARD_PAYMENT_CURRENCY || amountCents !== totalCents) {
+    reportError(
+      `Card payment ${id} does not match the total of order ${orderId}; manual review required.`,
+    );
+    throw new PaymentAmountMismatchError();
+  }
+
+  const paidOrder = await confirmPayment(toCardPayment(paymentIntent, orderId));
   return paidOrder;
 };
 

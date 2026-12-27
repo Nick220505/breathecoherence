@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { MAX_NAME_LENGTH } from '@/features/auth/constants';
 import type { CreateUser } from '@/features/users/validators';
 
 export function UserFormFields() {
@@ -28,6 +29,7 @@ export function UserFormFields() {
       <TextField
         control={form.control}
         name="name"
+        maxLength={MAX_NAME_LENGTH}
         label={t('name')}
         placeholder={t('placeholder.name')}
       />

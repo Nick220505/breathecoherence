@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
   PaymentOrderNotFoundError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
@@ -87,6 +88,7 @@ describe('Payments [id] confirm API Route', () => {
     [new PaymentOrderNotFoundError(), 404],
     [new OrderNotFoundError(), 404],
     [new InsufficientStockError(), 409],
+    [new PaymentAmountMismatchError(), 409],
   ])('maps %s to status %i', async (error, status) => {
     vi.mocked(paymentService.confirmCardPayment).mockRejectedValue(error);
 

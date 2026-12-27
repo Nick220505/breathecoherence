@@ -13,7 +13,7 @@ export default defineConfig({
   schemaType: 'zod',
   schemaFiles: ['./docs/openapi-schemas.json'],
   outputFile: 'openapi.json',
-  outputDir: './public',
+  outputDir: './docs',
   docsUrl: 'api-docs',
   includeOpenApiRoutes: false,
   ignoreRoutes: [],

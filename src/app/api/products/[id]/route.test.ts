@@ -43,7 +43,6 @@ describe('Products [id] API Route', () => {
       description: 'Product description',
       priceCents: 10_000,
       stock: 10,
-      minStock: 5,
       isActive: true,
       categoryId: 'cat-1',
       imageUrl: null,

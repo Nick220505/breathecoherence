@@ -31,7 +31,9 @@ export function ChatMessage({ message }: ChatMessageProps) {
         )}
       >
         <div className="space-y-2 wrap-break-word [&_a]:underline [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5">
-          <ReactMarkdown>{message.content}</ReactMarkdown>
+          <ReactMarkdown disallowedElements={['img']}>
+            {message.content}
+          </ReactMarkdown>
         </div>
         {message.products && message.products.length > 0 && (
           <div className="mt-4 space-y-2">

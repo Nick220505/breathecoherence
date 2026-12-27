@@ -149,9 +149,9 @@ const buildPaymentIntent = (
 ): Stripe.PaymentIntent => ({
   id: 'pi_123',
   object: 'payment_intent',
-  amount: 1000,
+  amount: 2125,
   amount_capturable: 0,
-  amount_received: 1000,
+  amount_received: 2125,
   application: null,
   application_fee_amount: null,
   automatic_payment_methods: {
@@ -244,8 +244,29 @@ describe('paymentService.handlePaymentIntentSucceeded', () => {
       orderId: 'order-1',
       provider: 'STRIPE',
       providerPaymentId: 'pi_123',
-      amountCents: 1000,
+      amountCents: 2125,
     });
+  });
+
+  test.each<Partial<Stripe.PaymentIntent>>([
+    { amount_received: 2124 },
+    { currency: 'eur' },
+  ])('does not confirm the order when the payment is %o', async (change) => {
+    const consoleErrorSpy = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => {});
+
+    await paymentService.handlePaymentIntentSucceeded({
+      ...buildPaymentIntent({ orderId: 'order-1' }),
+      ...change,
+    });
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      'Card payment pi_123 does not match the total of order order-1; manual review required.',
+    );
+    expect(paymentRepository.create).not.toHaveBeenCalled();
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    consoleErrorSpy.mockRestore();
   });
 
   test('sends the confirmation email when a customer email is provided', async () => {
@@ -540,13 +561,15 @@ describe('paymentService.confirmCardPayment', () => {
       id: 'pi_123',
       status: 'succeeded',
       amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { orderId: 'order-1', userId: 'user-1' },
     });
     vi.mocked(orderService.confirmOnlinePayment).mockResolvedValue(
       buildOrder(storedDeliveryDetails),
     );
     vi.mocked(orderService.getById).mockResolvedValue(
-      buildOrder({ totalCents: 2253, confirmationEmailSentAt: new Date() }),
+      buildOrder({ confirmationEmailSentAt: new Date() }),
     );
     vi.mocked(orderService.sendOrderConfirmationEmail).mockResolvedValue();
   });
@@ -564,8 +587,8 @@ describe('paymentService.confirmCardPayment', () => {
         orderId: 'order-1',
         status: 'PAID',
         subtotalCents: 2125,
-        taxCents: 128,
-        totalCents: 2253,
+        taxCents: 0,
+        totalCents: 2125,
         isConfirmationEmailSent: true,
       },
     });
@@ -576,7 +599,9 @@ describe('paymentService.confirmCardPayment', () => {
     mockRetrieve.mockResolvedValue({
       id: 'pi_123',
       status: 'succeeded',
-      amount: 2253,
+      amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { orderId: 'order-1', userId: 'user-1', locale: 'es' },
     });
 
@@ -615,6 +640,8 @@ describe('paymentService.confirmCardPayment', () => {
       id: 'pi_123',
       status: 'processing',
       amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { orderId: 'order-1', userId: 'user-1' },
     });
 
@@ -624,11 +651,25 @@ describe('paymentService.confirmCardPayment', () => {
     expect(orderService.sendOrderConfirmationEmail).not.toHaveBeenCalled();
   });
 
+  test('rejects a payment that does not match the total of the order', async () => {
+    vi.mocked(orderService.getById).mockResolvedValue(
+      buildOrder({ totalCents: 2253 }),
+    );
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(
+      paymentService.confirmCardPayment('pi_123', owner),
+    ).rejects.toThrow(PaymentAmountMismatchError);
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+  });
+
   test('denies a non-admin who does not own the payment', async () => {
     mockRetrieve.mockResolvedValue({
       id: 'pi_123',
       status: 'succeeded',
       amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { orderId: 'order-1', userId: 'someone-else' },
     });
 
@@ -643,6 +684,8 @@ describe('paymentService.confirmCardPayment', () => {
       id: 'pi_123',
       status: 'succeeded',
       amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { orderId: 'order-1' },
     });
 
@@ -656,6 +699,8 @@ describe('paymentService.confirmCardPayment', () => {
       id: 'pi_123',
       status: 'succeeded',
       amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { orderId: 'order-1', userId: 'someone-else' },
     });
 
@@ -672,6 +717,8 @@ describe('paymentService.confirmCardPayment', () => {
       id: 'pi_123',
       status: 'succeeded',
       amount: 2125,
+      amount_received: 2125,
+      currency: 'usd',
       metadata: { userId: 'user-1' },
     });
 
@@ -709,15 +756,19 @@ describe('paymentService.processWebhook', () => {
     mockConstructEvent.mockImplementation(() => {
       throw new Error('No signatures found matching the expected signature');
     });
-    const consoleErrorSpy = vi
-      .spyOn(console, 'error')
+    const consoleErrorSpy = vi.spyOn(console, 'error');
+    const consoleWarnSpy = vi
+      .spyOn(console, 'warn')
       .mockImplementation(() => {});
 
     await expect(
       paymentService.processWebhook('{}', 'bad-signature'),
     ).rejects.toThrow(InvalidWebhookSignatureError);
     expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(consoleWarnSpy).toHaveBeenCalledOnce();
+    expect(consoleErrorSpy).not.toHaveBeenCalled();
 
+    consoleWarnSpy.mockRestore();
     consoleErrorSpy.mockRestore();
   });
 
@@ -1428,6 +1479,7 @@ describe('paymentService.processPayPalWebhook', () => {
 
   test('changes nothing when PayPal did not sign the event', async () => {
     mockIsWebhookAuthentic.mockResolvedValue(false);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
 
     await expect(
       paymentService.processPayPalWebhook(captureCompleted, signature),
