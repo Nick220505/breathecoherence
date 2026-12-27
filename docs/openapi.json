@@ -36,14 +36,7 @@
           },
           "data": {
             "type": "object",
-            "properties": {
-              "name": {
-                "$ref": "#/components/schemas/nameSchema"
-              },
-              "role": {
-                "$ref": "#/components/schemas/roleSchema"
-              }
-            }
+            "additionalProperties": false
           }
         },
         "required": ["userId", "data"]
@@ -1308,6 +1301,17 @@
         "type": "string",
         "minLength": 8,
         "maxLength": 128
+      },
+      "newUserFieldsSchema": {
+        "type": "object",
+        "properties": {
+          "emailVerified": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["emailVerified"],
+        "additionalProperties": false
       },
       "Notification": {
         "anyOf": [
