@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { del, put } from '@vercel/blob';
 import postgres from 'postgres';
 
+import { getVerifiedDatabaseUrl } from '../src/lib/database-url';
+
 const ENCODED_IMAGE_PATTERN = /^data:(image\/(png|jpeg|webp));base64,(.+)$/;
 const ONE_YEAR_IN_SECONDS = 365 * 24 * 60 * 60;
 
@@ -16,7 +18,7 @@ const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) throw new Error('Missing DATABASE_URL environment variable');
 
 const shouldApply = process.argv.includes('--apply');
-const sql = postgres(databaseUrl, { max: 1 });
+const sql = postgres(getVerifiedDatabaseUrl(databaseUrl), { max: 1 });
 
 const isSameFile = async (url: string, content: Buffer) => {
   const response = await fetch(url);

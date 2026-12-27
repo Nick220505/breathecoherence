@@ -84,7 +84,9 @@ npm 11.16 or newer: an older one ignores part of it.
 Create a `.env.local` file with the variables used by the current codebase:
 
 ```bash
-DATABASE_URL="postgresql://user:password@host:port/database?sslmode=require"
+DATABASE_URL="postgresql://user:password@host:port/database?sslmode=verify-full"
+# Optional: the owner of the tables, only for migrations
+MIGRATION_DATABASE_URL=""
 
 BETTER_AUTH_SECRET="generate_with_openssl_rand_base64_32"
 
@@ -135,6 +137,21 @@ Database access in this project is handled through Drizzle:
 - Schemas: `src/features/**/schema.ts`
 - Migration output: `src/drizzle/migrations`
 - Drizzle config: `drizzle.config.ts`
+
+The certificate of a remote database is always checked, whatever `sslmode` says
+(`src/lib/database-url.ts`).
+
+`docs/database-roles.sql` creates a role for the app that can read and write rows
+but cannot change tables or edit the activity log. To use it, once per
+environment:
+
+1. Run the script with the role that owns the tables and your own password.
+2. Set `MIGRATION_DATABASE_URL` to the current value of `DATABASE_URL`.
+3. Change the user and the password of `DATABASE_URL` to the new role.
+
+Migrations use `MIGRATION_DATABASE_URL`, and `DATABASE_URL` when it is empty.
+Vercel also shows that variable to the running app, so the role protects from a
+harmful query, not from someone who can read the environment variables.
 
 Run the existing database commands from `package.json`:
 
