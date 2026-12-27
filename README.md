@@ -124,7 +124,7 @@ Notes:
 - `PAYPAL_ENV=live` selects the production PayPal API; leaving it unset or setting any other value uses the PayPal sandbox.
 - Product photos are stored in a public Vercel Blob store. On Vercel, connecting the store to the project adds `BLOB_STORE_ID` and no token is needed. Anywhere else, set `BLOB_READ_WRITE_TOKEN`. There is one store per environment, because replacing a photo deletes the earlier file: `breathecoherence-staging` (Preview) and `breathecoherence-production` (Production). `next.config.ts` lists the host of each store, so a new store needs its host there too. Without a store the app works, but a new photo cannot be saved.
 - `BETTER_AUTH_SECRET` signs and encrypts sessions. Generate it with `openssl rand -base64 32` and use a different value per environment.
-- The auth base URL is not an environment variable. Better Auth derives it from the request host, which must match `AUTH_ALLOWED_HOSTS` in `src/features/auth/constants.ts` (production, staging and localhost).
+- The auth base URL is not an environment variable. Better Auth derives it from the request host, which must match the hosts of its environment in `AUTH_ALLOWED_HOSTS` (`src/features/auth/constants.ts`). `VERCEL_ENV` chooses the environment: `production`, `preview` (staging) or, when it is empty, a computer in development.
 - `GEMINI_API_KEY` is a server-only secret (no `NEXT_PUBLIC_` prefix). It must never be exposed to the client bundle; `src/lib/gemini.ts` is guarded with `import 'server-only'`.
 
 ### Database Workflow

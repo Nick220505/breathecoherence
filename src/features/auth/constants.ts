@@ -43,8 +43,9 @@ export const UNUSED_AUTH_PATHS = [
   '/verify-email',
   '/verify-password',
 ];
-export const AUTH_ALLOWED_HOSTS = [
-  'www.breathecoherence.com',
-  'breathecoherence-stg.vercel.app',
-  'localhost:*',
-];
+/** Each environment trusts only its own pages, so none can act on another one. */
+export const AUTH_ALLOWED_HOSTS = {
+  production: ['www.breathecoherence.com'],
+  preview: ['breathecoherence-stg.vercel.app'],
+  development: ['localhost:*'],
+};
