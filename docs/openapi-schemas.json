@@ -48,6 +48,33 @@
           "updatedAt",
           "categoryId"
         ]
+      },
+      "PublicProduct": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "priceCents": { "type": "integer" },
+          "stock": { "type": "integer" },
+          "isActive": { "type": "boolean" },
+          "imageUrl": { "type": "string", "nullable": true },
+          "createdAt": { "type": "string", "format": "date-time" },
+          "updatedAt": { "type": "string", "format": "date-time" },
+          "categoryId": { "type": "string" }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "priceCents",
+          "stock",
+          "isActive",
+          "imageUrl",
+          "createdAt",
+          "updatedAt",
+          "categoryId"
+        ]
       }
     }
   }

@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import { MAX_NAME_LENGTH } from '@/features/auth/constants';
+
 import {
   createUserSchema,
   removeUserSchema,
@@ -24,6 +26,17 @@ describe('User Validators', () => {
       if (result.success) {
         expect(result.data).toEqual(validData);
       }
+    });
+
+    test('rejects a name longer than the limit', () => {
+      const name = 'a'.repeat(MAX_NAME_LENGTH);
+
+      expect(createUserSchema.safeParse({ ...validData, name }).success).toBe(
+        true,
+      );
+      expect(
+        createUserSchema.safeParse({ ...validData, name: `${name}a` }).success,
+      ).toBe(false);
     });
 
     test.each(['USER', 'EMPLOYEE', 'ADMIN'])('accepts the %s role', (role) => {

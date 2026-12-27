@@ -23,6 +23,7 @@ const getPayment = (orderId: string, metadata = {}) => ({
   id: `pi_${crypto.randomUUID()}`,
   amount: 2_120,
   amount_received: 2_120,
+  currency: 'usd',
   status: 'succeeded',
   metadata: { orderId, ...metadata },
 });
@@ -91,6 +92,19 @@ test('a payment for a missing, cancelled or sold out order is accepted', async (
     ).toBeOK();
   expect((await getOrder(cancelled.id)).status).toBe('CANCELLED');
   expect((await getOrder(soldOut.id)).status).toBe('PENDING');
+});
+
+test('a card payment with another amount does not pay the order', async ({
+  request,
+}) => {
+  const order = await createPendingOrder();
+  await expect(
+    await sendStripeNotice(request, 'payment_intent.succeeded', {
+      ...getPayment(order.id),
+      amount_received: 100,
+    }),
+  ).toBeOK();
+  expect((await getOrder(order.id)).status).toBe('PENDING');
 });
 
 const createPayPalOrder = async (

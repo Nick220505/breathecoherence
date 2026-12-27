@@ -19,7 +19,13 @@ interface TextFieldProps<
   SubmittedValues,
 > extends Pick<
   React.ComponentProps<typeof Input>,
-  'type' | 'autoComplete' | 'placeholder' | 'disabled' | 'min' | 'step'
+  | 'type'
+  | 'autoComplete'
+  | 'placeholder'
+  | 'disabled'
+  | 'min'
+  | 'step'
+  | 'maxLength'
 > {
   control: Control<Values, unknown, SubmittedValues>;
   name: FieldPath<Values>;

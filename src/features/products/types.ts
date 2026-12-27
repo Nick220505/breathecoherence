@@ -10,6 +10,8 @@ export type LocalizedProduct = Product & {
   category: LocalizedCategory | null;
 };
 
+export type PublicProduct = Omit<LocalizedProduct, 'minStock'>;
+
 export type CatalogProductWithCategory = Pick<
   ProductWithCategory,
   | 'id'

@@ -336,6 +336,7 @@ describe('ProductService', () => {
       const result = await productService.getActiveById('product-1', 'en');
 
       expect(result.id).toBe('product-1');
+      expect(result).not.toHaveProperty('minStock');
     });
 
     test('treats an inactive product as missing', async () => {

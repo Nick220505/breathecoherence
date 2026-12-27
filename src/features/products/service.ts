@@ -39,6 +39,7 @@ import type {
   ProductStockInfo,
   ProductStockLevel,
   ProductWithCategory,
+  PublicProduct,
   ValidatedCartItem,
 } from './types';
 import type {
@@ -53,6 +54,33 @@ interface ProductActivityInput {
   product: Product;
   stockChange: UpdateProduct['stockChange'];
 }
+
+/** Leaves out what only the staff needs, such as the minimum stock. */
+const toPublicProduct = ({
+  id,
+  name,
+  description,
+  priceCents,
+  stock,
+  isActive,
+  imageUrl,
+  createdAt,
+  updatedAt,
+  categoryId,
+  category,
+}: LocalizedProduct): PublicProduct => ({
+  id,
+  name,
+  description,
+  priceCents,
+  stock,
+  isActive,
+  imageUrl,
+  createdAt,
+  updatedAt,
+  categoryId,
+  category,
+});
 
 const getProductActivity = ({
   staffId,
@@ -240,10 +268,10 @@ export const productService = {
     return translatedProduct;
   },
 
-  async getActiveById(id: string, locale: string): Promise<LocalizedProduct> {
+  async getActiveById(id: string, locale: string): Promise<PublicProduct> {
     const product = await this.getById(id, locale);
     if (!product.isActive) throw new ProductNotFoundError();
-    return product;
+    return toPublicProduct(product);
   },
 
   async getByIdWithStock(id: string): Promise<ProductStockInfo> {

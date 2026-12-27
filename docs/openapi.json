@@ -36,15 +36,7 @@
           },
           "data": {
             "type": "object",
-            "properties": {
-              "name": {
-                "type": "string",
-                "minLength": 1
-              },
-              "role": {
-                "$ref": "#/components/schemas/roleSchema"
-              }
-            }
+            "additionalProperties": false
           }
         },
         "required": ["userId", "data"]
@@ -922,8 +914,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/components/schemas/nameSchema"
           },
           "email": {
             "type": "string",
@@ -1296,6 +1287,11 @@
           }
         ]
       },
+      "nameSchema": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 100
+      },
       "newImageSchema": {
         "type": "string",
         "pattern": "^data:image\\/(png|jpeg|webp);base64,",
@@ -1305,6 +1301,17 @@
         "type": "string",
         "minLength": 8,
         "maxLength": 128
+      },
+      "newUserFieldsSchema": {
+        "type": "object",
+        "properties": {
+          "emailVerified": {
+            "type": "boolean",
+            "enum": [true]
+          }
+        },
+        "required": ["emailVerified"],
+        "additionalProperties": false
       },
       "Notification": {
         "anyOf": [
@@ -2097,6 +2104,56 @@
           "minStock"
         ]
       },
+      "PublicProduct": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "priceCents": {
+            "type": "integer"
+          },
+          "stock": {
+            "type": "integer"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "categoryId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "priceCents",
+          "stock",
+          "isActive",
+          "imageUrl",
+          "createdAt",
+          "updatedAt",
+          "categoryId"
+        ]
+      },
       "ReadAppointmentNotifications": {
         "type": "object",
         "properties": {
@@ -2209,8 +2266,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/components/schemas/nameSchema"
           },
           "email": {
             "type": "string",
@@ -2565,8 +2621,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/components/schemas/nameSchema"
           },
           "email": {
             "type": "string",
@@ -2963,8 +3018,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/components/schemas/nameSchema"
           }
         },
         "required": ["name"]
@@ -3043,8 +3097,7 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string",
-            "minLength": 1
+            "$ref": "#/components/schemas/nameSchema"
           },
           "email": {
             "type": "string",
@@ -3823,7 +3876,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Product"
+                  "$ref": "#/components/schemas/PublicProduct"
                 }
               }
             }

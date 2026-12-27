@@ -11,6 +11,7 @@ export const CODE_EMAIL_PATHS = [
   '/email-otp/send-verification-otp',
 ];
 export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_NAME_LENGTH = 100;
 export const MAX_PASSWORD_LENGTH = 128;
 export const UNUSED_AUTH_PATHS = [
   '/account-info',
