@@ -70,6 +70,15 @@ cd breathecoherence
 npm install
 ```
 
+npm protects the installation from packages that somebody took over. It needs
+npm 11.16 or newer: an older one ignores part of it.
+
+- `.npmrc` leaves out the versions published in the last 3 days. To install an
+  urgent security fix sooner, add `--min-release-age=0` to the command.
+- No dependency runs a script while it is installed. A new one that has a script
+  stops the installation until `allowScripts` in `package.json` says whether it
+  may run it: `npm install-scripts approve <package>` or `npm install-scripts deny <package>`.
+
 ### Environment Variables
 
 Create a `.env.local` file with the variables used by the current codebase:
