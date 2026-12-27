@@ -7,6 +7,7 @@ import {
 import { returnRequests } from '@/features/orders/schema';
 
 import { expect, test } from '../fixtures';
+import { SITE_URL } from '../services/settings';
 import {
   createAppointment,
   createOrder,
@@ -37,6 +38,7 @@ const openAction = async (page: Page, email: string, name: string) => {
 
 const signInAs = (page: Page, email: string) =>
   page.request.post('/api/auth/sign-in/email', {
+    headers: { Origin: SITE_URL },
     data: { email, password: PASSWORD },
   });
 

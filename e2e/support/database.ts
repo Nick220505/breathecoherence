@@ -17,6 +17,7 @@ import {
 } from '@/features/orders/schema';
 import { payments, type PaymentInsert } from '@/features/payments/schema';
 import { requestLimits } from '@/features/request-limits/constants';
+import { getCounter } from '@/features/request-limits/counters';
 import { requestCounts } from '@/features/request-limits/schema';
 import type { LimitedAction } from '@/features/request-limits/types';
 import { getTestDatabaseUrl } from '@/test/database/test-database';
@@ -56,11 +57,12 @@ export async function createUser(
 /** The next request of that kind is over the limit of the person. */
 export async function useUpRequests(
   action: LimitedAction,
-  userId: string,
+  requester: string,
 ): Promise<void> {
+  const [limit] = requestLimits[action];
   const values = {
-    counter: `${action}:${userId}`,
-    requestCount: requestLimits[action].maxRequests,
+    counter: getCounter(action, requester, limit),
+    requestCount: limit.maxRequests,
     periodStartedAt: new Date(),
   };
   await db

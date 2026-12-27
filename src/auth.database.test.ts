@@ -10,6 +10,8 @@ import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
 import { accounts, users, type User } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
+import { requestLimits } from '@/features/request-limits/constants';
+import { requestCounts } from '@/features/request-limits/schema';
 import { db } from '@/lib/drizzle';
 import { getAuthenticatorCode } from '@/test/authenticator-app';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
@@ -705,6 +707,174 @@ describe('two-step sign-in', () => {
 
     expect(answer.twoFactorRedirect).toBe(true);
     expect((await visitor('/get-session')).answer).toBeNull();
+  });
+});
+
+describe('request limits', () => {
+  const [{ maxRequests: maxSignIns }] = requestLimits['sign-in'];
+  const [{ maxRequests: maxCodes }] = requestLimits['code-email'];
+  const tooManyRequests = {
+    status: 429,
+    answer: { code: 'TooManyRequestsError' },
+  };
+
+  const guessPassword = async (
+    email: string,
+    attempts: number = maxSignIns,
+  ) => {
+    const answers = [];
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      const { status } = await openBrowser()('/sign-in/email', {
+        email,
+        password: `wrong-password-${attempt}`,
+      });
+      answers.push(status);
+    }
+    return answers;
+  };
+
+  test('a password cannot be guessed from many browsers', async () => {
+    const { user } = await signInAs('USER');
+
+    const answers = await guessPassword(user.email);
+    const correct = await openBrowser()('/sign-in/email', {
+      email: user.email.toUpperCase(),
+      password: PASSWORD,
+    });
+
+    expect(new Set(answers)).toEqual(new Set([401]));
+    expect(correct).toMatchObject(tooManyRequests);
+  });
+
+  test('the limit does not reveal which emails have an account', async () => {
+    const { user } = await signInAs('USER');
+
+    await guessPassword(user.email);
+    await guessPassword('nobody@example.com');
+    const [existing] = await guessPassword(user.email, 1);
+    const [unknown] = await guessPassword('nobody@example.com', 1);
+
+    expect(existing).toBe(429);
+    expect(unknown).toBe(429);
+  });
+
+  test('a stranger cannot lock out the browser of the owner', async () => {
+    const { user, send } = await signInAs('USER');
+    const credentials = { email: user.email, password: PASSWORD };
+    await guessPassword(user.email);
+
+    await send('/sign-out', {});
+    const owner = await send('/sign-in/email', credentials);
+    const stranger = await openBrowser()('/sign-in/email', credentials);
+
+    expect(owner.status).toBe(200);
+    expect(stranger).toMatchObject(tooManyRequests);
+  });
+
+  test('a known browser has a limit too, and only for its own account', async () => {
+    const { user, send } = await signInAs('USER');
+    const { user: victim } = await signInAs('USER');
+    const guess = (email: string) =>
+      send('/sign-in/email', { email, password: 'wrong-password' });
+
+    await guessPassword(victim.email);
+    expect(await guess(victim.email)).toMatchObject(tooManyRequests);
+
+    for (let attempt = 0; attempt < maxSignIns; attempt += 1)
+      expect((await guess(user.email)).status).toBe(401);
+    expect(await guess(user.email)).toMatchObject(tooManyRequests);
+  });
+
+  test('a new password opens the account again', async () => {
+    const { user } = await signInAs('USER');
+    await guessPassword(user.email);
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    const password = 'another-password';
+    await visitor('/email-otp/reset-password', {
+      email: user.email,
+      otp,
+      password,
+    });
+
+    const { status } = await visitor('/sign-in/email', {
+      email: user.email,
+      password,
+    });
+
+    expect(status).toBe(200);
+  });
+
+  test('signing in starts the count again', async () => {
+    const { user } = await signInAs('USER');
+    const credentials = { email: user.email, password: PASSWORD };
+
+    await guessPassword(user.email, maxSignIns - 1);
+    expect((await openBrowser()('/sign-in/email', credentials)).status).toBe(
+      200,
+    );
+    const answers = await guessPassword(user.email, maxSignIns - 1);
+
+    expect(new Set(answers)).toEqual(new Set([401]));
+  });
+
+  test('an email receives a few codes in an hour, from any form', async () => {
+    const { user } = await signInAs('USER');
+    const request = (email: string) =>
+      openBrowser()('/email-otp/request-password-reset', { email });
+
+    for (let code = 0; code < maxCodes; code += 1) await request(user.email);
+    mockSendEmail.mockClear();
+
+    const answers = [
+      await request(user.email),
+      await openBrowser()('/email-otp/send-verification-otp', {
+        email: user.email,
+        type: 'email-verification',
+      }),
+      await openBrowser()('/sign-up/email', {
+        ...registration,
+        email: user.email,
+      }),
+    ];
+
+    for (const answer of answers) expect(answer).toMatchObject(tooManyRequests);
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  test('signing in without confirming the email counts its codes', async () => {
+    await openBrowser()('/sign-up/email', registration);
+    for (let code = 1; code < maxCodes; code += 1)
+      expect((await openBrowser()('/sign-in/email', signIn)).answer.code).toBe(
+        'EMAIL_NOT_VERIFIED',
+      );
+    mockSendEmail.mockClear();
+
+    const { answer } = await openBrowser()('/sign-in/email', signIn);
+
+    expect(answer.code).toBe('TooManyRequestsError');
+    expect(mockSendEmail).not.toHaveBeenCalled();
+  });
+
+  test('changing the email cannot fill the inbox of somebody else', async () => {
+    const { send } = await signInAs('USER');
+    const requestChange = () =>
+      send('/email-otp/request-email-change', { newEmail: EMAIL, otp: '0' });
+
+    for (let code = 0; code < maxCodes; code += 1)
+      expect((await requestChange()).status).toBe(400);
+
+    expect(await requestChange()).toMatchObject(tooManyRequests);
+  });
+
+  test('the counters do not keep the email', async () => {
+    await openBrowser()('/sign-up/email', registration);
+
+    const counters = await db.select().from(requestCounts);
+
+    expect(counters).not.toHaveLength(0);
+    expect(JSON.stringify(counters)).not.toContain(EMAIL);
   });
 });
 

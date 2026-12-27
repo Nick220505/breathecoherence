@@ -96,6 +96,7 @@ export const test = base.extend<Fixtures>({
   signIn: async ({}, provide) =>
     provide(async (page, { email }) => {
       const response = await page.request.post('/api/auth/sign-in/email', {
+        headers: { Origin: SITE_URL },
         data: { email, password: PASSWORD },
       });
       await expect(response).toBeOK();
