@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { createHmac } from 'node:crypto';
+
 import { after } from 'next/server';
 import type { GenericEndpointContext } from '@better-auth/core';
 import {
@@ -37,6 +39,9 @@ import {
 import { activityService } from '@/features/activity/service';
 import {
   AUTH_ALLOWED_HOSTS,
+  CODE_EMAIL_PATHS,
+  KNOWN_BROWSER_COOKIE,
+  KNOWN_BROWSER_EXPIRY_SECONDS,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   PENDING_REGISTRATION_COOKIE,
@@ -60,11 +65,15 @@ import {
 import {
   changeEmailSchema,
   createdUserSchema,
+  forgotPasswordSchema,
   loginSchema,
   newPasswordSchema,
   signUpAnswerSchema,
   signUpSchema,
 } from '@/features/auth/validators';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { requestLimitService } from '@/features/request-limits/service';
+import type { LimitedAction } from '@/features/request-limits/types';
 import {
   AdminRoleRequiredError,
   OwnAdminRoleError,
@@ -100,13 +109,30 @@ const NEW_PASSWORD_PATHS = [
 ];
 const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
-const requiredEmailFailed = defineRequestState(() => false);
+const unsentEmailError = defineRequestState<
+  EmailNotSentError | TooManyRequestsError | null
+>(() => null);
+const signInEmailHash = defineRequestState<string | null>(() => null);
 
 const sendRequiredEmail = async (email: Parameters<typeof sendEmail>[0]) => {
   try {
     await sendEmail(email);
   } catch (error) {
-    await requiredEmailFailed.set(true);
+    await unsentEmailError.set(new EmailNotSentError());
+    throw error;
+  }
+};
+
+/** A sign-in sends a code only when the email was never confirmed. */
+const limitSignInCodes = async () => {
+  const emailHash = await signInEmailHash.get();
+  if (!emailHash) return;
+
+  try {
+    await requestLimitService.enforce('code-email', emailHash);
+  } catch (error) {
+    if (error instanceof TooManyRequestsError)
+      await unsentEmailError.set(error);
     throw error;
   }
 };
@@ -126,6 +152,37 @@ const parseBody = <Schema extends z.ZodType>(
     throw APIError.from('BAD_REQUEST', BASE_ERROR_CODES.VALIDATION_ERROR);
   }
   return data;
+};
+
+/** Keeps the emails of people out of the table of counters. */
+const hashEmail = (
+  email: string,
+  { secret }: Pick<GenericEndpointContext['context'], 'secret'>,
+) => createHmac('sha256', secret).update(email.toLowerCase()).digest('hex');
+
+const limitRequests = async (action: LimitedAction, requester: string) => {
+  try {
+    await requestLimitService.enforce(action, requester);
+  } catch (error) {
+    if (!(error instanceof TooManyRequestsError)) throw error;
+    const { name, message } = error;
+    throw APIError.from('TOO_MANY_REQUESTS', { code: name, message });
+  }
+};
+
+/**
+ * A browser that signed in before has its own count, so a stranger who tries
+ * many passwords cannot lock the owner out.
+ */
+const getKnownBrowser = async (
+  { getSignedCookie, context }: GenericEndpointContext,
+  emailHash: string,
+): Promise<string | undefined> => {
+  const { name } = context.createAuthCookie(KNOWN_BROWSER_COOKIE);
+  const knownBrowser = await getSignedCookie(name, context.secret);
+  return knownBrowser && knownBrowser.startsWith(`${emailHash}.`)
+    ? knownBrowser
+    : undefined;
 };
 
 const protectUser = async (check: () => Promise<void>) => {
@@ -182,6 +239,31 @@ const getPendingUserId = async ({
     password: login.password,
   });
   return isPasswordValid ? pendingUser?.user.id : undefined;
+};
+
+const acceptSignIn = async (ctx: AnsweredEndpointContext) => {
+  const { path, body, context } = ctx;
+  const isNewPassword = path === '/email-otp/reset-password';
+  if (path !== '/sign-in/email' && !isNewPassword) return;
+  if (isAPIError(context.returned)) return;
+
+  const { email } = parseBody(forgotPasswordSchema, body);
+  const emailHash = hashEmail(email, context);
+  const knownBrowser = await getKnownBrowser(ctx, emailHash);
+  if (knownBrowser) await requestLimitService.reset('sign-in', knownBrowser);
+  if (!knownBrowser || isNewPassword)
+    await requestLimitService.reset('sign-in', emailHash);
+  if (knownBrowser || isNewPassword) return;
+
+  const { name, attributes } = context.createAuthCookie(KNOWN_BROWSER_COOKIE, {
+    maxAge: KNOWN_BROWSER_EXPIRY_SECONDS,
+  });
+  await ctx.setSignedCookie(
+    name,
+    `${emailHash}.${crypto.randomUUID()}`,
+    context.secret,
+    attributes,
+  );
 };
 
 const inviteCreatedUser = async ({
@@ -401,6 +483,17 @@ export const auth = betterAuth({
           });
       }
 
+      const { success: hasEmail, data: person } =
+        forgotPasswordSchema.safeParse(ctx.body);
+      if (hasEmail && ctx.path === '/sign-in/email') {
+        const emailHash = hashEmail(person.email, ctx.context);
+        const knownBrowser = await getKnownBrowser(ctx, emailHash);
+        await limitRequests('sign-in', knownBrowser ?? emailHash);
+        await signInEmailHash.set(emailHash);
+      }
+      if (hasEmail && ctx.path && CODE_EMAIL_PATHS.includes(ctx.path))
+        await limitRequests('code-email', hashEmail(person.email, ctx.context));
+
       if (ctx.path === '/sign-up/email') {
         const { name } = parseBody(updateProfileSchema, ctx.body);
         const { success, data } = signUpSchema.safeParse(ctx.body);
@@ -416,6 +509,10 @@ export const auth = betterAuth({
       if (ctx.path === '/email-otp/request-email-change') {
         const { success, data } = changeEmailSchema.safeParse(ctx.body);
         if (success && (await getSessionFromCtx(ctx))) {
+          await limitRequests(
+            'code-email',
+            hashEmail(data.newEmail, ctx.context),
+          );
           await userService.deleteUnconfirmed(data.newEmail);
         }
         return;
@@ -464,12 +561,19 @@ export const auth = betterAuth({
         await ctx.setSignedCookie(name, pendingUserId, secret, attributes);
       }
 
+      await acceptSignIn(ctx);
       await inviteCreatedUser(ctx);
 
-      if (!(await requiredEmailFailed.get())) return;
+      const emailError = await unsentEmailError.get();
+      if (!emailError) return;
 
-      const { name, message } = new EmailNotSentError();
-      throw APIError.from('SERVICE_UNAVAILABLE', { code: name, message });
+      const { name, message } = emailError;
+      throw APIError.from(
+        emailError instanceof TooManyRequestsError
+          ? 'TOO_MANY_REQUESTS'
+          : 'SERVICE_UNAVAILABLE',
+        { code: name, message },
+      );
     }),
   },
   plugins: [
@@ -499,6 +603,7 @@ export const auth = betterAuth({
         };
 
         if (isEmailVerification && !isConfirmed) {
+          await limitSignInCodes();
           await sendRequiredEmail(message);
           return;
         }

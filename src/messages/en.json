@@ -51,7 +51,8 @@
       "PASSWORD_TOO_LONG": "Password is too long",
       "FAILED_TO_CREATE_USER": "We could not create your account. Please try again.",
       "EmailNotSentError": "We could not send you the email to continue. Please try again in a few moments.",
-      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one."
+      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "LoginForm": {
@@ -70,7 +71,8 @@
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password",
       "BANNED_USER": "Your account has been suspended. Please contact support.",
-      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments."
+      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments.",
+      "TooManyRequestsError": "Too many attempts to sign in. Wait 15 minutes and try again, or reset your password."
     }
   },
   "TwoStepCodeForm": {
@@ -112,7 +114,8 @@
     "errors": {
       "INVALID_OTP": "Invalid verification code",
       "OTP_EXPIRED": "The verification code has expired. Request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     },
     "alreadyConfirmed": "This email was already confirmed. Sign in to continue.",
     "existingAccount": "If you already had an account with this email, we sent you instructions to sign in."
@@ -130,6 +133,9 @@
     "login": "Sign in",
     "validation": {
       "emailInvalid": "Please enter a valid email address"
+    },
+    "errors": {
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "ResetPasswordPage": {
@@ -1426,6 +1432,9 @@
     "validation": {
       "emailInvalid": "Enter a valid email address.",
       "sameEmail": "This is already your email address."
+    },
+    "errors": {
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "ConfirmCurrentEmailForm": {
@@ -1441,7 +1450,8 @@
     "errors": {
       "INVALID_OTP": "Invalid confirmation code.",
       "OTP_EXPIRED": "The confirmation code has expired. Request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "ConfirmEmailChangeForm": {

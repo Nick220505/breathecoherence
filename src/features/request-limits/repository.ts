@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { lt, sql } from 'drizzle-orm';
+import { inArray, lt, sql } from 'drizzle-orm';
 
 import { db } from '@/lib/drizzle';
 
@@ -27,6 +27,12 @@ export const requestLimitRepository = {
       })
       .returning({ requestCount: requestCounts.requestCount });
     return requestCount;
+  },
+
+  async deleteCounters(counters: string[]): Promise<void> {
+    await db
+      .delete(requestCounts)
+      .where(inArray(requestCounts.counter, counters));
   },
 
   async deleteStartedBefore(date: Date): Promise<void> {

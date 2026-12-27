@@ -1,7 +1,10 @@
 import type { Page } from '@playwright/test';
 
+import { requestLimits } from '@/features/request-limits/constants';
+
 import { expect, test } from '../fixtures';
 import { SITE_URL } from '../services/settings';
+import { getAddressHeaders } from '../support/address';
 import { getAuthenticatorCode } from '../support/authenticator';
 import { createUser } from '../support/database';
 import { disconnect } from '../support/network';
@@ -56,6 +59,39 @@ test('signing in explains that the server did not answer', async ({ page }) => {
   await fillSignInForm(page, 'nobody@example.com');
   await expect(
     page.getByText('Sign in failed. Please try again.'),
+  ).toBeVisible();
+});
+
+test('the forms explain the limits of an account', async ({ page }) => {
+  const { email } = await createUser({ name: 'Lucas Locked' });
+  const guess = () =>
+    page.request.post('/api/auth/sign-in/email', {
+      headers: { Origin: SITE_URL, ...getAddressHeaders() },
+      data: { email, password: 'wrong-password' },
+    });
+  const [{ maxRequests: maxSignIns }] = requestLimits['sign-in'];
+  for (let attempt = 0; attempt < maxSignIns; attempt += 1)
+    expect((await guess()).status()).toBe(401);
+
+  await fillSignInForm(page, email);
+  await expect(page.getByText(/^Too many attempts to sign in/)).toBeVisible();
+
+  const [{ maxRequests: maxCodes }] = requestLimits['code-email'];
+  for (let code = 0; code < maxCodes; code += 1)
+    await expect(
+      await page.request.post('/api/auth/email-otp/request-password-reset', {
+        headers: { Origin: SITE_URL, ...getAddressHeaders() },
+        data: { email },
+      }),
+    ).toBeOK();
+  await page.goto('/en/forgot-password');
+  await page
+    .getByRole('main')
+    .getByRole('textbox', { name: 'Email' })
+    .fill(email);
+  await page.getByRole('button', { name: 'Send Reset Code' }).click();
+  await expect(
+    page.getByText(/^We already sent several codes to this email/),
   ).toBeVisible();
 });
 

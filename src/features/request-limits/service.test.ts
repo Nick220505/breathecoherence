@@ -4,18 +4,27 @@ import { requestLimits } from './constants';
 import { TooManyRequestsError } from './errors';
 import { requestLimitRepository } from './repository';
 import { requestLimitService } from './service';
+import type { LimitedAction } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
   requestLimitRepository: {
     recordRequest: vi.fn(),
+    deleteCounters: vi.fn(),
     deleteStartedBefore: vi.fn(),
   },
 }));
 
 const now = new Date('2030-01-02T12:00:00Z');
+const actions: LimitedAction[] = [
+  'tax-calculation',
+  'payment',
+  'appointment-change',
+  'sign-in',
+  'code-email',
+];
 
-describe('requestLimitService.enforce', () => {
+describe('requestLimitService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.useFakeTimers({ now });
@@ -25,29 +34,46 @@ describe('requestLimitService.enforce', () => {
     vi.useRealTimers();
   });
 
-  test.each([
-    { action: 'tax-calculation', periodStart: '2030-01-02T11:00:00Z' },
-    { action: 'payment', periodStart: '2030-01-02T11:00:00Z' },
-    { action: 'appointment-change', periodStart: '2030-01-01T12:00:00Z' },
-  ] as const)(
-    'accepts the last request of $action and rejects the next one',
-    async ({ action, periodStart }) => {
-      const { maxRequests } = requestLimits[action];
-      vi.mocked(requestLimitRepository.recordRequest)
-        .mockResolvedValueOnce(maxRequests)
-        .mockResolvedValueOnce(maxRequests + 1);
+  test.each(actions)('accepts the last request of %s', async (action) => {
+    for (const { maxRequests } of requestLimits[action])
+      vi.mocked(requestLimitRepository.recordRequest).mockResolvedValueOnce(
+        maxRequests,
+      );
+
+    await expect(
+      requestLimitService.enforce(action, 'user-1'),
+    ).resolves.toBeUndefined();
+    for (const { periodInMilliseconds } of requestLimits[action])
+      expect(requestLimitRepository.recordRequest).toHaveBeenCalledWith({
+        counter: `${action}:${periodInMilliseconds}:user-1`,
+        now,
+        periodStart: new Date(now.getTime() - periodInMilliseconds),
+      });
+  });
+
+  test.each(
+    actions.flatMap((action) =>
+      requestLimits[action].map((limit, position) => ({
+        action,
+        position,
+        maxRequests: limit.maxRequests,
+      })),
+    ),
+  )(
+    'rejects request $maxRequests + 1 of $action',
+    async ({ action, position, maxRequests }) => {
+      vi.mocked(requestLimitRepository.recordRequest).mockResolvedValue(2);
+      for (let earlier = 0; earlier < position; earlier += 1)
+        vi.mocked(requestLimitRepository.recordRequest).mockResolvedValueOnce(
+          2,
+        );
+      vi.mocked(requestLimitRepository.recordRequest).mockResolvedValueOnce(
+        maxRequests + 1,
+      );
 
       await expect(
         requestLimitService.enforce(action, 'user-1'),
-      ).resolves.toBeUndefined();
-      await expect(
-        requestLimitService.enforce(action, 'user-1'),
       ).rejects.toThrow(TooManyRequestsError);
-      expect(requestLimitRepository.recordRequest).toHaveBeenCalledWith({
-        counter: `${action}:user-1`,
-        now,
-        periodStart: new Date(periodStart),
-      });
     },
   );
 
@@ -62,5 +88,16 @@ describe('requestLimitService.enforce', () => {
     expect(
       requestLimitRepository.deleteStartedBefore,
     ).toHaveBeenCalledExactlyOnceWith(new Date('2030-01-01T12:00:00Z'));
+  });
+
+  test('a reset deletes every counter of the action', async () => {
+    await requestLimitService.reset('sign-in', 'person-1');
+
+    expect(
+      requestLimitRepository.deleteCounters,
+    ).toHaveBeenCalledExactlyOnceWith([
+      'sign-in:900000:person-1',
+      'sign-in:86400000:person-1',
+    ]);
   });
 });

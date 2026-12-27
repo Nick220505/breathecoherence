@@ -59,6 +59,19 @@ test('the count starts again only when the period is over', async () => {
   ).toBe(1);
 });
 
+test('only the chosen counters start again', async () => {
+  await requestLimitRepository.recordRequest(request);
+  await requestLimitRepository.recordRequest({
+    ...request,
+    counter: 'payment:user-2',
+  });
+
+  await requestLimitRepository.deleteCounters([request.counter]);
+
+  const remaining = await db.select().from(requestCounts);
+  expect(remaining.map(({ counter }) => counter)).toEqual(['payment:user-2']);
+});
+
 test('only old counters are deleted', async () => {
   await requestLimitRepository.recordRequest(request);
   await requestLimitRepository.recordRequest({

@@ -56,7 +56,12 @@ export function ChangeEmailForm({
         });
 
         if (error) {
-          form.setError('root', { message: t('error') });
+          form.setError('root', {
+            message:
+              error.code && t.has(`errors.${error.code}`)
+                ? t(`errors.${error.code}`)
+                : t('error'),
+          });
           return;
         }
 
