@@ -1,5 +1,8 @@
-export const SITE_URL = 'http://localhost:3100';
-export const SERVICES_PORT = 3101;
+const DEFAULT_SITE_PORT = 3100;
+
+export const SITE_PORT = Number(process.env.E2E_PORT ?? DEFAULT_SITE_PORT);
+export const SITE_URL = `http://localhost:${SITE_PORT}`;
+export const SERVICES_PORT = SITE_PORT + 1;
 export const SERVICES_URL = `http://127.0.0.1:${SERVICES_PORT}`;
 
 export const PHOTOS_URL =

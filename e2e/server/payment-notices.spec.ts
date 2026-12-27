@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { orders } from '@/features/orders/schema';
 
 import { expect, test } from '../fixtures';
+import { SITE_URL } from '../services/settings';
 import { createOrder, db, getOrder } from '../support/database';
 import {
   checkout,
@@ -123,7 +124,7 @@ test('the browser can report a script that the policy would block', async ({
     data: {
       'csp-report': {
         'blocked-uri': 'https://example.com/script.js',
-        'document-uri': 'http://localhost:3100/en',
+        'document-uri': `${SITE_URL}/en`,
         'effective-directive': 'script-src-elem',
       },
     },
