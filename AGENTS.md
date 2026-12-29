@@ -375,6 +375,12 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Timestamps:** Every table MUST have `created_at` and `updated_at`. The only exception is Better Auth's `rate_limits` table, whose shape Better Auth owns
 - **Migrations:** Run `npm run db:generate` after schema changes to create migration files. **NEVER run `npm run db:migrate` without user confirmation.**
+- **A migration never breaks the version that is running:** Vercel changes the database first and builds the site after (`vercel.json`), so the old version works with the new tables until the build ends, or for longer when the build fails. A rollback in Vercel does not undo a migration either. Make a breaking change in two releases:
+  1. Add the new column or table, nullable or with a default, and deploy the code that uses it. Copy the old data in the same migration when it is needed.
+  2. In a later release, when no deployed version uses the old one, remove it or make the new one required.
+
+  `src/test/database/migration-safety.test.ts` fails when a new migration removes, renames, requires or limits something in a table that already existed. When the deployed version no longer uses it, write the reason above the statement: `-- safe: nothing reads this column since the release of January 1`.
+
 - **Role of the app:** the app may connect with a role that cannot change tables or edit `activity_logs` (`docs/database-roles.sql`), so only a migration changes a table, and a new table that nobody may edit needs its `REVOKE` there. Every connection takes its address from `getVerifiedDatabaseUrl` in `src/lib/database-url.ts`, which checks the certificate of a remote database.
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
