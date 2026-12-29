@@ -155,6 +155,11 @@ environment:
 2. Set `MIGRATION_DATABASE_URL` to the current value of `DATABASE_URL`.
 3. Change the user and the password of `DATABASE_URL` to the new role.
 
+The same script stops a query of the app after 30 seconds, a wait for a locked
+row after 10 and a forgotten transaction after 60. Run it again when it changes:
+it keeps the password, and the app gets the new limits as it opens new
+connections.
+
 Migrations use `MIGRATION_DATABASE_URL`, and `DATABASE_URL` when it is empty.
 
 Vercel applies the migrations before it builds the site, so each one must work

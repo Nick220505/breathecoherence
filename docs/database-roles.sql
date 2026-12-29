@@ -17,6 +17,15 @@ GRANT USAGE ON SCHEMA public TO breathecoherence_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO breathecoherence_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO breathecoherence_app;
 
+-- A query that takes too long, waits too long for a locked row or leaves a
+-- transaction open is stopped, so it cannot use up the connections of the store.
+-- Only connections that open after this have the limits. Migrations use the role
+-- of the owner, which has none. Creating an account sends an email inside its
+-- transaction, so that limit is the longest.
+ALTER ROLE breathecoherence_app SET statement_timeout = '30s';
+ALTER ROLE breathecoherence_app SET lock_timeout = '10s';
+ALTER ROLE breathecoherence_app SET idle_in_transaction_session_timeout = '60s';
+
 -- The tables of future migrations.
 ALTER DEFAULT PRIVILEGES IN SCHEMA public
   GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO breathecoherence_app;
