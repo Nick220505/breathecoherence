@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, describe, expect, test } from 'vitest';
 
-import type { OrderReceipt } from '@/features/checkout/types';
+import type { OrderReceipt } from '@/features/orders/types';
 import en from '@/messages/en.json';
 
 import { OrderReceiptDetails } from './order-receipt-details';

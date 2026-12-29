@@ -1,11 +1,9 @@
 import { useState } from 'react';
 import { useLocale } from 'next-intl';
 
-import type {
-  CheckoutConfirmation,
-  PaymentIntentResponse,
-} from '@/features/checkout/types';
+import type { PaymentIntentResponse } from '@/features/checkout/types';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';

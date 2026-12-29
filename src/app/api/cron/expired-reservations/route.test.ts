@@ -5,6 +5,10 @@ import { orderService } from '@/features/orders/service';
 
 import { GET } from './route';
 
+vi.mock('@/features/jobs/service', () => ({
+  jobService: { run: (_name: string, job: () => unknown) => job() },
+}));
+
 vi.mock('@/features/orders/service', () => ({
   orderService: { cancelExpiredReservations: vi.fn() },
 }));
@@ -38,7 +42,7 @@ describe('Expired reservations cron API', () => {
   });
 
   test('answers what the job did', async () => {
-    const runResult = { cancelledOrders: 2 };
+    const runResult = { cancelledOrders: 2, failedOrders: 0 };
     vi.mocked(orderService.cancelExpiredReservations).mockResolvedValue(
       runResult,
     );

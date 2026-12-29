@@ -3,7 +3,10 @@ import 'server-only';
 import type { Locale } from 'next-intl';
 
 import { botCheckService } from '@/features/bot-check/service';
-import { OrderEmailSendFailedError } from '@/features/orders/errors';
+import {
+  CheckoutTotalChangedError,
+  OrderEmailSendFailedError,
+} from '@/features/orders/errors';
 import {
   toDeliveryDetails,
   toShippingAddress,
@@ -14,23 +17,21 @@ import type {
   CheckoutRequest,
   TaxQuoteRequest,
 } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import { productService } from '@/features/products/service';
 import { requestLimitService } from '@/features/request-limits/service';
 import { taxService } from '@/features/taxes/service';
 import { reportError } from '@/lib/error-alerts';
+import { calculateSubtotal, CARD_PAYMENT_CURRENCY } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
 
-import { CARD_PAYMENT_CURRENCY } from './constants';
 import {
-  CheckoutTotalChangedError,
   PaymentIntentCreationFailedError,
   PayPalPaymentCreationFailedError,
 } from './errors';
-import { calculateSubtotal } from './pricing';
 import type {
-  CheckoutConfirmation,
   CheckoutOrderInput,
   PayPalOrderResponse,
   PaymentIntentResponse,
@@ -210,6 +211,7 @@ export const checkoutService = {
         customerState: shippingDetails.state,
         customerZipCode: shippingDetails.postalCode,
       });
+      await orderService.savePayPalOrderId(order.id, paypalOrderId);
 
       const payPalOrderResponse: PayPalOrderResponse = { paypalOrderId };
       return payPalOrderResponse;

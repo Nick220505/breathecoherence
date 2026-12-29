@@ -34,6 +34,7 @@ interface TranslationOptions {
     | 'EmailChangedEmail'
     | 'EmailLayout'
     | 'InvitationEmail'
+    | 'SecurityNoticeEmail'
     | 'VerificationEmail';
 }
 

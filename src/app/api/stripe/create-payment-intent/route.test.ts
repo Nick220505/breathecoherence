@@ -2,11 +2,9 @@ import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { BotDetectedError } from '@/features/bot-check/errors';
-import {
-  CheckoutTotalChangedError,
-  PaymentIntentCreationFailedError,
-} from '@/features/checkout/errors';
+import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
+import { CheckoutTotalChangedError } from '@/features/orders/errors';
 import {
   ProductNotFoundError,
   InsufficientStockError,

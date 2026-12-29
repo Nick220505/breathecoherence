@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { getCurrentDateInFlorida } from '@/features/appointments/dates';
+import { getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { FIRST_REPORT_DATE, REPORT_PERIOD_PRESETS } from './constants';
 

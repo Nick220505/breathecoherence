@@ -3,7 +3,7 @@ import { act, cleanup, renderHook } from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { OrderReceipt } from '@/features/checkout/types';
+import type { OrderReceipt } from '@/features/orders/types';
 
 import { useOrderReceipt } from './use-order-receipt';
 

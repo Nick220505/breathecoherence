@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderItemName } from '@/components/order-item-name';
-import type { LocalizedReturnRequest } from '@/features/orders/types';
+import type { LocalizedReturnRequest } from '@/features/returns/types';
 import { formatDate } from '@/lib/format-date';
 
 interface ReturnRequestListProps {

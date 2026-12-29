@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "openapi-gen generate && npm run type-check && next build && prettier --write docs/openapi.json",
+    "check:payment-keys": "tsx scripts/check-payment-keys.ts",
     "type-check": "next typegen && tsc --noEmit",
     "start": "next start",
     "lint": "eslint .",

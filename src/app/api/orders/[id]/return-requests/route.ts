@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireUser } from '@/features/auth/request-user';
+import { OrderNotFoundError } from '@/features/orders/errors';
 import {
-  OrderNotFoundError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
-} from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
-import type { OrderReturnRequest } from '@/features/orders/types';
-import { createReturnRequestSchema } from '@/features/orders/validators';
+} from '@/features/returns/errors';
+import { returnService } from '@/features/returns/service';
+import type { OrderReturnRequest } from '@/features/returns/types';
+import { createReturnRequestSchema } from '@/features/returns/validators';
 import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
@@ -30,7 +30,7 @@ export async function POST(
     const { id: orderId } = await params;
     const data = await readBody(request, createReturnRequestSchema);
 
-    const returnRequest = await orderService.createReturnRequest({
+    const returnRequest = await returnService.create({
       ...data,
       orderId,
       requesterId: user.id,

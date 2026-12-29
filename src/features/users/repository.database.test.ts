@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { appointmentRepository } from '@/features/appointments/repository';
 import { therapeuticAppointments } from '@/features/appointments/schema';
 import { accounts, sessions, users } from '@/features/auth/schema';
-import { orders, returnRequests } from '@/features/orders/schema';
+import { orders } from '@/features/orders/schema';
+import { returnRequests } from '@/features/returns/schema';
 import { db } from '@/lib/drizzle';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
 

@@ -2,8 +2,8 @@ import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Heading, Section, Text } from 'react-email';
 
-import { formatHour } from '@/features/appointments/dates';
 import type { AppointmentEmailData } from '@/features/appointments/types';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 

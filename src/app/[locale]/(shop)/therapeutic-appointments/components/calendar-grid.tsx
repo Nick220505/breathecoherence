@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useLocale } from 'next-intl';
 
 import { WORKING_HOURS } from '@/features/appointments/constants';
-import { formatHour } from '@/features/appointments/dates';
+import { formatHour } from '@/lib/calendar';
 import { formatShortDay, formatWeekday } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 

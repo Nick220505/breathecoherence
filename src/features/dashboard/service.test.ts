@@ -15,6 +15,7 @@ vi.mock('@/features/orders/service', () => ({
     getAll: vi.fn(),
     getStatusCounts: vi.fn(),
     getSalesReport: vi.fn(),
+    getDailySales: vi.fn(),
   },
 }));
 vi.mock('@/features/appointments/service', () => ({
@@ -57,15 +58,15 @@ const buildCategory = (id: string, name: string, createdAt: string) => ({
 const buildSale = (sale: Partial<SalesReportRow> = {}): SalesReportRow => ({
   id: 'line-1',
   orderId: 'order-1',
+  orderedAt: new Date('2026-12-20T15:00:00Z'),
   date: '2026-12-20',
-  orderTotalCents: 1060,
   customerEmail: 'customer@example.com',
   productId: 'olive',
   productName: 'Olive Essence',
   categoryId: 'essences',
   quantity: 1,
-  returnedQuantity: 0,
   subtotalCents: 1000,
+  taxCents: 60,
   customBlendEssenceIds: null,
   ...sale,
 });
@@ -88,15 +89,13 @@ describe('DashboardService', () => {
   });
 
   describe('getReportData', () => {
-    test('uses the tax that was charged and separates booked appointments', async () => {
+    test('adds up the sales and separates booked appointments', async () => {
       vi.mocked(orderService.getSalesReport).mockResolvedValue([
-        buildSale({ id: 'line-1', subtotalCents: 1999, orderTotalCents: 3179 }),
+        buildSale({ id: 'line-1', subtotalCents: 1999, taxCents: 120 }),
         buildSale({
           id: 'line-2',
           productId: 'pendant',
           categoryId: 'geometry',
-          subtotalCents: 1000,
-          orderTotalCents: 3179,
         }),
       ]);
       vi.mocked(appointmentService.getDailyDemand).mockResolvedValue([
@@ -128,60 +127,6 @@ describe('DashboardService', () => {
         { id: 'line-2', taxCents: 60, totalCents: 1060 },
         { id: 'appointments-2026-12-10', taxCents: 0, totalCents: 10_000 },
       ]);
-    });
-
-    test('reports no tax for an old order that was charged without it', async () => {
-      vi.mocked(orderService.getSalesReport).mockResolvedValue([
-        buildSale({ subtotalCents: 10_000, orderTotalCents: 10_000 }),
-      ]);
-
-      const report = await dashboardService.getReportData(
-        { period: 'this-month' },
-        'en',
-      );
-
-      expect(report.totals).toMatchObject({
-        subtotalCents: 10_000,
-        taxCents: 0,
-        totalCents: 10_000,
-      });
-      expect(report.salesHistory[0]).toMatchObject({
-        taxCents: 0,
-        totalCents: 10_000,
-      });
-    });
-
-    test('leaves the returned units out of the income and the tax', async () => {
-      vi.mocked(orderService.getSalesReport).mockResolvedValue([
-        buildSale({
-          id: 'line-1',
-          quantity: 3,
-          returnedQuantity: 1,
-          subtotalCents: 3000,
-          orderTotalCents: 4240,
-        }),
-        buildSale({
-          id: 'line-2',
-          returnedQuantity: 1,
-          orderTotalCents: 4240,
-        }),
-      ]);
-
-      const report = await dashboardService.getReportData(
-        { period: 'this-month' },
-        'en',
-      );
-
-      expect(report.totals).toMatchObject({
-        subtotalCents: 2000,
-        taxCents: 120,
-        totalCents: 2120,
-      });
-      expect(report.salesHistory).toHaveLength(1);
-      expect(report.salesHistory[0]).toMatchObject({
-        id: 'line-1',
-        quantity: 2,
-      });
     });
 
     test('ends the range on the Florida date and asks for the chosen period', async () => {
@@ -342,23 +287,13 @@ describe('DashboardService', () => {
 
   describe('getSalesOverviewData', () => {
     test('fills every Florida day of the last twelve months', async () => {
-      vi.mocked(orderService.getSalesReport).mockResolvedValue([
-        buildSale({ id: 'line-1', date: '2026-12-31', orderTotalCents: 2120 }),
-        buildSale({ id: 'line-2', date: '2026-12-31', orderTotalCents: 2120 }),
-        buildSale({
-          id: 'line-3',
-          orderId: 'order-2',
-          date: '2026-12-31',
-          quantity: 2,
-          returnedQuantity: 1,
-          subtotalCents: 4000,
-          orderTotalCents: 4240,
-        }),
+      vi.mocked(orderService.getDailySales).mockResolvedValue([
+        { date: '2026-12-31', revenueCents: 4240, orders: 2 },
       ]);
 
       const result = await dashboardService.getSalesOverviewData();
 
-      expect(orderService.getSalesReport).toHaveBeenCalledWith({
+      expect(orderService.getDailySales).toHaveBeenCalledWith({
         startDate: '2026-01-01',
         endDate: '2026-12-31',
       });
