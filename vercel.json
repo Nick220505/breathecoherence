@@ -1,5 +1,5 @@
 {
-  "buildCommand": "npm run type-check && npm run db:migrate && next build",
+  "buildCommand": "npm run check:payment-keys && npm run type-check && npm run db:migrate && next build",
   "crons": [
     {
       "path": "/api/cron/abandoned-orders",
