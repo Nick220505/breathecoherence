@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,6 +30,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import { isPaidWithoutStock } from '@/features/orders/payment-state';
 import { getNextOrderStatuses } from '@/features/orders/status-transitions';
 import type {
@@ -54,6 +56,7 @@ export function UpdateOrderStatusDialog({
   const t = useTranslations('UpdateOrderStatusDialog');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { fetchConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const form = useForm<OrderStatusUpdate>({
     resolver: zodResolver(orderStatusUpdateSchema),
@@ -64,7 +67,7 @@ export function UpdateOrderStatusDialog({
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const response = await fetch(`/api/orders/${order.id}`, {
+        const response = await fetchConfirmed(`/api/orders/${order.id}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(values),
@@ -217,6 +220,7 @@ export function UpdateOrderStatusDialog({
             </DialogFooter>
           </div>
         </form>
+        <PasswordConfirmationDialog {...passwordDialog} />
       </DialogContent>
     </Dialog>
   );

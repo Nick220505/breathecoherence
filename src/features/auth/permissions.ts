@@ -61,7 +61,7 @@ export const roles = {
   }),
 };
 
-type Permissions = Parameters<typeof roles.ADMIN.authorize>[0];
+export type Permissions = Parameters<typeof roles.ADMIN.authorize>[0];
 
 export function hasPermission(
   role: UserRole | undefined,

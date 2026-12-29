@@ -1,17 +1,36 @@
+import { APIError } from 'better-auth/api';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { auth } from '@/auth';
 
-const { mockDeleteExpiredSessions } = vi.hoisted(() => ({
+const {
+  mockConfirmSession,
+  mockDeleteExpiredSessions,
+  mockEnforce,
+  mockReset,
+  mockVerifyPassword,
+} = vi.hoisted(() => ({
+  mockConfirmSession: vi.fn(),
   mockDeleteExpiredSessions: vi.fn(),
+  mockEnforce: vi.fn(),
+  mockReset: vi.fn(),
+  mockVerifyPassword: vi.fn(),
 }));
 
 vi.mock('server-only', () => ({}));
 vi.mock('./repository', () => ({
-  authRepository: { deleteExpiredSessions: mockDeleteExpiredSessions },
+  authRepository: {
+    confirmSession: mockConfirmSession,
+    deleteExpiredSessions: mockDeleteExpiredSessions,
+  },
+}));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: mockEnforce, reset: mockReset },
 }));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
-vi.mock('@/auth', () => ({ auth: { api: { getSession: vi.fn() } } }));
+vi.mock('@/auth', () => ({
+  auth: { api: { getSession: vi.fn(), verifyPassword: mockVerifyPassword } },
+}));
 
 const getSessionOf = async (user: object | null) => {
   vi.mocked(auth.api.getSession).mockResolvedValue(
@@ -60,6 +79,64 @@ describe('authService.getSession', () => {
 
     expect(session?.user.role).toBe(user.role);
     expect(session?.isTwoStepSetupPending).toBe(false);
+  });
+});
+
+describe('authService.confirmPassword', () => {
+  const confirm = async (user: object | null) => {
+    vi.mocked(auth.api.getSession).mockResolvedValue(
+      (user && { user, session: { id: 'session-1' } }) as never,
+    );
+    const { authService } = await import('./service');
+    await authService.confirmPassword({ password: 'my-password' });
+  };
+
+  beforeEach(() => {
+    vi.resetModules();
+    vi.clearAllMocks();
+    mockVerifyPassword.mockReset();
+  });
+
+  test('renews the session after a correct password', async () => {
+    await confirm({ id: 'admin-1', role: 'ADMIN' });
+
+    expect(mockEnforce).toHaveBeenCalledWith('sign-in', 'admin-1');
+    expect(mockReset).toHaveBeenCalledWith('sign-in', 'admin-1');
+    expect(mockConfirmSession).toHaveBeenCalledWith('session-1');
+  });
+
+  test('a wrong password counts and renews nothing', async () => {
+    mockVerifyPassword.mockRejectedValue(
+      new APIError('BAD_REQUEST', { code: 'INVALID_PASSWORD' }),
+    );
+
+    await expect(confirm({ id: 'admin-1' })).rejects.toMatchObject({
+      name: 'IncorrectPasswordError',
+    });
+    expect(mockReset).not.toHaveBeenCalled();
+    expect(mockConfirmSession).not.toHaveBeenCalled();
+  });
+
+  test('checks nothing over the limit', async () => {
+    mockEnforce.mockRejectedValueOnce(new Error('Too many'));
+
+    await expect(confirm({ id: 'admin-1' })).rejects.toThrow('Too many');
+    expect(mockVerifyPassword).not.toHaveBeenCalled();
+  });
+
+  test('does not call another failure a wrong password', async () => {
+    mockVerifyPassword.mockRejectedValue(new Error('Database is down'));
+
+    await expect(confirm({ id: 'admin-1' })).rejects.toThrow(
+      'Database is down',
+    );
+  });
+
+  test('needs a session', async () => {
+    await expect(confirm(null)).rejects.toMatchObject({
+      name: 'IncorrectPasswordError',
+    });
+    expect(mockVerifyPassword).not.toHaveBeenCalled();
   });
 });
 

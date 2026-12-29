@@ -93,6 +93,16 @@
         },
         "required": ["therapistId", "appointmentDate", "hour"]
       },
+      "AppointmentWeekQuery": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
+      },
       "appointmentWeekQuerySchema": {
         "type": "object",
         "properties": {
@@ -913,6 +923,16 @@
           }
         },
         "required": ["name", "email", "role"]
+      },
+      "CurrentPassword": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["password"]
       },
       "currentPasswordSchema": {
         "type": "object",
@@ -3541,7 +3561,7 @@
       "patch": {
         "operationId": "patch-orders-{id}",
         "summary": "Update order status",
-        "description": "Update the status of an order (admin and employee only)",
+        "description": "Update the status of an order (admin and employee only). A cancellation needs a recent password.",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -3679,6 +3699,29 @@
         "responses": {
           "204": {
             "description": "Delivery details updated"
+          }
+        }
+      }
+    },
+    "/password-confirmation": {
+      "post": {
+        "operationId": "post-password-confirmation",
+        "summary": "Confirm the password",
+        "description": "Check the password of the person who is signed in. Refunds and changes to accounts ask for it when the last sign-in or confirmation was more than 15 minutes ago.",
+        "tags": ["Password-confirmation"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -3995,7 +4038,7 @@
       "patch": {
         "operationId": "patch-refunds-{id}",
         "summary": "Finish a refund",
-        "description": "Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only)",
+        "description": "Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only). Needs a recent password.",
         "tags": ["Refunds"],
         "parameters": [
           {
@@ -4036,7 +4079,7 @@
       "patch": {
         "operationId": "patch-return-requests-{id}",
         "summary": "Resolve a return or exchange request",
-        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither.",
+        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither. An approval needs a recent password.",
         "tags": ["Return-requests"],
         "parameters": [
           {
@@ -4380,6 +4423,9 @@
     },
     {
       "name": "Orders"
+    },
+    {
+      "name": "Password-confirmation"
     },
     {
       "name": "Payments"

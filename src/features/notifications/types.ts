@@ -1,11 +1,11 @@
 import type { AppointmentNotification } from '@/features/appointments/types';
+import type { Order } from '@/features/orders/schema';
+import type { OrderRefund } from '@/features/refunds/types';
 import type {
-  Order,
   ReturnRequestStatus,
   ReturnRequestType,
-} from '@/features/orders/schema';
-import type { RequestedItem } from '@/features/orders/types';
-import type { OrderRefund } from '@/features/refunds/types';
+} from '@/features/returns/schema';
+import type { RequestedItem } from '@/features/returns/types';
 
 export interface ReturnRequestNotification {
   id: string;

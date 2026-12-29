@@ -6,12 +6,12 @@ import { useLocale, useTranslations } from 'next-intl';
 import { FormError } from '@/components/form-error';
 import { useDialogItem } from '@/components/use-dialog-item';
 import { WORKING_DAYS } from '@/features/appointments/constants';
-import { addCalendarDays } from '@/features/appointments/dates';
 import type {
   AppointmentBookingConfirmation,
   AppointmentSlot,
   ScheduledAppointmentSlot,
 } from '@/features/appointments/types';
+import { addCalendarDays } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 

@@ -13,17 +13,17 @@ import {
 } from '@/components/ui/card';
 import { useDialogItem } from '@/components/use-dialog-item';
 import { WORKING_DAYS, WORKING_HOURS } from '@/features/appointments/constants';
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-  getDayOfWeek,
-  getWeekStart,
-} from '@/features/appointments/dates';
 import type {
   ScheduledAppointmentSlot,
   TherapistAppointmentDetails,
 } from '@/features/appointments/types';
 import type { UpdateScheduleBlocks } from '@/features/appointments/validators';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getDayOfWeek,
+  getWeekStart,
+} from '@/lib/calendar';
 import { formatCalendarDate, formatWeekday } from '@/lib/format-date';
 import type { ErrorResponse } from '@/lib/types';
 

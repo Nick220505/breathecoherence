@@ -10,13 +10,13 @@ import { NextIntlClientProvider } from 'next-intl';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { getLastBookableDate } from '@/features/appointments/dates';
+import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
   getCurrentWeekStart,
-  getLastBookableDate,
-} from '@/features/appointments/dates';
-import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
+} from '@/lib/calendar';
 import en from '@/messages/en.json';
 
 import { RescheduleAppointmentDialog } from './reschedule-appointment-dialog';

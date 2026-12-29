@@ -7,7 +7,6 @@ import { useForm, useWatch } from 'react-hook-form';
 
 import { CartChangesNotice } from '@/components/cart-changes-notice';
 import { PageHeader } from '@/components/page-header';
-import { STORE_STATE } from '@/features/checkout/constants';
 import { calculateCheckoutTotals } from '@/features/checkout/pricing';
 import {
   MAX_OPEN_RESERVATIONS,
@@ -15,6 +14,7 @@ import {
 } from '@/features/orders/constants';
 import { checkoutSchema, type Checkout } from '@/features/orders/validators';
 import { useCart } from '@/features/products/use-cart';
+import { STORE_STATE } from '@/features/taxes/constants';
 import { authClient } from '@/lib/auth-client';
 
 import { CheckoutEmptyCart } from './checkout-empty-cart';

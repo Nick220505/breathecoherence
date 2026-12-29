@@ -4,14 +4,17 @@ import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { OrderItemName } from '@/components/order-item-name';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { ReturnRequestNotification } from '@/features/notifications/types';
-import type { ResolvedReturnRequest } from '@/features/orders/types';
-import type { DecideReturnRequest } from '@/features/orders/validators';
+import type { ResolvedReturnRequest } from '@/features/returns/types';
+import type { DecideReturnRequest } from '@/features/returns/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
+import type { ErrorResponse } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface ReturnRequestNoticeProps {
@@ -31,6 +34,7 @@ export function ReturnRequestNotice({
   const locale = useLocale();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { fetchConfirmed, passwordDialog } = usePasswordConfirmation();
   const { requestType } = notification;
   const id = notification.orderId.slice(0, 8);
   const isAwaitingDecision = isStaff && notification.status === 'REQUESTED';
@@ -55,7 +59,7 @@ export function ReturnRequestNotice({
   const handleDecision = (status: DecideReturnRequest['status']) => {
     startTransition(async () => {
       try {
-        const response = await fetch(
+        const response = await fetchConfirmed(
           `/api/return-requests/${notification.id}`,
           {
             method: 'PATCH',
@@ -71,7 +75,10 @@ export function ReturnRequestNotice({
           return;
         }
         if (!response.ok) {
-          toast.error(t('error'));
+          const { errorCode }: ErrorResponse = await response.json();
+          toast.error(
+            errorCode && t.has(errorCode) ? t(errorCode) : t('error'),
+          );
           return;
         }
 
@@ -174,6 +181,7 @@ export function ReturnRequestNotice({
           {t('viewOrder')}
         </Link>
       )}
+      <PasswordConfirmationDialog {...passwordDialog} />
     </>
   );
 }

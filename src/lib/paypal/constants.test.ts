@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
+import { CARD_PAYMENT_CURRENCY } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,

@@ -2,7 +2,10 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { BotDetectedError } from '@/features/bot-check/errors';
 import { botCheckService } from '@/features/bot-check/service';
-import { OrderEmailSendFailedError } from '@/features/orders/errors';
+import {
+  CheckoutTotalChangedError,
+  OrderEmailSendFailedError,
+} from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { productService } from '@/features/products/service';
 import { TooManyRequestsError } from '@/features/request-limits/errors';
@@ -10,7 +13,6 @@ import { requestLimitService } from '@/features/request-limits/service';
 import { PayPalApiError } from '@/lib/paypal/errors';
 
 import {
-  CheckoutTotalChangedError,
   PayPalPaymentCreationFailedError,
   PaymentIntentCreationFailedError,
 } from './errors';

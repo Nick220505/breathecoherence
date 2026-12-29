@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -16,6 +17,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { UserSummary } from '@/features/users/types';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -32,10 +34,13 @@ export function ReactivateUserDialog({
   const t = useTranslations('ReactivateUserDialog');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const reactivateUser = async () => {
     try {
-      const { error } = await authClient.admin.unbanUser({ userId: user.id });
+      const { error } = await sendConfirmed(() =>
+        authClient.admin.unbanUser({ userId: user.id }),
+      );
 
       if (error) {
         toast.error(
@@ -85,6 +90,7 @@ export function ReactivateUserDialog({
             )}
           </Button>
         </DialogFooter>
+        <PasswordConfirmationDialog {...passwordDialog} />
       </DialogContent>
     </Dialog>
   );

@@ -8,6 +8,14 @@ import {
 } from '@/components/email-templates/appointment-email';
 import { requestLimitService } from '@/features/request-limits/service';
 import { userService } from '@/features/users/service';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getCurrentHourInFlorida,
+  getDayOfWeek,
+  getMonthEnd,
+  getMonthStart,
+} from '@/lib/calendar';
 import { sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
@@ -17,16 +25,7 @@ import {
   UPCOMING_AVAILABILITY_DAYS,
   WORKING_DAYS,
 } from './constants';
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-  getCurrentHourInFlorida,
-  getDayOfWeek,
-  getMonthEnd,
-  getMonthStart,
-  isBookableHour,
-  isFutureAppointment,
-} from './dates';
+import { isBookableHour, isFutureAppointment } from './dates';
 import {
   AppointmentNotFoundError,
   AppointmentSlotUnavailableError,

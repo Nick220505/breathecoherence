@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import {
@@ -14,7 +13,7 @@ import { chatService } from '@/features/chat/service';
 import { chatRequestSchema } from '@/features/chat/validators';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 export const maxDuration = 60;
 
@@ -32,15 +31,7 @@ const getIpAddress = (request: NextRequest): string =>
  */
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { data, error, success } = chatRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Invalid request', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, chatRequestSchema, 'Invalid request');
 
     const locale = getRequestLocale(request);
     const session = await authService.getSession();
@@ -61,38 +52,17 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    if (
-      error instanceof ChatVisitorLimitError ||
-      error instanceof ChatVisitorDailyLimitError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 429 },
-      );
-    }
-    if (error instanceof ChatDailyLimitError) {
+    if (error instanceof ChatDailyLimitError)
       reportError('The chat reached its daily message limit');
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 503 },
-      );
-    }
-    if (error instanceof ProductFetchError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 503 },
-      );
-    }
-    if (error instanceof ChatProcessingError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 500 },
-      );
-    }
-    reportError('Error processing chat request:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to process chat request' },
-      { status: 500 },
-    );
+
+    return toErrorResponse(error, {
+      title: 'Error processing chat request:',
+      message: 'Failed to process chat request',
+      statuses: {
+        429: [ChatVisitorLimitError, ChatVisitorDailyLimitError],
+        500: [ChatProcessingError],
+        503: [ChatDailyLimitError, ProductFetchError],
+      },
+    });
   }
 }

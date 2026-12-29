@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { authService } from '@/features/auth/service';
+import { requireUser } from '@/features/auth/request-user';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
@@ -8,8 +8,7 @@ import {
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import type { PaymentDetails } from '@/features/payments/types';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get payment details
@@ -24,42 +23,20 @@ export async function GET(
   { params }: RouteContext<'/api/payments/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const user = await requireUser();
 
     const { id } = await params;
-    const paymentDetails = await paymentService.getPaymentDetails(
-      id,
-      session.user,
-    );
+    const paymentDetails = await paymentService.getPaymentDetails(id, user);
 
     return NextResponse.json<PaymentDetails>(paymentDetails);
   } catch (error) {
-    if (error instanceof PaymentAccessDeniedError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 403 },
-      );
-    }
-    if (
-      error instanceof PaymentOrderNotFoundError ||
-      error instanceof OrderNotFoundError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    reportError('Error fetching payment details:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Error fetching payment details' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching payment details:',
+      message: 'Error fetching payment details',
+      statuses: {
+        403: [PaymentAccessDeniedError],
+        404: [PaymentOrderNotFoundError, OrderNotFoundError],
+      },
+    });
   }
 }

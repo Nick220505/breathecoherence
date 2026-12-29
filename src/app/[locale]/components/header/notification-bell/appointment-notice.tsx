@@ -1,9 +1,9 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { buttonVariants } from '@/components/ui/button';
-import { formatHour } from '@/features/appointments/dates';
 import type { AppointmentNotification } from '@/features/appointments/types';
 import { Link } from '@/i18n/navigation';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate, formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 import { cn } from '@/lib/utils';

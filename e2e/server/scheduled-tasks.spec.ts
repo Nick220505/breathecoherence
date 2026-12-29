@@ -1,13 +1,10 @@
 import { eq, inArray } from 'drizzle-orm';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
 import { sessions } from '@/features/auth/schema';
 import { scheduledJobs } from '@/features/jobs/schema';
 import { orders } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { expect, test } from '../fixtures';
 import {

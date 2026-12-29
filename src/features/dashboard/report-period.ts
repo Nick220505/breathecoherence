@@ -1,4 +1,4 @@
-import { getMonthEnd, getMonthStart } from '@/features/appointments/dates';
+import { getMonthEnd, getMonthStart } from '@/lib/calendar';
 
 import type { ReportDateRange } from './types';
 import type { ReportFilter } from './validators';

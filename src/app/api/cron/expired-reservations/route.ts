@@ -4,8 +4,7 @@ import { jobService } from '@/features/jobs/service';
 import { orderService } from '@/features/orders/service';
 import type { ReservationExpiryRunResult } from '@/features/orders/types';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Cancel the orders that nobody collected in time
@@ -24,10 +23,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<ReservationExpiryRunResult>(expiryResult);
   } catch (error) {
-    reportError('Error cancelling expired reservations:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to cancel expired reservations' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error cancelling expired reservations:',
+      message: 'Failed to cancel expired reservations',
+    });
   }
 }

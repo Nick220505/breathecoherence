@@ -2,11 +2,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import { activityService } from '@/features/activity/service';
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
-import type { OrderRefund } from '@/features/refunds/types';
 import { TooManyRequestsError } from '@/features/request-limits/errors';
 import { requestLimitService } from '@/features/request-limits/service';
 import { taxService } from '@/features/taxes/service';
@@ -15,17 +13,13 @@ import { isRepeatedEmail, sendEmail } from '@/lib/email';
 
 import { MAX_RESERVED_UNITS } from './constants';
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
   OrderCancelledError,
   OrderEmailSendFailedError,
   OrderNotFoundError,
   OrderStatusTransitionError,
   ReservationTooLargeError,
-  ReturnQuantityExceededError,
-  ReturnRequestAlreadyExistsError,
-  ReturnRequestAlreadyResolvedError,
-  ReturnRequestNotAllowedError,
-  ReturnRequestNotFoundError,
   TooManyReservationsError,
 } from './errors';
 import { orderRepository } from './repository';
@@ -33,10 +27,7 @@ import type { Order, OrderStatus, PaymentMethod } from './schema';
 import { orderService } from './service';
 import type {
   CreateOrderInput,
-  CreateReturnRequestInput,
-  CreateReturnRequestResult,
   OrderConfirmationEmailData,
-  OrderReturnRequest,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
@@ -52,21 +43,13 @@ vi.mock('./repository', () => ({
     findMany: vi.fn(),
     countByStatus: vi.fn(),
     count: vi.fn(),
-    findReturnRequestsForUser: vi.fn(),
-    findPendingReturnRequests: vi.fn(),
     findWithItems: vi.fn(),
     findUnfulfilledPayments: vi.fn(),
     findExpiredReservationIds: vi.fn(),
     findMissingConfirmationIds: vi.fn(),
-    findReturnRequestItems: vi.fn(),
-    findReturnRequestsByOrder: vi.fn(),
-    findReturnedUnits: vi.fn(),
-    findRequestedRefundItems: vi.fn(),
-    findReturnRequestById: vi.fn(),
     recordPaymentWithoutStock: vi.fn(),
     recordConfirmationEmail: vi.fn(),
     create: vi.fn(),
-    createReturnRequest: vi.fn(),
     updateStatus: vi.fn(),
     updateCardDelivery: vi.fn(),
     cancelReservation: vi.fn(),
@@ -75,7 +58,6 @@ vi.mock('./repository', () => ({
     updatePayPalOrderId: vi.fn(),
     cancelAbandoned: vi.fn(),
     cancelUnfulfilledPayment: vi.fn(),
-    resolveReturnRequest: vi.fn(),
     executePaymentTransaction: vi.fn(),
   },
 }));
@@ -95,7 +77,7 @@ vi.mock('@/features/taxes/service', () => ({
   taxService: { calculate: vi.fn() },
 }));
 vi.mock('@/features/refunds/service', () => ({
-  refundService: { getByOrder: vi.fn(), send: vi.fn() },
+  refundService: { send: vi.fn() },
 }));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   getOrderConfirmationEmailSubject: (orderId: string, locale: string) =>
@@ -160,37 +142,10 @@ const buildOrderWithItems = (
   ...overrides,
 });
 
-const returnRequest: OrderReturnRequest = {
-  id: 'return-1',
-  orderId: 'order-1',
-  requesterId: 'user-1',
-  type: 'RETURN',
-  reason: 'The item arrived damaged',
-  status: 'REQUESTED',
-  reviewedById: null,
-  reviewedAt: null,
-  createdAt: new Date('2026-01-02T00:00:00Z'),
-  updatedAt: new Date('2026-01-02T00:00:00Z'),
-};
-
-const refund: OrderRefund = {
-  id: 'refund-1',
-  orderId: 'order-1',
-  amountCents: 2253,
-  status: 'FAILED',
-  failureReason: 'The card was closed',
-  createdAt: new Date('2026-01-03T00:00:00Z'),
-  provider: 'STRIPE',
-  isSent: false,
-};
-
 describe('OrderService', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(refundService.getByOrder).mockResolvedValue([]);
-    vi.mocked(orderRepository.findRequestedRefundItems).mockResolvedValue([]);
     vi.mocked(productService.getNames).mockResolvedValue([]);
-    vi.mocked(orderRepository.findReturnRequestItems).mockResolvedValue([]);
   });
 
   describe('getAll', () => {
@@ -257,82 +212,6 @@ describe('OrderService', () => {
       vi.mocked(orderRepository.count).mockResolvedValue(7);
 
       expect(await orderService.getCount()).toBe(7);
-    });
-  });
-
-  describe('return requests for the notices', () => {
-    test('adds the translated products and the units to the requests of a customer', async () => {
-      vi.mocked(orderRepository.findReturnRequestsForUser).mockResolvedValue([
-        {
-          ...returnRequest,
-          customerName: 'Casey',
-          customerEmail: 'casey@example.com',
-        },
-      ]);
-      vi.mocked(orderRepository.findReturnRequestItems).mockResolvedValue([
-        {
-          returnRequestId: 'return-1',
-          productId: 'essence-1',
-          productName: 'Olive',
-          customBlendEssenceIds: null,
-          base: 'water',
-          quantity: 2,
-        },
-      ]);
-      vi.mocked(productService.getNames).mockResolvedValue([
-        { id: 'essence-1', name: 'Olivo', defaultName: 'Olive' },
-      ]);
-
-      await expect(
-        orderService.getReturnRequestsForUser('user-1', 'es'),
-      ).resolves.toMatchObject([
-        {
-          id: 'return-1',
-          items: [
-            {
-              productName: 'Olivo',
-              essenceNames: null,
-              base: 'water',
-              quantity: 2,
-            },
-          ],
-        },
-      ]);
-      expect(orderRepository.findReturnRequestsForUser).toHaveBeenCalledWith(
-        'user-1',
-      );
-      expect(productService.getNames).toHaveBeenCalledWith(['essence-1'], 'es');
-    });
-
-    test('adds the money that approving a return gives back', async () => {
-      const customer = {
-        customerName: 'Casey',
-        customerEmail: 'casey@example.com',
-      };
-      vi.mocked(orderRepository.findPendingReturnRequests).mockResolvedValue([
-        { ...returnRequest, ...customer },
-        { ...returnRequest, ...customer, id: 'exchange-1', type: 'EXCHANGE' },
-      ]);
-      vi.mocked(orderRepository.findRequestedRefundItems).mockResolvedValue([
-        {
-          returnRequestId: 'return-1',
-          orderTotalCents: 4505,
-          priceCents: 2125,
-          quantity: 2,
-          returnedUnits: 0,
-          requestedUnits: 1,
-        },
-      ]);
-
-      await expect(
-        orderService.getPendingReturnRequests('es'),
-      ).resolves.toMatchObject([
-        { id: 'return-1', refundCents: 2253 },
-        { id: 'exchange-1', refundCents: null },
-      ]);
-      expect(orderRepository.findRequestedRefundItems).toHaveBeenCalledWith([
-        'return-1',
-      ]);
     });
   });
 
@@ -530,84 +409,6 @@ describe('OrderService', () => {
     });
   });
 
-  describe('getReturns', () => {
-    const buildLocalizedOrder = (status: OrderStatus) => ({
-      ...buildOrder({ status }),
-      items: buildOrderWithItems().items.map((item) => ({
-        ...item,
-        essenceNames: null,
-      })),
-    });
-
-    test('offers only the units that were not returned yet', async () => {
-      vi.mocked(orderRepository.findReturnRequestsByOrder).mockResolvedValue([
-        { ...returnRequest, status: 'APPROVED' },
-      ]);
-      vi.mocked(orderRepository.findReturnedUnits).mockResolvedValue(
-        new Map([['item-1', 1]]),
-      );
-
-      const { requests, returnableItems } = await orderService.getReturns(
-        buildLocalizedOrder('SHIPPED'),
-        'es',
-      );
-
-      expect(requests).toMatchObject([{ status: 'APPROVED', items: [] }]);
-      expect(returnableItems).toEqual([
-        {
-          orderItemId: 'item-1',
-          productName: 'Tourmaline Pendant',
-          essenceNames: null,
-          base: null,
-          availableQuantity: 1,
-        },
-      ]);
-    });
-
-    test.each<{
-      name: string;
-      status: OrderStatus;
-      requests: OrderReturnRequest[];
-      returnedUnits: number;
-    }>([
-      {
-        name: 'an unpaid order',
-        status: 'PENDING',
-        requests: [],
-        returnedUnits: 0,
-      },
-      {
-        name: 'an order with a request waiting for review',
-        status: 'PAID',
-        requests: [returnRequest],
-        returnedUnits: 0,
-      },
-      {
-        name: 'an order without units left',
-        status: 'PAID',
-        requests: [],
-        returnedUnits: 2,
-      },
-    ])(
-      'offers nothing for $name',
-      async ({ status, requests, returnedUnits }) => {
-        vi.mocked(orderRepository.findReturnRequestsByOrder).mockResolvedValue(
-          requests,
-        );
-        vi.mocked(orderRepository.findReturnedUnits).mockResolvedValue(
-          new Map([['item-1', returnedUnits]]),
-        );
-
-        const { returnableItems } = await orderService.getReturns(
-          buildLocalizedOrder(status),
-          'es',
-        );
-
-        expect(returnableItems).toEqual([]);
-      },
-    );
-  });
-
   describe('updateCardDelivery', () => {
     const checkout: Checkout = {
       name: 'Customer',
@@ -792,63 +593,6 @@ describe('OrderService', () => {
     });
   });
 
-  describe('createReturnRequest', () => {
-    const newRequest: CreateReturnRequestInput = {
-      orderId: 'order-1',
-      requesterId: 'user-1',
-      type: 'EXCHANGE',
-      reason: 'The item arrived damaged',
-      items: [{ orderItemId: 'item-1', quantity: 1 }],
-    };
-
-    test('creates a request for the order owner', async () => {
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
-        buildOrderWithItems({ status: 'PAID' }),
-      );
-      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue({
-        outcome: 'created',
-        returnRequest,
-      });
-
-      const result = await orderService.createReturnRequest(newRequest);
-
-      expect(result).toEqual(returnRequest);
-      expect(orderRepository.createReturnRequest).toHaveBeenCalledWith(
-        newRequest,
-      );
-      expect(orderRepository.findWithItems).toHaveBeenCalledWith({
-        id: 'order-1',
-        userId: 'user-1',
-      });
-    });
-
-    test('hides the order of another customer', async () => {
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(undefined);
-
-      await expect(
-        orderService.createReturnRequest(newRequest),
-      ).rejects.toThrow(OrderNotFoundError);
-      expect(orderRepository.createReturnRequest).not.toHaveBeenCalled();
-    });
-
-    test.each<[CreateReturnRequestResult, new () => Error]>([
-      [{ outcome: 'not-allowed' }, ReturnRequestNotAllowedError],
-      [{ outcome: 'already-requested' }, ReturnRequestAlreadyExistsError],
-      [{ outcome: 'quantity-exceeded' }, ReturnQuantityExceededError],
-    ])('explains why the request was refused: %o', async (creation, error) => {
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
-        buildOrderWithItems({ status: 'PAID' }),
-      );
-      vi.mocked(orderRepository.createReturnRequest).mockResolvedValue(
-        creation,
-      );
-
-      await expect(
-        orderService.createReturnRequest(newRequest),
-      ).rejects.toThrow(error);
-    });
-  });
-
   describe('confirmOnlinePayment', () => {
     test('returns the paid order', async () => {
       const paidOrder = buildOrderWithItems({ status: 'PAID' });
@@ -875,109 +619,6 @@ describe('OrderService', () => {
         'order-1',
       );
     });
-  });
-
-  describe('getDetailsById', () => {
-    test('adds the return requests to the order', async () => {
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
-        buildOrderWithItems({ status: 'PAID' }),
-      );
-      vi.mocked(orderRepository.findReturnRequestsByOrder).mockResolvedValue([
-        { ...returnRequest, status: 'APPROVED' },
-      ]);
-      vi.mocked(orderRepository.findReturnedUnits).mockResolvedValue(new Map());
-
-      const details = await orderService.getDetailsById('order-1', 'es');
-
-      expect(details.id).toBe('order-1');
-      expect(details.returnRequests).toEqual([
-        { ...returnRequest, status: 'APPROVED', items: [] },
-      ]);
-    });
-
-    test.each([
-      { reader: 'the staff', userId: undefined, reason: refund.failureReason },
-      { reader: 'the customer', userId: 'user-1', reason: null },
-    ])('shows $reader the refunds of the order', async ({ userId, reason }) => {
-      vi.mocked(orderRepository.findWithItems).mockResolvedValue(
-        buildOrderWithItems({ status: 'PAID' }),
-      );
-      vi.mocked(orderRepository.findReturnRequestsByOrder).mockResolvedValue(
-        [],
-      );
-      vi.mocked(orderRepository.findReturnedUnits).mockResolvedValue(new Map());
-      vi.mocked(refundService.getByOrder).mockResolvedValue([refund]);
-
-      const { refunds } = await orderService.getDetailsById(
-        'order-1',
-        'es',
-        userId,
-      );
-
-      expect(refunds).toEqual([{ ...refund, failureReason: reason }]);
-    });
-  });
-
-  describe('resolveReturnRequest', () => {
-    const approve = () =>
-      orderService.resolveReturnRequest('return-1', 'employee-1', {
-        status: 'APPROVED',
-      });
-
-    test('sends the refund of an approved return', async () => {
-      vi.mocked(orderRepository.resolveReturnRequest).mockResolvedValue({
-        ...returnRequest,
-        status: 'APPROVED',
-        refundId: 'refund-1',
-      });
-      vi.mocked(refundService.send).mockResolvedValue(refund);
-
-      await expect(approve()).resolves.toEqual({
-        ...returnRequest,
-        status: 'APPROVED',
-        refund,
-      });
-      expect(refundService.send).toHaveBeenCalledExactlyOnceWith('refund-1');
-      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
-        action: 'RETURN_REVIEWED',
-        staffId: 'employee-1',
-        entityId: 'order-1',
-        newValue: 'APPROVED',
-      });
-    });
-
-    test('sends no money when there is nothing to refund', async () => {
-      vi.mocked(orderRepository.resolveReturnRequest).mockResolvedValue({
-        ...returnRequest,
-        type: 'EXCHANGE',
-        status: 'APPROVED',
-        refundId: null,
-      });
-
-      await expect(approve()).resolves.toMatchObject({ refund: null });
-      expect(refundService.send).not.toHaveBeenCalled();
-    });
-
-    test.each([
-      {
-        existingRequest: returnRequest,
-        error: ReturnRequestAlreadyResolvedError,
-      },
-      { existingRequest: undefined, error: ReturnRequestNotFoundError },
-    ])(
-      'sends no money when the request was not resolved',
-      async ({ existingRequest, error }) => {
-        vi.mocked(orderRepository.resolveReturnRequest).mockResolvedValue(
-          undefined,
-        );
-        vi.mocked(orderRepository.findReturnRequestById).mockResolvedValue(
-          existingRequest,
-        );
-
-        await expect(approve()).rejects.toThrow(error);
-        expect(refundService.send).not.toHaveBeenCalled();
-      },
-    );
   });
 
   describe('updateStatus of a payment that arrived without stock', () => {
