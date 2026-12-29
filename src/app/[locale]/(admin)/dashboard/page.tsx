@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
+import { after } from 'next/server';
 import { Suspense } from 'react';
 import { getTranslations, getLocale } from 'next-intl/server';
 
 import { PageHeader } from '@/components/page-header';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
+import { jobService } from '@/features/jobs/service';
 import { redirect } from '@/i18n/navigation';
 
 import { AppointmentsCard } from './components/appointments-card';
@@ -35,6 +37,8 @@ export default async function DashboardPage() {
   if (!hasPermission(session?.user.role, { dashboard: ['view'] })) {
     return redirect({ href: '/', locale });
   }
+
+  after(() => jobService.reportMissedJobs());
 
   const t = await getTranslations('DashboardPage');
 

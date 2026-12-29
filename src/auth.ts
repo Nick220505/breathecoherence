@@ -17,6 +17,7 @@ import {
   getSessionFromCtx,
   isAPIError,
 } from 'better-auth/api';
+import { deleteSessionCookie } from 'better-auth/cookies';
 import { verifyPassword } from 'better-auth/crypto';
 import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
@@ -36,6 +37,10 @@ import {
   getInvitationEmailSubject,
   InvitationEmail,
 } from '@/components/email-templates/invitation-email';
+import {
+  getSecurityNoticeEmailSubject,
+  SecurityNoticeEmail,
+} from '@/components/email-templates/security-notice-email';
 import {
   getVerificationEmailSubject,
   VerificationEmail,
@@ -57,6 +62,7 @@ import {
 } from '@/features/auth/constants';
 import {
   EmailNotSentError,
+  PasswordConfirmationRequiredError,
   TwoStepSetupRequiredError,
 } from '@/features/auth/errors';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
@@ -66,6 +72,11 @@ import {
   roles,
   userRoles,
 } from '@/features/auth/permissions';
+import {
+  isPasswordConfirmationPending,
+  isStaffSessionOver,
+} from '@/features/auth/session-rules';
+import type { SecurityChange } from '@/features/auth/types';
 import {
   changeEmailSchema,
   createdUserSchema,
@@ -122,6 +133,12 @@ const NEW_PASSWORD_PATHS = [
   '/change-password',
   '/email-otp/reset-password',
 ];
+const SECURITY_CHANGES: Partial<Record<string, SecurityChange>> = {
+  '/change-password': 'password',
+  '/email-otp/reset-password': 'password',
+  '/two-factor/disable': 'two-step-off',
+  '/two-factor/generate-backup-codes': 'backup-codes',
+};
 const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
 const unsentEmailError = defineRequestState<
@@ -129,6 +146,7 @@ const unsentEmailError = defineRequestState<
 >(() => null);
 const signInEmailHash = defineRequestState<string | null>(() => null);
 const previousEmail = defineRequestState<string | null>(() => null);
+const isTwoStepTurnedOn = defineRequestState<boolean>(() => false);
 
 const sendRequiredEmail = async (email: Parameters<typeof sendEmail>[0]) => {
   try {
@@ -229,6 +247,14 @@ const protectUser = async (check: () => Promise<void>) => {
     throw error;
   }
 };
+
+const getStaffSession = ({
+  session,
+  user,
+}: NonNullable<GenericEndpointContext['context']['session']>) => ({
+  role: typeof user.role === 'string' ? user.role : null,
+  createdAt: session.createdAt,
+});
 
 interface AnsweredEndpointContext extends GenericEndpointContext {
   context: GenericEndpointContext['context'] & { returned?: unknown };
@@ -366,6 +392,52 @@ const reportEmailChange = async ({
   }
 };
 
+/** The owner has to know, because it may be somebody else with the session. */
+const reportSecurityChange = async ({
+  path,
+  body,
+  context,
+}: AnsweredEndpointContext) => {
+  const change = (await isTwoStepTurnedOn.get())
+    ? 'two-step-on'
+    : SECURITY_CHANGES[path];
+  if (!change || isAPIError(context.returned)) return;
+
+  const owner =
+    path === '/email-otp/reset-password'
+      ? await context.internalAdapter.findUserByEmail(
+          parseBody(forgotPasswordSchema, body).email,
+        )
+      : context.session;
+  const { success, data: person } = updatedUserSchema.safeParse(owner?.user);
+  if (!success) return;
+
+  const { name, email } = person;
+  const locale = resolveLocale(person.locale);
+  const resetPasswordUrl = getPageUrl('/forgot-password', locale, context);
+  after(async () => {
+    try {
+      await sendEmail({
+        to: email,
+        subject: await getSecurityNoticeEmailSubject(
+          change,
+          COMPANY_NAME,
+          locale,
+        ),
+        react: await SecurityNoticeEmail({
+          companyName: COMPANY_NAME,
+          name,
+          change,
+          resetPasswordUrl,
+          locale,
+        }),
+      });
+    } catch (error) {
+      reportError('Error sending a security notice:', error);
+    }
+  });
+};
+
 export const auth = betterAuth({
   appName: COMPANY_NAME,
   baseURL: {
@@ -485,6 +557,7 @@ export const auth = betterAuth({
           if (twoFactorEnabled && ctx?.context.session) {
             const { internalAdapter, session } = ctx.context;
             await internalAdapter.deleteUserSessions(session.user.id);
+            await isTwoStepTurnedOn.set(true);
           }
           const isSuspensionChange = typeof banned === 'boolean';
           if (!role && !isSuspensionChange) return;
@@ -604,6 +677,13 @@ export const auth = betterAuth({
         throw APIError.from('FORBIDDEN', { code: name, message });
       }
 
+      if (isStaffSessionOver({ role, createdAt: session.session.createdAt }))
+        throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.SESSION_EXPIRED);
+      if (isPasswordConfirmationPending(session.session)) {
+        const { name, message } = new PasswordConfirmationRequiredError();
+        throw APIError.from('FORBIDDEN', { code: name, message });
+      }
+
       if (ctx.path === '/admin/create-user') {
         const { name } = parseBody(
           createUserSchema.pick({ name: true }).extend({
@@ -633,6 +713,15 @@ export const auth = betterAuth({
       }
     }),
     after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/get-session') {
+        const { session: openSession, internalAdapter } = ctx.context;
+        if (!openSession || !isStaffSessionOver(getStaffSession(openSession)))
+          return;
+        await internalAdapter.deleteSession(openSession.session.token);
+        deleteSessionCookie(ctx);
+        return ctx.json(null);
+      }
+
       const pendingUserId = await getPendingUserId(ctx);
       if (pendingUserId) {
         const { createAuthCookie, secret } = ctx.context;
@@ -646,6 +735,7 @@ export const auth = betterAuth({
       await acceptSignIn(ctx);
       await inviteCreatedUser(ctx);
       await reportEmailChange(ctx);
+      await reportSecurityChange(ctx);
 
       const emailError = await unsentEmailError.get();
       if (!emailError) return;

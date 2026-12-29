@@ -8,7 +8,7 @@ import { activityLogs } from '@/features/activity/schema';
 import { therapeuticAppointments } from '@/features/appointments/schema';
 import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
-import { accounts, users, type User } from '@/features/auth/schema';
+import { accounts, sessions, users, type User } from '@/features/auth/schema';
 import { BotDetectedError } from '@/features/bot-check/errors';
 import { botCheckService } from '@/features/bot-check/service';
 import { orders } from '@/features/orders/schema';
@@ -51,6 +51,11 @@ vi.mock('@/components/email-templates/account-exists-email', () => ({
 vi.mock('@/components/email-templates/email-changed-email', () => ({
   getEmailChangedEmailSubject: () => 'email-changed',
   EmailChangedEmail: () => null,
+}));
+
+vi.mock('@/components/email-templates/security-notice-email', () => ({
+  getSecurityNoticeEmailSubject: (change: string) => `notice-${change}`,
+  SecurityNoticeEmail: () => null,
 }));
 
 vi.mock('@/components/email-templates/invitation-email', () => ({
@@ -814,6 +819,104 @@ describe('two-step sign-in', () => {
   });
 });
 
+describe('security notices', () => {
+  const getNotices = () =>
+    mockSendEmail.mock.calls
+      .map(([{ to, subject }]) => ({ to, subject }))
+      .filter(({ subject }) => subject.startsWith('notice-'));
+
+  test('tells the owner about every change of two-step sign-in', async () => {
+    const { user, send, totpURI } = await signInAsAdmin();
+    const browser = openBrowser();
+    await browser('/sign-in/email', { email: user.email, password: PASSWORD });
+    await browser('/two-factor/verify-totp', {
+      code: getAuthenticatorCode(totpURI),
+    });
+    await send('/two-factor/generate-backup-codes', { password: PASSWORD });
+    await send('/two-factor/disable', { password: PASSWORD });
+
+    expect(getNotices()).toEqual([
+      { to: user.email, subject: 'notice-two-step-on' },
+      { to: user.email, subject: 'notice-backup-codes' },
+      { to: user.email, subject: 'notice-two-step-off' },
+    ]);
+  });
+
+  test('tells the owner about a new password, from the account or with a code', async () => {
+    const { user, send } = await signInAs('USER');
+    await send('/change-password', {
+      currentPassword: PASSWORD,
+      newPassword: 'another-password',
+    });
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    await visitor('/email-otp/reset-password', {
+      email: user.email.toUpperCase(),
+      otp,
+      password: 'third-password',
+    });
+
+    expect(getNotices()).toEqual([
+      { to: user.email, subject: 'notice-password' },
+      { to: user.email, subject: 'notice-password' },
+    ]);
+  });
+
+  test('the request cannot send the notice to somebody else', async () => {
+    const other = await createTestUser('USER');
+    const { user, send } = await signInAsAdmin();
+    mockSendEmail.mockClear();
+
+    await send('/two-factor/disable', {
+      password: PASSWORD,
+      email: other.email,
+    });
+
+    expect(getNotices()).toEqual([
+      { to: user.email, subject: 'notice-two-step-off' },
+    ]);
+  });
+
+  test('says nothing when the change was rejected', async () => {
+    const { user, send } = await signInAsAdmin();
+    mockSendEmail.mockClear();
+
+    await send('/two-factor/disable', { password: 'wrong-password' });
+    await send('/two-factor/generate-backup-codes', { password: 'wrong' });
+    await send('/change-password', {
+      currentPassword: 'wrong-password',
+      newPassword: 'another-password',
+    });
+    await openBrowser()('/email-otp/reset-password', {
+      email: user.email,
+      otp: '000000',
+      password: 'another-password',
+    });
+
+    expect(getNotices()).toEqual([]);
+  });
+
+  test('the change stays when the notice cannot be sent', async () => {
+    const { user, send } = await signInAs('USER');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockSendEmail.mockRejectedValue(new Error('Resend is down'));
+
+    const { status } = await send('/change-password', {
+      currentPassword: PASSWORD,
+      newPassword: 'another-password',
+    });
+    mockSendEmail.mockReset();
+    const nextSignIn = await openBrowser()('/sign-in/email', {
+      email: user.email,
+      password: 'another-password',
+    });
+
+    expect(status).toBe(200);
+    expect(nextSignIn.status).toBe(200);
+  });
+});
+
 describe('bot check', () => {
   test.each([
     { path: '/sign-up/email', body: registration },
@@ -829,6 +932,66 @@ describe('bot check', () => {
     expect(answer).toMatchObject({ code: 'BotDetectedError' });
     expect(mockSendEmail).not.toHaveBeenCalled();
     expect(await db.$count(users)).toBe(0);
+  });
+});
+
+describe('sessions of the staff', () => {
+  const ageSessions = async (userId: string, minutes: number) => {
+    await db
+      .update(sessions)
+      .set({ createdAt: new Date(Date.now() - minutes * 60_000) })
+      .where(eq(sessions.userId, userId));
+  };
+
+  test.each([
+    { role: 'EMPLOYEE', hours: 13, isOpen: false },
+    { role: 'EMPLOYEE', hours: 11, isOpen: true },
+    { role: 'THERAPIST', hours: 13, isOpen: false },
+    { role: 'USER', hours: 24 * 6, isOpen: true },
+  ] as const)(
+    'the session of $role after $hours hours stays open: $isOpen',
+    async ({ role, hours, isOpen }) => {
+      const { user, send } = await signInAs(role);
+      await ageSessions(user.id, hours * 60);
+
+      const { answer } = await send('/get-session');
+
+      expect(answer?.user.id).toBe(isOpen ? user.id : undefined);
+      expect(await db.$count(sessions)).toBe(isOpen ? 1 : 0);
+    },
+  );
+
+  test('an ended session cannot manage people before it is read', async () => {
+    const { user, send } = await signInAsAdmin();
+    const person = await createTestUser('USER');
+    await ageSessions(user.id, 13 * 60);
+
+    const { status } = await send('/admin/remove-user', { userId: person.id });
+
+    expect(status).toBe(401);
+    expect(await findUser(person.id)).toBeDefined();
+  });
+
+  test.each([
+    ['/admin/create-user', { name: 'Eve', email: EMAIL, role: 'ADMIN' }],
+    ['/admin/update-user', { data: { role: 'ADMIN' } }],
+    ['/admin/ban-user', {}],
+    ['/admin/unban-user', {}],
+    ['/admin/remove-user', {}],
+  ])('%s needs a recent password', async (path, body) => {
+    const { user, send } = await signInAsAdmin();
+    const person = await createTestUser('USER');
+    await ageSessions(user.id, 16);
+
+    const { status, answer } = await send(path, { userId: person.id, ...body });
+
+    expect(status).toBe(403);
+    expect(answer.code).toBe('PasswordConfirmationRequiredError');
+    expect(await findUser(person.id)).toMatchObject({
+      role: 'USER',
+      banned: false,
+    });
+    expect(await db.$count(users)).toBe(2);
   });
 });
 

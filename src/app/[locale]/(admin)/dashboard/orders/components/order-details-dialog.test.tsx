@@ -1,11 +1,9 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type {
-  LocalizedOrder,
-  LocalizedReturnRequest,
-} from '@/features/orders/types';
+import type { LocalizedOrder } from '@/features/orders/types';
 import type { OrderRefund } from '@/features/refunds/types';
+import type { LocalizedReturnRequest } from '@/features/returns/types';
 
 import { OrderDetailsDialog } from './order-details-dialog';
 

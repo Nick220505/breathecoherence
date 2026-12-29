@@ -39,6 +39,7 @@ export function capturePayPalOrder(order: FakePayPalOrder): FakePayPalOrder {
     captures: [
       {
         id: `CAPTURE-${order.id}`,
+        status: 'COMPLETED',
         amount: { value: purchaseUnit.amount.value },
       },
     ],

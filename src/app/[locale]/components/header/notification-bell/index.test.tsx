@@ -3,11 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
 import type { AppointmentNotification } from '@/features/appointments/types';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { AppointmentNoticeText } from './appointment-notice-text';
 

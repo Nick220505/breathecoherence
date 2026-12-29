@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { authService } from '@/features/auth/service';
 import type { ExpiredSessionsRunResult } from '@/features/auth/types';
+import { jobService } from '@/features/jobs/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Delete the sessions that ended
@@ -17,14 +17,15 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const runResult = await authService.deleteExpiredSessions();
+    const runResult = await jobService.run('expired-sessions', () =>
+      authService.deleteExpiredSessions(),
+    );
 
     return NextResponse.json<ExpiredSessionsRunResult>(runResult);
   } catch (error) {
-    reportError('Error deleting expired sessions:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to delete expired sessions' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error deleting expired sessions:',
+      message: 'Failed to delete expired sessions',
+    });
   }
 }

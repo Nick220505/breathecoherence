@@ -26,6 +26,20 @@ export class UserHasReviewedReturnsError extends Error {
   }
 }
 
+export class UserHasOpenOrdersError extends Error {
+  constructor() {
+    super('This user has orders in progress');
+    this.name = 'UserHasOpenOrdersError';
+  }
+}
+
+export class StaffAccountDeletionError extends Error {
+  constructor() {
+    super('Members of the staff cannot delete their own account');
+    this.name = 'StaffAccountDeletionError';
+  }
+}
+
 export class AdminRoleRequiredError extends Error {
   constructor() {
     super('Only administrators can manage accounts');

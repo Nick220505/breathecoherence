@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { jobService } from '@/features/jobs/service';
 import { orderService } from '@/features/orders/service';
 import type { ConfirmationRetryRunResult } from '@/features/orders/types';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Send the order confirmations that failed
@@ -17,14 +17,15 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const retryResult = await orderService.sendMissingConfirmations();
+    const retryResult = await jobService.run('order-confirmations', () =>
+      orderService.sendMissingConfirmations(),
+    );
 
     return NextResponse.json<ConfirmationRetryRunResult>(retryResult);
   } catch (error) {
-    reportError('Error sending missing order confirmations:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to send missing order confirmations' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error sending missing order confirmations:',
+      message: 'Failed to send missing order confirmations',
+    });
   }
 }

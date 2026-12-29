@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -27,6 +28,7 @@ import {
 } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { UserSummary } from '@/features/users/types';
 import {
   suspensionReasonSchema,
@@ -47,6 +49,7 @@ export function SuspendUserDialog({
   const t = useTranslations('SuspendUserDialog');
   const router = useRouter();
   const [isRefreshing, startTransition] = useTransition();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
   const form = useForm<SuspensionReason>({
     resolver: zodResolver(suspensionReasonSchema, {
       error: () => t('reasonTooLong'),
@@ -57,10 +60,12 @@ export function SuspendUserDialog({
 
   const suspendUser = form.handleSubmit(async ({ banReason }) => {
     try {
-      const { error } = await authClient.admin.banUser({
-        userId: user.id,
-        banReason,
-      });
+      const { error } = await sendConfirmed(() =>
+        authClient.admin.banUser({
+          userId: user.id,
+          banReason,
+        }),
+      );
 
       if (error) {
         form.setError('root', {
@@ -151,6 +156,7 @@ export function SuspendUserDialog({
             </Button>
           </DialogFooter>
         </form>
+        <PasswordConfirmationDialog {...passwordDialog} />
       </DialogContent>
     </Dialog>
   );

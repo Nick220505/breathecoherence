@@ -16,6 +16,7 @@ interface PayPalErrorDetails {
 export class PayPalApiError extends Error {
   readonly isRejection: boolean;
   readonly isDecline: boolean;
+  readonly isNotFound: boolean;
   readonly reason: string;
 
   constructor(
@@ -28,6 +29,7 @@ export class PayPalApiError extends Error {
       status !== undefined && REJECTION_STATUSES.includes(status);
     this.isDecline =
       this.isRejection && issue !== undefined && DECLINE_ISSUES.includes(issue);
+    this.isNotFound = status === 404;
     this.reason = reason ?? message;
   }
 }

@@ -2,9 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentReminderRunResult } from '@/features/appointments/types';
+import { jobService } from '@/features/jobs/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Send customer reminders for the appointments of today and tomorrow
@@ -17,14 +17,15 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const reminderResult = await appointmentService.sendDailyReminders();
+    const reminderResult = await jobService.run('appointment-reminders', () =>
+      appointmentService.sendDailyReminders(),
+    );
 
     return NextResponse.json<AppointmentReminderRunResult>(reminderResult);
   } catch (error) {
-    reportError('Error sending appointment reminders:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to send appointment reminders' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error sending appointment reminders:',
+      message: 'Failed to send appointment reminders',
+    });
   }
 }

@@ -26,6 +26,10 @@ export const routing = defineRouting({
       en: '/therapeutic-appointments',
       es: '/citas-terapeuticas',
     },
+    '/privacy': {
+      en: '/privacy',
+      es: '/privacidad',
+    },
     '/login': {
       en: '/login',
       es: '/iniciar-sesion',

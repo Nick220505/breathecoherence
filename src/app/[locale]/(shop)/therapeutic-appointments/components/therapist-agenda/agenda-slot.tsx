@@ -1,11 +1,11 @@
 import { Lock } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { formatHour } from '@/features/appointments/dates';
 import type {
   ScheduledAppointmentSlot,
   TherapistAppointmentDetails,
 } from '@/features/appointments/types';
+import { formatHour } from '@/lib/calendar';
 import { formatWeekday } from '@/lib/format-date';
 
 interface AgendaSlotProps {

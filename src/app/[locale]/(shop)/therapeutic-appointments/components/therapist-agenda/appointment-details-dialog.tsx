@@ -10,8 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { formatHour } from '@/features/appointments/dates';
 import type { TherapistAppointmentDetails } from '@/features/appointments/types';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 
 interface AppointmentDetailsDialogProps extends ControlledDialogProps {

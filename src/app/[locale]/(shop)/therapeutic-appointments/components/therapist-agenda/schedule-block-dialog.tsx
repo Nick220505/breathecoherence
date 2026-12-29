@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import { formatHour } from '@/features/appointments/dates';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 
 interface ScheduleBlockDialogProps extends ControlledDialogProps {

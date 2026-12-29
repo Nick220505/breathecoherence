@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { OrderReceipt } from '@/features/checkout/types';
+import type { OrderReceipt } from '@/features/orders/types';
 
 import { CheckoutSuccess } from './checkout-success';
 

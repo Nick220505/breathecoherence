@@ -10,6 +10,9 @@ export const CODE_EMAIL_PATHS = [
   '/email-otp/request-password-reset',
   '/email-otp/send-verification-otp',
 ];
+/** A working day. Customers keep the session of the library. */
+export const STAFF_SESSION_HOURS = 12;
+export const PASSWORD_CONFIRMATION_MINUTES = 15;
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_NAME_LENGTH = 100;
 export const MAX_PASSWORD_LENGTH = 128;

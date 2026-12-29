@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { orders, returnRequests } from '@/features/orders/schema';
+import { orders } from '@/features/orders/schema';
+import { returnRequests } from '@/features/returns/schema';
 import { db } from '@/lib/drizzle';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
 

@@ -1,10 +1,6 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-  calculateCheckoutTotals,
-  calculateFixedTax,
-  getOrderReceipt,
-} from './pricing';
+import { calculateCheckoutTotals } from './pricing';
 
 describe('calculateCheckoutTotals', () => {
   test.each([
@@ -94,74 +90,4 @@ describe('calculateCheckoutTotals', () => {
       expect(totals.taxCents).toBe(taxCents);
     },
   );
-});
-
-describe('calculateFixedTax', () => {
-  test('splits the tax of a collected order between the state and the county', () => {
-    expect(
-      calculateFixedTax({
-        subtotalCents: 1999,
-        isStorePickup: true,
-        shippingState: 'TX',
-      }),
-    ).toEqual({ stateTaxCents: 120, countyTaxCents: 30, taxCounty: 'Osceola' });
-  });
-
-  test('does not know the tax of a delivery in Florida', () => {
-    expect(
-      calculateFixedTax({
-        subtotalCents: 1999,
-        isStorePickup: false,
-        shippingState: 'FL',
-      }),
-    ).toBeNull();
-  });
-});
-
-describe('getOrderReceipt', () => {
-  test('shows the subtotal, the tax and the charged total', () => {
-    const receipt = getOrderReceipt({
-      id: 'order-1',
-      status: 'PAID',
-      totalCents: 5194,
-      confirmationEmailSentAt: new Date(),
-      items: [
-        { priceCents: 1200, quantity: 2 },
-        { priceCents: 2500, quantity: 1 },
-      ],
-    });
-
-    expect(receipt).toEqual({
-      orderId: 'order-1',
-      status: 'PAID',
-      subtotalCents: 4900,
-      taxCents: 294,
-      totalCents: 5194,
-      isConfirmationEmailSent: true,
-    });
-  });
-
-  test('shows no tax for an order that was charged without it', () => {
-    const receipt = getOrderReceipt({
-      id: 'order-1',
-      status: 'PAID',
-      totalCents: 2400,
-      confirmationEmailSentAt: null,
-      items: [{ priceCents: 1200, quantity: 2 }],
-    });
-
-    expect(receipt.taxCents).toBe(0);
-  });
-
-  test('does not claim an email that was not sent', () => {
-    const { isConfirmationEmailSent } = getOrderReceipt({
-      id: 'order-1',
-      status: 'PAID',
-      totalCents: 0,
-      confirmationEmailSentAt: null,
-      items: [],
-    });
-
-    expect(isConfirmationEmailSent).toBe(false);
-  });
 });

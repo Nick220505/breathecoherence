@@ -34,6 +34,8 @@ describe('sitemap.xml', () => {
       `${site}/es/tienda/esencias-florales`,
       `${site}/en/therapeutic-appointments`,
       `${site}/es/citas-terapeuticas`,
+      `${site}/en/privacy`,
+      `${site}/es/privacidad`,
     ]);
   });
 

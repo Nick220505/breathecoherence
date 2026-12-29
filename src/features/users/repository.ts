@@ -4,12 +4,20 @@ import { and, asc, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { Locale } from 'next-intl';
 
 import { therapeuticAppointments } from '@/features/appointments/schema';
-import { users, type User } from '@/features/auth/schema';
-import { orders, returnRequests } from '@/features/orders/schema';
+import {
+  accounts,
+  sessions,
+  twoFactors,
+  users,
+  type User,
+} from '@/features/auth/schema';
+import { orders } from '@/features/orders/schema';
+import { returnRequests } from '@/features/returns/schema';
 import { db } from '@/lib/drizzle';
 
 import { getRoleChangeResult } from './role-changes';
 import type {
+  AccountDeletionResult,
   RoleChange,
   RoleChangeResult,
   SuspensionChange,
@@ -51,6 +59,25 @@ const isUpcomingAppointmentOf = ({
   );
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** The row stays for the orders and appointments that point to it. */
+const anonymizeUser = async (transaction: Transaction, userId: string) => {
+  await transaction.delete(sessions).where(eq(sessions.userId, userId));
+  await transaction.delete(accounts).where(eq(accounts.userId, userId));
+  await transaction.delete(twoFactors).where(eq(twoFactors.userId, userId));
+  await transaction
+    .update(users)
+    .set({
+      name: 'Deleted account',
+      email: `deleted-${userId}@deleted.invalid`,
+      emailVerified: false,
+      image: null,
+      locale: null,
+      banned: true,
+      twoFactorEnabled: false,
+    })
+    .where(eq(users.id, userId));
+};
 
 const lockAdminAndUser = async (
   transaction: Transaction,
@@ -127,6 +154,65 @@ export const userRepository = {
   async findByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
+  },
+
+  async deleteAccount({
+    userId,
+    currentDate,
+    currentHour,
+  }: UpcomingAppointmentsQuery): Promise<AccountDeletionResult> {
+    const result = await db.transaction(async (transaction) => {
+      const [user] = await transaction
+        .select({ role: users.role })
+        .from(users)
+        .where(eq(users.id, userId))
+        .for('update');
+      if (!user) return 'deleted';
+      if (user.role !== 'USER') return 'staff-account';
+
+      const upcomingAppointmentCount = await transaction.$count(
+        therapeuticAppointments,
+        isUpcomingAppointmentOf({ userId, currentDate, currentHour }),
+      );
+      if (upcomingAppointmentCount > 0) return 'upcoming-appointments';
+
+      const openOrderCount = await transaction.$count(
+        orders,
+        and(
+          eq(orders.userId, userId),
+          inArray(orders.status, ['PENDING', 'PAID']),
+        ),
+      );
+      const openReturnCount = await transaction.$count(
+        returnRequests,
+        and(
+          eq(returnRequests.requesterId, userId),
+          eq(returnRequests.status, 'REQUESTED'),
+        ),
+      );
+      if (openOrderCount + openReturnCount > 0) return 'open-orders';
+
+      const orderCount = await transaction.$count(
+        orders,
+        eq(orders.userId, userId),
+      );
+      const reviewedReturnCount = await transaction.$count(
+        returnRequests,
+        eq(returnRequests.reviewedById, userId),
+      );
+      const appointmentCount = await transaction.$count(
+        therapeuticAppointments,
+        or(
+          eq(therapeuticAppointments.customerId, userId),
+          eq(therapeuticAppointments.therapistId, userId),
+        ),
+      );
+      if (orderCount + reviewedReturnCount + appointmentCount > 0)
+        await anonymizeUser(transaction, userId);
+      else await transaction.delete(users).where(eq(users.id, userId));
+      return 'deleted';
+    });
+    return result;
   },
 
   async changeRole({

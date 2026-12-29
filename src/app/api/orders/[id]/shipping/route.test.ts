@@ -1,8 +1,8 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
   OrderNotFoundError,
 } from '@/features/orders/errors';

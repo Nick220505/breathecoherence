@@ -5,6 +5,10 @@ import { authService } from '@/features/auth/service';
 
 import { GET } from './route';
 
+vi.mock('@/features/jobs/service', () => ({
+  jobService: { run: (_name: string, job: () => unknown) => job() },
+}));
+
 vi.mock('@/features/auth/service', () => ({
   authService: { deleteExpiredSessions: vi.fn() },
 }));

@@ -8,15 +8,14 @@ import {
   EmptyMedia,
 } from '@/components/ui/empty';
 import {
-  getCurrentDateInFlorida,
   getInitialWeekStart,
   getLastBookableDate,
-  getWeekStart,
 } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
 import { Link } from '@/i18n/navigation';
+import { getCurrentDateInFlorida, getWeekStart } from '@/lib/calendar';
 
 import { AppointmentFacts } from './appointment-facts';
 import { TherapistAgenda } from './therapist-agenda';

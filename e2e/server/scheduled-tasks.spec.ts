@@ -1,12 +1,10 @@
 import { eq, inArray } from 'drizzle-orm';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
 import { sessions } from '@/features/auth/schema';
+import { scheduledJobs } from '@/features/jobs/schema';
 import { orders } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { expect, test } from '../fixtures';
 import {
@@ -36,6 +34,19 @@ test('a scheduled task needs its password', async ({ request }) => {
     const response = await request.get(`/api/cron/${task}`);
     expect(response.status()).toBe(401);
   }
+});
+
+test('a scheduled task writes down when it finished', async ({ request }) => {
+  const startedAt = Date.now();
+  await expect(
+    await request.get('/api/cron/expired-sessions', { headers }),
+  ).toBeOK();
+
+  const [{ lastFinishedAt }] = await db
+    .select()
+    .from(scheduledJobs)
+    .where(eq(scheduledJobs.name, 'expired-sessions'));
+  expect(lastFinishedAt.getTime()).toBeGreaterThanOrEqual(startedAt);
 });
 
 test('an expired reservation is cancelled and its units come back', async ({
@@ -80,7 +91,7 @@ test('a session that ended is deleted', async ({ request }) => {
   expect(await db.$count(sessions, eq(sessions.userId, userId))).toBe(0);
 });
 
-test('an online order is cancelled a day later only if nobody paid it', async ({
+test('an online order is settled a day later with what its customer paid', async ({
   page,
   customer,
   request,
@@ -94,33 +105,58 @@ test('an online order is cancelled a day later only if nobody paid it', async ({
     const { orderId, clientSecret } = await response.json();
     return { orderId, paymentId: clientSecret.split('_secret')[0] };
   };
+  const orderPayPal = async () => {
+    const response = await page.request.post('/api/paypal/create-order', {
+      data: checkout,
+    });
+    await expect(response).toBeOK();
+    const { paypalOrderId } = await response.json();
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(eq(orders.paypalOrderId, paypalOrderId));
+    return { orderId: order.id, paypalOrderId };
+  };
   const unpaid = await orderCard();
   const paid = await orderCard();
-  const paypal = await createOrder({
-    userId: customer.id,
-    status: 'PENDING',
-    paymentMethod: 'PAYPAL',
-  });
+  const unpaidPayPal = await orderPayPal();
+  const paidPayPal = await orderPayPal();
   const recent = await createOrder({
     userId: customer.id,
     status: 'PENDING',
     paymentMethod: 'PAYPAL',
   });
   await callService('pay-with-card', paid.paymentId);
+  await callService('pay-with-paypal', paidPayPal.paypalOrderId);
   await db
     .update(orders)
     .set({ createdAt: new Date(Date.now() - 25 * 60 * 60 * 1_000) })
-    .where(inArray(orders.id, [unpaid.orderId, paid.orderId, paypal.id]));
+    .where(
+      inArray(
+        orders.id,
+        [unpaid, paid, unpaidPayPal, paidPayPal].map(({ orderId }) => orderId),
+      ),
+    );
 
   await expect(
     await request.get('/api/cron/abandoned-orders', { headers }),
   ).toBeOK();
   const statuses = await Promise.all(
-    [unpaid.orderId, paypal.id, paid.orderId, recent.id].map(
-      async (id) => (await getOrder(id)).status,
-    ),
+    [
+      unpaid.orderId,
+      unpaidPayPal.orderId,
+      paid.orderId,
+      paidPayPal.orderId,
+      recent.id,
+    ].map(async (id) => (await getOrder(id)).status),
   );
-  expect(statuses).toEqual(['CANCELLED', 'CANCELLED', 'PENDING', 'PENDING']);
+  expect(statuses).toEqual([
+    'CANCELLED',
+    'CANCELLED',
+    'PAID',
+    'PAID',
+    'PENDING',
+  ]);
 });
 
 test('an order without its email receives it later', async ({ request }) => {
