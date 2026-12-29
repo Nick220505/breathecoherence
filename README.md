@@ -154,6 +154,10 @@ environment:
 3. Change the user and the password of `DATABASE_URL` to the new role.
 
 Migrations use `MIGRATION_DATABASE_URL`, and `DATABASE_URL` when it is empty.
+
+Vercel applies the migrations before it builds the site, so each one must work
+with the version that is still running. The rule is in `AGENTS.md`, and a test
+checks it.
 Vercel also shows that variable to the running app, so the role protects from a
 harmful query, not from someone who can read the environment variables.
 
