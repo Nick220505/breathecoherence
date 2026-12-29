@@ -127,19 +127,26 @@ export interface OrderStatusCount {
   count: number;
 }
 
+/** An order line without its returned units, and the tax that was charged for the rest. */
 export interface SalesReportRow {
   id: string;
   orderId: string;
+  orderedAt: Date;
   date: string;
-  orderTotalCents: number;
   customerEmail: string | null;
   productId: string | null;
   productName: string;
   categoryId: string | null;
-  quantity: number;
-  returnedQuantity: number;
-  subtotalCents: number;
   customBlendEssenceIds: string[] | null;
+  quantity: number;
+  subtotalCents: number;
+  taxCents: number;
+}
+
+export interface DailySales {
+  date: string;
+  revenueCents: number;
+  orders: number;
 }
 
 export type PaymentTransactionResult =
