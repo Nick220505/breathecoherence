@@ -51,7 +51,7 @@ src/
     mappers.ts       ← Pure functions that convert one data shape into another - only when more than one file needs the same conversion
 
   app/api/[module]/
-    route.ts         ← API Route Handler: authService.getSession() (unless intentionally public), parse body, call service, return NextResponse
+    route.ts         ← API Route Handler: requireUser() or requirePermission() (unless intentionally public), readBody(), call service, return NextResponse
     [id]/
       route.ts       ← Dynamic route (GET/PUT/DELETE by ID)
 
@@ -185,7 +185,7 @@ Server Component (page.tsx / layout.tsx)
 Client Component ('use client')
   → fetch /api/module
     → API Route Handler (app/api/module/route.ts)
-      → authService.getSession() (Better Auth session), unless the endpoint is intentionally public
+      → requireUser() or requirePermission() (Better Auth session), unless the endpoint is intentionally public
       → Check the user's permission when the operation is restricted
       → Validate request body with Zod safeParse
       → Call ONE service method with complete data
@@ -395,17 +395,17 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
 - **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
-- **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
+- **Authentication:** Call `requireUser()` or `requirePermission(...)` from `@/features/auth/request-user` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
 - **Authorization:** After authenticating, check restricted operations with `hasPermission(session.user.role, { order: ['update-status'] })` from `@/features/auth/permissions`. Return 401 when there is no session and 403 when the permission is missing.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
 - **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
-- **Validation errors:** Use `z.flattenError(error)` to format Zod validation errors (not the deprecated `.flatten()` method)
+- **Validation:** Read the body with `readBody(request, schema)` and query parameters with `parseInput(input, schema)`, both from `@/lib/route-errors`. They answer 400 to a body that is not JSON and to data that is not valid, so never call `request.json()` in a route
 - **Never rename error:** When destructuring Zod's `safeParse` result, never alias `error` to `parseError`. Use `error` directly.
 - **Single service call:** Route handlers should call ONE service method only
 - **Destructure in parameter signature:** When a service method receives a typed input object, destructure it directly in the parameter signature rather than with a `const` inside the body.
 - **Pass `data` directly:** Do not destructure the validated Zod `data` object before passing it to a service. Pass it as-is and let the service unpack what it needs.
 - **Type json() responses with variable annotations, not `as` assertions:** When typing the result of `await response.json()` or `await request.json()`, use a typed variable declaration or typed destructuring instead of a type assertion (`as`). This is one case of the general [no type assertions](#code-style) rule.
-- **Error handling:** Catch custom errors and map to appropriate HTTP status codes
+- **Error handling:** End every handler with `return toErrorResponse(error, { title, message, statuses })`. `statuses` lists the custom errors that the route expects under their HTTP status. Any other error is reported with `title` and answers 500 with `message`
 - **Unexpected errors:** Report them with `reportError(title, error)` from `@/lib/error-alerts`, never with `console.error`. It logs the error and emails `ALERT_EMAIL` after the response, at most once a day per title. The email leaves out addresses and everything after the first line of the message, because a failed query lists its values there. Put no personal data in the title. Errors that nobody caught arrive through `onRequestError` in `src/instrumentation.ts`.
 - **Success responses:** Return `NextResponse.json<Type>(data)` with 200 (default, omit status) or 201 (for creation).
 - **Collection responses:** For collections that are NOT paginated, return arrays directly from the API (e.g., `NextResponse.json<Type[]>(items)`) instead of wrapping them in `{ data }`.
@@ -436,6 +436,7 @@ Every variable read in `src` is documented in `README.md` and listed with its pu
    * @description [Human-readable description]
    * @body [SchemaName] (for POST/PUT/PATCH)
    * @pathParams [paramName] (for dynamic routes)
+   * @query [TypeName] (for query parameters read with parseInput)
    * @response [Status:ResponseType] (e.g., 201:Product or just Product)
    * @responseDescription [Optional description]
    * @openapi
@@ -576,8 +577,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 ### Authentication & Authorization
 
-- **Protected by default:** Every API route handler must call `authService.getSession()` and validate the session, unless it falls into one of the intentionally public categories below
-- **Intentionally public endpoints:** Only these may skip `authService.getSession()`, and each must say it is public in its OpenAPI `@description`:
+- **Protected by default:** Every API route handler must call `requireUser()` or `requirePermission(...)`, unless it falls into one of the intentionally public categories below
+- **Intentionally public endpoints:** Only these may skip `requireUser()`, and each must say it is public in its OpenAPI `@description`:
   - Read-only catalog endpoints (e.g. `GET /api/products`, `GET /api/categories`)
   - Better Auth's handler (`/api/auth/[...all]`), which authenticates and authorizes each of its own endpoints
   - The AI chat endpoint (`/api/chat`)
@@ -698,15 +699,12 @@ The collection route (`src/app/api/products/route.ts`) shows a public read and a
 
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get all products
@@ -721,11 +719,10 @@ export async function GET() {
 
     return NextResponse.json<Product[]>(products);
   } catch (error) {
-    reportError('Error fetching products:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch products' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching products:',
+      message: 'Failed to fetch products',
+    });
   }
 }
 
@@ -739,41 +736,17 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    await requirePermission({ product: ['create'] });
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { product: ['create'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = createProductSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
+    const data = await readBody(request, createProductSchema);
     const product = await productService.create(data);
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
-    reportError('Error creating product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to create product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating product:',
+      message: 'Failed to create product',
+    });
   }
 }
 ```
@@ -783,13 +756,11 @@ The dynamic route (`src/app/api/products/[id]/route.ts`) shows `@pathParams`, ma
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get product by ID
@@ -809,17 +780,11 @@ export async function GET(
 
     return NextResponse.json<Product>(product);
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message },
-        { status: 404 },
-      );
-    }
-    reportError('Error fetching product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching product:',
+      message: 'Failed to fetch product',
+      statuses: { 404: [ProductNotFoundError] },
+    });
   }
 }
 
@@ -836,38 +801,18 @@ export async function DELETE(
   { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { product: ['delete'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    await requirePermission({ product: ['delete'] });
 
     const { id } = await params;
     await productService.delete(id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message },
-        { status: 404 },
-      );
-    }
-    reportError('Error deleting product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to delete product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error deleting product:',
+      message: 'Failed to delete product',
+      statuses: { 404: [ProductNotFoundError] },
+    });
   }
 }
 ```

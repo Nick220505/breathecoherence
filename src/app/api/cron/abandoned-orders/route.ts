@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { AbandonedOrdersRunResult } from '@/features/orders/types';
 import { paymentService } from '@/features/payments/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Cancel the online orders that were never paid
@@ -21,10 +20,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<AbandonedOrdersRunResult>(runResult);
   } catch (error) {
-    reportError('Error cancelling abandoned orders:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to cancel abandoned orders' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error cancelling abandoned orders:',
+      message: 'Failed to cancel abandoned orders',
+    });
   }
 }

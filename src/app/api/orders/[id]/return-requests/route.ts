@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
+import { requireUser } from '@/features/auth/request-user';
 import {
   OrderNotFoundError,
   ReturnQuantityExceededError,
@@ -11,8 +10,7 @@ import {
 import { orderService } from '@/features/orders/service';
 import type { OrderReturnRequest } from '@/features/orders/types';
 import { createReturnRequestSchema } from '@/features/orders/validators';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Request an order return or exchange
@@ -27,56 +25,32 @@ export async function POST(
   { params }: RouteContext<'/api/orders/[id]/return-requests'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const user = await requireUser();
 
     const { id: orderId } = await params;
-    const body = await request.json();
-    const { success, data, error } = createReturnRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, createReturnRequestSchema);
 
     const returnRequest = await orderService.createReturnRequest({
       ...data,
       orderId,
-      requesterId: session.user.id,
+      requesterId: user.id,
     });
 
     return NextResponse.json<OrderReturnRequest>(returnRequest, {
       status: 201,
     });
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (
-      error instanceof ReturnRequestNotAllowedError ||
-      error instanceof ReturnRequestAlreadyExistsError ||
-      error instanceof ReturnQuantityExceededError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    reportError('Error creating return request:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to create return request' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating return request:',
+      message: 'Failed to create return request',
+      statuses: {
+        404: [OrderNotFoundError],
+        409: [
+          ReturnRequestNotAllowedError,
+          ReturnRequestAlreadyExistsError,
+          ReturnQuantityExceededError,
+        ],
+      },
+    });
   }
 }

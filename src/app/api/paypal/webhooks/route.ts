@@ -4,7 +4,7 @@ import { InvalidWebhookSignatureError } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import type { WebhookResponse } from '@/features/payments/types';
 import { paypalWebhookSignatureSchema } from '@/features/payments/validators';
-import { reportError } from '@/lib/error-alerts';
+import { toErrorResponse } from '@/lib/route-errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -32,16 +32,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<WebhookResponse>({ received: true });
   } catch (error) {
-    if (error instanceof InvalidWebhookSignatureError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message },
-        { status: 400 },
-      );
-    }
-    reportError('Error processing PayPal webhook:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Error processing PayPal webhook' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error processing PayPal webhook:',
+      message: 'Error processing PayPal webhook',
+      statuses: { 400: [InvalidWebhookSignatureError] },
+    });
   }
 }

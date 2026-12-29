@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { appointmentService } from '@/features/appointments/service';
 import { readAppointmentNotificationsSchema } from '@/features/appointments/validators';
-import { authService } from '@/features/auth/service';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { requireUser } from '@/features/auth/request-user';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Mark appointment notifications as read
@@ -16,34 +14,17 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function PATCH(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    const user = await requireUser();
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const data = await readBody(request, readAppointmentNotificationsSchema);
 
-    const body = await request.json();
-    const { success, data, error } =
-      readAppointmentNotificationsSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    await appointmentService.markNotificationsAsRead(session.user.id, data);
+    await appointmentService.markNotificationsAsRead(user.id, data);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    reportError('Error marking appointment notifications as read:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to mark appointment notifications as read' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error marking appointment notifications as read:',
+      message: 'Failed to mark appointment notifications as read',
+    });
   }
 }
