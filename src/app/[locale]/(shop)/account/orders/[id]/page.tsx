@@ -21,6 +21,7 @@ import {
 } from '@/features/orders/payment-state';
 import { orderService } from '@/features/orders/service';
 import type { LocalizedOrder } from '@/features/orders/types';
+import { returnService } from '@/features/returns/service';
 import { Link, redirect } from '@/i18n/navigation';
 import { formatCalendarDate, formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
@@ -70,7 +71,7 @@ export default async function OrderDetailPage({
     throw error;
   }
 
-  const { requests, refunds, returnableItems } = await orderService.getReturns(
+  const { requests, refunds, returnableItems } = await returnService.getByOrder(
     order,
     locale,
   );

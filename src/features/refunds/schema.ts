@@ -10,8 +10,9 @@ import {
   varchar,
 } from 'drizzle-orm/pg-core';
 
-import { orders, returnRequests } from '@/features/orders/schema';
+import { orders } from '@/features/orders/schema';
 import { payments } from '@/features/payments/schema';
+import { returnRequests } from '@/features/returns/schema';
 
 export const refundStatusEnum = pgEnum('refund_status', [
   'PENDING',

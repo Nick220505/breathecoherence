@@ -37,16 +37,10 @@ import {
   OrderNotFoundError,
   OrderStatusTransitionError,
   ReservationTooLargeError,
-  ReturnQuantityExceededError,
-  ReturnRequestAlreadyExistsError,
-  ReturnRequestAlreadyResolvedError,
-  ReturnRequestNotAllowedError,
-  ReturnRequestNotFoundError,
   TooManyReservationsError,
 } from './errors';
 import { toDeliveryDetails, toShippingAddress } from './mappers';
 import { isPaidWithoutStock } from './payment-state';
-import { getRefundCents } from './refund-amount';
 import { orderRepository } from './repository';
 import type { Order, OrderItem } from './schema';
 import { getNextOrderStatuses } from './status-transitions';
@@ -54,30 +48,21 @@ import type {
   AbandonedOrder,
   ConfirmationRetryRunResult,
   CreateOrderInput,
-  CreateReturnRequestInput,
-  CustomerReturnRequest,
   DeliveryDetails,
   LocalizedOrder,
-  LocalizedReturnRequest,
   OrderConfirmationEmailData,
   OrderDateRange,
-  OrderDetails,
   OrderFilters,
-  OrderReturnRequest,
-  OrderReturns,
   OrderStatusCount,
   OrderWithItemsAndProducts,
   OrderWithUser,
-  PendingReturnRequest,
   ReservationExpiryRunResult,
-  ResolvedReturnRequest,
   SalesReportRow,
   UnfulfilledPayment,
 } from './types';
 import type {
   OrderEditableStatus,
   Checkout,
-  DecideReturnRequest,
   OrderStatusUpdate,
 } from './validators';
 
@@ -104,25 +89,6 @@ export const orderService = {
     );
     const items = await orderRepository.findMany({ limit, offset });
     return { items, page, pageCount };
-  },
-
-  async getReturnRequestsForUser(
-    userId: string,
-    locale: Locale,
-  ): Promise<CustomerReturnRequest[]> {
-    const returnRequests =
-      await orderRepository.findReturnRequestsForUser(userId);
-    const localizedRequests = await addRequestedItems(returnRequests, locale);
-    return localizedRequests;
-  },
-
-  async getPendingReturnRequests(
-    locale: Locale,
-  ): Promise<PendingReturnRequest[]> {
-    const returnRequests = await orderRepository.findPendingReturnRequests();
-    const localizedRequests = await addRequestedItems(returnRequests, locale);
-    const requestsWithRefund = await addRefundAmounts(localizedRequests);
-    return requestsWithRefund;
   },
 
   async getUnfulfilledPayments(): Promise<UnfulfilledPayment[]> {
@@ -162,57 +128,48 @@ export const orderService = {
     userId?: string,
   ): Promise<LocalizedOrder> {
     const order = await this.getById(id, userId);
-    const items = await localizeItems(order.items, locale);
+    const items = await this.localizeItems(order.items, locale);
     return { ...order, items };
   },
 
-  async getDetailsById(
-    id: string,
+  /** Puts the products and essences of the items in the language of the reader. */
+  async localizeItems<
+    Item extends Pick<
+      OrderItem,
+      'productId' | 'productName' | 'customBlendEssenceIds'
+    >,
+  >(
+    items: Item[],
     locale: Locale,
-    userId?: string,
-  ): Promise<OrderDetails> {
-    const order = await this.getLocalizedById(id, locale, userId);
-    const { requests, refunds } = await this.getReturns(order, locale);
-    return {
-      ...order,
-      returnRequests: requests,
-      refunds: userId
-        ? refunds.map((refund) => ({ ...refund, failureReason: null }))
-        : refunds,
-    };
-  },
+  ): Promise<(Item & { essenceNames: string[] | null })[]> {
+    const productIds = new Set(
+      items.flatMap(({ productId, customBlendEssenceIds }) =>
+        productId ? [productId] : (customBlendEssenceIds ?? []),
+      ),
+    );
+    const productNames = await productService.getNames([...productIds], locale);
+    const namesById = new Map(
+      productNames.map((product) => [product.id, product]),
+    );
 
-  async getReturns(
-    { id: orderId, userId, status, items }: LocalizedOrder,
-    locale: Locale,
-  ): Promise<OrderReturns> {
-    const [returnRequests, returnedUnits, refunds] = await Promise.all([
-      orderRepository.findReturnRequestsByOrder({
-        orderId,
-        requesterId: userId,
-      }),
-      orderRepository.findReturnedUnits(orderId),
-      refundService.getByOrder(orderId),
-    ]);
-    const requests = await addRequestedItems(returnRequests, locale);
+    return items.map((item) => {
+      const product = item.productId
+        ? namesById.get(item.productId)
+        : undefined;
+      const isTranslated = product && product.name !== product.defaultName;
+      const essenceNames = (item.customBlendEssenceIds ?? [])
+        .map((essenceId) => namesById.get(essenceId)?.name)
+        .filter((name) => name !== undefined);
+      const hasEveryName =
+        essenceNames.length > 0 &&
+        essenceNames.length === item.customBlendEssenceIds?.length;
 
-    const canRequest =
-      (status === 'PAID' || status === 'SHIPPED') &&
-      requests.every((request) => request.status !== 'REQUESTED');
-    const returnableItems = canRequest
-      ? items
-          .map((item) => ({
-            orderItemId: item.id,
-            productName: item.productName,
-            essenceNames: item.essenceNames,
-            base: item.base,
-            availableQuantity:
-              item.quantity - (returnedUnits.get(item.id) ?? 0),
-          }))
-          .filter((item) => item.availableQuantity > 0)
-      : [];
-
-    return { requests, refunds, returnableItems };
+      return {
+        ...item,
+        productName: isTranslated ? product.name : item.productName,
+        essenceNames: hasEveryName ? essenceNames : null,
+      };
+    });
   },
 
   async create(data: CreateOrderInput): Promise<Order> {
@@ -230,24 +187,6 @@ export const orderService = {
     if (!order) throw new InsufficientStockError();
     if (order === 'too-many-reservations') throw new TooManyReservationsError();
     return order;
-  },
-
-  async createReturnRequest(
-    data: CreateReturnRequestInput,
-  ): Promise<OrderReturnRequest> {
-    await this.getById(data.orderId, data.requesterId);
-
-    const creation = await orderRepository.createReturnRequest(data);
-    switch (creation.outcome) {
-      case 'not-allowed':
-        throw new ReturnRequestNotAllowedError();
-      case 'already-requested':
-        throw new ReturnRequestAlreadyExistsError();
-      case 'quantity-exceeded':
-        throw new ReturnQuantityExceededError();
-      case 'created':
-        return creation.returnRequest;
-    }
   },
 
   async updateStatus(
@@ -356,33 +295,6 @@ export const orderService = {
         await orderRepository.recordPaymentWithoutStock(orderId);
       throw error;
     }
-  },
-
-  async resolveReturnRequest(
-    id: string,
-    reviewerId: string,
-    { status }: DecideReturnRequest,
-  ): Promise<ResolvedReturnRequest> {
-    const reviewedRequest = await orderRepository.resolveReturnRequest({
-      id,
-      reviewerId,
-      status,
-    });
-    if (reviewedRequest) {
-      const { refundId, ...returnRequest } = reviewedRequest;
-      await activityService.record({
-        action: 'RETURN_REVIEWED',
-        staffId: reviewerId,
-        entityId: returnRequest.orderId,
-        newValue: status,
-      });
-      const refund = refundId ? await refundService.send(refundId) : null;
-      return { ...returnRequest, refund };
-    }
-
-    const existingRequest = await orderRepository.findReturnRequestById(id);
-    if (!existingRequest) throw new ReturnRequestNotFoundError();
-    throw new ReturnRequestAlreadyResolvedError();
   },
 
   async sendOrderConfirmationEmail({
@@ -519,91 +431,4 @@ const sendDelayedConfirmation = async ({
     reportError('Delayed order confirmation email failed:', error);
     return false;
   }
-};
-
-const localizeItems = async <
-  Item extends Pick<
-    OrderItem,
-    'productId' | 'productName' | 'customBlendEssenceIds'
-  >,
->(
-  items: Item[],
-  locale: Locale,
-): Promise<(Item & { essenceNames: string[] | null })[]> => {
-  const productIds = new Set(
-    items.flatMap(({ productId, customBlendEssenceIds }) =>
-      productId ? [productId] : (customBlendEssenceIds ?? []),
-    ),
-  );
-  const productNames = await productService.getNames([...productIds], locale);
-  const namesById = new Map(
-    productNames.map((product) => [product.id, product]),
-  );
-
-  return items.map((item) => {
-    const product = item.productId ? namesById.get(item.productId) : undefined;
-    const isTranslated = product && product.name !== product.defaultName;
-    const essenceNames = (item.customBlendEssenceIds ?? [])
-      .map((essenceId) => namesById.get(essenceId)?.name)
-      .filter((name) => name !== undefined);
-    const hasEveryName =
-      essenceNames.length > 0 &&
-      essenceNames.length === item.customBlendEssenceIds?.length;
-
-    return {
-      ...item,
-      productName: isTranslated ? product.name : item.productName,
-      essenceNames: hasEveryName ? essenceNames : null,
-    };
-  });
-};
-
-const addRequestedItems = async <Request extends OrderReturnRequest>(
-  returnRequests: Request[],
-  locale: Locale,
-): Promise<(Request & Pick<LocalizedReturnRequest, 'items'>)[]> => {
-  if (returnRequests.length === 0) return [];
-
-  const requestedItems = await orderRepository.findReturnRequestItems(
-    returnRequests.map((request) => request.id),
-  );
-  const localizedItems = await localizeItems(requestedItems, locale);
-
-  return returnRequests.map((request) => ({
-    ...request,
-    items: localizedItems
-      .filter((item) => item.returnRequestId === request.id)
-      .map(({ productName, essenceNames, base, quantity }) => ({
-        productName,
-        essenceNames,
-        base,
-        quantity,
-      })),
-  }));
-};
-
-const addRefundAmounts = async (
-  requests: CustomerReturnRequest[],
-): Promise<PendingReturnRequest[]> => {
-  const returnIds = requests
-    .filter(({ type }) => type === 'RETURN')
-    .map(({ id }) => id);
-  const refundItems =
-    returnIds.length > 0
-      ? await orderRepository.findRequestedRefundItems(returnIds)
-      : [];
-  const itemsByRequest = Map.groupBy(
-    refundItems,
-    ({ returnRequestId }) => returnRequestId,
-  );
-
-  return requests.map((request) => {
-    const items = itemsByRequest.get(request.id);
-    return {
-      ...request,
-      refundCents: items
-        ? getRefundCents(items[0].orderTotalCents, items)
-        : null,
-    };
-  });
 };

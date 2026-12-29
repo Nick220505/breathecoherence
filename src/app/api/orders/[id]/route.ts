@@ -8,12 +8,11 @@ import {
   OrderStatusTransitionError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
-import type {
-  OrderDetails,
-  OrderWithItemsAndProducts,
-} from '@/features/orders/types';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import { InsufficientStockError } from '@/features/products/errors';
+import { returnService } from '@/features/returns/service';
+import type { OrderDetails } from '@/features/returns/types';
 import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
 import type { ErrorResponse } from '@/lib/types';
@@ -44,7 +43,7 @@ export async function GET(
     const userId = hasPermission(session.user.role, { order: ['view-all'] })
       ? undefined
       : session.user.id;
-    const order = await orderService.getDetailsById(
+    const order = await returnService.getOrderDetails(
       id,
       getRequestLocale(request),
       userId,

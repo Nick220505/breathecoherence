@@ -4,7 +4,7 @@ import {
   addCalendarDays,
   getCurrentDateInFlorida,
 } from '@/features/appointments/dates';
-import { returnRequests } from '@/features/orders/schema';
+import { returnRequests } from '@/features/returns/schema';
 
 import { expect, test } from '../fixtures';
 import { SITE_URL } from '../services/settings';

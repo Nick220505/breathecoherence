@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderNotFoundError } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
-import type { LocalizedOrder, OrderReturns } from '@/features/orders/types';
+import type { LocalizedOrder } from '@/features/orders/types';
+import { returnService } from '@/features/returns/service';
+import type { OrderReturns } from '@/features/returns/types';
 import en from '@/messages/en.json';
 
 import OrderDetailPage, { generateMetadata } from './page';
@@ -32,7 +34,10 @@ vi.mock('@/features/auth/service', () => ({
   authService: { getSession: mockGetSession },
 }));
 vi.mock('@/features/orders/service', () => ({
-  orderService: { getLocalizedById: vi.fn(), getReturns: vi.fn() },
+  orderService: { getLocalizedById: vi.fn() },
+}));
+vi.mock('@/features/returns/service', () => ({
+  returnService: { getByOrder: vi.fn() },
 }));
 
 const createdAt = new Date('2026-12-01T15:00:00.000Z');
@@ -95,7 +100,7 @@ const openPage = async ({
     ...order,
     ...overrides,
   });
-  vi.mocked(orderService.getReturns).mockResolvedValue({
+  vi.mocked(returnService.getByOrder).mockResolvedValue({
     ...noReturns,
     ...returns,
   });
@@ -324,7 +329,7 @@ describe('OrderDetailPage', () => {
     expect(
       screen.getByRole('link', { name: 'Back to Orders' }),
     ).toHaveAttribute('href', '/account/orders');
-    expect(orderService.getReturns).not.toHaveBeenCalled();
+    expect(returnService.getByOrder).not.toHaveBeenCalled();
   });
 
   test('leaves any other failure to the error page', async () => {

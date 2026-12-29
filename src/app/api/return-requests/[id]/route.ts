@@ -6,10 +6,10 @@ import { authService } from '@/features/auth/service';
 import {
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotFoundError,
-} from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
-import type { ResolvedReturnRequest } from '@/features/orders/types';
-import { decideReturnRequestSchema } from '@/features/orders/validators';
+} from '@/features/returns/errors';
+import { returnService } from '@/features/returns/service';
+import type { ResolvedReturnRequest } from '@/features/returns/types';
+import { decideReturnRequestSchema } from '@/features/returns/validators';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -53,7 +53,7 @@ export async function PATCH(
       );
     }
 
-    const returnRequest = await orderService.resolveReturnRequest(
+    const returnRequest = await returnService.resolve(
       id,
       session.user.id,
       data,

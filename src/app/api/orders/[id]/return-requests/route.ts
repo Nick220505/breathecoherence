@@ -2,15 +2,15 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
+import { OrderNotFoundError } from '@/features/orders/errors';
 import {
-  OrderNotFoundError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
-} from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
-import type { OrderReturnRequest } from '@/features/orders/types';
-import { createReturnRequestSchema } from '@/features/orders/validators';
+} from '@/features/returns/errors';
+import { returnService } from '@/features/returns/service';
+import type { OrderReturnRequest } from '@/features/returns/types';
+import { createReturnRequestSchema } from '@/features/returns/validators';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 
@@ -47,7 +47,7 @@ export async function POST(
       );
     }
 
-    const returnRequest = await orderService.createReturnRequest({
+    const returnRequest = await returnService.create({
       ...data,
       orderId,
       requesterId: session.user.id,
