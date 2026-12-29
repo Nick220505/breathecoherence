@@ -1,6 +1,12 @@
-import { orderStatusEnum, type OrderStatus } from './schema';
+import type { OrderStatus } from './schema';
 
-export const ORDER_STATUSES = orderStatusEnum.enumValues;
+export const ORDER_STATUSES = [
+  'PENDING',
+  'PAID',
+  'SHIPPED',
+  'RETURNED',
+  'CANCELLED',
+] as const;
 export const RESERVATION_DAYS = 7;
 export const ABANDONED_ORDER_HOURS = 24;
 export const MAX_ABANDONED_ORDERS_PER_RUN = 100;

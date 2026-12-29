@@ -4070,7 +4070,7 @@
     "/script-policy-reports": {
       "post": {
         "operationId": "post-script-policy-reports",
-        "summary": "Log something that the script policy of the site would block",
+        "summary": "Log something that the script policy of the site blocked",
         "description": "Public endpoint that browsers call by themselves. It only writes a line in the server log.",
         "tags": ["Script-policy-reports"],
         "parameters": [],
