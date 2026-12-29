@@ -15,18 +15,6 @@
       }
     },
     "schemas": {
-      "AbandonedOrdersRunResult": {
-        "type": "object",
-        "properties": {
-          "cancelledOrders": {
-            "type": "number"
-          },
-          "failedOrders": {
-            "type": "number"
-          }
-        },
-        "required": ["cancelledOrders", "failedOrders"]
-      },
       "adminUserUpdateSchema": {
         "type": "object",
         "properties": {
@@ -104,6 +92,16 @@
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
+      },
+      "AppointmentWeekQuery": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
       },
       "appointmentWeekQuerySchema": {
         "type": "object",
@@ -2369,9 +2367,12 @@
         "properties": {
           "cancelledOrders": {
             "type": "number"
+          },
+          "failedOrders": {
+            "type": "number"
           }
         },
-        "required": ["cancelledOrders"]
+        "required": ["cancelledOrders", "failedOrders"]
       },
       "resetPasswordSchema": {
         "type": "object",
@@ -2890,6 +2891,21 @@
           "customerEmail"
         ]
       },
+      "UnpaidOrdersRunResult": {
+        "type": "object",
+        "properties": {
+          "recoveredOrders": {
+            "type": "number"
+          },
+          "cancelledOrders": {
+            "type": "number"
+          },
+          "failedOrders": {
+            "type": "number"
+          }
+        },
+        "required": ["recoveredOrders", "cancelledOrders", "failedOrders"]
+      },
       "UpdateProduct": {
         "type": "object",
         "properties": {
@@ -3375,8 +3391,8 @@
     "/cron/abandoned-orders": {
       "get": {
         "operationId": "get-cron-abandoned-orders",
-        "summary": "Cancel the online orders that were never paid",
-        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Cancels the card and PayPal orders that were not paid in 24 hours, together with their card payment.",
+        "summary": "Settle the online orders that look unpaid",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Asks Stripe and PayPal about the orders that were not paid in 24 hours, confirms the ones that were paid and cancels the others, together with their card payment.",
         "tags": ["Cron"],
         "parameters": [],
         "responses": {
@@ -3385,7 +3401,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AbandonedOrdersRunResult"
+                  "$ref": "#/components/schemas/UnpaidOrdersRunResult"
                 }
               }
             }
@@ -4070,7 +4086,7 @@
     "/script-policy-reports": {
       "post": {
         "operationId": "post-script-policy-reports",
-        "summary": "Log something that the script policy of the site would block",
+        "summary": "Log something that the script policy of the site blocked",
         "description": "Public endpoint that browsers call by themselves. It only writes a line in the server log.",
         "tags": ["Script-policy-reports"],
         "parameters": [],

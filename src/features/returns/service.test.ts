@@ -87,6 +87,7 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   reservedUntil: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
+  paypalOrderId: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
   updatedAt: new Date('2026-01-01T00:00:00Z'),
   ...overrides,

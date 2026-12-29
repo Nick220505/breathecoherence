@@ -120,7 +120,7 @@ Notes:
 - `CRON_SECRET` protects the jobs listed in `vercel.json`. Vercel sends it as a bearer token, and without it none of them runs:
   - `/api/cron/appointment-reminders` emails customers about their appointments. It runs in the morning and in the afternoon, so the second run covers what was booked during the day and what could not be sent before.
   - `/api/cron/order-confirmations` sends the order confirmations that failed, twice a day, for orders of the last 7 days.
-  - `/api/cron/abandoned-orders` cancels, once a day, the card and PayPal orders that were not paid in 24 hours, together with their card payment in Stripe. It handles up to 100 orders each time.
+  - `/api/cron/abandoned-orders` asks Stripe and PayPal, once a day, about the orders that were not paid in 24 hours. It confirms the ones that were paid and cancels the others, together with their card payment in Stripe. It also finishes the orders whose payment was saved but not applied. It handles up to 100 unpaid orders each time.
   - `/api/cron/expired-reservations` cancels, once a day, the orders to be paid at the physical location that nobody collected in 7 days, and puts their items back in stock. Orders created before this rule have no deadline and are never cancelled by it.
   - `/api/cron/expired-sessions` deletes, once a day, the sessions that ended, because Better Auth keeps the ones that nobody opens again with their IP address and browser.
 - `ALERT_EMAIL` receives an email when something fails on the server, such as a payment that could not be confirmed. The same error is sent at most once a day, and nothing is sent without this variable. `VERCEL_ENV`, which Vercel sets, tells the environments apart.
@@ -154,6 +154,10 @@ environment:
 3. Change the user and the password of `DATABASE_URL` to the new role.
 
 Migrations use `MIGRATION_DATABASE_URL`, and `DATABASE_URL` when it is empty.
+
+Vercel applies the migrations before it builds the site, so each one must work
+with the version that is still running. The rule is in `AGENTS.md`, and a test
+checks it.
 Vercel also shows that variable to the running app, so the role protects from a
 harmful query, not from someone who can read the environment variables.
 

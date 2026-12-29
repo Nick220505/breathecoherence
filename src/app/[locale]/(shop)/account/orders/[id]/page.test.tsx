@@ -47,6 +47,7 @@ const order: LocalizedOrder = {
   userId: 'user-1',
   status: 'PAID',
   paymentMethod: 'CARD',
+  paypalOrderId: null,
   totalCents: 5_300,
   stateTaxCents: null,
   countyTaxCents: null,

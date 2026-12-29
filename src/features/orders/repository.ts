@@ -3,9 +3,11 @@ import 'server-only';
 import {
   and,
   count,
+  countDistinct,
   desc,
   eq,
   exists,
+  gt,
   gte,
   inArray,
   isNotNull,
@@ -16,6 +18,7 @@ import {
   notExists,
   or,
   sql,
+  type SQL,
   sum,
   TransactionRollbackError,
 } from 'drizzle-orm';
@@ -29,6 +32,7 @@ import {
   takeFromStock,
 } from '@/features/products/stock-queries';
 import { createRefund } from '@/features/refunds/refund-queries';
+import { refunds } from '@/features/refunds/schema';
 import { isApprovedReturn } from '@/features/returns/return-queries';
 import {
   returnRequestItems,
@@ -46,6 +50,7 @@ import { orderItems, orders, type Order, type OrderStatus } from './schema';
 import type {
   AbandonedOrder,
   CancelledPayment,
+  DailySales,
   DeliveryDetails,
   OrderCreationPeriod,
   OrderDateRange,
@@ -135,67 +140,128 @@ const isUnpaidOnlineOrder = () =>
     ),
   );
 
-export const orderRepository = {
-  findSalesReportRows({
-    startDate,
-    endDate,
-  }: OrderDateRange): Promise<SalesReportRow[]> {
-    const returnedItems = db
-      .select({
-        orderItemId: returnRequestItems.orderItemId,
-        units: sum(returnRequestItems.quantity).as('returned_units'),
-      })
-      .from(returnRequestItems)
-      .innerJoin(
-        returnRequests,
-        eq(returnRequestItems.returnRequestId, returnRequests.id),
-      )
-      .where(isApprovedReturn)
-      .groupBy(returnRequestItems.orderItemId)
-      .as('returned_items');
+/**
+ * The lines that customers kept, with the tax that was charged. The tax of an
+ * order is shared by the price of its lines, and the last line takes the cents
+ * that the rounding left.
+ */
+const selectNetSales = ({ startDate, endDate }: OrderDateRange) => {
+  const returnedItems = db
+    .select({
+      orderItemId: returnRequestItems.orderItemId,
+      units: sum(returnRequestItems.quantity).as('returned_units'),
+    })
+    .from(returnRequestItems)
+    .innerJoin(
+      returnRequests,
+      eq(returnRequestItems.returnRequestId, returnRequests.id),
+    )
+    .where(isApprovedReturn)
+    .groupBy(returnRequestItems.orderItemId)
+    .as('returned_items');
 
-    return db
-      .select({
-        id: orderItems.id,
-        orderId: orders.id,
-        date: orderDateInFlorida,
-        orderTotalCents: orders.totalCents,
-        customerEmail: users.email,
-        productId: orderItems.productId,
-        productName: orderItems.productName,
-        categoryId: products.categoryId,
-        quantity: orderItems.quantity,
-        returnedQuantity: sql`coalesce(${returnedItems.units}, 0)`.mapWith(
-          Number,
+  const lineCents = sql`${orderItems.priceCents} * ${orderItems.quantity}`;
+  const orderSubtotalCents = sql`sum(${lineCents}) over (partition by ${orders.id})`;
+  const lines = db
+    .select({
+      id: orderItems.id,
+      orderId: orderItems.orderId,
+      orderedAt: orders.createdAt,
+      date: orderDateInFlorida.as('date'),
+      customerEmail: users.email,
+      productId: orderItems.productId,
+      productName: orderItems.productName,
+      categoryId: products.categoryId,
+      customBlendEssenceIds: orderItems.customBlendEssenceIds,
+      quantity: orderItems.quantity,
+      keptQuantity:
+        sql`${orderItems.quantity} - coalesce(${returnedItems.units}, 0)`.as(
+          'kept_quantity',
         ),
-        subtotalCents:
-          sql<number>`${orderItems.priceCents} * ${orderItems.quantity}`.mapWith(
+      cents: sql`${lineCents}`.as('cents'),
+      orderSubtotalCents: orderSubtotalCents.as('order_subtotal_cents'),
+      orderTaxCents:
+        sql`greatest(0, ${orders.totalCents} - ${orderSubtotalCents})`.as(
+          'order_tax_cents',
+        ),
+      isLastLine:
+        sql`row_number() over (partition by ${orders.id} order by ${orderItems.id} desc) = 1`.as(
+          'is_last_line',
+        ),
+    })
+    .from(orders)
+    .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
+    .leftJoin(users, eq(orders.userId, users.id))
+    .leftJoin(returnedItems, eq(returnedItems.orderItemId, orderItems.id))
+    .leftJoin(
+      products,
+      eq(
+        products.id,
+        sql`coalesce(${orderItems.productId}, ${orderItems.customBlendEssenceIds} ->> 0)`,
+      ),
+    )
+    .where(
+      and(
+        gte(orders.createdAt, startOfDayInFlorida(startDate)),
+        lt(orders.createdAt, startOfDayInFlorida(addCalendarDays(endDate, 1))),
+        inArray(orders.status, ['PAID', 'SHIPPED']),
+      ),
+    )
+    .as('lines');
+
+  const taxShare = sql`coalesce(round(${lines.orderTaxCents}::numeric * ${lines.cents} / nullif(${lines.orderSubtotalCents}, 0)), 0)`;
+  const lineTaxCents = sql`case when ${lines.isLastLine} then ${lines.orderTaxCents} - sum(${taxShare}) over (partition by ${lines.orderId}) + ${taxShare} else ${taxShare} end`;
+  const keepShare = (cents: SQL | SQL.Aliased) =>
+    sql`round((${cents})::numeric * ${lines.keptQuantity} / ${lines.quantity})`.mapWith(
+      Number,
+    );
+  return db
+    .select({
+      id: lines.id,
+      orderId: lines.orderId,
+      orderedAt: lines.orderedAt,
+      date: lines.date,
+      customerEmail: lines.customerEmail,
+      productId: lines.productId,
+      productName: lines.productName,
+      categoryId: lines.categoryId,
+      customBlendEssenceIds: lines.customBlendEssenceIds,
+      quantity: sql`${lines.keptQuantity}`.mapWith(Number).as('net_quantity'),
+      subtotalCents: keepShare(lines.cents).as('net_cents'),
+      taxCents: keepShare(lineTaxCents).as('net_tax_cents'),
+    })
+    .from(lines)
+    .as('net_sales');
+};
+
+export const orderRepository = {
+  async findSalesReportRows(
+    dateRange: OrderDateRange,
+  ): Promise<SalesReportRow[]> {
+    const netSales = selectNetSales(dateRange);
+    const salesRows = await db
+      .select()
+      .from(netSales)
+      .where(gt(netSales.quantity, 0))
+      .orderBy(desc(netSales.orderedAt), netSales.id);
+    return salesRows;
+  },
+
+  async findDailySales(dateRange: OrderDateRange): Promise<DailySales[]> {
+    const netSales = selectNetSales(dateRange);
+    const dailySales = await db
+      .select({
+        date: netSales.date,
+        revenueCents:
+          sql`sum(${netSales.subtotalCents} + ${netSales.taxCents})`.mapWith(
             Number,
           ),
-        customBlendEssenceIds: orderItems.customBlendEssenceIds,
+        orders: countDistinct(netSales.orderId),
       })
-      .from(orders)
-      .innerJoin(orderItems, eq(orderItems.orderId, orders.id))
-      .leftJoin(users, eq(orders.userId, users.id))
-      .leftJoin(returnedItems, eq(returnedItems.orderItemId, orderItems.id))
-      .leftJoin(
-        products,
-        eq(
-          products.id,
-          sql`coalesce(${orderItems.productId}, ${orderItems.customBlendEssenceIds} ->> 0)`,
-        ),
-      )
-      .where(
-        and(
-          gte(orders.createdAt, startOfDayInFlorida(startDate)),
-          lt(
-            orders.createdAt,
-            startOfDayInFlorida(addCalendarDays(endDate, 1)),
-          ),
-          inArray(orders.status, ['PAID', 'SHIPPED']),
-        ),
-      )
-      .orderBy(desc(orders.createdAt));
+      .from(netSales)
+      .where(gt(netSales.quantity, 0))
+      .groupBy(netSales.date);
+    return dailySales;
   },
 
   findMany({
@@ -287,12 +353,40 @@ export const orderRepository = {
       .select({
         id: orders.id,
         paymentMethod: orders.paymentMethod,
+        paypalOrderId: orders.paypalOrderId,
         createdAt: orders.createdAt,
       })
       .from(orders)
       .where(and(isUnpaidOnlineOrder(), lt(orders.createdAt, createdBefore)))
       .orderBy(orders.createdAt)
       .limit(MAX_ABANDONED_ORDERS_PER_RUN);
+  },
+
+  async findPaidPendingIds(): Promise<string[]> {
+    const paidOrders = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.status, 'PENDING'),
+          inArray(orders.paymentMethod, ['CARD', 'PAYPAL']),
+          isNull(orders.paidWithoutStockAt),
+          exists(
+            db
+              .select({ id: payments.id })
+              .from(payments)
+              .where(eq(payments.orderId, orders.id)),
+          ),
+          notExists(
+            db
+              .select({ id: refunds.id })
+              .from(refunds)
+              .where(eq(refunds.orderId, orders.id)),
+          ),
+        ),
+      )
+      .orderBy(orders.createdAt);
+    return paidOrders.map(({ id }) => id);
   },
 
   async findMissingConfirmationIds({
@@ -528,6 +622,13 @@ export const orderRepository = {
       });
       return { refundId };
     });
+  },
+
+  async updatePayPalOrderId({
+    id,
+    paypalOrderId,
+  }: Pick<Order, 'id' | 'paypalOrderId'>): Promise<void> {
+    await db.update(orders).set({ paypalOrderId }).where(eq(orders.id, id));
   },
 
   async cancelAbandoned(id: string): Promise<Order | undefined> {

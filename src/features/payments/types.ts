@@ -6,12 +6,21 @@ import type {
   OrderReceipt,
 } from '@/features/orders/types';
 import type { UserSummary } from '@/features/users/types';
+import type { PayPalCapture, PayPalOrder } from '@/lib/paypal/types';
 
 import type { PaymentIntentMetadata } from './validators';
 
 export interface CardPayment {
   paymentIntent: Stripe.PaymentIntent;
   metadata: PaymentIntentMetadata;
+}
+
+export type OrderOutcome = 'recovered' | 'cancelled' | 'unchanged';
+
+export interface PayPalCaptureConfirmation {
+  paypalOrder: PayPalOrder;
+  capture: PayPalCapture;
+  orderId: string;
 }
 
 export interface PaymentDetails {

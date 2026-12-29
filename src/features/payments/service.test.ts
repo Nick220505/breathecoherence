@@ -74,6 +74,7 @@ const buildOrder = (
   countyTaxCents: null,
   taxCounty: null,
   paymentMethod: null,
+  paypalOrderId: null,
   customerName: null,
   customerEmail: null,
   shippingAddress: null,
@@ -901,7 +902,12 @@ describe('paymentService.capturePayPalOrder', () => {
     mockPayPalCaptureOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
+        capture: {
+          id: 'capture-1',
+          status: 'COMPLETED',
+          isDeclined: false,
+          amountCents: 2125,
+        },
       }),
     );
   });
@@ -1020,7 +1026,12 @@ describe('paymentService.capturePayPalOrder', () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
+        capture: {
+          id: 'capture-1',
+          status: 'COMPLETED',
+          isDeclined: false,
+          amountCents: 2125,
+        },
       }),
     );
 
@@ -1163,7 +1174,12 @@ describe('paymentService.capturePayPalOrder', () => {
         Promise.resolve(
           buildPayPalOrder({
             status: 'COMPLETED',
-            capture: { id: 'capture-1', isDeclined: true, amountCents: 2125 },
+            capture: {
+              id: 'capture-1',
+              status: 'DECLINED',
+              isDeclined: true,
+              amountCents: 2125,
+            },
           }),
         ),
     },
@@ -1284,25 +1300,59 @@ describe('paymentService.capturePayPalOrder', () => {
   });
 });
 
-describe('paymentService.cancelAbandonedOrders', () => {
+describe('paymentService.settleUnpaidOrders', () => {
   const createdAt = new Date('2026-12-29T12:00:00Z');
-  const findPaymentIntents = (...statuses: string[]) =>
+  const cardOrder = {
+    id: 'order-1',
+    paymentMethod: 'CARD' as const,
+    paypalOrderId: null,
+    createdAt,
+  };
+  const paypalOrder = {
+    id: 'order-1',
+    paymentMethod: 'PAYPAL' as const,
+    paypalOrderId: 'paypal-order-1',
+    createdAt,
+  };
+  const findPaymentIntents = (
+    status: string,
+    overrides: Partial<Stripe.PaymentIntent> = {},
+  ) =>
     mockList.mockReturnValue([
       { id: 'pi_other', status: 'succeeded', metadata: { orderId: 'order-9' } },
-      ...statuses.map((status, index) => ({
-        id: `pi_${index}`,
+      {
+        id: 'pi_1',
         status,
-        metadata: { orderId: 'order-1' },
-      })),
+        amount_received: 2125,
+        currency: 'usd',
+        metadata: { orderId: 'order-1', userId: 'user-1' },
+        ...overrides,
+      },
     ]);
+  const findCapture = (status: string | undefined, isDeclined = false) =>
+    mockPayPalGetOrder.mockResolvedValue(
+      buildPayPalOrder({
+        status: 'COMPLETED',
+        capture: { id: 'capture-1', status, isDeclined, amountCents: 2125 },
+      }),
+    );
+  const nothing = { recoveredOrders: 0, cancelledOrders: 0, failedOrders: 0 };
 
   beforeEach(() => {
     vi.resetAllMocks();
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    vi.mocked(orderService.getAbandoned).mockResolvedValue([
-      { id: 'order-1', paymentMethod: 'CARD', createdAt },
-    ]);
+    const order = buildOrder({ status: 'PENDING', ...storedDeliveryDetails });
+    vi.mocked(orderService.getById).mockImplementation(() =>
+      Promise.resolve({ ...order }),
+    );
+    vi.mocked(orderService.confirmOnlinePayment).mockImplementation(() => {
+      order.status = 'PAID';
+      return Promise.resolve({ ...order });
+    });
+    vi.mocked(orderService.getPaidPendingIds).mockResolvedValue([]);
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([cardOrder]);
     vi.mocked(orderService.cancelAbandoned).mockResolvedValue(true);
+    vi.mocked(paymentRepository.create).mockResolvedValue(storedPayment);
   });
 
   afterEach(() => {
@@ -1310,17 +1360,18 @@ describe('paymentService.cancelAbandonedOrders', () => {
   });
 
   test('cancels the card payment before its order', async () => {
-    findPaymentIntents('canceled', 'requires_payment_method');
+    findPaymentIntents('requires_payment_method');
 
-    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
       cancelledOrders: 1,
-      failedOrders: 0,
     });
     expect(mockList).toHaveBeenCalledExactlyOnceWith({
       created: {
         gte: Date.UTC(2026, 11, 29, 11, 50) / 1000,
         lte: Date.UTC(2026, 11, 29, 12, 10) / 1000,
       },
+      expand: ['data.latest_charge'],
       limit: 100,
     });
     expect(mockCancel).toHaveBeenCalledExactlyOnceWith('pi_1', {
@@ -1331,62 +1382,214 @@ describe('paymentService.cancelAbandonedOrders', () => {
     );
   });
 
-  test('cancels an order whose card payment was never created', async () => {
-    findPaymentIntents();
+  test.each(['canceled', 'missing'])(
+    'cancels an order whose card payment is %s',
+    async (status) => {
+      if (status === 'missing') mockList.mockReturnValue([]);
+      else findPaymentIntents(status);
 
-    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
-      cancelledOrders: 1,
-      failedOrders: 0,
+      await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+        ...nothing,
+        cancelledOrders: 1,
+      });
+      expect(mockCancel).not.toHaveBeenCalled();
+    },
+  );
+
+  test('confirms a card order that was paid without us knowing', async () => {
+    findPaymentIntents('succeeded', {
+      latest_charge: { amount_refunded: 0 } as never,
     });
-    expect(mockCancel).not.toHaveBeenCalled();
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      recoveredOrders: 1,
+    });
+    expect(paymentRepository.create).toHaveBeenCalledExactlyOnceWith({
+      orderId: 'order-1',
+      provider: 'STRIPE',
+      providerPaymentId: 'pi_1',
+      amountCents: 2125,
+    });
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledOnce();
+    expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('Check the webhook'),
+    );
+  });
+
+  test('leaves alone a card payment of another amount', async () => {
+    findPaymentIntents('succeeded', { amount_received: 100 });
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual(nothing);
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledOnce();
+  });
+
+  test('asks for a review of a card payment that was given back', async () => {
+    findPaymentIntents('succeeded', {
+      latest_charge: { amount_refunded: 500 } as never,
+    });
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual(nothing);
+    expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
+    expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('was given back'),
+    );
+  });
+
+  test('waits for a card payment that is in process', async () => {
+    findPaymentIntents('processing');
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual(nothing);
+    expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+    expect(console.error).not.toHaveBeenCalled();
+  });
+
+  test('confirms a PayPal order that was paid without us knowing', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([paypalOrder]);
+    findCapture('COMPLETED');
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      recoveredOrders: 1,
+    });
+    expect(mockPayPalGetOrder).toHaveBeenCalledExactlyOnceWith(
+      'paypal-order-1',
+    );
+    expect(paymentRepository.create).toHaveBeenCalledExactlyOnceWith({
+      orderId: 'order-1',
+      provider: 'PAYPAL',
+      providerPaymentId: 'capture-1',
+      amountCents: 2125,
+    });
+    expect(orderService.sendOrderConfirmationEmail).toHaveBeenCalledOnce();
+    expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+    expect(mockList).not.toHaveBeenCalled();
   });
 
   test.each([
-    { status: 'succeeded', alerts: 1 },
-    { status: 'processing', alerts: 0 },
-  ])(
-    'leaves alone an order whose card payment is $status',
-    async ({ status, alerts }) => {
-      findPaymentIntents(status);
+    { name: 'nobody approved', capture: undefined },
+    { name: 'PayPal declined', capture: 'DECLINED' },
+  ])('cancels a PayPal order that $name', async ({ capture }) => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([paypalOrder]);
+    if (capture) findCapture(capture, true);
+    else
+      mockPayPalGetOrder.mockResolvedValue(
+        buildPayPalOrder({ status: 'CREATED', capture: undefined }),
+      );
 
-      await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
-        cancelledOrders: 0,
-        failedOrders: 0,
-      });
-      expect(mockCancel).not.toHaveBeenCalled();
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      cancelledOrders: 1,
+    });
+  });
+
+  test('cancels an order that PayPal no longer knows', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([paypalOrder]);
+    mockPayPalGetOrder.mockRejectedValue(
+      new PayPalApiError('Not found', { status: 404 }),
+    );
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      cancelledOrders: 1,
+    });
+  });
+
+  test('cancels an order that never reached PayPal', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([
+      { ...paypalOrder, paypalOrderId: null },
+    ]);
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      cancelledOrders: 1,
+    });
+    expect(mockPayPalGetOrder).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    { status: 'PENDING', alerts: 0 },
+    { status: 'REFUNDED', alerts: 1 },
+    { status: 'PARTIALLY_REFUNDED', alerts: 1 },
+  ])(
+    'leaves alone a PayPal payment that is $status',
+    async ({ status, alerts }) => {
+      vi.mocked(orderService.getAbandoned).mockResolvedValue([paypalOrder]);
+      findCapture(status);
+
+      await expect(paymentService.settleUnpaidOrders()).resolves.toEqual(
+        nothing,
+      );
+      expect(orderService.confirmOnlinePayment).not.toHaveBeenCalled();
       expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
       expect(console.error).toHaveBeenCalledTimes(alerts);
     },
   );
 
-  test('cancels a PayPal order without asking Stripe', async () => {
-    vi.mocked(orderService.getAbandoned).mockResolvedValue([
-      { id: 'order-1', paymentMethod: 'PAYPAL', createdAt },
-    ]);
+  test('never cancels a PayPal order while PayPal does not answer', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([paypalOrder]);
+    mockPayPalGetOrder.mockRejectedValue(
+      new PayPalApiError('Outage', { status: 500 }),
+    );
 
-    await paymentService.cancelAbandonedOrders();
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      failedOrders: 1,
+    });
+    expect(orderService.cancelAbandoned).not.toHaveBeenCalled();
+  });
 
-    expect(mockList).not.toHaveBeenCalled();
-    expect(orderService.cancelAbandoned).toHaveBeenCalledWith('order-1');
+  test('marks as paid an order whose payment was saved but not applied', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([]);
+    vi.mocked(orderService.getPaidPendingIds).mockResolvedValue(['order-1']);
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
+      recoveredOrders: 1,
+    });
+    expect(orderService.confirmOnlinePayment).toHaveBeenCalledExactlyOnceWith(
+      'order-1',
+    );
+  });
+
+  test('asks for a review when the stock of a paid order ran out', async () => {
+    vi.mocked(orderService.getAbandoned).mockResolvedValue([]);
+    vi.mocked(orderService.getPaidPendingIds).mockResolvedValue(['order-1']);
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
+      new InsufficientStockError(),
+    );
+
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual(nothing);
+    expect(console.error).toHaveBeenCalledExactlyOnceWith(
+      expect.stringContaining('manual refund review'),
+    );
   });
 
   test('goes on with the next order when one fails', async () => {
+    vi.mocked(orderService.getPaidPendingIds).mockResolvedValue(['order-3']);
+    vi.mocked(orderService.confirmOnlinePayment).mockRejectedValue(
+      new Error('Database down'),
+    );
     vi.mocked(orderService.getAbandoned).mockResolvedValue([
-      { id: 'order-1', paymentMethod: 'CARD', createdAt },
-      { id: 'order-2', paymentMethod: 'PAYPAL', createdAt },
+      cardOrder,
+      { ...paypalOrder, id: 'order-2', paypalOrderId: null },
     ]);
     mockList.mockImplementation(() => {
       throw new Error('Stripe is down');
     });
 
-    await expect(paymentService.cancelAbandonedOrders()).resolves.toEqual({
+    await expect(paymentService.settleUnpaidOrders()).resolves.toEqual({
+      ...nothing,
       cancelledOrders: 1,
-      failedOrders: 1,
+      failedOrders: 2,
     });
     expect(orderService.cancelAbandoned).toHaveBeenCalledExactlyOnceWith(
       'order-2',
     );
-    expect(console.error).toHaveBeenCalledOnce();
   });
 });
 
@@ -1415,7 +1618,12 @@ describe('paymentService.processPayPalWebhook', () => {
     mockPayPalGetOrder.mockResolvedValue(
       buildPayPalOrder({
         status: 'COMPLETED',
-        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
+        capture: {
+          id: 'capture-1',
+          status: 'COMPLETED',
+          isDeclined: false,
+          amountCents: 2125,
+        },
       }),
     );
     vi.mocked(orderService.getById).mockResolvedValue(
@@ -1590,7 +1798,12 @@ describe('paymentService.processPayPalWebhook', () => {
       event: captureCompleted,
       paypalOrder: buildPayPalOrder({
         orderId: undefined,
-        capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
+        capture: {
+          id: 'capture-1',
+          status: 'COMPLETED',
+          isDeclined: false,
+          amountCents: 2125,
+        },
       }),
     },
   ])('asks for a review when $reason', async ({ event, paypalOrder }) => {
@@ -1613,7 +1826,12 @@ describe('paymentService.processPayPalWebhook', () => {
       mockPayPalGetOrder.mockResolvedValue(
         buildPayPalOrder({
           status: 'COMPLETED',
-          capture: { id: 'capture-1', isDeclined: false, amountCents: 2125 },
+          capture: {
+            id: 'capture-1',
+            status: 'COMPLETED',
+            isDeclined: false,
+            amountCents: 2125,
+          },
           ...overrides,
         }),
       );

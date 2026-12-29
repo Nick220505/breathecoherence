@@ -48,6 +48,7 @@ import type {
   DeliveryDetails,
   LocalizedOrder,
   OrderConfirmationEmailData,
+  DailySales,
   OrderDateRange,
   OrderFilters,
   OrderStatusCount,
@@ -71,6 +72,11 @@ export const orderService = {
   async getSalesReport(dateRange: OrderDateRange): Promise<SalesReportRow[]> {
     const sales = await orderRepository.findSalesReportRows(dateRange);
     return sales;
+  },
+
+  async getDailySales(dateRange: OrderDateRange): Promise<DailySales[]> {
+    const dailySales = await orderRepository.findDailySales(dateRange);
+    return dailySales;
   },
 
   async getAll(filters?: OrderFilters): Promise<OrderWithUser[]> {
@@ -98,6 +104,11 @@ export const orderService = {
       new Date(Date.now() - ABANDONED_ORDER_HOURS * HOUR_MS),
     );
     return abandonedOrders;
+  },
+
+  async getPaidPendingIds(): Promise<string[]> {
+    const orderIds = await orderRepository.findPaidPendingIds();
+    return orderIds;
   },
 
   async getStatusCounts(): Promise<OrderStatusCount[]> {
@@ -244,6 +255,10 @@ export const orderService = {
     return updatedOrder;
   },
 
+  async savePayPalOrderId(id: string, paypalOrderId: string): Promise<void> {
+    await orderRepository.updatePayPalOrderId({ id, paypalOrderId });
+  },
+
   async updateCardDelivery(
     id: string,
     userId: string,
@@ -338,13 +353,19 @@ export const orderService = {
       getCurrentDateInFlorida(),
     );
     let cancelledOrders = 0;
+    let failedOrders = 0;
 
     for (const id of expiredOrderIds) {
-      const cancelledOrder = await orderRepository.cancelReservation(id);
-      if (cancelledOrder) cancelledOrders += 1;
+      try {
+        const cancelledOrder = await orderRepository.cancelReservation(id);
+        if (cancelledOrder) cancelledOrders += 1;
+      } catch (error) {
+        failedOrders += 1;
+        reportError('An expired reservation could not be cancelled:', error);
+      }
     }
 
-    return { cancelledOrders };
+    return { cancelledOrders, failedOrders };
   },
 
   async sendMissingConfirmations(): Promise<ConfirmationRetryRunResult> {
@@ -359,10 +380,15 @@ export const orderService = {
     let confirmationsFailed = 0;
 
     for (const id of orderIds) {
-      const order = await this.getById(id);
-      const isSent = await sendDelayedConfirmation(order);
-      if (isSent) confirmationsSent += 1;
-      else confirmationsFailed += 1;
+      try {
+        const order = await this.getById(id);
+        const isSent = await sendDelayedConfirmation(order);
+        if (isSent) confirmationsSent += 1;
+        else confirmationsFailed += 1;
+      } catch (error) {
+        confirmationsFailed += 1;
+        reportError('A missing order confirmation could not be sent:', error);
+      }
     }
 
     return { confirmationsSent, confirmationsFailed };

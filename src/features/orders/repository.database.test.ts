@@ -414,6 +414,71 @@ describe('abandoned online orders', () => {
   });
 });
 
+describe('paid orders that are still pending', () => {
+  const createOnlineOrder = () =>
+    createOrder({ paymentMethod: 'PAYPAL', items: [buildTestOrderItem()] });
+  const recordPayment = (orderId: string) =>
+    paymentRepository.create({
+      orderId,
+      provider: 'PAYPAL',
+      providerPaymentId: `capture_${orderId}`,
+      amountCents: 2_119,
+    });
+
+  test('only the ones with a payment that nobody applied, returned or reviewed', async () => {
+    const forgotten = await createOnlineOrder();
+    await recordPayment(forgotten.id);
+    await createOnlineOrder();
+    const paid = await createOnlineOrder();
+    await recordPayment(paid.id);
+    await orderRepository.executePaymentTransaction(paid.id);
+    const withoutStock = await createOnlineOrder();
+    await recordPayment(withoutStock.id);
+    await orderRepository.recordPaymentWithoutStock(withoutStock.id);
+    const refunded = await createOnlineOrder();
+    const payment = await recordPayment(refunded.id);
+    await db.insert(refunds).values({
+      orderId: refunded.id,
+      paymentId: payment?.id,
+      amountCents: 2_119,
+    });
+
+    await expect(orderRepository.findPaidPendingIds()).resolves.toEqual([
+      forgotten.id,
+    ]);
+  });
+
+  test('two checks at once take the units of an order only once', async () => {
+    const product = await createTestProduct({ stock: 5 });
+    const order = await createOrder({
+      paymentMethod: 'PAYPAL',
+      items: [buildTestOrderItem({ productId: product.id, quantity: 2 })],
+    });
+    await recordPayment(order.id);
+
+    const results = await Promise.all([
+      orderRepository.executePaymentTransaction(order.id),
+      orderRepository.executePaymentTransaction(order.id),
+    ]);
+
+    expect(results.toSorted()).toEqual(['already-processed', 'paid']);
+    expect(await getStock(product.id)).toBe(3);
+  });
+
+  test('an order keeps the id of its PayPal order', async () => {
+    const order = await createOnlineOrder();
+
+    await orderRepository.updatePayPalOrderId({
+      id: order.id,
+      paypalOrderId: 'PAYPAL1',
+    });
+
+    await expect(
+      orderRepository.findAbandoned(new Date(Date.now() + 60_000)),
+    ).resolves.toMatchObject([{ id: order.id, paypalOrderId: 'PAYPAL1' }]);
+  });
+});
+
 describe('finding missing confirmations', () => {
   const period = {
     createdAfter: new Date('2026-12-24T12:00:00Z'),
@@ -498,6 +563,152 @@ describe('refunding a payment without stock', () => {
     ).resolves.toBeUndefined();
     expect(await getStatus(order.id)).toBe('PENDING');
     expect(await getRefunds(order.id)).toEqual([]);
+  });
+});
+
+describe('net sales', () => {
+  const december = { startDate: '2026-12-01', endDate: '2026-12-31' };
+
+  const createSale = async (
+    totalCents: number,
+    prices: [quantity: number, priceCents: number][],
+    createdAt = new Date('2026-12-20T15:00:00Z'),
+  ) => {
+    const order = await createOrder({
+      totalCents,
+      items: prices.map(([quantity, priceCents]) =>
+        buildTestOrderItem({
+          quantity,
+          priceCents,
+          productName: `${quantity} x ${priceCents}`,
+        }),
+      ),
+    });
+    await db
+      .update(orders)
+      .set({ createdAt, status: 'PAID' })
+      .where(eq(orders.id, order.id));
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id));
+    return {
+      order,
+      getItem: (name: string) =>
+        items.find(({ productName }) => productName === name)?.id ?? '',
+    };
+  };
+
+  const getReport = async () => {
+    const rows = await orderRepository.findSalesReportRows(december);
+    return rows
+      .map(({ productName, quantity, subtotalCents, taxCents }) => ({
+        productName,
+        quantity,
+        subtotalCents,
+        taxCents,
+      }))
+      .toSorted((first, second) => second.subtotalCents - first.subtotalCents);
+  };
+
+  test('the tax that was charged is shared by the price of each line', async () => {
+    await createSale(3_179, [
+      [1, 1_999],
+      [1, 1_000],
+    ]);
+
+    await expect(getReport()).resolves.toEqual([
+      {
+        productName: '1 x 1999',
+        quantity: 1,
+        subtotalCents: 1_999,
+        taxCents: 120,
+      },
+      {
+        productName: '1 x 1000',
+        quantity: 1,
+        subtotalCents: 1_000,
+        taxCents: 60,
+      },
+    ]);
+  });
+
+  test('no cent of the tax is lost when it cannot be split evenly', async () => {
+    await createSale(3_100, [
+      [1, 1_000],
+      [1, 1_000],
+      [1, 1_000],
+    ]);
+
+    const report = await getReport();
+
+    expect(report.map(({ taxCents }) => taxCents).toSorted()).toEqual([
+      33, 33, 34,
+    ]);
+    await expect(orderRepository.findDailySales(december)).resolves.toEqual([
+      { date: '2026-12-20', revenueCents: 3_100, orders: 1 },
+    ]);
+  });
+
+  test.each([
+    { name: 'charged without tax', totalCents: 1_000, priceCents: 1_000 },
+    { name: 'given away', totalCents: 0, priceCents: 0 },
+    { name: 'charged below its price', totalCents: 900, priceCents: 1_000 },
+  ])('an order $name has no tax', async ({ totalCents, priceCents }) => {
+    await createSale(totalCents, [[1, priceCents]]);
+
+    await expect(getReport()).resolves.toMatchObject([
+      { subtotalCents: priceCents, taxCents: 0 },
+    ]);
+  });
+
+  test('returned units leave the income and the tax', async () => {
+    const { order, getItem } = await createSale(4_240, [
+      [3, 1_000],
+      [1, 1_000],
+    ]);
+    const { order: returnedOrder, getItem: getReturnedItem } = await createSale(
+      1_060,
+      [[1, 1_000]],
+    );
+    for (const [orderId, itemId] of [
+      [order.id, getItem('3 x 1000')],
+      [order.id, getItem('1 x 1000')],
+      [returnedOrder.id, getReturnedItem('1 x 1000')],
+    ]) {
+      const { id } = await requestReturn(orderId, itemId, 1);
+      await approveRequest(id);
+    }
+    await db.update(orders).set({ status: 'PAID' });
+
+    await expect(getReport()).resolves.toEqual([
+      {
+        productName: '3 x 1000',
+        quantity: 2,
+        subtotalCents: 2_000,
+        taxCents: 120,
+      },
+    ]);
+    await expect(orderRepository.findDailySales(december)).resolves.toEqual([
+      { date: '2026-12-20', revenueCents: 2_120, orders: 1 },
+    ]);
+  });
+
+  test('each day in Florida adds up its own orders', async () => {
+    await createSale(1_060, [[1, 1_000]], new Date('2026-12-21T04:59:00Z'));
+    await createSale(2_120, [[2, 1_000]], new Date('2026-12-21T05:00:00Z'));
+    await createSale(1_060, [[1, 1_000]], new Date('2026-12-21T20:00:00Z'));
+
+    const dailySales = await orderRepository.findDailySales(december);
+
+    expect(
+      dailySales.toSorted((first, second) =>
+        first.date.localeCompare(second.date),
+      ),
+    ).toEqual([
+      { date: '2026-12-20', revenueCents: 1_060, orders: 1 },
+      { date: '2026-12-21', revenueCents: 3_180, orders: 2 },
+    ]);
   });
 });
 

@@ -51,7 +51,7 @@ src/
     mappers.ts       ← Pure functions that convert one data shape into another - only when more than one file needs the same conversion
 
   app/api/[module]/
-    route.ts         ← API Route Handler: authService.getSession() (unless intentionally public), parse body, call service, return NextResponse
+    route.ts         ← API Route Handler: requireUser() or requirePermission() (unless intentionally public), readBody(), call service, return NextResponse
     [id]/
       route.ts       ← Dynamic route (GET/PUT/DELETE by ID)
 
@@ -140,7 +140,7 @@ Each module separates its **base entity types**, its **validation contract**, an
 
 **Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
 
-The layering chain is: `schema.ts → validators.ts → types.ts → mappers.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)).
+The layering chain is: `schema.ts → validators.ts → types.ts → mappers.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)). ESLint reports a layer that imports one after it.
 
 ### Mappers
 
@@ -187,7 +187,7 @@ Server Component (page.tsx / layout.tsx)
 Client Component ('use client')
   → fetch /api/module
     → API Route Handler (app/api/module/route.ts)
-      → authService.getSession() (Better Auth session), unless the endpoint is intentionally public
+      → requireUser() or requirePermission() (Better Auth session), unless the endpoint is intentionally public
       → Check the user's permission when the operation is restricted
       → Validate request body with Zod safeParse
       → Call ONE service method with complete data
@@ -377,6 +377,12 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Timestamps:** Every table MUST have `created_at` and `updated_at`. The only exception is Better Auth's `rate_limits` table, whose shape Better Auth owns
 - **Migrations:** Run `npm run db:generate` after schema changes to create migration files. **NEVER run `npm run db:migrate` without user confirmation.**
+- **A migration never breaks the version that is running:** Vercel changes the database first and builds the site after (`vercel.json`), so the old version works with the new tables until the build ends, or for longer when the build fails. A rollback in Vercel does not undo a migration either. Make a breaking change in two releases:
+  1. Add the new column or table, nullable or with a default, and deploy the code that uses it. Copy the old data in the same migration when it is needed.
+  2. In a later release, when no deployed version uses the old one, remove it or make the new one required.
+
+  `src/test/database/migration-safety.test.ts` fails when a new migration removes, renames, requires or limits something in a table that already existed. When the deployed version no longer uses it, write the reason above the statement: `-- safe: nothing reads this column since the release of January 1`.
+
 - **Role of the app:** the app may connect with a role that cannot change tables or edit `activity_logs` (`docs/database-roles.sql`), so only a migration changes a table, and a new table that nobody may edit needs its `REVOKE` there. Every connection takes its address from `getVerifiedDatabaseUrl` in `src/lib/database-url.ts`, which checks the certificate of a remote database.
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
@@ -397,17 +403,17 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
 - **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
-- **Authentication:** Call `authService.getSession()` from `@/features/auth/service` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
+- **Authentication:** Call `requireUser()` or `requirePermission(...)` from `@/features/auth/request-user` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
 - **Authorization:** After authenticating, check restricted operations with `hasPermission(session.user.role, { order: ['update-status'] })` from `@/features/auth/permissions`. Return 401 when there is no session and 403 when the permission is missing.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
 - **Zod string formats:** Use Zod 4's top-level string format validators like `z.url()` for URL fields. Do not use deprecated chained format methods like `z.string().url()`.
-- **Validation errors:** Use `z.flattenError(error)` to format Zod validation errors (not the deprecated `.flatten()` method)
+- **Validation:** Read the body with `readBody(request, schema)` and query parameters with `parseInput(input, schema)`, both from `@/lib/route-errors`. They answer 400 to a body that is not JSON and to data that is not valid, so never call `request.json()` in a route
 - **Never rename error:** When destructuring Zod's `safeParse` result, never alias `error` to `parseError`. Use `error` directly.
 - **Single service call:** Route handlers should call ONE service method only
 - **Destructure in parameter signature:** When a service method receives a typed input object, destructure it directly in the parameter signature rather than with a `const` inside the body.
 - **Pass `data` directly:** Do not destructure the validated Zod `data` object before passing it to a service. Pass it as-is and let the service unpack what it needs.
 - **Type json() responses with variable annotations, not `as` assertions:** When typing the result of `await response.json()` or `await request.json()`, use a typed variable declaration or typed destructuring instead of a type assertion (`as`). This is one case of the general [no type assertions](#code-style) rule.
-- **Error handling:** Catch custom errors and map to appropriate HTTP status codes
+- **Error handling:** End every handler with `return toErrorResponse(error, { title, message, statuses })`. `statuses` lists the custom errors that the route expects under their HTTP status. Any other error is reported with `title` and answers 500 with `message`
 - **Unexpected errors:** Report them with `reportError(title, error)` from `@/lib/error-alerts`, never with `console.error`. It logs the error and emails `ALERT_EMAIL` after the response, at most once a day per title. The email leaves out addresses and everything after the first line of the message, because a failed query lists its values there. Put no personal data in the title. Errors that nobody caught arrive through `onRequestError` in `src/instrumentation.ts`.
 - **Success responses:** Return `NextResponse.json<Type>(data)` with 200 (default, omit status) or 201 (for creation).
 - **Collection responses:** For collections that are NOT paginated, return arrays directly from the API (e.g., `NextResponse.json<Type[]>(items)`) instead of wrapping them in `{ data }`.
@@ -438,6 +444,7 @@ Every variable read in `src` is documented in `README.md` and listed with its pu
    * @description [Human-readable description]
    * @body [SchemaName] (for POST/PUT/PATCH)
    * @pathParams [paramName] (for dynamic routes)
+   * @query [TypeName] (for query parameters read with parseInput)
    * @response [Status:ResponseType] (e.g., 201:Product or just Product)
    * @responseDescription [Optional description]
    * @openapi
@@ -578,8 +585,8 @@ All route pathnames must be registered in `src/i18n/routing.ts` under the `pathn
 
 ### Authentication & Authorization
 
-- **Protected by default:** Every API route handler must call `authService.getSession()` and validate the session, unless it falls into one of the intentionally public categories below
-- **Intentionally public endpoints:** Only these may skip `authService.getSession()`, and each must say it is public in its OpenAPI `@description`:
+- **Protected by default:** Every API route handler must call `requireUser()` or `requirePermission(...)`, unless it falls into one of the intentionally public categories below
+- **Intentionally public endpoints:** Only these may skip `requireUser()`, and each must say it is public in its OpenAPI `@description`:
   - Read-only catalog endpoints (e.g. `GET /api/products`, `GET /api/categories`)
   - Better Auth's handler (`/api/auth/[...all]`), which authenticates and authorizes each of its own endpoints
   - The AI chat endpoint (`/api/chat`)
@@ -700,15 +707,12 @@ The collection route (`src/app/api/products/route.ts`) shows a public read and a
 
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
 import { createProductSchema } from '@/features/products/validators';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get all products
@@ -723,11 +727,10 @@ export async function GET() {
 
     return NextResponse.json<Product[]>(products);
   } catch (error) {
-    reportError('Error fetching products:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch products' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching products:',
+      message: 'Failed to fetch products',
+    });
   }
 }
 
@@ -741,41 +744,17 @@ export async function GET() {
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    await requirePermission({ product: ['create'] });
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { product: ['create'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = createProductSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
+    const data = await readBody(request, createProductSchema);
     const product = await productService.create(data);
 
     return NextResponse.json<Product>(product, { status: 201 });
   } catch (error) {
-    reportError('Error creating product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to create product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating product:',
+      message: 'Failed to create product',
+    });
   }
 }
 ```
@@ -785,13 +764,11 @@ The dynamic route (`src/app/api/products/[id]/route.ts`) shows `@pathParams`, ma
 ```typescript
 import { NextRequest, NextResponse } from 'next/server';
 
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import { ProductNotFoundError } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get product by ID
@@ -811,17 +788,11 @@ export async function GET(
 
     return NextResponse.json<Product>(product);
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message },
-        { status: 404 },
-      );
-    }
-    reportError('Error fetching product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching product:',
+      message: 'Failed to fetch product',
+      statuses: { 404: [ProductNotFoundError] },
+    });
   }
 }
 
@@ -838,38 +809,18 @@ export async function DELETE(
   { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { product: ['delete'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    await requirePermission({ product: ['delete'] });
 
     const { id } = await params;
     await productService.delete(id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message },
-        { status: 404 },
-      );
-    }
-    reportError('Error deleting product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to delete product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error deleting product:',
+      message: 'Failed to delete product',
+      statuses: { 404: [ProductNotFoundError] },
+    });
   }
 }
 ```
@@ -885,7 +836,7 @@ export async function DELETE(
 - **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, translation namespaces that don't match the component name, and hardcoded brand colors (custom rules in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside the service of their own module and layers that import the one above (`eslint-rules/module-limits.ts`), `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, translation namespaces that don't match the component name, hardcoded brand colors, and values imported from a `schema.ts` outside the database layer (`repository.ts` and the `*-queries.ts` files that several repositories share) (custom rules in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`

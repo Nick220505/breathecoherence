@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import {
   RefundActionNotAllowedError,
   RefundNotFoundError,
@@ -10,8 +8,7 @@ import {
 import { refundService } from '@/features/refunds/service';
 import type { OrderRefund } from '@/features/refunds/types';
 import { refundActionSchema } from '@/features/refunds/validators';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Finish a refund
@@ -27,50 +24,22 @@ export async function PATCH(
   { params }: RouteContext<'/api/refunds/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { refund: ['manage'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    const user = await requirePermission({ refund: ['manage'] });
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = refundActionSchema.safeParse(body);
+    const data = await readBody(request, refundActionSchema);
 
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    const refund = await refundService.applyAction(id, data, session.user.id);
+    const refund = await refundService.applyAction(id, data, user.id);
 
     return NextResponse.json<OrderRefund>(refund);
   } catch (error) {
-    if (
-      error instanceof RefundNotFoundError ||
-      error instanceof RefundActionNotAllowedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: error instanceof RefundNotFoundError ? 404 : 409 },
-      );
-    }
-    reportError('Error finishing a refund:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to finish the refund' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error finishing a refund:',
+      message: 'Failed to finish the refund',
+      statuses: {
+        404: [RefundNotFoundError],
+        409: [RefundActionNotAllowedError],
+      },
+    });
   }
 }

@@ -211,6 +211,7 @@ export const checkoutService = {
         customerState: shippingDetails.state,
         customerZipCode: shippingDetails.postalCode,
       });
+      await orderService.savePayPalOrderId(order.id, paypalOrderId);
 
       const payPalOrderResponse: PayPalOrderResponse = { paypalOrderId };
       return payPalOrderResponse;

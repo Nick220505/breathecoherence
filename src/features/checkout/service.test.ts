@@ -31,6 +31,7 @@ vi.mock('@/features/orders/service', () => ({
   orderService: {
     create: vi.fn(),
     getById: vi.fn(),
+    savePayPalOrderId: vi.fn(),
     sendOrderConfirmationEmail: vi.fn(),
   },
 }));
@@ -120,6 +121,7 @@ describe('checkoutService', () => {
       countyTaxCents: 20,
       taxCounty: 'Miami-Dade',
       paymentMethod: null,
+      paypalOrderId: null,
       customerName: null,
       customerEmail: null,
       shippingAddress: null,
@@ -477,6 +479,10 @@ describe('checkoutService', () => {
       );
 
       expect(payPalOrder).toEqual({ paypalOrderId: 'paypal-order-1' });
+      expect(orderService.savePayPalOrderId).toHaveBeenCalledExactlyOnceWith(
+        'order-1',
+        'paypal-order-1',
+      );
       expect(mockPayPalCreateOrder).toHaveBeenCalledWith({
         items: [{ name: 'Custom Blend', quantity: 1, priceCents: 1999 }],
         subtotalCents: 1999,
@@ -490,6 +496,17 @@ describe('checkoutService', () => {
         customerState: 'FL',
         customerZipCode: '33101',
       });
+    });
+
+    test('nobody can pay a PayPal order that was not linked to its order', async () => {
+      mockPayPalCreateOrder.mockResolvedValue('paypal-order-1');
+      vi.mocked(orderService.savePayPalOrderId).mockRejectedValueOnce(
+        new Error('Database down'),
+      );
+
+      await expect(
+        checkoutService.createPayPalPayment('user-1', paymentIntentRequest),
+      ).rejects.toThrow('Database down');
     });
 
     test('sends PayPal no tax when the order was charged without it', async () => {

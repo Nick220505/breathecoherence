@@ -6,14 +6,14 @@ import { paymentService } from '@/features/payments/service';
 import { GET } from './route';
 
 vi.mock('@/features/payments/service', () => ({
-  paymentService: { cancelAbandonedOrders: vi.fn() },
+  paymentService: { settleUnpaidOrders: vi.fn() },
 }));
 
 const authorizedRequest = {
   headers: { authorization: 'Bearer test-cron-secret' },
 };
 
-describe('Abandoned orders cron API', () => {
+describe('Unpaid orders cron API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv('CRON_SECRET', 'test-cron-secret');
@@ -32,16 +32,18 @@ describe('Abandoned orders cron API', () => {
         const response = await fetch();
 
         expect(response.status).toBe(401);
-        expect(paymentService.cancelAbandonedOrders).not.toHaveBeenCalled();
+        expect(paymentService.settleUnpaidOrders).not.toHaveBeenCalled();
       },
     });
   });
 
   test('answers what the job did', async () => {
-    const runResult = { cancelledOrders: 2, failedOrders: 0 };
-    vi.mocked(paymentService.cancelAbandonedOrders).mockResolvedValue(
-      runResult,
-    );
+    const runResult = {
+      recoveredOrders: 1,
+      cancelledOrders: 2,
+      failedOrders: 0,
+    };
+    vi.mocked(paymentService.settleUnpaidOrders).mockResolvedValue(runResult);
 
     await testApiHandler({
       appHandler: { GET },
@@ -55,7 +57,7 @@ describe('Abandoned orders cron API', () => {
   });
 
   test('reports a job that failed', async () => {
-    vi.mocked(paymentService.cancelAbandonedOrders).mockRejectedValue(
+    vi.mocked(paymentService.settleUnpaidOrders).mockRejectedValue(
       new Error('Database down'),
     );
 

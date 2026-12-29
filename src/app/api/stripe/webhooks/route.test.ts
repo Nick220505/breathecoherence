@@ -53,6 +53,7 @@ describe('Stripe webhook route', () => {
         expect(response.status).toBe(400);
         expect(await response.json()).toEqual({
           error: 'Webhook signature verification failed',
+          errorCode: 'InvalidWebhookSignatureError',
         });
       },
     });

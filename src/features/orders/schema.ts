@@ -15,13 +15,9 @@ import {
 import { users } from '@/features/auth/schema';
 import { products } from '@/features/products/schema';
 
-export const orderStatusEnum = pgEnum('order_status', [
-  'PENDING',
-  'PAID',
-  'SHIPPED',
-  'RETURNED',
-  'CANCELLED',
-]);
+import { ORDER_STATUSES } from './constants';
+
+export const orderStatusEnum = pgEnum('order_status', ORDER_STATUSES);
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 
 export const paymentMethodEnum = pgEnum('payment_method', [
@@ -44,6 +40,7 @@ export const orders = pgTable(
       .references(() => users.id),
     status: orderStatusEnum('status').notNull().default('PENDING'),
     paymentMethod: paymentMethodEnum('payment_method'),
+    paypalOrderId: varchar('paypal_order_id', { length: 255 }),
     totalCents: integer('total_cents').notNull(),
     stateTaxCents: integer('state_tax_cents'),
     countyTaxCents: integer('county_tax_cents'),
