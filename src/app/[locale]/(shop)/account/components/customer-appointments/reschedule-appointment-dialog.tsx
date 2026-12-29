@@ -25,16 +25,13 @@ import {
   NativeSelectOption,
 } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
-import {
-  formatHour,
-  getCurrentDateInFlorida,
-  getLastBookableDate,
-} from '@/features/appointments/dates';
+import { getLastBookableDate } from '@/features/appointments/dates';
 import type { CustomerAppointment } from '@/features/appointments/types';
 import {
   rescheduleAppointmentSchema,
   type RescheduleAppointment,
 } from '@/features/appointments/validators';
+import { formatHour, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { useAppointmentChange } from './use-appointment-change';
 import { useAvailableHours } from './use-available-hours';

@@ -3,11 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  addCalendarDays,
-  getCurrentWeekStart,
-} from '@/features/appointments/dates';
 import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
+import { addCalendarDays, getCurrentWeekStart } from '@/lib/calendar';
 
 import { TherapistSchedule } from './index';
 

@@ -31,13 +31,13 @@ import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import type { ReturnableItem } from '@/features/orders/types';
+import type { ReturnableItem } from '@/features/returns/types';
 import {
   type CreateReturnRequest,
   type ReturnRequestForm,
   type ReturnRequestFormInput,
   returnRequestFormSchema,
-} from '@/features/orders/validators';
+} from '@/features/returns/validators';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 

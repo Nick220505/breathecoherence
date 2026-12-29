@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 import { requireUser } from '@/features/auth/request-user';
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
   OrderCancelledError,
   OrderNotFoundError,
