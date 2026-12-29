@@ -1,7 +1,10 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { eq } from 'drizzle-orm';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { appointmentRepository } from '@/features/appointments/repository';
 import { therapeuticAppointments } from '@/features/appointments/schema';
+import { accounts, sessions, users } from '@/features/auth/schema';
+import { orders, returnRequests } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
 
@@ -139,4 +142,164 @@ test('a suspended therapist is not offered to customers until reactivated', asyn
 
   await userRepository.changeSuspension({ ...change, isSuspended: false });
   expect(await appointmentRepository.findPublicSchedules()).toHaveLength(1);
+});
+
+describe('deleteAccount', () => {
+  const createCustomer = async () => {
+    const customer = await createTestUser('USER');
+    const now = new Date();
+    await db.insert(accounts).values({
+      id: customer.id,
+      accountId: customer.id,
+      providerId: 'credential',
+      userId: customer.id,
+      password: 'hash',
+      updatedAt: now,
+    });
+    await db.insert(sessions).values({
+      id: customer.id,
+      token: customer.id,
+      userId: customer.id,
+      expiresAt: new Date(now.getTime() + 60_000),
+      updatedAt: now,
+    });
+    return customer;
+  };
+
+  const createOrder = async (
+    userId: string,
+    status: 'PENDING' | 'PAID' | 'SHIPPED' | 'CANCELLED',
+  ) => {
+    const [order] = await db
+      .insert(orders)
+      .values({
+        userId,
+        status,
+        totalCents: 1_000,
+        customerName: 'Test Person',
+        customerEmail: 'customer@example.com',
+      })
+      .returning();
+    return order;
+  };
+
+  const createAppointment = async (
+    customerId: string,
+    appointmentDate: string,
+  ) => {
+    const therapist = await createTestUser('THERAPIST');
+    await db.insert(therapeuticAppointments).values({
+      therapistId: therapist.id,
+      customerId,
+      appointmentDate,
+      hour: 10,
+    });
+  };
+
+  const deleteAccount = (userId: string) =>
+    userRepository.deleteAccount({ userId, ...now });
+
+  test('removes a customer without history', async () => {
+    const customer = await createCustomer();
+    const other = await createCustomer();
+
+    expect(await deleteAccount(customer.id)).toBe('deleted');
+
+    expect(await userRepository.findById(customer.id)).toBeUndefined();
+    expect(await userRepository.findById(other.id)).toEqual(other);
+    expect(await db.$count(accounts)).toBe(1);
+    expect(await db.$count(sessions)).toBe(1);
+  });
+
+  test('keeps the orders and past appointments without the person', async () => {
+    const customer = await createCustomer();
+    const order = await createOrder(customer.id, 'SHIPPED');
+    await createAppointment(customer.id, '2029-12-03');
+
+    expect(await deleteAccount(customer.id)).toBe('deleted');
+
+    expect(await userRepository.findById(customer.id)).toMatchObject({
+      name: 'Deleted account',
+      email: `deleted-${customer.id}@deleted.invalid`,
+      emailVerified: false,
+      banned: true,
+    });
+    expect(await userRepository.findByEmail(customer.email)).toBeUndefined();
+    expect(await db.$count(accounts)).toBe(0);
+    expect(await db.$count(sessions)).toBe(0);
+    expect(
+      await db.select().from(orders).where(eq(orders.id, order.id)),
+    ).toEqual([order]);
+    expect(await db.$count(therapeuticAppointments)).toBe(1);
+  });
+
+  test.each(['PENDING', 'PAID'] as const)(
+    'waits for an order that is %s',
+    async (status) => {
+      const customer = await createCustomer();
+      await createOrder(customer.id, status);
+
+      expect(await deleteAccount(customer.id)).toBe('open-orders');
+      expect(await userRepository.findById(customer.id)).toEqual(customer);
+      expect(await db.$count(sessions)).toBe(1);
+    },
+  );
+
+  test('waits for a return that nobody answered', async () => {
+    const customer = await createCustomer();
+    const { id } = await createOrder(customer.id, 'SHIPPED');
+    await db.insert(returnRequests).values({
+      latestForOrderId: id,
+      requesterId: customer.id,
+      reason: 'Damaged',
+    });
+
+    expect(await deleteAccount(customer.id)).toBe('open-orders');
+  });
+
+  test('waits for an upcoming appointment', async () => {
+    const customer = await createCustomer();
+    await createAppointment(customer.id, MONDAY);
+
+    expect(await deleteAccount(customer.id)).toBe('upcoming-appointments');
+    expect(await userRepository.findById(customer.id)).toEqual(customer);
+  });
+
+  test.each(['EMPLOYEE', 'THERAPIST', 'ADMIN'] as const)(
+    'does not delete a member of the staff (%s)',
+    async (role) => {
+      const member = await createTestUser(role);
+
+      expect(await deleteAccount(member.id)).toBe('staff-account');
+      expect(await userRepository.findById(member.id)).toEqual(member);
+    },
+  );
+
+  test('a customer cannot book while the account is deleted', async () => {
+    const therapist = await createTestUser('THERAPIST');
+    const customer = await createCustomer();
+    await appointmentRepository.replaceSchedule(therapist.id, [
+      { dayOfWeek: 1, hour: 10, isAvailable: true },
+    ]);
+
+    const [deletion, booking] = await Promise.all([
+      deleteAccount(customer.id),
+      appointmentRepository
+        .createBooking({
+          therapistId: therapist.id,
+          customerId: customer.id,
+          appointmentDate: MONDAY,
+          dayOfWeek: 1,
+          hour: 10,
+          priceCents: 1_000,
+          ...now,
+        })
+        .catch(() => undefined),
+    ]);
+
+    expect(deletion === 'deleted').toBe(booking === undefined);
+    expect(await db.$count(users, eq(users.id, customer.id))).toBe(
+      booking ? 1 : 0,
+    );
+  });
 });

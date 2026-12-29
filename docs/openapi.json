@@ -3168,6 +3168,29 @@
     }
   ],
   "paths": {
+    "/account-deletion": {
+      "post": {
+        "operationId": "post-account-deletion",
+        "summary": "Delete the own account",
+        "description": "Delete the account of the customer who is signed in, after checking the password. Orders and past appointments stay without the account. Fails while the customer has an order in progress or an upcoming appointment.",
+        "tags": ["Account-deletion"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/auth/{all}": {
       "get": {
         "operationId": "get-auth-{all}",
@@ -4397,6 +4420,9 @@
     }
   },
   "tags": [
+    {
+      "name": "Account-deletion"
+    },
     {
       "name": "Auth"
     },

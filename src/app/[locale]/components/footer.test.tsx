@@ -41,6 +41,12 @@ describe('Footer', () => {
     expect(getHref('Breathe Coherence')).toBe('/');
   });
 
+  test('links to the privacy page', async () => {
+    render(await Footer());
+
+    expect(getHref('Privacy')).toBe('/privacy');
+  });
+
   test('links to the categories by a value that survives a rename', async () => {
     render(await Footer());
 

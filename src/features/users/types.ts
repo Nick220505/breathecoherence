@@ -49,5 +49,8 @@ export interface SuspensionChange extends UpcomingAppointmentsQuery {
   isSuspended: boolean;
 }
 
+export type AccountDeletionResult =
+  'deleted' | 'staff-account' | 'upcoming-appointments' | 'open-orders';
+
 export type SuspensionChangeResult =
   'accepted' | 'unchanged' | 'admin-role-required' | 'upcoming-appointments';

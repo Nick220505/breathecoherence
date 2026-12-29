@@ -18,11 +18,52 @@
       "title": "Tu cuenta",
       "profile": "Mi cuenta",
       "orders": "Mis pedidos"
-    }
+    },
+    "privacy": "Privacidad"
   },
   "RegisterPage": {
     "title": "Crear Cuenta",
     "description": "Únete a nuestra comunidad"
+  },
+  "PrivacyPage": {
+    "title": "Privacidad",
+    "metadataDescription": "Qué sabe Breathe Coherence sobre ti, quién lo recibe y cómo eliminarlo.",
+    "introduction": "Esta página explica qué sabemos sobre ti cuando usas este sitio, para qué lo necesitamos y qué puedes hacer al respecto. No vendemos tus datos ni los usamos para publicidad.",
+    "collected": {
+      "title": "Qué guardamos",
+      "account": "Tu cuenta: tu nombre, tu correo, tu idioma y tu contraseña, que se guarda de una forma que nadie puede leer.",
+      "orders": "Tus pedidos: lo que compraste, el nombre, el correo y la dirección de entrega que nos diste, tus notas, tus pagos y tus devoluciones. Nunca vemos ni guardamos el número de tu tarjeta.",
+      "appointments": "Tus citas: la fecha, la hora y el terapeuta.",
+      "security": "Tus inicios de sesión: la dirección IP y el navegador de cada sesión abierta, para proteger tu cuenta."
+    },
+    "services": {
+      "title": "Quién lo recibe",
+      "description": "Usamos otras empresas para que el sitio funcione. Cada una recibe solo lo que necesita para su trabajo.",
+      "payments": "Stripe o PayPal, según cómo pagues: el valor, tu nombre, tu dirección de entrega y, con Stripe, tu correo.",
+      "emails": "Resend: tu correo y los mensajes que te enviamos.",
+      "hosting": "Vercel y Neon: el sitio y su base de datos están en sus servidores. Vercel también ve la dirección IP de cada visita.",
+      "chat": "Google: los mensajes que escribes en el chat.",
+      "passwords": "Have I Been Pwned: una pequeña parte de una versión codificada de una contraseña nueva, para saber si fue filtrada. No sirve para averiguar tu contraseña."
+    },
+    "details": {
+      "chat": {
+        "title": "El asistente del chat",
+        "description": "El asistente es una inteligencia artificial de Google. Recibe lo que escribes y, si iniciaste sesión, el número, la fecha y el estado de tus últimos pedidos. No guardamos la conversación. Por favor, no escribas datos de salud, contraseñas ni datos de pago en el chat."
+      },
+      "browser": {
+        "title": "Las cookies y tu navegador",
+        "description": "Usamos solo las cookies que el sitio necesita: para mantener tu sesión abierta, proteger tu cuenta y recordar tu idioma. Tu navegador también guarda tu carrito. Stripe y PayPal pueden usar sus propias cookies cuando pagas."
+      },
+      "retention": {
+        "title": "Cuánto tiempo lo guardamos",
+        "description": "Una sesión se elimina después de terminar, y el conteo de tus mensajes del chat después de un día, más o menos. Conservamos tu cuenta hasta que la elimines. Después conservamos los pedidos, los pagos y las citas pasadas, porque son los registros del negocio."
+      }
+    },
+    "choices": {
+      "title": "Qué puedes hacer",
+      "description": "En <account>Mi cuenta</account> puedes corregir tu nombre y tu correo, y eliminar tu cuenta. Cuando la eliminas, tu nombre, tu correo y tu contraseña se quitan de ella. El nombre, el correo y la dirección escritos en tus pedidos anteriores se quedan en esos pedidos."
+    },
+    "updated": "Última actualización: 28 de diciembre de 2026"
   },
   "LoginPage": {
     "title": "Iniciar Sesión",
@@ -1422,7 +1463,9 @@
     "passwordTitle": "Contraseña",
     "passwordDescription": "Actualiza tu contraseña. Se cerrará la sesión en tus otros dispositivos.",
     "twoStepTitle": "Inicio de sesión en dos pasos",
-    "twoStepDescription": "Además de tu contraseña, entra con un código de una app en tu teléfono."
+    "twoStepDescription": "Además de tu contraseña, entra con un código de una app en tu teléfono.",
+    "deleteTitle": "Eliminar tu cuenta",
+    "deleteDescription": "Cierra tu cuenta y quita de ella tus datos personales."
   },
   "AccountLoading": {
     "title": "Mi cuenta"
@@ -1435,6 +1478,24 @@
     "error": "No pudimos actualizar tu cuenta. Inténtalo de nuevo.",
     "validation": {
       "nameRequired": "El nombre es obligatorio."
+    }
+  },
+  "DeleteAccount": {
+    "open": "Eliminar cuenta",
+    "title": "¿Eliminar tu cuenta?",
+    "description": "No podrás volver a iniciar sesión ni ver tus pedidos, y esto no se puede deshacer. Conservamos los registros de tus compras y citas pasadas. Escribe tu contraseña para confirmar.",
+    "password": "Contraseña",
+    "passwordRequired": "Escribe tu contraseña.",
+    "cancel": "Cancelar",
+    "confirm": "Eliminar cuenta",
+    "deleting": "Eliminando",
+    "error": "No pudimos eliminar tu cuenta. Inténtalo de nuevo.",
+    "errors": {
+      "IncorrectPasswordError": "Tu contraseña es incorrecta.",
+      "TooManyRequestsError": "Demasiados intentos. Espera unos minutos e inténtalo de nuevo.",
+      "UserHasOpenOrdersError": "Tienes un pedido o una devolución en curso. Podrás eliminar tu cuenta cuando termine.",
+      "UserHasUpcomingAppointmentsError": "Tienes una cita próxima. Cancélala primero o elimina tu cuenta después de la cita.",
+      "StaffAccountDeletionError": "Los miembros del equipo no pueden eliminar su propia cuenta. Pídeselo a un administrador."
     }
   },
   "ChangeEmailForm": {
