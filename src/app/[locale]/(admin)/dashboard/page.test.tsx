@@ -7,12 +7,24 @@ import en from '@/messages/en.json';
 
 import DashboardPage, { generateMetadata } from './page';
 
-const { mockGetSession, mockRedirect, ordersQuery } = vi.hoisted(() => ({
+const {
+  mockAfter,
+  mockGetSession,
+  mockRedirect,
+  mockReportMissedJobs,
+  ordersQuery,
+} = vi.hoisted(() => ({
+  mockAfter: vi.fn(),
+  mockReportMissedJobs: vi.fn(),
   mockGetSession: vi.fn(),
   mockRedirect: vi.fn(),
   ordersQuery: { current: Promise.resolve() },
 }));
 
+vi.mock('next/server', () => ({ after: mockAfter }));
+vi.mock('@/features/jobs/service', () => ({
+  jobService: { reportMissedJobs: mockReportMissedJobs },
+}));
 vi.mock('next-intl/server', () => ({
   getLocale: () => Promise.resolve('en'),
   getTranslations: (namespace: 'DashboardPage') =>
@@ -90,6 +102,15 @@ describe('DashboardPage', () => {
     }
     expect(screen.getAllByText('loading card')).toHaveLength(1);
     expect(screen.queryByText('orders')).not.toBeInTheDocument();
+  });
+
+  test('looks for late scheduled jobs after the page is sent', async () => {
+    render(await DashboardPage());
+    expect(mockReportMissedJobs).not.toHaveBeenCalled();
+
+    await mockAfter.mock.lastCall?.[0]();
+
+    expect(mockReportMissedJobs).toHaveBeenCalledOnce();
   });
 
   test('sends a customer to the store', async () => {

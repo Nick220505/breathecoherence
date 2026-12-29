@@ -5,6 +5,10 @@ import { paymentService } from '@/features/payments/service';
 
 import { GET } from './route';
 
+vi.mock('@/features/jobs/service', () => ({
+  jobService: { run: (_name: string, job: () => unknown) => job() },
+}));
+
 vi.mock('@/features/payments/service', () => ({
   paymentService: { settleUnpaidOrders: vi.fn() },
 }));

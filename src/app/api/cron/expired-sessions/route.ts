@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { authService } from '@/features/auth/service';
 import type { ExpiredSessionsRunResult } from '@/features/auth/types';
+import { jobService } from '@/features/jobs/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
 import { toErrorResponse } from '@/lib/route-errors';
 
@@ -16,7 +17,9 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const runResult = await authService.deleteExpiredSessions();
+    const runResult = await jobService.run('expired-sessions', () =>
+      authService.deleteExpiredSessions(),
+    );
 
     return NextResponse.json<ExpiredSessionsRunResult>(runResult);
   } catch (error) {

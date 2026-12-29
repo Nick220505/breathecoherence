@@ -5,6 +5,10 @@ import { appointmentService } from '@/features/appointments/service';
 
 import { GET } from './route';
 
+vi.mock('@/features/jobs/service', () => ({
+  jobService: { run: (_name: string, job: () => unknown) => job() },
+}));
+
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: { sendDailyReminders: vi.fn() },
 }));

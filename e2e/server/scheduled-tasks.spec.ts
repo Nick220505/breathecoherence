@@ -1,6 +1,7 @@
 import { eq, inArray } from 'drizzle-orm';
 
 import { sessions } from '@/features/auth/schema';
+import { scheduledJobs } from '@/features/jobs/schema';
 import { orders } from '@/features/orders/schema';
 import { products } from '@/features/products/schema';
 import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
@@ -33,6 +34,19 @@ test('a scheduled task needs its password', async ({ request }) => {
     const response = await request.get(`/api/cron/${task}`);
     expect(response.status()).toBe(401);
   }
+});
+
+test('a scheduled task writes down when it finished', async ({ request }) => {
+  const startedAt = Date.now();
+  await expect(
+    await request.get('/api/cron/expired-sessions', { headers }),
+  ).toBeOK();
+
+  const [{ lastFinishedAt }] = await db
+    .select()
+    .from(scheduledJobs)
+    .where(eq(scheduledJobs.name, 'expired-sessions'));
+  expect(lastFinishedAt.getTime()).toBeGreaterThanOrEqual(startedAt);
 });
 
 test('an expired reservation is cancelled and its units come back', async ({
