@@ -402,7 +402,7 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 ### API Routes
 
 - **Request type:** ALWAYS use `NextRequest` type for the request parameter (not `Request`)
-- **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not run for `/api`, so `getLocale()` is unreliable there.
+- **Locale:** Route handlers read the locale with `getRequestLocale(request)` from `@/lib/locale`. `proxy.ts` does not choose a locale for `/api`, so `getLocale()` is unreliable there.
 - **Authentication:** Call `requireUser()` or `requirePermission(...)` from `@/features/auth/request-user` first in every handler, unless the endpoint is intentionally public (see [Authentication & Authorization](#authentication--authorization))
 - **Authorization:** After authenticating, check restricted operations with `hasPermission(session.user.role, { order: ['update-status'] })` from `@/features/auth/permissions`. Return 401 when there is no session and 403 when the permission is missing.
 - **Validation:** Use Zod's `.safeParse()` method for request body validation
@@ -901,6 +901,7 @@ The chatbot uses the AI SDK with Google Gemini provider and supports context-awa
 - **Image of a shared link:** `src/app/[locale]/opengraph-image.tsx` draws one for each language during the build, and every page uses it. A page with its own photo, like the one of a product, passes it to `getOpenGraph`. Without a photo, `getOpenGraph` leaves `images` out, so the page keeps the drawn one. Styles there are written inline, because `ImageResponse` cannot read the stylesheet.
 - **Texts sent to the browser:** `src/i18n/client-messages.ts` lists the namespaces that stay on the server and the ones that only the dashboard receives. `src/i18n/client-messages.test.ts` fails and names what to add or remove when a component changes place.
 - **Private routes:** `src/proxy.ts` sends visitors without a session cookie to the login page before rendering. The cookie is not verified there, so every private layout, page and route handler still checks the session.
+- **Requests from other sites:** `src/proxy.ts` answers 403 to a change (`POST`, `PUT`, `PATCH` or `DELETE`) on `/api` when `Sec-Fetch-Site` says that a page of another site sent it. It is one more layer over the `SameSite` cookies. Webhooks and scheduled jobs do not send that header and pass. A `GET` must never change anything, because it is not checked.
 
 ---
 

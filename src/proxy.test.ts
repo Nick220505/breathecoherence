@@ -1,7 +1,8 @@
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server';
 import { NextRequest } from 'next/server';
 import { describe, expect, test } from 'vitest';
 
-import proxy from './proxy';
+import proxy, { config } from './proxy';
 
 const origin = 'http://localhost:3000';
 
@@ -43,4 +44,40 @@ describe('proxy', () => {
       expect(response.headers.get('location')).toBeNull();
     },
   );
+});
+
+describe('requests from other sites', () => {
+  const isChecked = (url: string, headers: Record<string, string> = {}) =>
+    unstable_doesMiddlewareMatch({ config, url, headers });
+
+  test.each(['cross-site', 'same-site'])(
+    'checks the API requests of a page that is %s',
+    (site) => {
+      const headers = { 'sec-fetch-site': site };
+
+      expect(isChecked('/api/orders/order-1', headers)).toBe(true);
+      expect(isChecked('/api/auth/sign-in/email', headers)).toBe(true);
+    },
+  );
+
+  test('leaves alone our own pages, the webhooks and the scheduled jobs', () => {
+    expect(isChecked('/api/orders', { 'sec-fetch-site': 'same-origin' })).toBe(
+      false,
+    );
+    expect(isChecked('/api/orders', { 'sec-fetch-site': 'none' })).toBe(false);
+    expect(isChecked('/api/stripe/webhooks')).toBe(false);
+    expect(isChecked('/api/cron/expired-sessions')).toBe(false);
+    expect(isChecked('/en/store')).toBe(true);
+  });
+
+  const send = (method: string) =>
+    proxy(new NextRequest(new URL('/api/orders', origin), { method }));
+
+  test.each(['POST', 'PUT', 'PATCH', 'DELETE'])('rejects a %s', (method) => {
+    expect(send(method).status).toBe(403);
+  });
+
+  test.each(['GET', 'HEAD', 'OPTIONS'])('lets a %s go on', (method) => {
+    expect(send(method).headers.get('x-middleware-next')).toBe('1');
+  });
 });

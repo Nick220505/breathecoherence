@@ -270,7 +270,7 @@ breathecoherence/
 │   ├── i18n/                    # Locale routing and request config
 │   ├── lib/                     # Core integrations (Drizzle, email, Gemini, translations)
 │   ├── messages/                # Translation files
-│   └── proxy.ts                 # Locale routing and login redirect
+│   └── proxy.ts                 # Locale routing, login redirect and requests from other sites
 ├── drizzle.config.ts            # Drizzle Kit configuration
 ├── package.json
 └── README.md
