@@ -248,6 +248,7 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
     currency: purchaseUnit.amount?.currency_code,
     capture: capture && {
       id: capture.id,
+      status: capture.status,
       isDeclined:
         capture.status !== undefined &&
         DECLINED_CAPTURE_STATUSES.includes(capture.status),
