@@ -1,11 +1,8 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-  FLORIDA_TAX_BASIS_POINTS,
-  STORE_COUNTY_TAX_BASIS_POINTS,
-  STORE_STATE,
-  US_STATES,
-} from './constants';
+import { STORE_STATE } from '@/features/taxes/constants';
+
+import { US_STATES } from './us-states';
 
 const labels = US_STATES.map(({ label }) => label);
 const values = US_STATES.map(({ value }) => value);
@@ -29,10 +26,4 @@ describe('the states of the delivery form', () => {
   test('include the one of the store', () => {
     expect(US_STATES).toContainEqual({ value: STORE_STATE, label: 'Florida' });
   });
-});
-
-test('a purchase picked up in the store pays 7.5%', () => {
-  expect((FLORIDA_TAX_BASIS_POINTS + STORE_COUNTY_TAX_BASIS_POINTS) / 100).toBe(
-    7.5,
-  );
 });

@@ -21,7 +21,6 @@ import {
 } from 'drizzle-orm';
 import { type AnyPgColumn } from 'drizzle-orm/pg-core';
 
-import { addCalendarDays } from '@/features/appointments/dates';
 import { users } from '@/features/auth/schema';
 import { payments } from '@/features/payments/schema';
 import { products } from '@/features/products/schema';
@@ -36,6 +35,7 @@ import {
   returnRequests,
   type ReturnRequestType,
 } from '@/features/returns/schema';
+import { addCalendarDays } from '@/lib/calendar';
 import { db, type Transaction } from '@/lib/drizzle';
 
 import {

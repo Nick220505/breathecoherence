@@ -1,10 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 
-import {
-  addCalendarDays,
-  getInitialWeekStart,
-} from '@/features/appointments/dates';
+import { getInitialWeekStart } from '@/features/appointments/dates';
 import type { User } from '@/features/auth/schema';
+import { addCalendarDays } from '@/lib/calendar';
 
 import { createUser, publishSchedule } from './database';
 

@@ -1,11 +1,5 @@
 import 'server-only';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-  getMonthEnd,
-  getMonthStart,
-} from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import { categoryService } from '@/features/categories/service';
 import { ORDER_STATUSES } from '@/features/orders/constants';
@@ -15,6 +9,12 @@ import type { SalesReportRow } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import { translationService } from '@/features/translations/service';
 import { userService } from '@/features/users/service';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getMonthEnd,
+  getMonthStart,
+} from '@/lib/calendar';
 
 import { getReportDateRange } from './report-period';
 import type {

@@ -1,12 +1,12 @@
 import { connection, NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
-import { getDayOfWeek } from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import type { TherapistAppointmentDetails } from '@/features/appointments/types';
 import { appointmentWeekQuerySchema } from '@/features/appointments/validators';
 import { hasPermission } from '@/features/auth/permissions';
 import { authService } from '@/features/auth/service';
+import { getDayOfWeek } from '@/lib/calendar';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
 

@@ -6,8 +6,8 @@ import {
   APPOINTMENT_PRICE_CENTS,
   WORKING_HOURS,
 } from '@/features/appointments/constants';
-import { formatHour } from '@/features/appointments/dates';
 import { Link } from '@/i18n/navigation';
+import { formatHour } from '@/lib/calendar';
 import { formatMoney } from '@/lib/money';
 
 export async function AppointmentsSection() {

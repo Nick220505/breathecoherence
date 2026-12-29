@@ -2,14 +2,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
+  CheckoutTotalChangedError,
   ReservationTooLargeError,
   TooManyReservationsError,
 } from '@/features/orders/errors';
 import { checkoutRequestSchema } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,

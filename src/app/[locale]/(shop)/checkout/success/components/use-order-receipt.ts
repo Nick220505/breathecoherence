@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useLocale } from 'next-intl';
 
-import { getOrderReceipt } from '@/features/checkout/pricing';
-import type { OrderReceipt } from '@/features/checkout/types';
-import type { LocalizedOrder } from '@/features/orders/types';
+import { getOrderReceipt } from '@/features/orders/receipt';
+import type { LocalizedOrder, OrderReceipt } from '@/features/orders/types';
 import type { PaymentDetails } from '@/features/payments/types';
 import type { ErrorResponse } from '@/lib/types';
 

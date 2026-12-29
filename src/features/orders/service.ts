@@ -7,20 +7,16 @@ import {
   OrderConfirmationEmail,
 } from '@/components/email-templates/order-confirmation-email';
 import { activityService } from '@/features/activity/service';
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
-import { calculateSubtotal } from '@/features/checkout/pricing';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
 import { requestLimitService } from '@/features/request-limits/service';
 import { taxService } from '@/features/taxes/service';
 import { userService } from '@/features/users/service';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 import { isRepeatedEmail, sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
+import { calculateSubtotal } from '@/lib/money';
 import { getPageRange, type Page } from '@/lib/pagination';
 
 import {
@@ -31,6 +27,7 @@ import {
   RESERVATION_DAYS,
 } from './constants';
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
   OrderCancelledError,
   OrderEmailSendFailedError,

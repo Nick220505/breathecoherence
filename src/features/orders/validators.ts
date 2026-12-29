@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
-import { US_STATES } from '@/features/checkout/constants';
 import { customBlendBaseEnum } from '@/features/products/validators';
+import { US_STATES } from '@/lib/us-states';
 
 import { MAX_CHECKOUT_LINES } from './constants';
 

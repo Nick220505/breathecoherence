@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { OrderConfirmationEmail } from '@/components/email-templates/order-confirmation-email';
 import { activityService } from '@/features/activity/service';
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { InsufficientStockError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
@@ -14,6 +13,7 @@ import { isRepeatedEmail, sendEmail } from '@/lib/email';
 
 import { MAX_RESERVED_UNITS } from './constants';
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
   OrderCancelledError,
   OrderEmailSendFailedError,

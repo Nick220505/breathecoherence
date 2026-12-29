@@ -4,14 +4,12 @@ import type { Locale } from 'next-intl';
 import type Stripe from 'stripe';
 
 import { hasPermission } from '@/features/auth/permissions';
-import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
-import { getOrderReceipt } from '@/features/checkout/pricing';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
 import {
   OrderEmailSendFailedError,
   OrderNotFoundError,
 } from '@/features/orders/errors';
 import { toShippingAddress } from '@/features/orders/mappers';
+import { getOrderReceipt } from '@/features/orders/receipt';
 import { orderService } from '@/features/orders/service';
 import type {
   AbandonedOrder,
@@ -24,7 +22,7 @@ import { refundService } from '@/features/refunds/service';
 import { userService } from '@/features/users/service';
 import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
-import { formatMoney, toCents } from '@/lib/money';
+import { CARD_PAYMENT_CURRENCY, formatMoney, toCents } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import { PayPalApiError } from '@/lib/paypal/errors';
@@ -45,6 +43,7 @@ import { paymentRepository } from './repository';
 import type { Payment, PaymentInsert } from './schema';
 import type {
   CardPayment,
+  CheckoutConfirmation,
   OrderEmailRecipient,
   PaymentDetails,
   PaymentDispute,

@@ -160,3 +160,19 @@ export type OrderConfirmationEmailData = {
   shippingAddress?: ShippingAddress;
   locale: Locale;
 };
+
+export interface OrderReceipt {
+  orderId: string;
+  status: OrderStatus;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  isConfirmationEmailSent: boolean;
+}
+
+export type ReceiptOrder = Pick<
+  Order,
+  'id' | 'status' | 'totalCents' | 'confirmationEmailSentAt'
+> & {
+  items: Pick<OrderItem, 'priceCents' | 'quantity'>[];
+};

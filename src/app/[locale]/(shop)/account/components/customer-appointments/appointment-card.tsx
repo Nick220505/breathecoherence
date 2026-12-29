@@ -1,8 +1,8 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { formatHour } from '@/features/appointments/dates';
 import type { CustomerAppointment } from '@/features/appointments/types';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 
 interface AppointmentCardProps {

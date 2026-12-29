@@ -3,12 +3,10 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { BotDetectedError } from '@/features/bot-check/errors';
-import {
-  CheckoutTotalChangedError,
-  PayPalPaymentCreationFailedError,
-} from '@/features/checkout/errors';
+import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PayPalOrderResponse } from '@/features/checkout/types';
+import { CheckoutTotalChangedError } from '@/features/orders/errors';
 import { checkoutRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,

@@ -7,13 +7,13 @@ import {
 import { TooManyRequestsError } from '@/features/request-limits/errors';
 import { requestLimitService } from '@/features/request-limits/service';
 import { userService } from '@/features/users/service';
-import { sendEmail } from '@/lib/email';
-
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
   getCurrentWeekStart,
-} from './dates';
+} from '@/lib/calendar';
+import { sendEmail } from '@/lib/email';
+
 import {
   AppointmentSlotUnavailableError,
   ScheduleBlockNotAllowedError,

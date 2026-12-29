@@ -1,4 +1,4 @@
-const DISPLAY_TIME_ZONE = 'America/New_York';
+import { STORE_TIME_ZONE } from './calendar';
 
 interface FormatDateOptions {
   withTime?: boolean;
@@ -50,6 +50,6 @@ export function formatDate(
   return new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeStyle: withTime ? 'short' : undefined,
-    timeZone: DISPLAY_TIME_ZONE,
+    timeZone: STORE_TIME_ZONE,
   }).format(new Date(value));
 }

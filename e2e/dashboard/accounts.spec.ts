@@ -1,10 +1,7 @@
 import type { Page } from '@playwright/test';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
 import { returnRequests } from '@/features/returns/schema';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { expect, test } from '../fixtures';
 import { SITE_URL } from '../services/settings';

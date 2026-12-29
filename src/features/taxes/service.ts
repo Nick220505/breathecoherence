@@ -2,16 +2,13 @@ import 'server-only';
 
 import Stripe from 'stripe';
 
-import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
-import {
-  calculateFixedTax,
-  calculateSubtotal,
-} from '@/features/checkout/pricing';
 import type { ShippingAddress } from '@/features/orders/types';
 import { reportError } from '@/lib/error-alerts';
+import { calculateSubtotal, CARD_PAYMENT_CURRENCY } from '@/lib/money';
 import { stripe } from '@/lib/stripe';
 
 import { TaxAddressNotFoundError, TaxCalculationFailedError } from './errors';
+import { calculateFixedTax } from './fixed-tax';
 import type { OrderSalesTax, SalesTaxInput, TaxableItem } from './types';
 
 const PHYSICAL_GOODS_TAX_CODE = 'txcd_99999999';

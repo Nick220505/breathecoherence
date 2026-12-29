@@ -46,3 +46,10 @@ export class OrderCancelledError extends Error {
     this.name = 'OrderCancelledError';
   }
 }
+
+export class CheckoutTotalChangedError extends Error {
+  constructor() {
+    super('The total of the order changed');
+    this.name = 'CheckoutTotalChangedError';
+  }
+}

@@ -19,10 +19,10 @@ import {
 } from '@/components/ui/field';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Spinner } from '@/components/ui/spinner';
-import { CARD_PAYMENT_CURRENCY } from '@/features/checkout/constants';
 import { RESERVATION_DAYS } from '@/features/orders/constants';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
 import { routing } from '@/i18n/routing';
+import { CARD_PAYMENT_CURRENCY } from '@/lib/money';
 import { loadLocalizedStripe } from '@/lib/stripe-client';
 
 import { PayPalPaymentButton } from './paypal-payment-button';

@@ -3,12 +3,10 @@ import { z } from 'zod';
 
 import { authService } from '@/features/auth/service';
 import { BotDetectedError } from '@/features/bot-check/errors';
-import {
-  CheckoutTotalChangedError,
-  PaymentIntentCreationFailedError,
-} from '@/features/checkout/errors';
+import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PaymentIntentResponse } from '@/features/checkout/types';
+import { CheckoutTotalChangedError } from '@/features/orders/errors';
 import { checkoutRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
