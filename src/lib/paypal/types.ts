@@ -22,6 +22,7 @@ export interface PayPalOrderInput {
 
 export interface PayPalCapture {
   id: string;
+  status: string | undefined;
   isDeclined: boolean;
   amountCents: number;
 }

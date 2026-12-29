@@ -71,6 +71,8 @@ vi.mock('./repository', () => ({
     updateCardDelivery: vi.fn(),
     cancelReservation: vi.fn(),
     findAbandoned: vi.fn(),
+    findPaidPendingIds: vi.fn(),
+    updatePayPalOrderId: vi.fn(),
     cancelAbandoned: vi.fn(),
     cancelUnfulfilledPayment: vi.fn(),
     resolveReturnRequest: vi.fn(),
@@ -110,6 +112,7 @@ const buildOrder = (overrides: Partial<Order> = {}): Order => ({
   countyTaxCents: null,
   taxCounty: null,
   paymentMethod: null,
+  paypalOrderId: null,
   customerName: null,
   customerEmail: null,
   shippingAddress: null,
@@ -1474,10 +1477,52 @@ describe('OrderService', () => {
 
       await expect(orderService.cancelExpiredReservations()).resolves.toEqual({
         cancelledOrders: 1,
+        failedOrders: 0,
       });
       expect(orderRepository.findExpiredReservationIds).toHaveBeenCalledWith(
         '2026-12-30',
       );
+    });
+
+    test('a reservation that fails does not stop the others', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      vi.mocked(orderRepository.findExpiredReservationIds).mockResolvedValue([
+        'order-1',
+        'order-2',
+      ]);
+      vi.mocked(orderRepository.cancelReservation)
+        .mockRejectedValueOnce(new Error('Database down'))
+        .mockResolvedValueOnce(buildOrder({ status: 'CANCELLED' }));
+
+      await expect(orderService.cancelExpiredReservations()).resolves.toEqual({
+        cancelledOrders: 1,
+        failedOrders: 1,
+      });
+      expect(consoleError).toHaveBeenCalledOnce();
+      consoleError.mockRestore();
+    });
+
+    test('finds the paid orders that are still pending', async () => {
+      vi.mocked(orderRepository.findPaidPendingIds).mockResolvedValue([
+        'order-1',
+      ]);
+
+      await expect(orderService.getPaidPendingIds()).resolves.toEqual([
+        'order-1',
+      ]);
+    });
+
+    test('links an order to the one of PayPal', async () => {
+      await orderService.savePayPalOrderId('order-1', 'paypal-order-1');
+
+      expect(
+        orderRepository.updatePayPalOrderId,
+      ).toHaveBeenCalledExactlyOnceWith({
+        id: 'order-1',
+        paypalOrderId: 'paypal-order-1',
+      });
     });
 
     test('looks for the online orders that were not paid in a day', async () => {
@@ -1485,6 +1530,7 @@ describe('OrderService', () => {
         {
           id: 'order-1',
           paymentMethod: 'CARD',
+          paypalOrderId: null,
           createdAt: new Date('2026-12-29T12:00:00Z'),
         },
       ]);
@@ -1493,6 +1539,7 @@ describe('OrderService', () => {
         {
           id: 'order-1',
           paymentMethod: 'CARD',
+          paypalOrderId: null,
           createdAt: new Date('2026-12-29T12:00:00Z'),
         },
       ]);
@@ -1546,6 +1593,34 @@ describe('OrderService', () => {
       expect(sendEmail).toHaveBeenLastCalledWith(
         expect.objectContaining({ subject: 'es subject #order-2' }),
       );
+    });
+
+    test('an order that cannot be read does not stop the other emails', async () => {
+      const consoleError = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+      vi.mocked(orderRepository.findMissingConfirmationIds).mockResolvedValue([
+        'order-1',
+        'order-2',
+      ]);
+      vi.mocked(orderRepository.findWithItems)
+        .mockReset()
+        .mockRejectedValueOnce(new Error('Database down'))
+        .mockResolvedValue(
+          buildOrderWithItems({
+            id: 'order-2',
+            status: 'PAID',
+            paymentMethod: 'PAYPAL',
+            customerEmail: 'customer@example.com',
+          }),
+        );
+      vi.mocked(sendEmail).mockResolvedValue({ id: 'email-2' });
+
+      await expect(orderService.sendMissingConfirmations()).resolves.toEqual({
+        confirmationsSent: 1,
+        confirmationsFailed: 1,
+      });
+      consoleError.mockRestore();
     });
   });
 });

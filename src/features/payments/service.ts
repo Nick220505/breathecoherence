@@ -15,9 +15,9 @@ import { toShippingAddress } from '@/features/orders/mappers';
 import { orderService } from '@/features/orders/service';
 import type {
   AbandonedOrder,
-  AbandonedOrdersRunResult,
   OrderWithItemsAndProducts,
   ShippingAddress,
+  UnpaidOrdersRunResult,
 } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
 import { refundService } from '@/features/refunds/service';
@@ -46,9 +46,11 @@ import type { Payment, PaymentInsert } from './schema';
 import type {
   CardPayment,
   OrderEmailRecipient,
+  OrderOutcome,
   PaymentDetails,
   PaymentDispute,
   PaymentRequester,
+  PayPalCaptureConfirmation,
 } from './types';
 import {
   type PaymentIntentMetadata,
@@ -357,24 +359,35 @@ export const paymentService = {
     }
   },
 
-  async cancelAbandonedOrders(): Promise<AbandonedOrdersRunResult> {
-    const abandonedOrders = await orderService.getAbandoned();
-    let cancelledOrders = 0;
-    let failedOrders = 0;
-
-    for (const order of abandonedOrders) {
+  async settleUnpaidOrders(): Promise<UnpaidOrdersRunResult> {
+    const runResult: UnpaidOrdersRunResult = {
+      recoveredOrders: 0,
+      cancelledOrders: 0,
+      failedOrders: 0,
+    };
+    const settle = async (settleOrder: () => Promise<OrderOutcome>) => {
       try {
-        const canCancel =
-          order.paymentMethod !== 'CARD' || (await cancelCardPayment(order));
-        if (canCancel && (await orderService.cancelAbandoned(order.id)))
-          cancelledOrders += 1;
+        const outcome = await settleOrder();
+        if (outcome === 'recovered') runResult.recoveredOrders += 1;
+        if (outcome === 'cancelled') runResult.cancelledOrders += 1;
       } catch (error) {
-        failedOrders += 1;
-        reportError('An abandoned order could not be cancelled:', error);
+        runResult.failedOrders += 1;
+        reportError('An unpaid order could not be settled:', error);
       }
-    }
+    };
 
-    return { cancelledOrders, failedOrders };
+    const paidPendingIds = await orderService.getPaidPendingIds();
+    for (const id of paidPendingIds) await settle(() => applyPayment(id));
+
+    const abandonedOrders = await orderService.getAbandoned();
+    for (const order of abandonedOrders)
+      await settle(() =>
+        order.paymentMethod === 'CARD'
+          ? settleCardOrder(order)
+          : settlePayPalOrder(order),
+      );
+
+    return runResult;
   },
 
   async handleStripeRefund(refund: Stripe.Refund): Promise<void> {
@@ -428,44 +441,16 @@ export const paymentService = {
       ? await paypal.getOrder(paypalOrderId)
       : undefined;
     const orderId = paypalOrder?.orderId;
+    const capture = paypalOrder?.capture;
 
-    if (!paypalOrder?.capture || !orderId) {
+    if (!capture || !orderId) {
       reportError(
         `PayPal capture ${captureId} does not belong to an order; manual review required.`,
       );
       return;
     }
 
-    try {
-      const order = await orderService.getById(orderId);
-      if (!isExactPayPalAmount(paypalOrder, order)) {
-        reportAmountMismatch(paypalOrder, orderId);
-        return;
-      }
-
-      const paidOrder = await confirmPayment(
-        toPayPalPayment(paypalOrder.capture, orderId),
-      );
-      await this.sendPayPalConfirmationEmail(
-        paidOrder,
-        paypalOrder,
-        await userService.getLocale(paidOrder.userId),
-      );
-    } catch (error) {
-      if (error instanceof OrderNotFoundError) {
-        reportError(
-          `PayPal payment succeeded for missing order ${orderId} (capture ${captureId}); manual review required.`,
-        );
-        return;
-      }
-      if (error instanceof InsufficientStockError) {
-        reportError(
-          `Insufficient stock for paid PayPal capture on order ${orderId}; Manual refund review required.`,
-        );
-        return;
-      }
-      throw error;
-    }
+    await confirmPayPalCapture({ paypalOrder, capture, orderId });
   },
 };
 
@@ -618,34 +603,141 @@ const confirmCardPayment = async (
   return paidOrder;
 };
 
-const cancelCardPayment = async ({
+const confirmPayPalCapture = async ({
+  paypalOrder,
+  capture,
+  orderId,
+}: PayPalCaptureConfirmation): Promise<void> => {
+  try {
+    const order = await orderService.getById(orderId);
+    if (!isExactPayPalAmount(paypalOrder, order)) {
+      reportAmountMismatch(paypalOrder, orderId);
+      return;
+    }
+
+    const paidOrder = await confirmPayment(toPayPalPayment(capture, orderId));
+    await paymentService.sendPayPalConfirmationEmail(
+      paidOrder,
+      paypalOrder,
+      await userService.getLocale(paidOrder.userId),
+    );
+  } catch (error) {
+    if (error instanceof OrderNotFoundError) {
+      reportError(
+        `PayPal payment succeeded for missing order ${orderId} (capture ${capture.id}); manual review required.`,
+      );
+      return;
+    }
+    if (error instanceof InsufficientStockError) {
+      reportError(
+        `Insufficient stock for paid PayPal capture on order ${orderId}; Manual refund review required.`,
+      );
+      return;
+    }
+    throw error;
+  }
+};
+
+const applyPayment = async (orderId: string): Promise<OrderOutcome> => {
+  try {
+    const { status } = await orderService.confirmOnlinePayment(orderId);
+    return status === 'PAID' ? 'recovered' : 'unchanged';
+  } catch (error) {
+    if (!(error instanceof InsufficientStockError)) throw error;
+    reportError(
+      `Insufficient stock for paid order ${orderId}; manual refund review required.`,
+    );
+    return 'unchanged';
+  }
+};
+
+const cancelUnpaidOrder = async (orderId: string): Promise<OrderOutcome> => {
+  const isCancelled = await orderService.cancelAbandoned(orderId);
+  return isCancelled ? 'cancelled' : 'unchanged';
+};
+
+const checkRecovery = async (
+  orderId: string,
+  paymentId: string,
+): Promise<OrderOutcome> => {
+  const { status } = await orderService.getById(orderId);
+  if (status !== 'PAID') return 'unchanged';
+
+  reportError(
+    `Payment ${paymentId} of order ${orderId} was confirmed by the daily check, because its notice never arrived. Check the webhook of the provider.`,
+  );
+  return 'recovered';
+};
+
+const settleCardOrder = async ({
   id: orderId,
   createdAt,
-}: AbandonedOrder): Promise<boolean> => {
+}: AbandonedOrder): Promise<OrderOutcome> => {
   const orderSeconds = Math.floor(createdAt.getTime() / 1000);
   const nearbyPaymentIntents = stripe.paymentIntents.list({
     created: {
       gte: orderSeconds - PAYMENT_INTENT_SEARCH_SECONDS,
       lte: orderSeconds + PAYMENT_INTENT_SEARCH_SECONDS,
     },
+    expand: ['data.latest_charge'],
     limit: 100,
   });
 
-  for await (const { id, status, metadata } of nearbyPaymentIntents) {
+  for await (const paymentIntent of nearbyPaymentIntents) {
+    const { id, status, metadata, latest_charge: charge } = paymentIntent;
     if (metadata.orderId !== orderId) continue;
     if (status === 'succeeded') {
-      reportError(
-        `Card payment ${id} succeeded but its order ${orderId} is still pending. Send its payment_intent.succeeded event again from the Stripe dashboard.`,
-      );
-      return false;
+      if (charge && typeof charge !== 'string' && charge.amount_refunded > 0) {
+        reportReturnedPayment(id, orderId);
+        return 'unchanged';
+      }
+      await paymentService.handlePaymentIntentSucceeded(paymentIntent);
+      return checkRecovery(orderId, id);
     }
-    if (status === 'processing') return false;
+    if (status === 'processing') return 'unchanged';
     if (status !== 'canceled')
       await stripe.paymentIntents.cancel(id, {
         cancellation_reason: 'abandoned',
       });
   }
-  return true;
+  return cancelUnpaidOrder(orderId);
+};
+
+const settlePayPalOrder = async ({
+  id: orderId,
+  paypalOrderId,
+}: AbandonedOrder): Promise<OrderOutcome> => {
+  const paypalOrder = paypalOrderId && (await findPayPalOrder(paypalOrderId));
+  const capture = paypalOrder ? paypalOrder.capture : undefined;
+  if (!paypalOrder || !capture || capture.isDeclined)
+    return cancelUnpaidOrder(orderId);
+
+  if (capture.status === 'PENDING') return 'unchanged';
+  if (capture.status !== 'COMPLETED') {
+    reportReturnedPayment(capture.id, orderId);
+    return 'unchanged';
+  }
+  await confirmPayPalCapture({ paypalOrder, capture, orderId });
+  return checkRecovery(orderId, capture.id);
+};
+
+/** PayPal forgets the orders that nobody approved, so a missing one was not paid. */
+const findPayPalOrder = async (
+  paypalOrderId: string,
+): Promise<PayPalOrder | undefined> => {
+  try {
+    const paypalOrder = await paypal.getOrder(paypalOrderId);
+    return paypalOrder;
+  } catch (error) {
+    if (error instanceof PayPalApiError && error.isNotFound) return undefined;
+    throw error;
+  }
+};
+
+const reportReturnedPayment = (paymentId: string, orderId: string): void => {
+  reportError(
+    `Payment ${paymentId} was given back but its order ${orderId} is still pending; manual review required.`,
+  );
 };
 
 const getEmailRecipient = (
