@@ -60,6 +60,7 @@ import type {
   LocalizedOrder,
   LocalizedReturnRequest,
   OrderConfirmationEmailData,
+  DailySales,
   OrderDateRange,
   OrderDetails,
   OrderFilters,
@@ -89,6 +90,11 @@ export const orderService = {
   async getSalesReport(dateRange: OrderDateRange): Promise<SalesReportRow[]> {
     const sales = await orderRepository.findSalesReportRows(dateRange);
     return sales;
+  },
+
+  async getDailySales(dateRange: OrderDateRange): Promise<DailySales[]> {
+    const dailySales = await orderRepository.findDailySales(dateRange);
+    return dailySales;
   },
 
   async getAll(filters?: OrderFilters): Promise<OrderWithUser[]> {

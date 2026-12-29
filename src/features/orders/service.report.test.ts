@@ -44,6 +44,7 @@ describe('OrderService reports', () => {
       '2026-02-01',
       'PAID',
       'SHIPPED',
+      0,
     ]);
   });
 
