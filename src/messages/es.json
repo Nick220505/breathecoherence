@@ -117,6 +117,14 @@
       "TooManyRequestsError": "Demasiados intentos de inicio de sesión. Espera 15 minutos e inténtalo de nuevo, o restablece tu contraseña."
     }
   },
+  "PasskeySignIn": {
+    "submit": "Personal: usar una llave de acceso",
+    "error": "No pudimos iniciar tu sesión con una llave de acceso. Inténtalo de nuevo o usa tu contraseña.",
+    "errors": {
+      "PASSKEY_NOT_FOUND": "Esta llave de acceso ya no está en ninguna cuenta. Usa tu contraseña.",
+      "BANNED_USER": "Esta cuenta está suspendida."
+    }
+  },
   "TwoStepCodeForm": {
     "title": "Inicio de sesión en dos pasos",
     "appDescription": "Escribe el código de 6 dígitos de tu app de autenticación.",
@@ -1465,7 +1473,9 @@
     "twoStepTitle": "Inicio de sesión en dos pasos",
     "twoStepDescription": "Además de tu contraseña, entra con un código de una app en tu teléfono.",
     "deleteTitle": "Eliminar tu cuenta",
-    "deleteDescription": "Cierra tu cuenta y quita de ella tus datos personales."
+    "deleteDescription": "Cierra tu cuenta y quita de ella tus datos personales.",
+    "passkeysTitle": "Llaves de acceso",
+    "passkeysDescription": "Inicia sesión con tu huella, tu rostro o el PIN de tu dispositivo. Un sitio falso no puede robarla."
   },
   "AccountLoading": {
     "title": "Mi cuenta"
@@ -1497,6 +1507,27 @@
       "UserHasUpcomingAppointmentsError": "Tienes una cita próxima. Cancélala primero o elimina tu cuenta después de la cita.",
       "StaffAccountDeletionError": "Los miembros del equipo no pueden eliminar su propia cuenta. Pídeselo a un administrador."
     }
+  },
+  "Passkeys": {
+    "empty": "Todavía no tienes llaves de acceso.",
+    "unnamed": "Llave de acceso",
+    "createdAt": "Agregada el {date}",
+    "add": "Agregar una llave de acceso",
+    "added": "La llave de acceso se guardó. Puedes usarla la próxima vez que inicies sesión.",
+    "error": "La llave de acceso no se guardó. Inténtalo de nuevo.",
+    "errors": {
+      "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED": "Este dispositivo ya tiene una llave de acceso para tu cuenta.",
+      "PasswordConfirmationRequiredError": "La llave de acceso no se guardó, porque necesita tu contraseña.",
+      "TwoStepSetupRequiredError": "Primero activa el inicio de sesión en dos pasos."
+    }
+  },
+  "RemovePasskey": {
+    "label": "Quitar {name}",
+    "title": "¿Quitar esta llave de acceso?",
+    "description": "No podrás volver a iniciar sesión con ella. Bórrala también de tu dispositivo.",
+    "success": "La llave de acceso se quitó.",
+    "error": "La llave de acceso no se quitó. Inténtalo de nuevo.",
+    "unnamed": "Llave de acceso"
   },
   "ChangeEmailForm": {
     "email": "Nuevo correo electrónico",
@@ -1809,6 +1840,14 @@
       "backup-codes": {
         "subject": "Nuevos códigos de respaldo de tu cuenta de {companyName}",
         "explanation": "Se crearon códigos de respaldo nuevos para tu cuenta de {companyName}. Los anteriores ya no funcionan."
+      },
+      "passkey-added": {
+        "subject": "Se agregó una llave de acceso a tu cuenta de {companyName}",
+        "explanation": "Se agregó una llave de acceso a tu cuenta de {companyName}. Abre la cuenta sin la contraseña. Si no fuiste tú, quítala en Mi cuenta."
+      },
+      "passkey-removed": {
+        "subject": "Se quitó una llave de acceso de tu cuenta de {companyName}",
+        "explanation": "Se quitó una llave de acceso de tu cuenta de {companyName}. Ya no puede abrirla."
       }
     },
     "notYou": "Si no fuiste tú, puede que otra persona esté usando tu cuenta. Crea una contraseña nueva ahora, lo que cierra la sesión en todos los dispositivos, y comunícate con nosotros.",

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { appointmentRepository } from '@/features/appointments/repository';
 import { therapeuticAppointments } from '@/features/appointments/schema';
-import { accounts, sessions, users } from '@/features/auth/schema';
+import { accounts, passkeys, sessions, users } from '@/features/auth/schema';
 import { orders } from '@/features/orders/schema';
 import { returnRequests } from '@/features/returns/schema';
 import { db } from '@/lib/drizzle';
@@ -40,6 +40,26 @@ test('two administrators demoting each other at once leave one administrator', a
   expect(results.toSorted()).toEqual(['accepted', 'admin-role-required']);
   const people = await userRepository.findMany();
   expect(people.filter(({ role }) => role === 'ADMIN')).toHaveLength(1);
+});
+
+test('somebody who leaves the staff loses the passkeys', async () => {
+  const admin = await createTestUser('ADMIN');
+  const employee = await createTestUser('EMPLOYEE');
+  await db.insert(passkeys).values({
+    id: 'passkey-1',
+    userId: employee.id,
+    publicKey: 'key',
+    credentialID: 'credential',
+    counter: 0,
+    deviceType: 'multiDevice',
+    backedUp: true,
+  });
+  const change = { adminId: admin.id, userId: employee.id, ...now };
+
+  await userRepository.changeRole({ ...change, role: 'THERAPIST' });
+  expect(await db.$count(passkeys)).toBe(1);
+  await userRepository.changeRole({ ...change, role: 'USER' });
+  expect(await db.$count(passkeys)).toBe(0);
 });
 
 test('a customer cannot book and change role at the same time', async () => {

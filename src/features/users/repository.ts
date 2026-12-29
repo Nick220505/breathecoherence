@@ -6,6 +6,7 @@ import type { Locale } from 'next-intl';
 import { therapeuticAppointments } from '@/features/appointments/schema';
 import {
   accounts,
+  passkeys,
   sessions,
   twoFactors,
   users,
@@ -242,6 +243,8 @@ export const userRepository = {
       if (roleChangeResult !== 'accepted') return roleChangeResult;
 
       await transaction.update(users).set({ role }).where(eq(users.id, userId));
+      if (role === 'USER')
+        await transaction.delete(passkeys).where(eq(passkeys.userId, userId));
       return roleChangeResult;
     });
     return result;

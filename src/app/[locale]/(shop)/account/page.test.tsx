@@ -4,12 +4,14 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { appointmentService } from '@/features/appointments/service';
 import type { CustomerAppointment } from '@/features/appointments/types';
+import type { SavedPasskey } from '@/features/auth/types';
 import en from '@/messages/en.json';
 
 import AccountPage, { generateMetadata } from './page';
 
-const { mockGetSession, mockRedirect } = vi.hoisted(() => ({
+const { mockGetSession, mockGetPasskeys, mockRedirect } = vi.hoisted(() => ({
   mockGetSession: vi.fn(),
+  mockGetPasskeys: vi.fn(),
   mockRedirect: vi.fn(),
 }));
 
@@ -22,7 +24,7 @@ vi.mock('next-intl/server', () => ({
 }));
 vi.mock('@/i18n/navigation', () => ({ redirect: mockRedirect }));
 vi.mock('@/features/auth/service', () => ({
-  authService: { getSession: mockGetSession },
+  authService: { getSession: mockGetSession, getPasskeys: mockGetPasskeys },
 }));
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: { getUpcomingForCustomer: vi.fn() },
@@ -45,6 +47,11 @@ vi.mock('./components/customer-appointments', () => ({
 }));
 vi.mock('./components/delete-account', () => ({
   DeleteAccount: () => <p>delete the account</p>,
+}));
+vi.mock('./components/passkeys', () => ({
+  Passkeys: ({ passkeys }: { passkeys: SavedPasskey[] }) => (
+    <p>{passkeys.length} passkeys</p>
+  ),
 }));
 vi.mock('./components/two-step-sign-in', () => ({
   TwoStepSignIn: ({
@@ -117,6 +124,7 @@ describe('AccountPage', () => {
     'offers the staff the second step instead of appointments: $text',
     async ({ twoFactorEnabled, text }) => {
       signInAs('EMPLOYEE', {}, { twoFactorEnabled });
+      mockGetPasskeys.mockResolvedValue([]);
 
       render(await AccountPage());
 
@@ -126,12 +134,22 @@ describe('AccountPage', () => {
     },
   );
 
+  test('lists the passkeys of the staff', async () => {
+    signInAs('EMPLOYEE', {}, { twoFactorEnabled: true });
+    mockGetPasskeys.mockResolvedValue([{ id: 'one' }, { id: 'two' }]);
+
+    render(await AccountPage());
+
+    expect(screen.getByText('2 passkeys')).toBeVisible();
+  });
+
   test('asks for the second step to a person who still has to set it up', async () => {
     signInAs('ADMIN', { isTwoStepSetupPending: true });
 
     render(await AccountPage());
 
     expect(screen.getByText('second step off and required')).toBeVisible();
+    expect(screen.queryByText(/passkeys/)).not.toBeInTheDocument();
   });
 
   test('sends a visitor to sign in', async () => {

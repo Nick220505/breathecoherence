@@ -6,7 +6,7 @@ const isPasswordNeeded = (errorCode?: string) =>
   errorCode === 'PasswordConfirmationRequiredError';
 
 interface FailedAnswer {
-  error: { code?: string } | null;
+  error: { code?: string; message?: string } | null;
 }
 
 /**

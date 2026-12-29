@@ -7,12 +7,14 @@ const {
   mockConfirmSession,
   mockDeleteExpiredSessions,
   mockEnforce,
+  mockListPasskeys,
   mockReset,
   mockVerifyPassword,
 } = vi.hoisted(() => ({
   mockConfirmSession: vi.fn(),
   mockDeleteExpiredSessions: vi.fn(),
   mockEnforce: vi.fn(),
+  mockListPasskeys: vi.fn(),
   mockReset: vi.fn(),
   mockVerifyPassword: vi.fn(),
 }));
@@ -29,7 +31,13 @@ vi.mock('@/features/request-limits/service', () => ({
 }));
 vi.mock('next/headers', () => ({ headers: vi.fn() }));
 vi.mock('@/auth', () => ({
-  auth: { api: { getSession: vi.fn(), verifyPassword: mockVerifyPassword } },
+  auth: {
+    api: {
+      getSession: vi.fn(),
+      verifyPassword: mockVerifyPassword,
+      listPasskeys: mockListPasskeys,
+    },
+  },
 }));
 
 const getSessionOf = async (user: object | null) => {
@@ -138,6 +146,26 @@ describe('authService.confirmPassword', () => {
     });
     expect(mockVerifyPassword).not.toHaveBeenCalled();
   });
+});
+
+test('authService.getPasskeys names the device and hides the key', async () => {
+  const createdAt = new Date('2026-12-28');
+  mockListPasskeys.mockResolvedValue([
+    {
+      id: 'one',
+      createdAt,
+      aaguid: '08987058-cadc-4b81-b6e1-30de50dcbe96',
+      publicKey: 'key',
+      credentialID: 'credential',
+    },
+    { id: 'two', createdAt, aaguid: '00000000-0000-0000-0000-000000000000' },
+  ]);
+  const { authService } = await import('./service');
+
+  expect(await authService.getPasskeys()).toEqual([
+    { id: 'one', createdAt, name: 'Windows Hello' },
+    { id: 'two', createdAt, name: undefined },
+  ]);
 });
 
 test('authService.deleteExpiredSessions answers how many it deleted', async () => {

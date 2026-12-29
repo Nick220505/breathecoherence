@@ -8,7 +8,13 @@ import { activityLogs } from '@/features/activity/schema';
 import { therapeuticAppointments } from '@/features/appointments/schema';
 import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
-import { accounts, sessions, users, type User } from '@/features/auth/schema';
+import {
+  accounts,
+  passkeys,
+  sessions,
+  users,
+  type User,
+} from '@/features/auth/schema';
 import { BotDetectedError } from '@/features/bot-check/errors';
 import { botCheckService } from '@/features/bot-check/service';
 import { orders } from '@/features/orders/schema';
@@ -17,6 +23,7 @@ import { requestCounts } from '@/features/request-limits/schema';
 import { db } from '@/lib/drizzle';
 import { getAuthenticatorCode } from '@/test/authenticator-app';
 import { createTestUser, resetDatabase } from '@/test/database/test-data';
+import { createPasskeyDevice } from '@/test/passkey-device';
 
 const { mockSendEmail } = vi.hoisted(() => ({ mockSendEmail: vi.fn() }));
 
@@ -88,8 +95,8 @@ const openBrowser = () => {
       const separator = pair.indexOf('=');
       cookies.set(pair.slice(0, separator), pair.slice(separator + 1));
     }
-    const answer = await response.json();
-    return { status: response.status, answer };
+    const text = await response.text();
+    return { status: response.status, answer: text && JSON.parse(text) };
   };
 };
 
@@ -995,6 +1002,190 @@ describe('sessions of the staff', () => {
   });
 });
 
+describe('passkeys', () => {
+  type Browser = ReturnType<typeof openBrowser>;
+  type Ceremony = Partial<
+    Parameters<ReturnType<typeof createPasskeyDevice>['register']>[0]
+  >;
+
+  const createDevice = () => createPasskeyDevice('localhost', ORIGIN);
+  type Device = ReturnType<typeof createDevice>;
+
+  const register = async (
+    send: Browser,
+    device: Device,
+    ceremony?: Ceremony,
+  ) => {
+    const { answer } = await send('/passkey/generate-register-options');
+    const result = await send('/passkey/verify-registration', {
+      response: device.register({ challenge: answer.challenge, ...ceremony }),
+    });
+    return result;
+  };
+
+  const signInWith = async (
+    send: Browser,
+    device: Device,
+    ceremony?: Ceremony,
+  ) => {
+    const { answer } = await send('/passkey/generate-authenticate-options');
+    const result = await send('/passkey/verify-authentication', {
+      response: device.signIn({ challenge: answer.challenge, ...ceremony }),
+    });
+    return result;
+  };
+
+  const ageSessions = async (userId: string, minutes: number) => {
+    await db
+      .update(sessions)
+      .set({ createdAt: new Date(Date.now() - minutes * 60_000) })
+      .where(eq(sessions.userId, userId));
+  };
+
+  test('a member of the staff signs in with a passkey alone', async () => {
+    const { user, send } = await signInAsAdmin();
+    const device = createDevice();
+
+    const registration = await register(send, device);
+    const otherBrowser = openBrowser();
+    const signIn = await signInWith(otherBrowser, device);
+    const { answer: session } = await otherBrowser('/get-session');
+
+    expect(registration.status).toBe(200);
+    expect(signIn.status).toBe(200);
+    expect(session.user).toMatchObject({ id: user.id, role: 'ADMIN' });
+  });
+
+  test('tells the owner about a new and a removed passkey', async () => {
+    const { user, send } = await signInAsAdmin();
+    mockSendEmail.mockClear();
+    const device = createDevice();
+
+    const { answer } = await register(send, device);
+    const removal = await send('/passkey/delete-passkey', { id: answer.id });
+
+    expect(removal.status).toBe(200);
+    expect(
+      mockSendEmail.mock.calls.map(([{ to, subject }]) => ({ to, subject })),
+    ).toEqual([
+      { to: user.email, subject: 'notice-passkey-added' },
+      { to: user.email, subject: 'notice-passkey-removed' },
+    ]);
+    expect((await signInWith(openBrowser(), device)).status).toBe(401);
+  });
+
+  test('a customer cannot add one', async () => {
+    const { send } = await signInAs('USER');
+
+    expect((await send('/passkey/generate-register-options')).status).toBe(403);
+    expect(await db.$count(passkeys)).toBe(0);
+  });
+
+  test('two-step sign-in comes first', async () => {
+    const { send } = await signInAs('EMPLOYEE');
+
+    const { status, answer } = await send('/passkey/generate-register-options');
+
+    expect(status).toBe(403);
+    expect(answer.code).toBe('TwoStepSetupRequiredError');
+  });
+
+  test('adding and removing one needs a recent password', async () => {
+    const { user, send } = await signInAsAdmin();
+    const device = createDevice();
+    const { answer: options } = await send(
+      '/passkey/generate-register-options',
+    );
+    const { answer: saved } = await register(send, createDevice());
+    await ageSessions(user.id, 16);
+
+    const answers = [
+      await send('/passkey/generate-register-options'),
+      await send('/passkey/verify-registration', {
+        response: device.register({ challenge: options.challenge }),
+      }),
+      await send('/passkey/delete-passkey', { id: saved.id }),
+    ];
+
+    for (const { status, answer } of answers) {
+      expect(status).toBe(403);
+      expect(answer.code).toBe('PasswordConfirmationRequiredError');
+    }
+    expect(await db.$count(passkeys)).toBe(1);
+  });
+
+  test('needs the face, the fingerprint or the PIN, not only the device', async () => {
+    const { send } = await signInAsAdmin();
+    const device = createDevice();
+    const untouched = await register(send, createDevice(), {
+      isVerified: false,
+    });
+    await register(send, device);
+
+    const signIn = await signInWith(openBrowser(), device, {
+      isVerified: false,
+    });
+
+    expect(untouched.status).toBe(400);
+    expect(signIn.status).toBe(400);
+    expect(await db.$count(passkeys)).toBe(1);
+  });
+
+  test('a passkey used on a fake site does not open the account', async () => {
+    const { send } = await signInAsAdmin();
+    const device = createDevice();
+    await register(send, device);
+
+    const { status } = await signInWith(openBrowser(), device, {
+      origin: 'https://breathecoherence.example.com',
+    });
+
+    expect(status).toBe(400);
+  });
+
+  test('an answer cannot be used twice', async () => {
+    const { send } = await signInAsAdmin();
+    const device = createDevice();
+    await register(send, device);
+    const thief = openBrowser();
+    const { answer } = await thief('/passkey/generate-authenticate-options');
+    const response = device.signIn({ challenge: answer.challenge });
+
+    const first = await thief('/passkey/verify-authentication', { response });
+    const second = await thief('/passkey/verify-authentication', { response });
+
+    expect(first.status).toBe(200);
+    expect(second.status).toBe(400);
+  });
+
+  test('a suspended person cannot use it', async () => {
+    const { user, send } = await signInAsAdmin();
+    const device = createDevice();
+    await register(send, device);
+    await db.update(users).set({ banned: true }).where(eq(users.id, user.id));
+    const browser = openBrowser();
+
+    const { status } = await signInWith(browser, device);
+    const { answer } = await browser('/get-session');
+
+    expect(status).toBe(403);
+    expect(answer).toBeNull();
+  });
+
+  test('nobody removes the passkey of another person', async () => {
+    const owner = await signInAsAdmin();
+    const { answer: saved } = await register(owner.send, createDevice());
+    const other = await signInAsAdmin();
+
+    const { status } = await other.send('/passkey/delete-passkey', {
+      id: saved.id,
+    });
+
+    expect(status).toBe(401);
+    expect(await db.$count(passkeys)).toBe(1);
+  });
+});
+
 describe('request limits', () => {
   const [{ maxRequests: maxSignIns }] = requestLimits['sign-in'];
   const [{ maxRequests: maxCodes }] = requestLimits['code-email'];
@@ -1192,6 +1383,11 @@ describe('open endpoints', () => {
       '/get-session',
       '/ok',
       '/open-api/generate-schema',
+      '/passkey/delete-passkey',
+      '/passkey/generate-authenticate-options',
+      '/passkey/generate-register-options',
+      '/passkey/verify-authentication',
+      '/passkey/verify-registration',
       '/reference',
       '/reset-password/:token',
       '/sign-in/email',

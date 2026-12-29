@@ -1,3 +1,4 @@
+import { passkeyClient } from '@better-auth/passkey/client';
 import {
   adminClient,
   emailOTPClient,
@@ -20,6 +21,7 @@ export const authClient = createAuthClient({
     inferAdditionalFields<typeof auth>(),
     emailOTPClient(),
     twoFactorClient(),
+    passkeyClient(),
     adminClient({ ac: accessControl, roles }),
   ],
 });

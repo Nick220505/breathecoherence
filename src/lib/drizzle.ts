@@ -6,6 +6,8 @@ import postgres from 'postgres';
 import {
   accounts,
   accountsRelations,
+  passkeys,
+  passkeysRelations,
   rateLimits,
   sessions,
   sessionsRelations,
@@ -49,6 +51,8 @@ export const db = drizzle(client, {
     accountsRelations,
     verifications,
     rateLimits,
+    passkeys,
+    passkeysRelations,
     twoFactors,
     twoFactorsRelations,
   },

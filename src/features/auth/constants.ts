@@ -13,6 +13,17 @@ export const CODE_EMAIL_PATHS = [
 /** A working day. Customers keep the session of the library. */
 export const STAFF_SESSION_HOURS = 12;
 export const PASSWORD_CONFIRMATION_MINUTES = 15;
+export const PASSKEY_CHANGE_PATHS = [
+  '/passkey/delete-passkey',
+  '/passkey/generate-register-options',
+  '/passkey/verify-registration',
+];
+/** A passkey belongs to its domain forever, so a new domain needs new ones. */
+export const PASSKEY_DOMAINS = {
+  production: 'breathecoherence.com',
+  preview: 'breathecoherence-stg.vercel.app',
+  development: 'localhost',
+};
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_NAME_LENGTH = 100;
 export const MAX_PASSWORD_LENGTH = 128;
@@ -37,6 +48,8 @@ export const UNUSED_AUTH_PATHS = [
   '/link-social',
   '/list-accounts',
   '/list-sessions',
+  '/passkey/list-user-passkeys',
+  '/passkey/update-passkey',
   '/refresh-token',
   '/request-password-reset',
   '/reset-password',

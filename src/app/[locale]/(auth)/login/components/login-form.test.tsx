@@ -15,6 +15,8 @@ vi.mock('next-intl', () => ({
     Object.assign((key: string) => key, { has: () => true }),
 }));
 
+vi.mock('./passkey-sign-in', () => ({ PasskeySignIn: () => null }));
+
 vi.mock('@/i18n/navigation', () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),

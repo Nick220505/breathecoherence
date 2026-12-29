@@ -36,6 +36,7 @@ test('gives Better Auth the tables that it reads', async () => {
 
   expect(Object.keys(db.query).sort()).toEqual([
     'accounts',
+    'passkeys',
     'rateLimits',
     'sessions',
     'twoFactors',
