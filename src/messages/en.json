@@ -76,6 +76,14 @@
       "TooManyRequestsError": "Too many attempts to sign in. Wait 15 minutes and try again, or reset your password."
     }
   },
+  "PasskeySignIn": {
+    "submit": "Staff: use a passkey",
+    "error": "We could not sign you in with a passkey. Try again or use your password.",
+    "errors": {
+      "PASSKEY_NOT_FOUND": "This passkey is no longer in any account. Use your password.",
+      "BANNED_USER": "This account is suspended."
+    }
+  },
   "TwoStepCodeForm": {
     "title": "Two-step sign-in",
     "appDescription": "Enter the 6-digit code from your authenticator app.",
@@ -1422,7 +1430,9 @@
     "passwordTitle": "Password",
     "passwordDescription": "Update your password. Other devices will be signed out.",
     "twoStepTitle": "Two-step sign-in",
-    "twoStepDescription": "Besides your password, sign in with a code from an app on your phone."
+    "twoStepDescription": "Besides your password, sign in with a code from an app on your phone.",
+    "passkeysTitle": "Passkeys",
+    "passkeysDescription": "Sign in with your fingerprint, your face or the PIN of your device. A fake site cannot steal it."
   },
   "AccountLoading": {
     "title": "My account"
@@ -1436,6 +1446,27 @@
     "validation": {
       "nameRequired": "Name is required."
     }
+  },
+  "Passkeys": {
+    "empty": "You have no passkeys yet.",
+    "unnamed": "Passkey",
+    "createdAt": "Added on {date}",
+    "add": "Add a passkey",
+    "added": "The passkey was saved. You can use it the next time you sign in.",
+    "error": "The passkey was not saved. Please try again.",
+    "errors": {
+      "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED": "This device already has a passkey for your account.",
+      "PasswordConfirmationRequiredError": "The passkey was not saved, because it needs your password.",
+      "TwoStepSetupRequiredError": "Set up two-step sign-in first."
+    }
+  },
+  "RemovePasskey": {
+    "label": "Remove {name}",
+    "title": "Remove this passkey?",
+    "description": "You will not be able to sign in with it again. Delete it from your device too.",
+    "success": "The passkey was removed.",
+    "error": "The passkey was not removed. Please try again.",
+    "unnamed": "Passkey"
   },
   "ChangeEmailForm": {
     "email": "New email",
@@ -1748,6 +1779,14 @@
       "backup-codes": {
         "subject": "New backup codes for your {companyName} account",
         "explanation": "New backup codes were created for your {companyName} account. The earlier ones no longer work."
+      },
+      "passkey-added": {
+        "subject": "A passkey was added to your {companyName} account",
+        "explanation": "A passkey was added to your {companyName} account. It opens the account without the password. If it was not you, remove it in My account."
+      },
+      "passkey-removed": {
+        "subject": "A passkey was removed from your {companyName} account",
+        "explanation": "A passkey was removed from your {companyName} account. It can no longer open it."
       }
     },
     "notYou": "If it was not you, somebody else may be using your account. Create a new password now, which signs out every device, and contact us.",

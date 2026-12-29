@@ -11,6 +11,7 @@ import { AccountSection } from './components/account-section';
 import { ChangeEmailSection } from './components/change-email-section';
 import { ChangePasswordForm } from './components/change-password-form';
 import { CustomerAppointments } from './components/customer-appointments';
+import { Passkeys } from './components/passkeys';
 import { TwoStepSignIn } from './components/two-step-sign-in';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,6 +34,8 @@ export default async function AccountPage() {
   const appointments = isCustomer
     ? await appointmentService.getUpcomingForCustomer(session.user.id)
     : [];
+  const canUsePasskeys = !isCustomer && !session.isTwoStepSetupPending;
+  const passkeys = canUsePasskeys ? await authService.getPasskeys() : [];
 
   return (
     <div>
@@ -52,6 +55,14 @@ export default async function AccountPage() {
               isEnabled={session.user.twoFactorEnabled ?? false}
               isRequired={session.isTwoStepSetupPending}
             />
+          </AccountSection>
+        )}
+        {canUsePasskeys && (
+          <AccountSection
+            title={t('passkeysTitle')}
+            description={t('passkeysDescription')}
+          >
+            <Passkeys passkeys={passkeys} />
           </AccountSection>
         )}
         <AccountSection

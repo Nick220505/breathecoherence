@@ -9,6 +9,7 @@ import {
   getCurrentAuthEndpointContext,
 } from '@better-auth/core/context';
 import { BASE_ERROR_CODES } from '@better-auth/core/error';
+import { passkey } from '@better-auth/passkey';
 import { compare } from 'bcryptjs';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
@@ -53,6 +54,8 @@ import {
   KNOWN_BROWSER_EXPIRY_SECONDS,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
+  PASSKEY_CHANGE_PATHS,
+  PASSKEY_DOMAINS,
   PENDING_REGISTRATION_COOKIE,
   PENDING_REGISTRATION_EXPIRY_SECONDS,
   UNUSED_AUTH_PATHS,
@@ -72,11 +75,11 @@ import {
   roles,
   userRoles,
 } from '@/features/auth/permissions';
-import type { SecurityChange } from '@/features/auth/types';
 import {
   isPasswordConfirmationPending,
   isStaffSessionOver,
 } from '@/features/auth/session-rules';
+import type { SecurityChange } from '@/features/auth/types';
 import {
   changeEmailSchema,
   createdUserSchema,
@@ -138,6 +141,8 @@ const SECURITY_CHANGES: Partial<Record<string, SecurityChange>> = {
   '/email-otp/reset-password': 'password',
   '/two-factor/disable': 'two-step-off',
   '/two-factor/generate-backup-codes': 'backup-codes',
+  '/passkey/verify-registration': 'passkey-added',
+  '/passkey/delete-passkey': 'passkey-removed',
 };
 const API_REFERENCE_PATHS = ['/reference', '/open-api/generate-schema'];
 
@@ -255,6 +260,23 @@ const getStaffSession = ({
   role: typeof user.role === 'string' ? user.role : null,
   createdAt: session.createdAt,
 });
+
+/** The role comes from the database here, before the two-step rule changes it. */
+const requireProvenStaff = ({
+  session,
+  user: { role, twoFactorEnabled },
+}: NonNullable<Awaited<ReturnType<typeof getSessionFromCtx>>>) => {
+  if (isTwoStepSetupPending({ role, twoFactorEnabled })) {
+    const { name, message } = new TwoStepSetupRequiredError();
+    throw APIError.from('FORBIDDEN', { code: name, message });
+  }
+  if (isStaffSessionOver({ role, createdAt: session.createdAt }))
+    throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.SESSION_EXPIRED);
+  if (isPasswordConfirmationPending(session)) {
+    const { name, message } = new PasswordConfirmationRequiredError();
+    throw APIError.from('FORBIDDEN', { code: name, message });
+  }
+};
 
 interface AnsweredEndpointContext extends GenericEndpointContext {
   context: GenericEndpointContext['context'] & { returned?: unknown };
@@ -667,22 +689,20 @@ export const auth = betterAuth({
         return;
       }
 
+      if (ctx.path && PASSKEY_CHANGE_PATHS.includes(ctx.path)) {
+        const session = await getSessionFromCtx(ctx);
+        if (!session) return;
+        if (session.user.role === 'USER')
+          throw APIError.fromStatus('FORBIDDEN');
+        requireProvenStaff(session);
+        return;
+      }
+
       if (!ctx.path?.startsWith('/admin/')) return;
 
       const session = await getSessionFromCtx(ctx);
       if (session?.user.role !== 'ADMIN') return;
-      const { role, twoFactorEnabled } = session.user;
-      if (isTwoStepSetupPending({ role, twoFactorEnabled })) {
-        const { name, message } = new TwoStepSetupRequiredError();
-        throw APIError.from('FORBIDDEN', { code: name, message });
-      }
-
-      if (isStaffSessionOver({ role, createdAt: session.session.createdAt }))
-        throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.SESSION_EXPIRED);
-      if (isPasswordConfirmationPending(session.session)) {
-        const { name, message } = new PasswordConfirmationRequiredError();
-        throw APIError.from('FORBIDDEN', { code: name, message });
-      }
+      requireProvenStaff(session);
 
       if (ctx.path === '/admin/create-user') {
         const { name } = parseBody(
@@ -791,6 +811,13 @@ export const auth = betterAuth({
       adminRoles: ['ADMIN'],
     }),
     twoFactor({ issuer: COMPANY_NAME }),
+    passkey({
+      rpID: PASSKEY_DOMAINS[environment],
+      authenticatorSelection: {
+        residentKey: 'required',
+        userVerification: 'required',
+      },
+    }),
     openAPI(),
     nextCookies(),
   ],

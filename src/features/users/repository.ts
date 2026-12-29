@@ -4,7 +4,7 @@ import { and, asc, desc, eq, gt, inArray, isNull, ne, or } from 'drizzle-orm';
 import type { Locale } from 'next-intl';
 
 import { therapeuticAppointments } from '@/features/appointments/schema';
-import { users, type User } from '@/features/auth/schema';
+import { passkeys, users, type User } from '@/features/auth/schema';
 import { orders, returnRequests } from '@/features/orders/schema';
 import { db } from '@/lib/drizzle';
 
@@ -156,6 +156,8 @@ export const userRepository = {
       if (roleChangeResult !== 'accepted') return roleChangeResult;
 
       await transaction.update(users).set({ role }).where(eq(users.id, userId));
+      if (role === 'USER')
+        await transaction.delete(passkeys).where(eq(passkeys.userId, userId));
       return roleChangeResult;
     });
     return result;

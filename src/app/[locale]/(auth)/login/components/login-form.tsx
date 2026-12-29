@@ -13,6 +13,7 @@ import { loginSchema, type Login } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
+import { PasskeySignIn } from './passkey-sign-in';
 import { TwoStepCodeForm } from './two-step-code-form';
 
 export function LoginForm() {
@@ -118,6 +119,8 @@ export function LoginForm() {
           t('submit')
         )}
       </Button>
+
+      <PasskeySignIn />
 
       <div className="text-muted-foreground text-sm">
         <span>{t('noAccount')}</span>{' '}

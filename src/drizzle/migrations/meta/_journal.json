@@ -239,6 +239,13 @@
       "when": 1798392848647,
       "tag": "0033_staff_email_changes",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798509163846,
+      "tag": "0034_staff_passkeys",
+      "breakpoints": true
     }
   ]
 }
