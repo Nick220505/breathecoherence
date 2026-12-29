@@ -53,6 +53,11 @@ vi.mock('@/components/email-templates/email-changed-email', () => ({
   EmailChangedEmail: () => null,
 }));
 
+vi.mock('@/components/email-templates/security-notice-email', () => ({
+  getSecurityNoticeEmailSubject: (change: string) => `notice-${change}`,
+  SecurityNoticeEmail: () => null,
+}));
+
 vi.mock('@/components/email-templates/invitation-email', () => ({
   getInvitationEmailSubject: () => 'invitation',
   InvitationEmail: () => null,
@@ -811,6 +816,104 @@ describe('two-step sign-in', () => {
 
     expect(answer.twoFactorRedirect).toBe(true);
     expect((await visitor('/get-session')).answer).toBeNull();
+  });
+});
+
+describe('security notices', () => {
+  const getNotices = () =>
+    mockSendEmail.mock.calls
+      .map(([{ to, subject }]) => ({ to, subject }))
+      .filter(({ subject }) => subject.startsWith('notice-'));
+
+  test('tells the owner about every change of two-step sign-in', async () => {
+    const { user, send, totpURI } = await signInAsAdmin();
+    const browser = openBrowser();
+    await browser('/sign-in/email', { email: user.email, password: PASSWORD });
+    await browser('/two-factor/verify-totp', {
+      code: getAuthenticatorCode(totpURI),
+    });
+    await send('/two-factor/generate-backup-codes', { password: PASSWORD });
+    await send('/two-factor/disable', { password: PASSWORD });
+
+    expect(getNotices()).toEqual([
+      { to: user.email, subject: 'notice-two-step-on' },
+      { to: user.email, subject: 'notice-backup-codes' },
+      { to: user.email, subject: 'notice-two-step-off' },
+    ]);
+  });
+
+  test('tells the owner about a new password, from the account or with a code', async () => {
+    const { user, send } = await signInAs('USER');
+    await send('/change-password', {
+      currentPassword: PASSWORD,
+      newPassword: 'another-password',
+    });
+    const visitor = openBrowser();
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    await visitor('/email-otp/reset-password', {
+      email: user.email.toUpperCase(),
+      otp,
+      password: 'third-password',
+    });
+
+    expect(getNotices()).toEqual([
+      { to: user.email, subject: 'notice-password' },
+      { to: user.email, subject: 'notice-password' },
+    ]);
+  });
+
+  test('the request cannot send the notice to somebody else', async () => {
+    const other = await createTestUser('USER');
+    const { user, send } = await signInAsAdmin();
+    mockSendEmail.mockClear();
+
+    await send('/two-factor/disable', {
+      password: PASSWORD,
+      email: other.email,
+    });
+
+    expect(getNotices()).toEqual([
+      { to: user.email, subject: 'notice-two-step-off' },
+    ]);
+  });
+
+  test('says nothing when the change was rejected', async () => {
+    const { user, send } = await signInAsAdmin();
+    mockSendEmail.mockClear();
+
+    await send('/two-factor/disable', { password: 'wrong-password' });
+    await send('/two-factor/generate-backup-codes', { password: 'wrong' });
+    await send('/change-password', {
+      currentPassword: 'wrong-password',
+      newPassword: 'another-password',
+    });
+    await openBrowser()('/email-otp/reset-password', {
+      email: user.email,
+      otp: '000000',
+      password: 'another-password',
+    });
+
+    expect(getNotices()).toEqual([]);
+  });
+
+  test('the change stays when the notice cannot be sent', async () => {
+    const { user, send } = await signInAs('USER');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mockSendEmail.mockRejectedValue(new Error('Resend is down'));
+
+    const { status } = await send('/change-password', {
+      currentPassword: PASSWORD,
+      newPassword: 'another-password',
+    });
+    mockSendEmail.mockReset();
+    const nextSignIn = await openBrowser()('/sign-in/email', {
+      email: user.email,
+      password: 'another-password',
+    });
+
+    expect(status).toBe(200);
+    expect(nextSignIn.status).toBe(200);
   });
 });
 

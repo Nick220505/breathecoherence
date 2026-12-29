@@ -1710,6 +1710,30 @@
     "explanation": "Un administrador de {companyName} cambió el correo de tu cuenta, así que esta dirección ya no la abre. Entra con el correo nuevo. Por tu seguridad, la sesión se cerró en todos los dispositivos.",
     "notRequested": "Si no lo pediste, comunícate con nosotros lo antes posible."
   },
+  "SecurityNoticeEmail": {
+    "heading": "Hola, {name}",
+    "changes": {
+      "password": {
+        "subject": "Cambió tu contraseña de {companyName}",
+        "explanation": "La contraseña de tu cuenta de {companyName} acaba de cambiar."
+      },
+      "two-step-on": {
+        "subject": "El inicio de sesión en dos pasos está activado en {companyName}",
+        "explanation": "Se activó el inicio de sesión en dos pasos en tu cuenta de {companyName}. Desde ahora, al entrar también se pide un código."
+      },
+      "two-step-off": {
+        "subject": "El inicio de sesión en dos pasos está desactivado en {companyName}",
+        "explanation": "Se desactivó el inicio de sesión en dos pasos en tu cuenta de {companyName}. Ahora se abre solo con la contraseña."
+      },
+      "backup-codes": {
+        "subject": "Nuevos códigos de respaldo de tu cuenta de {companyName}",
+        "explanation": "Se crearon códigos de respaldo nuevos para tu cuenta de {companyName}. Los anteriores ya no funcionan."
+      }
+    },
+    "notYou": "Si no fuiste tú, puede que otra persona esté usando tu cuenta. Crea una contraseña nueva ahora, lo que cierra la sesión en todos los dispositivos, y comunícate con nosotros.",
+    "resetPassword": "Crear una contraseña nueva",
+    "ignore": "Si fuiste tú, no tienes que hacer nada más."
+  },
   "AccountExistsEmail": {
     "subject": "Ya tienes una cuenta en {companyName}",
     "heading": "Ya tienes una cuenta",
