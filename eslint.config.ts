@@ -3,6 +3,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import importX from 'eslint-plugin-import-x';
 
+import { moduleLimits } from './eslint-rules/module-limits';
 import { noHardcodedColors } from './eslint-rules/no-hardcoded-colors';
 import { onlySchemaTypes } from './eslint-rules/only-schema-types';
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
@@ -17,6 +18,7 @@ const eslintConfig = defineConfig([
     plugins: {
       local: {
         rules: {
+          'module-limits': moduleLimits,
           'no-hardcoded-colors': noHardcodedColors,
           'translation-namespace-matches-component':
             translationNamespaceMatchesComponent,
@@ -66,18 +68,6 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/repository', '**/repository.ts'],
-              message:
-                'Only services may import repositories. Add a service method and call that instead.',
-            },
-          ],
-        },
-      ],
       'no-restricted-syntax': [
         'error',
         {
@@ -117,6 +107,7 @@ const eslintConfig = defineConfig([
         'error',
         { allowInterfaces: 'with-single-extends' },
       ],
+      'local/module-limits': 'error',
       'local/translation-namespace-matches-component': 'error',
     },
   },
@@ -143,16 +134,6 @@ const eslintConfig = defineConfig([
     files: ['src/components/email-templates/**/*.tsx'],
     rules: {
       'local/no-hardcoded-colors': ['error', { onlyBrand: true }],
-    },
-  },
-  {
-    files: [
-      'src/features/*/service.ts',
-      'src/features/*/service.test.ts',
-      'src/features/*/repository.database.test.ts',
-    ],
-    rules: {
-      '@typescript-eslint/no-restricted-imports': 'off',
     },
   },
   {

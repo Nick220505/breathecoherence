@@ -41,6 +41,7 @@ export const orders = pgTable(
       .references(() => users.id),
     status: orderStatusEnum('status').notNull().default('PENDING'),
     paymentMethod: paymentMethodEnum('payment_method'),
+    paypalOrderId: varchar('paypal_order_id', { length: 255 }),
     totalCents: integer('total_cents').notNull(),
     stateTaxCents: integer('state_tax_cents'),
     countyTaxCents: integer('county_tax_cents'),

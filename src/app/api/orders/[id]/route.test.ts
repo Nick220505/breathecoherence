@@ -45,6 +45,7 @@ const buildOrder = (
   countyTaxCents: null,
   taxCounty: null,
   paymentMethod: null,
+  paypalOrderId: null,
   customerName: null,
   customerEmail: null,
   shippingAddress: null,

@@ -91,11 +91,16 @@ export interface OrderCreationPeriod {
 
 export interface ReservationExpiryRunResult {
   cancelledOrders: number;
+  failedOrders: number;
 }
 
-export type AbandonedOrder = Pick<Order, 'id' | 'paymentMethod' | 'createdAt'>;
+export type AbandonedOrder = Pick<
+  Order,
+  'id' | 'paymentMethod' | 'paypalOrderId' | 'createdAt'
+>;
 
-export interface AbandonedOrdersRunResult {
+export interface UnpaidOrdersRunResult {
+  recoveredOrders: number;
   cancelledOrders: number;
   failedOrders: number;
 }
