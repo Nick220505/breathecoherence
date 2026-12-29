@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 
 import { appointmentService } from '@/features/appointments/service';
 import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
@@ -13,6 +13,8 @@ import { parseInput, toErrorResponse } from '@/lib/route-errors';
  * @openapi
  */
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
     const { weekStart } = parseInput(
       {
