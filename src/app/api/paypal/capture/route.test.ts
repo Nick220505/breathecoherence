@@ -1,7 +1,6 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { CheckoutConfirmation } from '@/features/checkout/types';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
@@ -11,6 +10,7 @@ import {
   PayPalPaymentDeclinedError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import { InsufficientStockError } from '@/features/products/errors';
 
 import { POST } from './route';

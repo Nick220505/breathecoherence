@@ -14,10 +14,10 @@ import {
   SheetTitle,
   SheetTrigger,
 } from '@/components/ui/sheet';
-import { formatHour } from '@/features/appointments/dates';
 import { isPendingNotification } from '@/features/notifications/pending';
 import type { Notification } from '@/features/notifications/types';
 import { authClient } from '@/lib/auth-client';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 
 import { AppointmentNoticeText } from './appointment-notice-text';

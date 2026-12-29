@@ -13,14 +13,15 @@ import { StatusPage } from '@/components/status-page';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 import { authService } from '@/features/auth/service';
-import { getOrderReceipt } from '@/features/checkout/pricing';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   isPaidWithoutStock,
   isPaymentIncomplete,
 } from '@/features/orders/payment-state';
+import { getOrderReceipt } from '@/features/orders/receipt';
 import { orderService } from '@/features/orders/service';
 import type { LocalizedOrder } from '@/features/orders/types';
+import { returnService } from '@/features/returns/service';
 import { Link, redirect } from '@/i18n/navigation';
 import { formatCalendarDate, formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
@@ -70,7 +71,7 @@ export default async function OrderDetailPage({
     throw error;
   }
 
-  const { requests, refunds, returnableItems } = await orderService.getReturns(
+  const { requests, refunds, returnableItems } = await returnService.getByOrder(
     order,
     locale,
   );

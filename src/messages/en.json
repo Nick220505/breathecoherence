@@ -18,11 +18,52 @@
       "title": "Your account",
       "profile": "My account",
       "orders": "My orders"
-    }
+    },
+    "privacy": "Privacy"
   },
   "RegisterPage": {
     "title": "Create Account",
     "description": "Join our community"
+  },
+  "PrivacyPage": {
+    "title": "Privacy",
+    "metadataDescription": "What Breathe Coherence knows about you, who receives it and how to delete it.",
+    "introduction": "This page explains what we know about you when you use this site, why we need it and what you can do about it. We do not sell your data and we do not use it for advertising.",
+    "collected": {
+      "title": "What we save",
+      "account": "Your account: your name, your email, your language and your password, which is saved in a form that nobody can read.",
+      "orders": "Your orders: what you bought, the name, email and delivery address you gave us, your notes, your payments and your returns. We never see or save your card number.",
+      "appointments": "Your appointments: the date, the time and the therapist.",
+      "security": "Your sign-ins: the IP address and the browser of each open session, to protect your account."
+    },
+    "services": {
+      "title": "Who receives it",
+      "description": "We use other companies to run the site. Each one receives only what it needs for its work.",
+      "payments": "Stripe or PayPal, depending on how you pay: the amount, your name, your delivery address and, with Stripe, your email.",
+      "emails": "Resend: your email address and the messages that we send you.",
+      "hosting": "Vercel and Neon: the site and its database are on their servers. Vercel also sees the IP address of every visit.",
+      "chat": "Google: the messages that you write in the chat.",
+      "passwords": "Have I Been Pwned: a small piece of a coded version of a new password, to know if it was leaked. It cannot be used to find out your password."
+    },
+    "details": {
+      "chat": {
+        "title": "The chat assistant",
+        "description": "The assistant is an artificial intelligence from Google. It receives what you write and, if you are signed in, the number, the date and the status of your latest orders. We do not save the conversation. Please do not write health details, passwords or payment details in the chat."
+      },
+      "browser": {
+        "title": "Cookies and your browser",
+        "description": "We use only the cookies that the site needs: to keep you signed in, to protect your account and to remember your language. Your browser also saves your cart. Stripe and PayPal can use their own cookies when you pay."
+      },
+      "retention": {
+        "title": "How long we keep it",
+        "description": "A session is deleted after it ends, and the count of your chat messages after about a day. We keep your account until you delete it. We keep orders, payments and past appointments after that, because they are the records of the business."
+      }
+    },
+    "choices": {
+      "title": "What you can do",
+      "description": "In <account>My account</account> you can correct your name and email, and delete your account. When you delete it, your name, your email and your password are removed from it. The name, the email and the address written in your past orders stay in those orders."
+    },
+    "updated": "Last updated: December 28, 2026"
   },
   "LoginPage": {
     "title": "Sign In",
@@ -746,6 +787,7 @@
     },
     "error": "Failed to create user. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
       "INVALID_EMAIL": "Please enter a valid email",
       "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to create users."
@@ -782,6 +824,7 @@
     },
     "error": "Failed to update user. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
       "INVALID_EMAIL": "Please enter a valid email",
@@ -804,6 +847,7 @@
     "suspendedDescription": "{name} can no longer sign in.",
     "error": "Failed to suspend the account. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "YOU_CANNOT_BAN_YOURSELF": "You cannot suspend your own account.",
       "AdminRoleRequiredError": "You no longer have the Administrator role, so you cannot suspend accounts.",
@@ -820,6 +864,7 @@
     "reactivatedDescription": "{name} can sign in again.",
     "error": "Failed to reactivate the account. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "AdminRoleRequiredError": "You no longer have the Administrator role, so you cannot reactivate accounts."
     }
@@ -831,6 +876,7 @@
     "deletedDescription": "The user \"{name}\" has been deleted successfully.",
     "error": "Failed to delete user. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "YOU_CANNOT_REMOVE_YOURSELF": "You cannot delete your own account.",
       "UserHasOrdersError": "This user has orders and cannot be deleted. You can suspend the account instead.",
@@ -877,6 +923,7 @@
     "updatedTitle": "Order Status Updated",
     "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
+    "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
     "OrderNotFoundError": "Order not found. It may have been deleted.",
     "OrderStatusTransitionError": "This order can no longer change to that status. We updated the table with its current status.",
     "InsufficientStockError": "There is not enough stock for this order. Add stock and then mark it as paid.",
@@ -1176,6 +1223,7 @@
     "markAsRefunded": "I gave the money back",
     "completed": "The refund is complete.",
     "error": "Could not update the refund. Please try again.",
+    "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
     "RefundNotFoundError": "This refund no longer exists.",
     "RefundActionNotAllowedError": "This refund changed in the meantime. Close the order details and open them again."
   },
@@ -1358,7 +1406,8 @@
     "refundFailedToast": "Return approved, but the refund of {amount} did not go through. Try again from the order details.",
     "rejectedToast": "Request declined.",
     "alreadyReviewed": "Someone else already reviewed this request. We updated the list.",
-    "error": "Could not update notifications. Please try again."
+    "error": "Could not update notifications. Please try again.",
+    "PasswordConfirmationRequiredError": "The change was not made, because it needs your password."
   },
   "UnfulfilledPaymentNotice": {
     "unfulfilledPayment": "We received the payment for order #{id} from {customer}, but there is not enough stock.",
@@ -1414,7 +1463,9 @@
     "passwordTitle": "Password",
     "passwordDescription": "Update your password. Other devices will be signed out.",
     "twoStepTitle": "Two-step sign-in",
-    "twoStepDescription": "Besides your password, sign in with a code from an app on your phone."
+    "twoStepDescription": "Besides your password, sign in with a code from an app on your phone.",
+    "deleteTitle": "Delete your account",
+    "deleteDescription": "Close your account and remove your personal details from it."
   },
   "AccountLoading": {
     "title": "My account"
@@ -1427,6 +1478,24 @@
     "error": "We could not update your account. Please try again.",
     "validation": {
       "nameRequired": "Name is required."
+    }
+  },
+  "DeleteAccount": {
+    "open": "Delete account",
+    "title": "Delete your account?",
+    "description": "You will not be able to sign in or see your orders again, and this cannot be undone. We keep the records of your purchases and past appointments. Write your password to confirm.",
+    "password": "Password",
+    "passwordRequired": "Enter your password.",
+    "cancel": "Cancel",
+    "confirm": "Delete account",
+    "deleting": "Deleting",
+    "error": "We could not delete your account. Please try again.",
+    "errors": {
+      "IncorrectPasswordError": "Your password is incorrect.",
+      "TooManyRequestsError": "Too many attempts. Wait a few minutes and try again.",
+      "UserHasOpenOrdersError": "You have an order or a return in progress. You can delete your account when it is finished.",
+      "UserHasUpcomingAppointmentsError": "You have an upcoming appointment. Cancel it first, or delete your account after it.",
+      "StaffAccountDeletionError": "Members of the staff cannot delete their own account. Ask an administrator."
     }
   },
   "ChangeEmailForm": {
@@ -1511,6 +1580,18 @@
     "disableHint": "To change your phone, turn it off and set it up again. You cannot use the tools of the staff while it is off.",
     "enabledSuccess": "Two-step sign-in is on. Your other devices were signed out.",
     "disabledSuccess": "Two-step sign-in is off."
+  },
+  "PasswordConfirmationDialog": {
+    "title": "Confirm that it is you",
+    "description": "This change needs your password again. You will not be asked for it for the next 15 minutes.",
+    "password": "Password",
+    "passwordRequired": "Enter your password.",
+    "cancel": "Cancel",
+    "checking": "Checking",
+    "confirm": "Confirm",
+    "error": "We could not check your password. Please try again.",
+    "IncorrectPasswordError": "Your password is incorrect.",
+    "TooManyRequestsError": "Too many attempts. Wait a few minutes and try again."
   },
   "CurrentPasswordForm": {
     "password": "Current password",
@@ -1709,6 +1790,30 @@
     "heading": "Hello, {name}",
     "explanation": "An administrator of {companyName} changed the email of your account, so this address no longer opens it. Sign in with the new email. For your safety, the account was signed out on every device.",
     "notRequested": "If you did not ask for it, contact us as soon as possible."
+  },
+  "SecurityNoticeEmail": {
+    "heading": "Hello, {name}",
+    "changes": {
+      "password": {
+        "subject": "Your {companyName} password changed",
+        "explanation": "The password of your {companyName} account has just changed."
+      },
+      "two-step-on": {
+        "subject": "Two-step sign-in is on in {companyName}",
+        "explanation": "Two-step sign-in was turned on in your {companyName} account. From now on, signing in also asks for a code."
+      },
+      "two-step-off": {
+        "subject": "Two-step sign-in is off in {companyName}",
+        "explanation": "Two-step sign-in was turned off in your {companyName} account. Now the password alone opens it."
+      },
+      "backup-codes": {
+        "subject": "New backup codes for your {companyName} account",
+        "explanation": "New backup codes were created for your {companyName} account. The earlier ones no longer work."
+      }
+    },
+    "notYou": "If it was not you, somebody else may be using your account. Create a new password now, which signs out every device, and contact us.",
+    "resetPassword": "Create a new password",
+    "ignore": "If it was you, there is nothing else to do."
   },
   "AccountExistsEmail": {
     "subject": "You already have a {companyName} account",

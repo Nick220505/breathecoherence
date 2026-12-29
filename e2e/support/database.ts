@@ -8,7 +8,7 @@ import {
   therapistSchedules,
   type TherapeuticAppointmentInsert,
 } from '@/features/appointments/schema';
-import { accounts, users, type User } from '@/features/auth/schema';
+import { accounts, sessions, users, type User } from '@/features/auth/schema';
 import {
   orderItems,
   orders,
@@ -52,6 +52,17 @@ export async function createUser(
     password: await passwordHash,
   });
   return user;
+}
+
+/** As if the person had signed in that long ago. */
+export async function ageSessions(
+  userId: string,
+  minutes: number,
+): Promise<void> {
+  await db
+    .update(sessions)
+    .set({ createdAt: new Date(Date.now() - minutes * 60_000) })
+    .where(eq(sessions.userId, userId));
 }
 
 /** The next request of that kind is over the limit of the person. */

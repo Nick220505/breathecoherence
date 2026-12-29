@@ -1,7 +1,7 @@
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-import { formatHour } from '@/features/appointments/dates';
+import { formatHour } from '@/lib/calendar';
 import { formatShortDay, formatWeekday } from '@/lib/format-date';
 import { cn } from '@/lib/utils';
 

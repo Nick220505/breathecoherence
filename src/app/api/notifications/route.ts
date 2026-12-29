@@ -1,11 +1,10 @@
 import { connection, NextRequest, NextResponse } from 'next/server';
 
-import { authService } from '@/features/auth/service';
+import { requireUser } from '@/features/auth/request-user';
 import { notificationService } from '@/features/notifications/service';
 import type { Notification } from '@/features/notifications/types';
-import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get notifications
@@ -17,27 +16,19 @@ export async function GET(request: NextRequest) {
   await connection();
 
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const user = await requireUser();
 
     const notifications = await notificationService.getForUser(
-      session.user.id,
-      session.user.role,
+      user.id,
+      user.role,
       getRequestLocale(request),
     );
 
     return NextResponse.json<Notification[]>(notifications);
   } catch (error) {
-    reportError('Error fetching notifications:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch notifications' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching notifications:',
+      message: 'Failed to fetch notifications',
+    });
   }
 }

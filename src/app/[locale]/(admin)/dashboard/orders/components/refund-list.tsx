@@ -4,7 +4,9 @@ import { useState, useTransition } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button } from '@/components/ui/button';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { OrderRefund } from '@/features/refunds/types';
 import type { RefundAction } from '@/features/refunds/validators';
 import { formatDate } from '@/lib/format-date';
@@ -20,6 +22,7 @@ export function RefundList({ refunds }: Readonly<RefundListProps>) {
   const locale = useLocale();
   const [updatedRefunds, setUpdatedRefunds] = useState<OrderRefund[]>([]);
   const [isPending, startTransition] = useTransition();
+  const { fetchConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const getStatus = ({ provider, status, isSent }: OrderRefund) => {
     if (!provider)
@@ -38,7 +41,7 @@ export function RefundList({ refunds }: Readonly<RefundListProps>) {
     startTransition(async () => {
       try {
         const refundAction: RefundAction = { action };
-        const response = await fetch(`/api/refunds/${refundId}`, {
+        const response = await fetchConfirmed(`/api/refunds/${refundId}`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(refundAction),
@@ -124,6 +127,7 @@ export function RefundList({ refunds }: Readonly<RefundListProps>) {
           </article>
         );
       })}
+      <PasswordConfirmationDialog {...passwordDialog} />
     </section>
   );
 }

@@ -1,7 +1,4 @@
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { expect, test } from '../fixtures';
 import { catalog, essences } from '../support/catalog';

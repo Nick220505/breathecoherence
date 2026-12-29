@@ -1,22 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
+import { PasswordConfirmationRequiredError } from '@/features/auth/errors';
 import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import {
+  requirePermission,
+  requireRecentPassword,
+  requireUser,
+} from '@/features/auth/request-user';
 import {
   OrderNotFoundError,
   OrderStatusTransitionError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
-import type {
-  OrderDetails,
-  OrderWithItemsAndProducts,
-} from '@/features/orders/types';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { orderStatusUpdateSchema } from '@/features/orders/validators';
 import { InsufficientStockError } from '@/features/products/errors';
-import { reportError } from '@/lib/error-alerts';
+import { returnService } from '@/features/returns/service';
+import type { OrderDetails } from '@/features/returns/types';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get order by ID
@@ -31,20 +33,13 @@ export async function GET(
   { params }: RouteContext<'/api/orders/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const user = await requireUser();
 
     const { id } = await params;
-    const userId = hasPermission(session.user.role, { order: ['view-all'] })
+    const userId = hasPermission(user.role, { order: ['view-all'] })
       ? undefined
-      : session.user.id;
-    const order = await orderService.getDetailsById(
+      : user.id;
+    const order = await returnService.getOrderDetails(
       id,
       getRequestLocale(request),
       userId,
@@ -52,23 +47,17 @@ export async function GET(
 
     return NextResponse.json<OrderDetails>(order);
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    reportError('Error fetching order:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch order' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching order:',
+      message: 'Failed to fetch order',
+      statuses: { 404: [OrderNotFoundError] },
+    });
   }
 }
 
 /**
  * Update order status
- * @description Update the status of an order (admin and employee only)
+ * @description Update the status of an order (admin and employee only). A cancellation needs a recent password.
  * @pathParams id
  * @body OrderStatusUpdate
  * @response OrderWithItemsAndProducts
@@ -80,56 +69,24 @@ export async function PATCH(
   { params }: RouteContext<'/api/orders/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { order: ['update-status'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    const user = await requirePermission({ order: ['update-status'] });
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = orderStatusUpdateSchema.safeParse(body);
+    const data = await readBody(request, orderStatusUpdateSchema);
+    if (data.status === 'CANCELLED') await requireRecentPassword();
 
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    const order = await orderService.updateStatus(id, data, session.user.id);
+    const order = await orderService.updateStatus(id, data, user.id);
 
     return NextResponse.json<OrderWithItemsAndProducts>(order);
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (
-      error instanceof OrderStatusTransitionError ||
-      error instanceof InsufficientStockError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    reportError('Error updating order:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to update order' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error updating order:',
+      message: 'Failed to update order',
+      statuses: {
+        403: [PasswordConfirmationRequiredError],
+        404: [OrderNotFoundError],
+        409: [OrderStatusTransitionError, InsufficientStockError],
+      },
+    });
   }
 }

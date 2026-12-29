@@ -16,3 +16,9 @@ export interface SalesTax {
 }
 
 export type OrderSalesTax = SalesTax & { itemTaxCents: number[] };
+
+export interface FixedTaxInput {
+  subtotalCents: number;
+  isStorePickup: boolean;
+  shippingState: string;
+}

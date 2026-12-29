@@ -2,12 +2,16 @@ import 'server-only';
 
 import { headers } from 'next/headers';
 import { cache } from 'react';
+import { isAPIError } from 'better-auth/api';
 
 import { auth } from '@/auth';
+import { requestLimitService } from '@/features/request-limits/service';
 
+import { IncorrectPasswordError } from './errors';
 import { isTwoStepSetupPending } from './permissions';
 import { authRepository } from './repository';
 import type { AuthSession, ExpiredSessionsRunResult } from './types';
+import type { CurrentPassword } from './validators';
 
 const getRequestSession = cache(async (): Promise<AuthSession | null> => {
   const session = await auth.api.getSession({ headers: await headers() });
@@ -24,10 +28,34 @@ const getRequestSession = cache(async (): Promise<AuthSession | null> => {
   };
 });
 
+const checkPassword = async (password: string) => {
+  try {
+    await auth.api.verifyPassword({
+      headers: await headers(),
+      body: { password },
+    });
+  } catch (error) {
+    if (isAPIError(error) && error.body?.code === 'INVALID_PASSWORD')
+      throw new IncorrectPasswordError();
+    throw error;
+  }
+};
+
 export const authService = {
   async getSession(): Promise<AuthSession | null> {
     const session = await getRequestSession();
     return session;
+  },
+
+  /** The session counts as new again, as after signing in. */
+  async confirmPassword({ password }: CurrentPassword): Promise<void> {
+    const session = await getRequestSession();
+    if (!session) throw new IncorrectPasswordError();
+
+    await requestLimitService.enforce('sign-in', session.user.id);
+    await checkPassword(password);
+    await requestLimitService.reset('sign-in', session.user.id);
+    await authRepository.confirmSession(session.session.id);
   },
 
   async deleteExpiredSessions(): Promise<ExpiredSessionsRunResult> {

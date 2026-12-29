@@ -6,9 +6,10 @@ import { appointmentService } from '@/features/appointments/service';
 import type { UserRole } from '@/features/auth/types';
 import { isPaidWithoutStock } from '@/features/orders/payment-state';
 import { orderService } from '@/features/orders/service';
-import type { CustomerReturnRequest } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
+import { returnService } from '@/features/returns/service';
+import type { CustomerReturnRequest } from '@/features/returns/types';
 
 import {
   CUSTOMER_NOTIFICATION_LIMIT,
@@ -46,7 +47,7 @@ const getForCustomer = async (
       limit: CUSTOMER_ORDER_NOTIFICATION_LIMIT,
       excludeUnpaid: true,
     }),
-    orderService.getReturnRequestsForUser(userId, locale),
+    returnService.getForUser(userId, locale),
     appointmentService.getNotificationsForUser(userId),
   ]);
 
@@ -71,7 +72,7 @@ const getForStaff = async (locale: Locale): Promise<Notification[]> => {
     unfinishedRefunds,
     lowStockProducts,
   ] = await Promise.all([
-    orderService.getPendingReturnRequests(locale),
+    returnService.getPending(locale),
     orderService.getUnfulfilledPayments(),
     refundService.getUnfinished(),
     productService.getLowStock(locale),

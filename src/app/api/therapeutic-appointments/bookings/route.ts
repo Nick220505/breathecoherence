@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import {
   AppointmentSlotUnavailableError,
@@ -8,12 +7,10 @@ import {
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentBookingConfirmation } from '@/features/appointments/types';
 import { createAppointmentSchema } from '@/features/appointments/validators';
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import { TooManyRequestsError } from '@/features/request-limits/errors';
-import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Book a therapeutic appointment
@@ -24,35 +21,16 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    const user = await requirePermission(
+      { appointment: ['book'] },
+      'Customer access required',
+    );
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { appointment: ['book'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Customer access required' },
-        { status: 403 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = createAppointmentSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, createAppointmentSchema);
 
     const appointment = await appointmentService.createBooking(
       data,
-      session.user.id,
+      user.id,
       getRequestLocale(request),
     );
 
@@ -60,26 +38,13 @@ export async function POST(request: NextRequest) {
       status: 201,
     });
   } catch (error) {
-    if (error instanceof TooManyRequestsError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 429 },
-      );
-    }
-    if (
-      error instanceof AppointmentSlotUnavailableError ||
-      error instanceof TooManyAppointmentsError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-
-    reportError('Error booking therapeutic appointment:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to book therapeutic appointment' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error booking therapeutic appointment:',
+      message: 'Failed to book therapeutic appointment',
+      statuses: {
+        409: [AppointmentSlotUnavailableError, TooManyAppointmentsError],
+        429: [TooManyRequestsError],
+      },
+    });
   }
 }

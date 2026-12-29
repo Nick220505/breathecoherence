@@ -2,11 +2,10 @@ import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Heading, Section, Text } from 'react-email';
 
-import { calculateSubtotal } from '@/features/checkout/pricing';
 import type { Order, PaymentMethod } from '@/features/orders/schema';
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
 import { formatCalendarDate } from '@/lib/format-date';
-import { formatMoney } from '@/lib/money';
+import { calculateSubtotal, formatMoney } from '@/lib/money';
 
 import { EmailLayout } from './email-layout';
 

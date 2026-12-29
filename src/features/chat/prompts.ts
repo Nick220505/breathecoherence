@@ -5,12 +5,6 @@ import {
   UPCOMING_AVAILABILITY_DAYS,
   WORKING_HOURS,
 } from '@/features/appointments/constants';
-import {
-  addCalendarDays,
-  APPOINTMENT_TIME_ZONE,
-  getCurrentDateInFlorida,
-  getWeekStart,
-} from '@/features/appointments/dates';
 import type { AvailableAppointmentSlot } from '@/features/appointments/types';
 import { RESERVATION_DAYS } from '@/features/orders/constants';
 import {
@@ -20,6 +14,12 @@ import {
 import type { OrderStatus } from '@/features/orders/schema';
 import { CUSTOM_BLEND_PRICE_CENTS } from '@/features/products/constants';
 import type { CatalogProduct } from '@/features/products/types';
+import {
+  addCalendarDays,
+  STORE_TIME_ZONE,
+  getCurrentDateInFlorida,
+  getWeekStart,
+} from '@/lib/calendar';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 import en from '@/messages/en.json';
@@ -71,7 +71,7 @@ const formatDateWithWeekday = (date: string) => {
 
 const formatTimeInFlorida = (now: Date) =>
   new Intl.DateTimeFormat('en-US', {
-    timeZone: APPOINTMENT_TIME_ZONE,
+    timeZone: STORE_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',

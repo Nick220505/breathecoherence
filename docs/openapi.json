@@ -15,18 +15,6 @@
       }
     },
     "schemas": {
-      "AbandonedOrdersRunResult": {
-        "type": "object",
-        "properties": {
-          "cancelledOrders": {
-            "type": "number"
-          },
-          "failedOrders": {
-            "type": "number"
-          }
-        },
-        "required": ["cancelledOrders", "failedOrders"]
-      },
       "adminUserUpdateSchema": {
         "type": "object",
         "properties": {
@@ -104,6 +92,16 @@
           }
         },
         "required": ["therapistId", "appointmentDate", "hour"]
+      },
+      "AppointmentWeekQuery": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
       },
       "appointmentWeekQuerySchema": {
         "type": "object",
@@ -925,6 +923,16 @@
           }
         },
         "required": ["name", "email", "role"]
+      },
+      "CurrentPassword": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["password"]
       },
       "currentPasswordSchema": {
         "type": "object",
@@ -2369,9 +2377,12 @@
         "properties": {
           "cancelledOrders": {
             "type": "number"
+          },
+          "failedOrders": {
+            "type": "number"
           }
         },
-        "required": ["cancelledOrders"]
+        "required": ["cancelledOrders", "failedOrders"]
       },
       "resetPasswordSchema": {
         "type": "object",
@@ -2890,6 +2901,21 @@
           "customerEmail"
         ]
       },
+      "UnpaidOrdersRunResult": {
+        "type": "object",
+        "properties": {
+          "recoveredOrders": {
+            "type": "number"
+          },
+          "cancelledOrders": {
+            "type": "number"
+          },
+          "failedOrders": {
+            "type": "number"
+          }
+        },
+        "required": ["recoveredOrders", "cancelledOrders", "failedOrders"]
+      },
       "UpdateProduct": {
         "type": "object",
         "properties": {
@@ -3148,6 +3174,29 @@
     }
   ],
   "paths": {
+    "/account-deletion": {
+      "post": {
+        "operationId": "post-account-deletion",
+        "summary": "Delete the own account",
+        "description": "Delete the account of the customer who is signed in, after checking the password. Orders and past appointments stay without the account. Fails while the customer has an order in progress or an upcoming appointment.",
+        "tags": ["Account-deletion"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/auth/{all}": {
       "get": {
         "operationId": "get-auth-{all}",
@@ -3375,8 +3424,8 @@
     "/cron/abandoned-orders": {
       "get": {
         "operationId": "get-cron-abandoned-orders",
-        "summary": "Cancel the online orders that were never paid",
-        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Cancels the card and PayPal orders that were not paid in 24 hours, together with their card payment.",
+        "summary": "Settle the online orders that look unpaid",
+        "description": "Internal scheduled endpoint protected by the CRON_SECRET bearer token. Asks Stripe and PayPal about the orders that were not paid in 24 hours, confirms the ones that were paid and cancels the others, together with their card payment.",
         "tags": ["Cron"],
         "parameters": [],
         "responses": {
@@ -3385,7 +3434,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AbandonedOrdersRunResult"
+                  "$ref": "#/components/schemas/UnpaidOrdersRunResult"
                 }
               }
             }
@@ -3535,7 +3584,7 @@
       "patch": {
         "operationId": "patch-orders-{id}",
         "summary": "Update order status",
-        "description": "Update the status of an order (admin and employee only)",
+        "description": "Update the status of an order (admin and employee only). A cancellation needs a recent password.",
         "tags": ["Orders"],
         "parameters": [
           {
@@ -3673,6 +3722,29 @@
         "responses": {
           "204": {
             "description": "Delivery details updated"
+          }
+        }
+      }
+    },
+    "/password-confirmation": {
+      "post": {
+        "operationId": "post-password-confirmation",
+        "summary": "Confirm the password",
+        "description": "Check the password of the person who is signed in. Refunds and changes to accounts ask for it when the last sign-in or confirmation was more than 15 minutes ago.",
+        "tags": ["Password-confirmation"],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CurrentPassword"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           }
         }
       }
@@ -3989,7 +4061,7 @@
       "patch": {
         "operationId": "patch-refunds-{id}",
         "summary": "Finish a refund",
-        "description": "Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only)",
+        "description": "Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only). Needs a recent password.",
         "tags": ["Refunds"],
         "parameters": [
           {
@@ -4030,7 +4102,7 @@
       "patch": {
         "operationId": "patch-return-requests-{id}",
         "summary": "Resolve a return or exchange request",
-        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither.",
+        "description": "Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither. An approval needs a recent password.",
         "tags": ["Return-requests"],
         "parameters": [
           {
@@ -4070,7 +4142,7 @@
     "/script-policy-reports": {
       "post": {
         "operationId": "post-script-policy-reports",
-        "summary": "Log something that the script policy of the site would block",
+        "summary": "Log something that the script policy of the site blocked",
         "description": "Public endpoint that browsers call by themselves. It only writes a line in the server log.",
         "tags": ["Script-policy-reports"],
         "parameters": [],
@@ -4355,6 +4427,9 @@
   },
   "tags": [
     {
+      "name": "Account-deletion"
+    },
+    {
       "name": "Auth"
     },
     {
@@ -4374,6 +4449,9 @@
     },
     {
       "name": "Orders"
+    },
+    {
+      "name": "Password-confirmation"
     },
     {
       "name": "Payments"

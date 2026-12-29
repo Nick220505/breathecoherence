@@ -1,11 +1,11 @@
 import { useTranslations } from 'next-intl';
 
+import type { AppointmentNotification } from '@/features/appointments/types';
 import {
   addCalendarDays,
   formatHour,
   getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
-import type { AppointmentNotification } from '@/features/appointments/types';
+} from '@/lib/calendar';
 
 interface AppointmentNoticeTextProps {
   notification: AppointmentNotification;

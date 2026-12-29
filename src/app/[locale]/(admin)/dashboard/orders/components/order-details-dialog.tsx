@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
-import type { OrderDetails } from '@/features/orders/types';
+import type { OrderDetails } from '@/features/returns/types';
 import { formatCalendarDate } from '@/lib/format-date';
 
 import { RefundList } from './refund-list';
