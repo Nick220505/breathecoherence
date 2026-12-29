@@ -13,7 +13,9 @@ import { getPageRange, type Page } from '@/lib/pagination';
 import {
   AdminRoleRequiredError,
   OwnAdminRoleError,
+  StaffAccountDeletionError,
   UserHasAppointmentHistoryError,
+  UserHasOpenOrdersError,
   UserHasOrdersError,
   UserHasReviewedReturnsError,
   UserHasUpcomingAppointmentsError,
@@ -70,6 +72,20 @@ export const userService = {
     if (hasAppointments) throw new UserHasAppointmentHistoryError();
     if (hasOrders) throw new UserHasOrdersError();
     if (hasReviewedReturns) throw new UserHasReviewedReturnsError();
+  },
+
+  async deleteOwnAccount(userId: string): Promise<void> {
+    const result = await userRepository.deleteAccount({
+      userId,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
+    });
+
+    if (result === 'staff-account') throw new StaffAccountDeletionError();
+    if (result === 'open-orders') throw new UserHasOpenOrdersError();
+    if (result === 'upcoming-appointments') {
+      throw new UserHasUpcomingAppointmentsError();
+    }
   },
 
   async changeRole(

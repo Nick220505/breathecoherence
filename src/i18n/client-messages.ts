@@ -45,6 +45,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'OrdersCard',
   'OrdersLoading',
   'OrdersPage',
+  'PrivacyPage',
   'ProductDetails',
   'ProductLoading',
   'ProductNotFound',

@@ -11,6 +11,7 @@ import { AccountSection } from './components/account-section';
 import { ChangeEmailSection } from './components/change-email-section';
 import { ChangePasswordForm } from './components/change-password-form';
 import { CustomerAppointments } from './components/customer-appointments';
+import { DeleteAccount } from './components/delete-account';
 import { TwoStepSignIn } from './components/two-step-sign-in';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -72,6 +73,14 @@ export default async function AccountPage() {
         >
           <ChangePasswordForm />
         </AccountSection>
+        {isCustomer && (
+          <AccountSection
+            title={t('deleteTitle')}
+            description={t('deleteDescription')}
+          >
+            <DeleteAccount />
+          </AccountSection>
+        )}
       </div>
     </div>
   );
