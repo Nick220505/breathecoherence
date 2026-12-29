@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import { createUserSchema, type CreateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -39,6 +41,7 @@ export function CreateUserDialog({
   const t = useTranslations('CreateUserDialog');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const form = useForm<CreateUser>({
     resolver: zodResolver(createUserSchema, {
@@ -63,12 +66,14 @@ export function CreateUserDialog({
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.admin.createUser({
-          name,
-          email,
-          role,
-          data: { emailVerified: true },
-        });
+        const { error } = await sendConfirmed(() =>
+          authClient.admin.createUser({
+            name,
+            email,
+            role,
+            data: { emailVerified: true },
+          }),
+        );
 
         const isInvitationLost = error?.code === 'EmailNotSentError';
         if (error && !isInvitationLost) {
@@ -139,6 +144,7 @@ export function CreateUserDialog({
             </DialogFooter>
           </form>
         </FormProvider>
+        <PasswordConfirmationDialog {...passwordDialog} />
       </DialogContent>
     </Dialog>
   );

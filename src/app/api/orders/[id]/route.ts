@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { PasswordConfirmationRequiredError } from '@/features/auth/errors';
 import { hasPermission } from '@/features/auth/permissions';
-import { requirePermission, requireUser } from '@/features/auth/request-user';
+import {
+  requirePermission,
+  requireRecentPassword,
+  requireUser,
+} from '@/features/auth/request-user';
 import {
   OrderNotFoundError,
   OrderStatusTransitionError,
@@ -52,7 +57,7 @@ export async function GET(
 
 /**
  * Update order status
- * @description Update the status of an order (admin and employee only)
+ * @description Update the status of an order (admin and employee only). A cancellation needs a recent password.
  * @pathParams id
  * @body OrderStatusUpdate
  * @response OrderWithItemsAndProducts
@@ -68,6 +73,7 @@ export async function PATCH(
 
     const { id } = await params;
     const data = await readBody(request, orderStatusUpdateSchema);
+    if (data.status === 'CANCELLED') await requireRecentPassword();
 
     const order = await orderService.updateStatus(id, data, user.id);
 
@@ -77,6 +83,7 @@ export async function PATCH(
       title: 'Error updating order:',
       message: 'Failed to update order',
       statuses: {
+        403: [PasswordConfirmationRequiredError],
         404: [OrderNotFoundError],
         409: [OrderStatusTransitionError, InsufficientStockError],
       },

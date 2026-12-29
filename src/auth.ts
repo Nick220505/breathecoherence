@@ -17,6 +17,7 @@ import {
   getSessionFromCtx,
   isAPIError,
 } from 'better-auth/api';
+import { deleteSessionCookie } from 'better-auth/cookies';
 import { verifyPassword } from 'better-auth/crypto';
 import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
@@ -61,6 +62,7 @@ import {
 } from '@/features/auth/constants';
 import {
   EmailNotSentError,
+  PasswordConfirmationRequiredError,
   TwoStepSetupRequiredError,
 } from '@/features/auth/errors';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
@@ -70,6 +72,10 @@ import {
   roles,
   userRoles,
 } from '@/features/auth/permissions';
+import {
+  isPasswordConfirmationPending,
+  isStaffSessionOver,
+} from '@/features/auth/session-rules';
 import type { SecurityChange } from '@/features/auth/types';
 import {
   changeEmailSchema,
@@ -241,6 +247,14 @@ const protectUser = async (check: () => Promise<void>) => {
     throw error;
   }
 };
+
+const getStaffSession = ({
+  session,
+  user,
+}: NonNullable<GenericEndpointContext['context']['session']>) => ({
+  role: typeof user.role === 'string' ? user.role : null,
+  createdAt: session.createdAt,
+});
 
 interface AnsweredEndpointContext extends GenericEndpointContext {
   context: GenericEndpointContext['context'] & { returned?: unknown };
@@ -663,6 +677,13 @@ export const auth = betterAuth({
         throw APIError.from('FORBIDDEN', { code: name, message });
       }
 
+      if (isStaffSessionOver({ role, createdAt: session.session.createdAt }))
+        throw APIError.from('UNAUTHORIZED', BASE_ERROR_CODES.SESSION_EXPIRED);
+      if (isPasswordConfirmationPending(session.session)) {
+        const { name, message } = new PasswordConfirmationRequiredError();
+        throw APIError.from('FORBIDDEN', { code: name, message });
+      }
+
       if (ctx.path === '/admin/create-user') {
         const { name } = parseBody(
           createUserSchema.pick({ name: true }).extend({
@@ -692,6 +713,15 @@ export const auth = betterAuth({
       }
     }),
     after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path === '/get-session') {
+        const { session: openSession, internalAdapter } = ctx.context;
+        if (!openSession || !isStaffSessionOver(getStaffSession(openSession)))
+          return;
+        await internalAdapter.deleteSession(openSession.session.token);
+        deleteSessionCookie(ctx);
+        return ctx.json(null);
+      }
+
       const pendingUserId = await getPendingUserId(ctx);
       if (pendingUserId) {
         const { createAuthCookie, secret } = ctx.context;

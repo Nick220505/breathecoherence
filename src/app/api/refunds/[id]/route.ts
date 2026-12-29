@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { requirePermission } from '@/features/auth/request-user';
+import { PasswordConfirmationRequiredError } from '@/features/auth/errors';
+import {
+  requirePermission,
+  requireRecentPassword,
+} from '@/features/auth/request-user';
 import {
   RefundActionNotAllowedError,
   RefundNotFoundError,
@@ -12,7 +16,7 @@ import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Finish a refund
- * @description Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only)
+ * @description Send an unfinished refund to Stripe or PayPal again, or record that the money was given back by hand (admin or employee only). Needs a recent password.
  * @pathParams id
  * @body RefundAction
  * @response OrderRefund
@@ -28,6 +32,7 @@ export async function PATCH(
 
     const { id } = await params;
     const data = await readBody(request, refundActionSchema);
+    await requireRecentPassword();
 
     const refund = await refundService.applyAction(id, data, user.id);
 
@@ -37,6 +42,7 @@ export async function PATCH(
       title: 'Error finishing a refund:',
       message: 'Failed to finish the refund',
       statuses: {
+        403: [PasswordConfirmationRequiredError],
         404: [RefundNotFoundError],
         409: [RefundActionNotAllowedError],
       },

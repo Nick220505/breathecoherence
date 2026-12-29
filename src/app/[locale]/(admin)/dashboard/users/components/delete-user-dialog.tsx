@@ -6,6 +6,8 @@ import { toast } from 'sonner';
 
 import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
 import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { UserSummary } from '@/features/users/types';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
@@ -21,12 +23,15 @@ export function DeleteUserDialog({
 }: Readonly<DeleteUserDialogProps>) {
   const t = useTranslations('DeleteUserDialog');
   const router = useRouter();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const handleDelete = async () => {
     try {
-      const { error } = await authClient.admin.removeUser({
-        userId: user.id,
-      });
+      const { error } = await sendConfirmed(() =>
+        authClient.admin.removeUser({
+          userId: user.id,
+        }),
+      );
 
       if (error) {
         toast.error(
@@ -56,6 +61,8 @@ export function DeleteUserDialog({
       onConfirm={handleDelete}
       onOpenChange={onOpenChange}
       {...props}
-    />
+    >
+      <PasswordConfirmationDialog {...passwordDialog} />
+    </ConfirmDeleteDialog>
   );
 }

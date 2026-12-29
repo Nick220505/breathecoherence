@@ -18,12 +18,15 @@ interface ConfirmDeleteDialogProps extends ControlledDialogProps {
   title: string;
   description: string;
   onConfirm: () => Promise<void>;
+  /** Another dialog that opens on top of this one. */
+  children?: React.ReactNode;
 }
 
 export function ConfirmDeleteDialog({
   title,
   description,
   onConfirm,
+  children,
   ...props
 }: Readonly<ConfirmDeleteDialogProps>) {
   const t = useTranslations('ConfirmDeleteDialog');
@@ -55,6 +58,7 @@ export function ConfirmDeleteDialog({
             )}
           </Button>
         </AlertDialogFooter>
+        {children}
       </AlertDialogContent>
     </AlertDialog>
   );

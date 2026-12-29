@@ -14,6 +14,29 @@ beforeEach(async () => {
   await resetDatabase();
 });
 
+test('a confirmed session counts as new, and the others do not', async () => {
+  const { id: userId } = await createTestUser('USER');
+  const signedInAt = new Date(Date.now() - 60 * MINUTE_MS);
+  await db.insert(sessions).values(
+    ['confirmed', 'other'].map((id) => ({
+      id,
+      userId,
+      token: id,
+      expiresAt: new Date(Date.now() + MINUTE_MS),
+      createdAt: signedInAt,
+      updatedAt: signedInAt,
+    })),
+  );
+
+  await authRepository.confirmSession('confirmed');
+
+  const savedSessions = await db.select().from(sessions).orderBy(sessions.id);
+  expect(savedSessions[0].createdAt.getTime()).toBeGreaterThan(
+    Date.now() - MINUTE_MS,
+  );
+  expect(savedSessions[1].createdAt).toEqual(signedInAt);
+});
+
 test('deletes only the sessions that ended', async () => {
   const { id: userId } = await createTestUser('USER');
   const now = Date.now();
