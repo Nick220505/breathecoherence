@@ -2,15 +2,12 @@ import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
-  addCalendarDays,
-  getCurrentWeekStart,
-} from '@/features/appointments/dates';
-import {
   AppointmentNotFoundError,
   AppointmentSlotUnavailableError,
 } from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
 import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { addCalendarDays, getCurrentWeekStart } from '@/lib/calendar';
 
 import { PATCH } from './route';
 

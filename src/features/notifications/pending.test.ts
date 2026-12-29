@@ -1,10 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-} from '@/features/appointments/dates';
 import type { UserRole } from '@/features/auth/types';
+import { addCalendarDays, getCurrentDateInFlorida } from '@/lib/calendar';
 
 import { isPendingNotification } from './pending';
 import type { Notification } from './types';

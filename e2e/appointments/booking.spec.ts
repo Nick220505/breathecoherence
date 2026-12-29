@@ -1,4 +1,4 @@
-import { addCalendarDays } from '@/features/appointments/dates';
+import { addCalendarDays } from '@/lib/calendar';
 
 import { expect, test } from '../fixtures';
 import {

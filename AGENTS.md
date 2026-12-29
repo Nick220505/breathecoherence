@@ -77,6 +77,8 @@ When a module doesn't own a table, its base entity types live in the owning modu
 
 Beyond the layered set, a module may carry domain-specific support files (e.g. `orders/constants.ts`, `orders/status-transitions.ts`, `chat/prompts.ts`, `checkout/pricing.ts`).
 
+Modules never depend on each other in a circle. A module that builds on another one calls its service, and never the other way around: `returns` uses `orders`, so `orders` never calls `returnService`. Code that several modules need and that belongs to none of them lives in `src/lib`: dates in Florida in `calendar.ts`, amounts in `money.ts` and the states of an address in `us-states.ts`. A repository may still join or update the tables of another module by importing its `schema.ts`. A write that belongs to the transaction of another module, such as moving stock or creating a refund, is a function that receives the transaction and lives in a `*-queries.ts` file of the module that owns the table: `products/stock-queries.ts` and `refunds/refund-queries.ts`.
+
 ### Schema, Validators & Types (MANDATORY file split)
 
 Each module separates its **base entity types**, its **validation contract**, and its **domain model** across three files. This is the standardized convention for every feature module that has these files (see [Module File Sets](#module-file-sets)).
@@ -138,7 +140,7 @@ Each module separates its **base entity types**, its **validation contract**, an
 
 **Dependency direction (one-way):** the chain flows `schema.ts → validators.ts → types.ts`. A lower layer MUST NEVER import from a higher one: `schema.ts` imports from neither `validators.ts` nor `types.ts`; `validators.ts` MUST NEVER import anything (value or type) from its own module's `types.ts`. Dependencies flow the other way only, expressed as **type-only** imports.
 
-The layering chain is: `schema.ts → validators.ts → types.ts → mappers.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)).
+The layering chain is: `schema.ts → validators.ts → types.ts → mappers.ts → repository.ts → service.ts → routes / UI`, applied among the files a module actually has (see [Module File Sets](#module-file-sets)). ESLint reports a layer that imports one after it.
 
 ### Mappers
 
@@ -224,7 +226,7 @@ import { userService } from '@/features/users/service';
 
 **Cross-module table access:** A repository reads and writes only the tables its own module owns. Three exceptions are sanctioned:
 
-- **Atomicity:** a write that must commit or roll back together with the transaction the repository already owns. `orderRepository.create` decrements `products.stock` for orders paid at a physical location and `orderRepository.executePaymentTransaction` for every other order, and both roll back when stock ran out; `orderRepository.resolveReturnRequest` restores the returned units when a return is approved and `orderRepository.cancelReservation` when a reserved order is cancelled. `orderRepository.resolveReturnRequest` and `orderRepository.cancelUnfulfilledPayment` also create the row in `refunds`, so a return is never approved without its refund. All of them run inside their own `db.transaction()`, and a service call cannot join a transaction, so moving these writes behind `productService` would break atomicity.
+- **Atomicity:** a write that must commit or roll back together with the transaction the repository already owns. `orderRepository.create` decrements `products.stock` for orders paid at a physical location and `orderRepository.executePaymentTransaction` for every other order, and both roll back when stock ran out; `returnRepository.resolve` restores the returned units when a return is approved and `orderRepository.cancelReservation` when a reserved order is cancelled. `returnRepository.resolve` and `orderRepository.cancelUnfulfilledPayment` also create the row in `refunds`, so a return is never approved without its refund. All of them run inside their own `db.transaction()`, and a service call cannot join a transaction, so moving these writes behind `productService` would break atomicity.
 - **Limits per customer:** `orderRepository.create` and `appointmentRepository.createBooking` lock the row of the customer before they count its open orders or upcoming appointments. Without the lock, requests sent at once would all pass the limit.
 - **Existence guards:** a single index-backed `$count` against another module's table that answers a boolean and returns no entity data. `userRepository.hasOrders`, `userRepository.hasUpcomingAppointments`, the locked count in `userRepository.changeRole`, `userRepository.hasAppointments`, `userRepository.hasReviewedReturns`, `productRepository.hasOrders` and `categoryRepository.hasProducts` guard deletions this way. Routing them through the owning service would add indirection without changing the query, and moving the `categories` guard into `productService` would also create a service dependency cycle (`products` already calls `categories`), as would calling `appointmentService` from `userService` (`appointments` already calls `users`).
 - **Read-model joins:** read-only joined columns for display inside a single listing or detail query. `orderRepository` joins `users` for customer name/email and `products` for order item details, `productRepository` joins `categories`, and `refundRepository` joins `payments` to know where the money came from. Through services these would need a second query plus an app-side merge, or an N+1 fetch.
@@ -375,6 +377,12 @@ The `users` feature needs no exception of its own: it owns no schema and queries
 
 - **Timestamps:** Every table MUST have `created_at` and `updated_at`. The only exception is Better Auth's `rate_limits` table, whose shape Better Auth owns
 - **Migrations:** Run `npm run db:generate` after schema changes to create migration files. **NEVER run `npm run db:migrate` without user confirmation.**
+- **A migration never breaks the version that is running:** Vercel changes the database first and builds the site after (`vercel.json`), so the old version works with the new tables until the build ends, or for longer when the build fails. A rollback in Vercel does not undo a migration either. Make a breaking change in two releases:
+  1. Add the new column or table, nullable or with a default, and deploy the code that uses it. Copy the old data in the same migration when it is needed.
+  2. In a later release, when no deployed version uses the old one, remove it or make the new one required.
+
+  `src/test/database/migration-safety.test.ts` fails when a new migration removes, renames, requires or limits something in a table that already existed. When the deployed version no longer uses it, write the reason above the statement: `-- safe: nothing reads this column since the release of January 1`.
+
 - **Role of the app:** the app may connect with a role that cannot change tables or edit `activity_logs` (`docs/database-roles.sql`), so only a migration changes a table, and a new table that nobody may edit needs its `REVOKE` there. Every connection takes its address from `getVerifiedDatabaseUrl` in `src/lib/database-url.ts`, which checks the certificate of a remote database.
 - **Schema location:** `src/features/[module]/schema.ts`
 - **Schema pattern:** Use Drizzle's `pgTable`, `serial`, `varchar`, `timestamp`, etc.
@@ -828,7 +836,7 @@ export async function DELETE(
 - **Database tests:** `npm run test:database` (needs a local PostgreSQL database, see the README)
 - **Lint:** `npm run lint`
 - **Lint fix:** `npm run lint:fix`
-- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside services, `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, translation namespaces that don't match the component name, and hardcoded brand colors (custom rules in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
+- **Enforced by ESLint:** besides the Next.js presets, `eslint.config.ts` fails the lint on import group order (`import-x/order` from `eslint-plugin-import-x`), localized navigation imports, `getLocale`/`getTranslations` imports from `next-intl/server` under `/api`, repository imports outside the service of their own module and layers that import the one above (`eslint-rules/module-limits.ts`), `throw new` statements inside repositories, default exports outside the allowed files, `toFixed` calls for money (use the helpers in `@/lib/money`), the `func-style` rule (arrow functions except named exports), type assertions, `@ts-*` suppression comments, translation namespaces that don't match the component name, hardcoded brand colors, and values imported from a `schema.ts` outside the database layer (`repository.ts` and the `*-queries.ts` files that several repositories share) (custom rules in `eslint-rules/`). Inline `eslint-disable` comments are ignored (`noInlineConfig`) and reported as warnings
 - **Format:** `npm run format`
 - **Database generate migration:** `npm run db:generate`
 - **Database migrate:** `npm run db:migrate`

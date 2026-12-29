@@ -6,7 +6,7 @@ import { activityService } from '@/features/activity/service';
 import {
   getCurrentDateInFlorida,
   getCurrentHourInFlorida,
-} from '@/features/appointments/dates';
+} from '@/lib/calendar';
 import { resolveLocale } from '@/lib/locale';
 import { getPageRange, type Page } from '@/lib/pagination';
 

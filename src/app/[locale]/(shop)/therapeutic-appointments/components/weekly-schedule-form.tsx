@@ -17,13 +17,13 @@ import {
 } from '@/components/ui/card';
 import { Spinner } from '@/components/ui/spinner';
 import { WORKING_DAYS, WORKING_HOURS } from '@/features/appointments/constants';
-import { formatHour } from '@/features/appointments/dates';
 import type { ScheduleSlot } from '@/features/appointments/types';
 import {
   updateScheduleSchema,
   type UpdateSchedule,
 } from '@/features/appointments/validators';
 import { useRouter } from '@/i18n/navigation';
+import { formatHour } from '@/lib/calendar';
 import { cn } from '@/lib/utils';
 
 interface WeeklyScheduleFormProps {

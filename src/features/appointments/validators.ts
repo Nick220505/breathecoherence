@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { getDayOfWeek } from './dates';
+import { getDayOfWeek } from '@/lib/calendar';
 
 const appointmentHourSchema = z.int().min(7).max(16);
 

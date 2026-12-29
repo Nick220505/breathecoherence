@@ -17,11 +17,11 @@ import {
   APPOINTMENT_PRICE_CENTS,
   MAX_UPCOMING_APPOINTMENTS,
 } from '@/features/appointments/constants';
-import { formatHour } from '@/features/appointments/dates';
 import type {
   AppointmentBookingConfirmation,
   AppointmentSlot,
 } from '@/features/appointments/types';
+import { formatHour } from '@/lib/calendar';
 import { formatCalendarDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 import type { ErrorResponse } from '@/lib/types';

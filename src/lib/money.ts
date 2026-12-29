@@ -1,5 +1,11 @@
 export const CURRENCY = 'USD';
+export const CARD_PAYMENT_CURRENCY = 'usd';
 const CENTS_PER_UNIT = 100;
+
+interface PricedItem {
+  priceCents: number;
+  quantity: number;
+}
 
 export function toCents(amount: number): number {
   return Math.round(amount * CENTS_PER_UNIT);
@@ -23,4 +29,12 @@ export function formatMoney(cents: number, locale: string): string {
     currency: CURRENCY,
     currencyDisplay: 'narrowSymbol',
   }).format(fromCents(cents));
+}
+
+export function calculateSubtotal(items: PricedItem[]): number {
+  return items.reduce(
+    (subtotalCents, { priceCents, quantity }) =>
+      subtotalCents + priceCents * quantity,
+    0,
+  );
 }

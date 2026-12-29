@@ -14,6 +14,9 @@ export interface ExpiredSessionsRunResult {
   deletedSessions: number;
 }
 
+export type SecurityChange =
+  'password' | 'two-step-on' | 'two-step-off' | 'backup-codes';
+
 export type VerificationCodePurpose =
   | Parameters<EmailOTPOptions['sendVerificationOTP']>[0]['type']
   | 'current-email';

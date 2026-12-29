@@ -19,8 +19,8 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { US_STATES } from '@/features/checkout/constants';
 import type { Checkout } from '@/features/orders/validators';
+import { US_STATES } from '@/lib/us-states';
 
 interface ShippingFormFieldsProps {
   form: UseFormReturn<Checkout>;

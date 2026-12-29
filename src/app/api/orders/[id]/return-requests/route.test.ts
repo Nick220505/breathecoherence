@@ -5,13 +5,13 @@ import {
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
-} from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
+} from '@/features/returns/errors';
+import { returnService } from '@/features/returns/service';
 
 import { POST } from './route';
 
-vi.mock('@/features/orders/service', () => ({
-  orderService: { createReturnRequest: vi.fn() },
+vi.mock('@/features/returns/service', () => ({
+  returnService: { create: vi.fn() },
 }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
@@ -32,7 +32,7 @@ describe('Order return request API Route', () => {
     mockGetSession.mockResolvedValue({
       user: { id: 'user-1', role: 'USER' },
     });
-    vi.mocked(orderService.createReturnRequest).mockResolvedValue({
+    vi.mocked(returnService.create).mockResolvedValue({
       id: 'return-1',
       orderId: 'order-1',
       requesterId: 'user-1',
@@ -58,7 +58,7 @@ describe('Order return request API Route', () => {
         });
 
         expect(response.status).toBe(201);
-        expect(orderService.createReturnRequest).toHaveBeenCalledWith({
+        expect(returnService.create).toHaveBeenCalledWith({
           orderId: 'order-1',
           requesterId: 'user-1',
           ...requestBody,
@@ -76,7 +76,7 @@ describe('Order return request API Route', () => {
       test: async ({ fetch }) => {
         const response = await fetch({ method: 'POST' });
         expect(response.status).toBe(401);
-        expect(orderService.createReturnRequest).not.toHaveBeenCalled();
+        expect(returnService.create).not.toHaveBeenCalled();
       },
     });
   });
@@ -92,7 +92,7 @@ describe('Order return request API Route', () => {
         });
 
         expect(response.status).toBe(400);
-        expect(orderService.createReturnRequest).not.toHaveBeenCalled();
+        expect(returnService.create).not.toHaveBeenCalled();
       },
     });
   });
@@ -102,7 +102,7 @@ describe('Order return request API Route', () => {
     new ReturnRequestAlreadyExistsError(),
     new ReturnRequestNotAllowedError(),
   ])('answers 409 to %s', async (error) => {
-    vi.mocked(orderService.createReturnRequest).mockRejectedValue(error);
+    vi.mocked(returnService.create).mockRejectedValue(error);
 
     await testApiHandler({
       appHandler: { POST },

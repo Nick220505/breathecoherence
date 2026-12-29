@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
-import { getWeekStart } from '@/features/appointments/dates';
 import type { ScheduledAppointmentSlot } from '@/features/appointments/types';
+import { getWeekStart } from '@/lib/calendar';
 
 export function useAvailableHours(therapistId: string, date: string) {
   const [slots, setSlots] = useState<ScheduledAppointmentSlot[]>([]);

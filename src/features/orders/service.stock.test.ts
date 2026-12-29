@@ -4,22 +4,25 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { InsufficientStockError } from '@/features/products/errors';
 import { products } from '@/features/products/schema';
-import { db } from '@/lib/drizzle';
-
 import {
-  OrderStatusTransitionError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
-} from './errors';
+} from '@/features/returns/errors';
+import {
+  returnRequestItems,
+  returnRequests,
+  type ReturnRequestType,
+} from '@/features/returns/schema';
+import { returnService } from '@/features/returns/service';
+import { db } from '@/lib/drizzle';
+
+import { OrderStatusTransitionError } from './errors';
 import {
   orderItems,
   orders,
-  returnRequestItems,
-  returnRequests,
   type OrderStatus,
   type PaymentMethod,
-  type ReturnRequestType,
 } from './schema';
 import { orderService } from './service';
 import type { CreateOrderInput, OrderWithItemsAndProducts } from './types';
@@ -117,6 +120,7 @@ const buildOrder = (
   status,
   paymentMethod,
   reservedUntil: null,
+  paypalOrderId: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-12-01T00:00:00Z'),
@@ -410,7 +414,7 @@ describe('orderService.updateCardDelivery conditions', () => {
   });
 });
 
-describe('orderService.resolveReturnRequest stock handling', () => {
+describe('returnService.resolve stock handling', () => {
   const requestType = (type: ReturnRequestType) =>
     selectedRows.set(returnRequests, [
       {
@@ -421,7 +425,7 @@ describe('orderService.resolveReturnRequest stock handling', () => {
       },
     ]);
   const approve = () =>
-    orderService.resolveReturnRequest('return-1', 'admin-1', {
+    returnService.resolve('return-1', 'admin-1', {
       status: 'APPROVED',
     });
 
@@ -497,7 +501,7 @@ describe('orderService.resolveReturnRequest stock handling', () => {
   });
 
   test('leaves the stock alone when the return is rejected', async () => {
-    await orderService.resolveReturnRequest('return-1', 'admin-1', {
+    await returnService.resolve('return-1', 'admin-1', {
       status: 'REJECTED',
     });
 
@@ -505,9 +509,9 @@ describe('orderService.resolveReturnRequest stock handling', () => {
   });
 });
 
-describe('orderService.createReturnRequest conditions', () => {
+describe('returnService.create conditions', () => {
   const request = (quantity: number) =>
-    orderService.createReturnRequest({
+    returnService.create({
       orderId: 'order-1',
       requesterId: 'user-1',
       type: 'RETURN',

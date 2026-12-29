@@ -2,7 +2,7 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderStatusBadge } from '@/components/order-status-badge';
 import { Spinner } from '@/components/ui/spinner';
-import type { OrderReceipt } from '@/features/checkout/types';
+import type { OrderReceipt } from '@/features/orders/types';
 import { formatMoney } from '@/lib/money';
 
 import type { OrderReceiptFailure } from './use-order-receipt';

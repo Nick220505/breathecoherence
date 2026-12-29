@@ -60,6 +60,7 @@ export const SERVER_ONLY_NAMESPACES = [
   'ReportsPage',
   'ResetPasswordPage',
   'SalesOverviewChart',
+  'SecurityNoticeEmail',
   'StoreHeader',
   'StorePage',
   'TherapeuticAppointmentsPage',

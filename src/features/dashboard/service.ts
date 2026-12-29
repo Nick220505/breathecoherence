@@ -1,11 +1,5 @@
 import 'server-only';
 
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-  getMonthEnd,
-  getMonthStart,
-} from '@/features/appointments/dates';
 import { appointmentService } from '@/features/appointments/service';
 import { categoryService } from '@/features/categories/service';
 import { ORDER_STATUSES } from '@/features/orders/constants';
@@ -15,6 +9,12 @@ import type { SalesReportRow } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import { translationService } from '@/features/translations/service';
 import { userService } from '@/features/users/service';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getMonthEnd,
+  getMonthStart,
+} from '@/lib/calendar';
 
 import { getReportDateRange } from './report-period';
 import type {
@@ -52,56 +52,6 @@ const getMonths = ({ startDate, endDate }: ReportDateRange): string[] => {
     months.push(getMonth(monthStart));
   }
   return months;
-};
-
-const getLineTaxes = (salesRows: SalesReportRow[]): Map<string, number> => {
-  const rowsByOrder = new Map<string, SalesReportRow[]>();
-  for (const row of salesRows) {
-    const orderRows = rowsByOrder.get(row.orderId);
-    if (orderRows) orderRows.push(row);
-    else rowsByOrder.set(row.orderId, [row]);
-  }
-
-  const lineTaxes = new Map<string, number>();
-  for (const orderRows of rowsByOrder.values()) {
-    const subtotalCents = orderRows.reduce(
-      (sum, row) => sum + row.subtotalCents,
-      0,
-    );
-    const taxCents = Math.max(0, orderRows[0].orderTotalCents - subtotalCents);
-    let allocatedTaxCents = 0;
-
-    orderRows.forEach((row, index) => {
-      const lineTaxCents =
-        index === orderRows.length - 1
-          ? taxCents - allocatedTaxCents
-          : subtotalCents === 0
-            ? 0
-            : Math.round((taxCents * row.subtotalCents) / subtotalCents);
-      allocatedTaxCents += lineTaxCents;
-      lineTaxes.set(row.id, lineTaxCents);
-    });
-  }
-  return lineTaxes;
-};
-
-const getNetSales = (
-  salesRows: SalesReportRow[],
-): (SalesReportRow & { taxCents: number })[] => {
-  const lineTaxes = getLineTaxes(salesRows);
-  return salesRows
-    .filter(({ quantity, returnedQuantity }) => quantity > returnedQuantity)
-    .map((row) => {
-      const keptQuantity = row.quantity - row.returnedQuantity;
-      const keepShare = (cents: number) =>
-        Math.round((cents * keptQuantity) / row.quantity);
-      return {
-        ...row,
-        quantity: keptQuantity,
-        subtotalCents: keepShare(row.subtotalCents),
-        taxCents: keepShare(lineTaxes.get(row.id) ?? 0),
-      };
-    });
 };
 
 const getTranslatedProductNames = async (
@@ -215,7 +165,7 @@ export const dashboardService = {
     );
     const productNames = await getTranslatedProductNames(salesRows, locale);
 
-    const productRows = getNetSales(salesRows).map((row): SalesHistoryRow => ({
+    const productRows = salesRows.map((row): SalesHistoryRow => ({
       id: row.id,
       type: 'PRODUCT',
       date: row.date,
@@ -292,21 +242,17 @@ export const dashboardService = {
       startDate: getMonthStart(today, -11),
       endDate: today,
     };
-    const salesRows = await orderService.getSalesReport(dateRange);
-    const salesByDay = Map.groupBy(getNetSales(salesRows), ({ date }) => date);
+    const dailySales = await orderService.getDailySales(dateRange);
+    const salesByDay = new Map(
+      dailySales.map((sales): [string, SalesOverviewData] => [
+        sales.date,
+        sales,
+      ]),
+    );
 
-    const salesOverview = getDays(dateRange).map((date) => {
-      const sales = salesByDay.get(date) ?? [];
-      return {
-        date,
-        revenueCents: sales.reduce(
-          (total, { subtotalCents, taxCents }) =>
-            total + subtotalCents + taxCents,
-          0,
-        ),
-        orders: new Set(sales.map(({ orderId }) => orderId)).size,
-      };
-    });
+    const salesOverview = getDays(dateRange).map(
+      (date) => salesByDay.get(date) ?? { date, revenueCents: 0, orders: 0 },
+    );
     return salesOverview;
   },
 

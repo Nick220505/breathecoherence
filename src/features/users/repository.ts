@@ -5,7 +5,8 @@ import type { Locale } from 'next-intl';
 
 import { therapeuticAppointments } from '@/features/appointments/schema';
 import { users, type User } from '@/features/auth/schema';
-import { orders, returnRequests } from '@/features/orders/schema';
+import { orders } from '@/features/orders/schema';
+import { returnRequests } from '@/features/returns/schema';
 import { db } from '@/lib/drizzle';
 
 import { getRoleChangeResult } from './role-changes';
