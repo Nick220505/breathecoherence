@@ -16,13 +16,9 @@ import {
 import { users } from '@/features/auth/schema';
 import { products } from '@/features/products/schema';
 
-export const orderStatusEnum = pgEnum('order_status', [
-  'PENDING',
-  'PAID',
-  'SHIPPED',
-  'RETURNED',
-  'CANCELLED',
-]);
+import { ORDER_STATUSES } from './constants';
+
+export const orderStatusEnum = pgEnum('order_status', ORDER_STATUSES);
 export type OrderStatus = (typeof orderStatusEnum.enumValues)[number];
 
 export const paymentMethodEnum = pgEnum('payment_method', [

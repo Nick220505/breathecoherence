@@ -5,6 +5,7 @@ import importX from 'eslint-plugin-import-x';
 
 import { moduleLimits } from './eslint-rules/module-limits';
 import { noHardcodedColors } from './eslint-rules/no-hardcoded-colors';
+import { onlySchemaTypes } from './eslint-rules/only-schema-types';
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
 const eslintConfig = defineConfig([
@@ -21,6 +22,7 @@ const eslintConfig = defineConfig([
           'no-hardcoded-colors': noHardcodedColors,
           'translation-namespace-matches-component':
             translationNamespaceMatchesComponent,
+          'only-schema-types': onlySchemaTypes,
         },
       },
       'import-x': importX,
@@ -113,6 +115,19 @@ const eslintConfig = defineConfig([
     files: ['src/**/*.{ts,tsx}'],
     rules: {
       'local/no-hardcoded-colors': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/**/*.test.{ts,tsx}',
+      'src/test/**',
+      'src/features/*/{schema,repository}.ts',
+      'src/features/*/*-queries.ts',
+      'src/lib/drizzle.ts',
+    ],
+    rules: {
+      'local/only-schema-types': 'error',
     },
   },
   {
