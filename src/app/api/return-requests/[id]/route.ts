@@ -8,10 +8,10 @@ import {
 import {
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotFoundError,
-} from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
-import type { ResolvedReturnRequest } from '@/features/orders/types';
-import { decideReturnRequestSchema } from '@/features/orders/validators';
+} from '@/features/returns/errors';
+import { returnService } from '@/features/returns/service';
+import type { ResolvedReturnRequest } from '@/features/returns/types';
+import { decideReturnRequestSchema } from '@/features/returns/validators';
 import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
@@ -33,11 +33,7 @@ export async function PATCH(
     const data = await readBody(request, decideReturnRequestSchema);
     if (data.status === 'APPROVED') await requireRecentPassword();
 
-    const returnRequest = await orderService.resolveReturnRequest(
-      id,
-      user.id,
-      data,
-    );
+    const returnRequest = await returnService.resolve(id, user.id, data);
 
     return NextResponse.json<ResolvedReturnRequest>(returnRequest);
   } catch (error) {

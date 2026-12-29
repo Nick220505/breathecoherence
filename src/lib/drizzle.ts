@@ -57,3 +57,5 @@ export const db = drizzle(client, {
     twoFactorsRelations,
   },
 });
+
+export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];

@@ -47,6 +47,16 @@ test('the role of the app reads and writes the rows', async () => {
   expect(deleted).toEqual({ name: `${name} 2` });
 });
 
+test('the role of the app does not wait forever', async () => {
+  const [limits] = await app`
+    select
+      current_setting('statement_timeout') as statement,
+      current_setting('lock_timeout') as lock,
+      current_setting('idle_in_transaction_session_timeout') as idle`;
+
+  expect(limits).toEqual({ statement: '30s', lock: '10s', idle: '1min' });
+});
+
 test.each([
   'create table intruders (id text)',
   'alter table users add column intruder text',

@@ -45,6 +45,9 @@ vi.mock('./components/customer-appointments', () => ({
     appointments: CustomerAppointment[];
   }) => appointments.map(({ therapistName }) => therapistName).join(),
 }));
+vi.mock('./components/delete-account', () => ({
+  DeleteAccount: () => <p>delete the account</p>,
+}));
 vi.mock('./components/passkeys', () => ({
   Passkeys: ({ passkeys }: { passkeys: SavedPasskey[] }) => (
     <p>{passkeys.length} passkeys</p>
@@ -110,6 +113,7 @@ describe('AccountPage', () => {
       'user-1',
     );
     expect(screen.queryByText(/second step/)).not.toBeInTheDocument();
+    expect(screen.getByText('delete the account')).toBeVisible();
   });
 
   test.each([
@@ -125,6 +129,7 @@ describe('AccountPage', () => {
       render(await AccountPage());
 
       expect(screen.getByText(text)).toBeVisible();
+      expect(screen.queryByText('delete the account')).toBeNull();
       expect(appointmentService.getUpcomingForCustomer).not.toHaveBeenCalled();
     },
   );

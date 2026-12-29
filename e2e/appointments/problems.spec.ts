@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
 
+import { getInitialWeekStart } from '@/features/appointments/dates';
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
-  getInitialWeekStart,
   getWeekStart,
-} from '@/features/appointments/dates';
+} from '@/lib/calendar';
 
 import { expect, test } from '../fixtures';
 import {

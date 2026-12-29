@@ -93,9 +93,17 @@ export async function Footer() {
             ))}
           </div>
         </div>
-        <p className="border-brand-accent-800 mt-12 border-t pt-6 text-sm">
-          © {currentYear} {COMPANY_NAME}. {t('rights')}
-        </p>
+        <div className="border-brand-accent-800 mt-12 flex flex-wrap justify-between gap-x-6 gap-y-2 border-t pt-6 text-sm">
+          <p>
+            © {currentYear} {COMPANY_NAME}. {t('rights')}
+          </p>
+          <Link
+            href="/privacy"
+            className="focus-visible:ring-pollen rounded-sm outline-none hover:text-white hover:underline hover:underline-offset-4 focus-visible:ring-2"
+          >
+            {t('privacy')}
+          </Link>
+        </div>
       </div>
     </footer>
   );

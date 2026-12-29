@@ -1,9 +1,9 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import {
+  CheckoutTotalChangedError,
   ReservationTooLargeError,
   TooManyReservationsError,
 } from '@/features/orders/errors';

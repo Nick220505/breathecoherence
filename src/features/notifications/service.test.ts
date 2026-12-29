@@ -3,12 +3,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentNotification } from '@/features/appointments/types';
 import { orderService } from '@/features/orders/service';
-import type {
-  OrderWithUser,
-  PendingReturnRequest,
-} from '@/features/orders/types';
+import type { OrderWithUser } from '@/features/orders/types';
 import { productService } from '@/features/products/service';
 import { refundService } from '@/features/refunds/service';
+import { returnService } from '@/features/returns/service';
+import type { PendingReturnRequest } from '@/features/returns/types';
 
 import { notificationService } from './service';
 
@@ -17,12 +16,10 @@ vi.mock('@/features/appointments/service', () => ({
   appointmentService: { getNotificationsForUser: vi.fn() },
 }));
 vi.mock('@/features/orders/service', () => ({
-  orderService: {
-    getAll: vi.fn(),
-    getReturnRequestsForUser: vi.fn(),
-    getPendingReturnRequests: vi.fn(),
-    getUnfulfilledPayments: vi.fn(),
-  },
+  orderService: { getAll: vi.fn(), getUnfulfilledPayments: vi.fn() },
+}));
+vi.mock('@/features/returns/service', () => ({
+  returnService: { getForUser: vi.fn(), getPending: vi.fn() },
 }));
 vi.mock('@/features/products/service', () => ({
   productService: { getLowStock: vi.fn() },
@@ -82,8 +79,8 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue([]);
   vi.mocked(orderService.getAll).mockResolvedValue([]);
-  vi.mocked(orderService.getReturnRequestsForUser).mockResolvedValue([]);
-  vi.mocked(orderService.getPendingReturnRequests).mockResolvedValue([]);
+  vi.mocked(returnService.getForUser).mockResolvedValue([]);
+  vi.mocked(returnService.getPending).mockResolvedValue([]);
   vi.mocked(orderService.getUnfulfilledPayments).mockResolvedValue([]);
   vi.mocked(refundService.getUnfinished).mockResolvedValue([]);
   vi.mocked(productService.getLowStock).mockResolvedValue([]);
@@ -92,9 +89,7 @@ beforeEach(() => {
 describe('notices of a customer', () => {
   test('joins orders, requests and appointments, the newest first', async () => {
     vi.mocked(orderService.getAll).mockResolvedValue([order]);
-    vi.mocked(orderService.getReturnRequestsForUser).mockResolvedValue([
-      returnRequest,
-    ]);
+    vi.mocked(returnService.getForUser).mockResolvedValue([returnRequest]);
     vi.mocked(appointmentService.getNotificationsForUser).mockResolvedValue([
       appointmentNotification,
     ]);
@@ -120,11 +115,8 @@ describe('notices of a customer', () => {
       limit: 10,
       excludeUnpaid: true,
     });
-    expect(orderService.getReturnRequestsForUser).toHaveBeenCalledWith(
-      'user-1',
-      'es',
-    );
-    expect(orderService.getPendingReturnRequests).not.toHaveBeenCalled();
+    expect(returnService.getForUser).toHaveBeenCalledWith('user-1', 'es');
+    expect(returnService.getPending).not.toHaveBeenCalled();
   });
 
   test('keeps the twenty most recent', async () => {
@@ -150,15 +142,13 @@ test('therapists only see their appointments', async () => {
     notificationService.getForUser('therapist-1', 'THERAPIST', 'es'),
   ).resolves.toEqual([appointmentNotification]);
   expect(orderService.getAll).not.toHaveBeenCalled();
-  expect(orderService.getPendingReturnRequests).not.toHaveBeenCalled();
+  expect(returnService.getPending).not.toHaveBeenCalled();
   expect(productService.getLowStock).not.toHaveBeenCalled();
 });
 
 describe.each(['EMPLOYEE', 'ADMIN'] as const)('notices of the %s', (role) => {
   test('shows what is waiting for the staff, without a limit', async () => {
-    vi.mocked(orderService.getPendingReturnRequests).mockResolvedValue([
-      returnRequest,
-    ]);
+    vi.mocked(returnService.getPending).mockResolvedValue([returnRequest]);
     vi.mocked(refundService.getUnfinished).mockResolvedValue([
       {
         id: 'refund-1',

@@ -15,11 +15,9 @@ import { useLocale, useTranslations } from 'next-intl';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
-import type {
-  CheckoutConfirmation,
-  PayPalOrderResponse,
-} from '@/features/checkout/types';
+import type { PayPalOrderResponse } from '@/features/checkout/types';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';

@@ -6,7 +6,9 @@ import type { User } from '@/features/auth/schema';
 import {
   AdminRoleRequiredError,
   OwnAdminRoleError,
+  StaffAccountDeletionError,
   UserHasAppointmentHistoryError,
+  UserHasOpenOrdersError,
   UserHasOrdersError,
   UserHasReviewedReturnsError,
   UserHasUpcomingAppointmentsError,
@@ -187,6 +189,24 @@ describe('UserService', () => {
         userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a'),
       ).rejects.toThrow(error);
       expect(activityService.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteOwnAccount', () => {
+    test('accepts a deleted account', async () => {
+      vi.mocked(userRepository.deleteAccount).mockResolvedValue('deleted');
+
+      await expect(userService.deleteOwnAccount('1')).resolves.toBeUndefined();
+    });
+
+    test.each([
+      ['staff-account', StaffAccountDeletionError],
+      ['open-orders', UserHasOpenOrdersError],
+      ['upcoming-appointments', UserHasUpcomingAppointmentsError],
+    ] as const)('reports %s', async (result, error) => {
+      vi.mocked(userRepository.deleteAccount).mockResolvedValue(result);
+
+      await expect(userService.deleteOwnAccount('1')).rejects.toThrow(error);
     });
   });
 

@@ -17,6 +17,7 @@ const staticPages: GetHref[] = [
   () => '/store/custom-blend',
   () => '/store/flower-essences',
   () => '/therapeutic-appointments',
+  () => '/privacy',
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

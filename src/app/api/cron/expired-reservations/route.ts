@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { jobService } from '@/features/jobs/service';
 import { orderService } from '@/features/orders/service';
 import type { ReservationExpiryRunResult } from '@/features/orders/types';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
@@ -16,7 +17,9 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const expiryResult = await orderService.cancelExpiredReservations();
+    const expiryResult = await jobService.run('expired-reservations', () =>
+      orderService.cancelExpiredReservations(),
+    );
 
     return NextResponse.json<ReservationExpiryRunResult>(expiryResult);
   } catch (error) {

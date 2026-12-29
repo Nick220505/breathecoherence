@@ -18,6 +18,8 @@ const { mockGetSession, mockRedirect } = vi.hoisted(() => ({
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('next/server', () => ({ after: vi.fn() }));
+vi.mock('@/features/jobs/service', () => ({ jobService: {} }));
 vi.mock('next-intl/server', () => ({
   getLocale: () => Promise.resolve('en'),
   getMessages: () => Promise.resolve({}),
