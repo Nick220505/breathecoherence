@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 
 import { expect, test } from '../fixtures';
 import { ageSessions, createUser } from '../support/database';
+import { disconnect } from '../support/network';
 import { PASSWORD } from '../support/users';
 
 /** A device that recognizes its owner without asking anything. */
@@ -70,4 +71,31 @@ test('a customer has no passkeys', async ({ page, customer }) => {
   await expect(page.getByRole('button', { name: 'Add a passkey' })).toHaveCount(
     0,
   );
+});
+
+test('the passkey section explains what did not work', async ({
+  page,
+  signInStaff,
+}) => {
+  const therapist = await createUser({ name: 'Tina Twice', role: 'THERAPIST' });
+  await connectDevice(page);
+  await signInStaff(page, therapist);
+  await page.goto('/en/account');
+  const addButton = page.getByRole('button', { name: 'Add a passkey' });
+
+  await addButton.click();
+  await expect(
+    page.getByRole('button', { name: 'Remove Passkey' }),
+  ).toBeVisible();
+  await addButton.click();
+  await expect(
+    page.getByText('This device already has a passkey for your account.'),
+  ).toBeVisible();
+
+  await disconnect(page, '/api/auth/**');
+  await page.getByRole('button', { name: 'Remove Passkey' }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(
+    page.getByText('The passkey was not removed. Please try again.'),
+  ).toBeVisible();
 });
