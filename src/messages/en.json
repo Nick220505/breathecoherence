@@ -1710,6 +1710,30 @@
     "explanation": "An administrator of {companyName} changed the email of your account, so this address no longer opens it. Sign in with the new email. For your safety, the account was signed out on every device.",
     "notRequested": "If you did not ask for it, contact us as soon as possible."
   },
+  "SecurityNoticeEmail": {
+    "heading": "Hello, {name}",
+    "changes": {
+      "password": {
+        "subject": "Your {companyName} password changed",
+        "explanation": "The password of your {companyName} account has just changed."
+      },
+      "two-step-on": {
+        "subject": "Two-step sign-in is on in {companyName}",
+        "explanation": "Two-step sign-in was turned on in your {companyName} account. From now on, signing in also asks for a code."
+      },
+      "two-step-off": {
+        "subject": "Two-step sign-in is off in {companyName}",
+        "explanation": "Two-step sign-in was turned off in your {companyName} account. Now the password alone opens it."
+      },
+      "backup-codes": {
+        "subject": "New backup codes for your {companyName} account",
+        "explanation": "New backup codes were created for your {companyName} account. The earlier ones no longer work."
+      }
+    },
+    "notYou": "If it was not you, somebody else may be using your account. Create a new password now, which signs out every device, and contact us.",
+    "resetPassword": "Create a new password",
+    "ignore": "If it was you, there is nothing else to do."
+  },
   "AccountExistsEmail": {
     "subject": "You already have a {companyName} account",
     "heading": "You already have an account",
