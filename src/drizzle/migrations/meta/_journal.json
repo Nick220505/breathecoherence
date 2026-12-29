@@ -246,6 +246,13 @@
       "when": 1798502448585,
       "tag": "0034_paypal_order_id",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798508339631,
+      "tag": "0035_scheduled_jobs",
+      "breakpoints": true
     }
   ]
 }

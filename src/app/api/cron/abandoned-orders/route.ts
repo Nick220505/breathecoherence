@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { jobService } from '@/features/jobs/service';
 import type { UnpaidOrdersRunResult } from '@/features/orders/types';
 import { paymentService } from '@/features/payments/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
@@ -17,7 +18,9 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const runResult = await paymentService.settleUnpaidOrders();
+    const runResult = await jobService.run('abandoned-orders', () =>
+      paymentService.settleUnpaidOrders(),
+    );
 
     return NextResponse.json<UnpaidOrdersRunResult>(runResult);
   } catch (error) {

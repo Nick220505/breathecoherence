@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { appointmentService } from '@/features/appointments/service';
 import type { AppointmentReminderRunResult } from '@/features/appointments/types';
+import { jobService } from '@/features/jobs/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
 import { reportError } from '@/lib/error-alerts';
 import type { ErrorResponse } from '@/lib/types';
@@ -17,7 +18,9 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const reminderResult = await appointmentService.sendDailyReminders();
+    const reminderResult = await jobService.run('appointment-reminders', () =>
+      appointmentService.sendDailyReminders(),
+    );
 
     return NextResponse.json<AppointmentReminderRunResult>(reminderResult);
   } catch (error) {

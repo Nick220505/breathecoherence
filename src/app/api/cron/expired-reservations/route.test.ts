@@ -5,6 +5,10 @@ import { orderService } from '@/features/orders/service';
 
 import { GET } from './route';
 
+vi.mock('@/features/jobs/service', () => ({
+  jobService: { run: (_name: string, job: () => unknown) => job() },
+}));
+
 vi.mock('@/features/orders/service', () => ({
   orderService: { cancelExpiredReservations: vi.fn() },
 }));

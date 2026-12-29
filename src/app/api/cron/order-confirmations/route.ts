@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { jobService } from '@/features/jobs/service';
 import { orderService } from '@/features/orders/service';
 import type { ConfirmationRetryRunResult } from '@/features/orders/types';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
@@ -17,7 +18,9 @@ export async function GET(request: NextRequest) {
   if (rejection) return rejection;
 
   try {
-    const retryResult = await orderService.sendMissingConfirmations();
+    const retryResult = await jobService.run('order-confirmations', () =>
+      orderService.sendMissingConfirmations(),
+    );
 
     return NextResponse.json<ConfirmationRetryRunResult>(retryResult);
   } catch (error) {
