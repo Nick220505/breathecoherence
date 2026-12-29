@@ -8,7 +8,7 @@ import { activityLogs } from '@/features/activity/schema';
 import { therapeuticAppointments } from '@/features/appointments/schema';
 import { UNUSED_AUTH_PATHS } from '@/features/auth/constants';
 import { isLeakedPassword } from '@/features/auth/leaked-passwords';
-import { accounts, users, type User } from '@/features/auth/schema';
+import { accounts, sessions, users, type User } from '@/features/auth/schema';
 import { BotDetectedError } from '@/features/bot-check/errors';
 import { botCheckService } from '@/features/bot-check/service';
 import { orders } from '@/features/orders/schema';
@@ -829,6 +829,66 @@ describe('bot check', () => {
     expect(answer).toMatchObject({ code: 'BotDetectedError' });
     expect(mockSendEmail).not.toHaveBeenCalled();
     expect(await db.$count(users)).toBe(0);
+  });
+});
+
+describe('sessions of the staff', () => {
+  const ageSessions = async (userId: string, minutes: number) => {
+    await db
+      .update(sessions)
+      .set({ createdAt: new Date(Date.now() - minutes * 60_000) })
+      .where(eq(sessions.userId, userId));
+  };
+
+  test.each([
+    { role: 'EMPLOYEE', hours: 13, isOpen: false },
+    { role: 'EMPLOYEE', hours: 11, isOpen: true },
+    { role: 'THERAPIST', hours: 13, isOpen: false },
+    { role: 'USER', hours: 24 * 6, isOpen: true },
+  ] as const)(
+    'the session of $role after $hours hours stays open: $isOpen',
+    async ({ role, hours, isOpen }) => {
+      const { user, send } = await signInAs(role);
+      await ageSessions(user.id, hours * 60);
+
+      const { answer } = await send('/get-session');
+
+      expect(answer?.user.id).toBe(isOpen ? user.id : undefined);
+      expect(await db.$count(sessions)).toBe(isOpen ? 1 : 0);
+    },
+  );
+
+  test('an ended session cannot manage people before it is read', async () => {
+    const { user, send } = await signInAsAdmin();
+    const person = await createTestUser('USER');
+    await ageSessions(user.id, 13 * 60);
+
+    const { status } = await send('/admin/remove-user', { userId: person.id });
+
+    expect(status).toBe(401);
+    expect(await findUser(person.id)).toBeDefined();
+  });
+
+  test.each([
+    ['/admin/create-user', { name: 'Eve', email: EMAIL, role: 'ADMIN' }],
+    ['/admin/update-user', { data: { role: 'ADMIN' } }],
+    ['/admin/ban-user', {}],
+    ['/admin/unban-user', {}],
+    ['/admin/remove-user', {}],
+  ])('%s needs a recent password', async (path, body) => {
+    const { user, send } = await signInAsAdmin();
+    const person = await createTestUser('USER');
+    await ageSessions(user.id, 16);
+
+    const { status, answer } = await send(path, { userId: person.id, ...body });
+
+    expect(status).toBe(403);
+    expect(answer.code).toBe('PasswordConfirmationRequiredError');
+    expect(await findUser(person.id)).toMatchObject({
+      role: 'USER',
+      banned: false,
+    });
+    expect(await db.$count(users)).toBe(2);
   });
 });
 

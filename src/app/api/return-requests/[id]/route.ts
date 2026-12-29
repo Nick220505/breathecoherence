@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-import { requirePermission } from '@/features/auth/request-user';
+import { PasswordConfirmationRequiredError } from '@/features/auth/errors';
+import {
+  requirePermission,
+  requireRecentPassword,
+} from '@/features/auth/request-user';
 import {
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotFoundError,
@@ -12,7 +16,7 @@ import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Resolve a return or exchange request
- * @description Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither.
+ * @description Approve or reject a request (admin or employee only). An approved return puts the requested units back in stock and refunds them, an approved exchange does neither. An approval needs a recent password.
  * @pathParams id
  * @body DecideReturnRequest
  * @response ResolvedReturnRequest
@@ -27,6 +31,7 @@ export async function PATCH(
 
     const { id } = await params;
     const data = await readBody(request, decideReturnRequestSchema);
+    if (data.status === 'APPROVED') await requireRecentPassword();
 
     const returnRequest = await orderService.resolveReturnRequest(
       id,
@@ -40,6 +45,7 @@ export async function PATCH(
       title: 'Error resolving return request:',
       message: 'Failed to resolve return request',
       statuses: {
+        403: [PasswordConfirmationRequiredError],
         404: [ReturnRequestNotFoundError],
         409: [ReturnRequestAlreadyResolvedError],
       },

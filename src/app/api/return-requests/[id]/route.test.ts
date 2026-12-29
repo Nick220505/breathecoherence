@@ -20,6 +20,7 @@ describe('Return request decision API Route', () => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({
       user: { id: 'employee-1', role: 'EMPLOYEE' },
+      session: { createdAt: new Date() },
     });
     vi.mocked(orderService.resolveReturnRequest).mockResolvedValue({
       id: 'return-1',
@@ -68,6 +69,33 @@ describe('Return request decision API Route', () => {
       },
     });
   });
+
+  test.each([
+    { decision: 'APPROVED', expectedStatus: 403 },
+    { decision: 'REJECTED', expectedStatus: 200 },
+  ])(
+    'answers $expectedStatus to $decision without a recent password',
+    async ({ decision, expectedStatus }) => {
+      mockGetSession.mockResolvedValue({
+        user: { id: 'employee-1', role: 'EMPLOYEE' },
+        session: { createdAt: new Date(Date.now() - 16 * 60 * 1_000) },
+      });
+
+      await testApiHandler({
+        appHandler: { PATCH },
+        params: { id: 'return-1' },
+        test: async ({ fetch }) => {
+          const { status } = await fetch({
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ status: decision }),
+          });
+
+          expect(status).toBe(expectedStatus);
+        },
+      });
+    },
+  );
 
   test('does not allow a customer to decide a return request', async () => {
     mockGetSession.mockResolvedValue({ user: { id: 'user-1', role: 'USER' } });

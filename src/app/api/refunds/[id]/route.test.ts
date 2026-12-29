@@ -41,6 +41,7 @@ describe('Refund API Route', () => {
     vi.clearAllMocks();
     mockGetSession.mockResolvedValue({
       user: { id: 'employee-1', role: 'EMPLOYEE' },
+      session: { createdAt: new Date() },
     });
     vi.mocked(refundService.applyAction).mockResolvedValue({
       id: 'refund-1',
@@ -64,6 +65,21 @@ describe('Refund API Route', () => {
       { action: 'RETRY' },
       'employee-1',
     );
+  });
+
+  test('needs a recent password', async () => {
+    mockGetSession.mockResolvedValue({
+      user: { id: 'employee-1', role: 'EMPLOYEE' },
+      session: { createdAt: new Date(Date.now() - 16 * 60 * 1_000) },
+    });
+
+    const { status, body } = await sendAction('RETRY');
+
+    expect(status).toBe(403);
+    expect(body).toMatchObject({
+      errorCode: 'PasswordConfirmationRequiredError',
+    });
+    expect(refundService.applyAction).not.toHaveBeenCalled();
   });
 
   test.each([

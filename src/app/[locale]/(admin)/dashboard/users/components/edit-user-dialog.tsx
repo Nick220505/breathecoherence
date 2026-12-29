@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 
 import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { FormError } from '@/components/form-error';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -19,6 +20,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Spinner } from '@/components/ui/spinner';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { UserSummary } from '@/features/users/types';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/navigation';
@@ -43,6 +45,7 @@ export function EditUserDialog({
   const t = useTranslations('EditUserDialog');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const form = useForm<UpdateUser>({
     resolver: zodResolver(updateUserSchema, {
@@ -71,10 +74,12 @@ export function EditUserDialog({
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.admin.updateUser({
-          userId: user.id,
-          data: values,
-        });
+        const { error } = await sendConfirmed(() =>
+          authClient.admin.updateUser({
+            userId: user.id,
+            data: values,
+          }),
+        );
 
         if (error) {
           const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
@@ -139,6 +144,7 @@ export function EditUserDialog({
             </DialogFooter>
           </form>
         </FormProvider>
+        <PasswordConfirmationDialog {...passwordDialog} />
       </DialogContent>
     </Dialog>
   );
