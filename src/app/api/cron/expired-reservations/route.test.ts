@@ -38,7 +38,7 @@ describe('Expired reservations cron API', () => {
   });
 
   test('answers what the job did', async () => {
-    const runResult = { cancelledOrders: 2 };
+    const runResult = { cancelledOrders: 2, failedOrders: 0 };
     vi.mocked(orderService.cancelExpiredReservations).mockResolvedValue(
       runResult,
     );

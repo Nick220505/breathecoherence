@@ -117,6 +117,7 @@ const buildOrder = (
   status,
   paymentMethod,
   reservedUntil: null,
+  paypalOrderId: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-12-01T00:00:00Z'),

@@ -425,6 +425,7 @@ describe('paypal refunds', () => {
 
     expect(order.capture).toEqual({
       id: 'capture-1',
+      status: 'COMPLETED',
       isDeclined: false,
       amountCents: 2119,
     });

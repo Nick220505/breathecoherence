@@ -418,6 +418,71 @@ describe('abandoned online orders', () => {
   });
 });
 
+describe('paid orders that are still pending', () => {
+  const createOnlineOrder = () =>
+    createOrder({ paymentMethod: 'PAYPAL', items: [buildTestOrderItem()] });
+  const recordPayment = (orderId: string) =>
+    paymentRepository.create({
+      orderId,
+      provider: 'PAYPAL',
+      providerPaymentId: `capture_${orderId}`,
+      amountCents: 2_119,
+    });
+
+  test('only the ones with a payment that nobody applied, returned or reviewed', async () => {
+    const forgotten = await createOnlineOrder();
+    await recordPayment(forgotten.id);
+    await createOnlineOrder();
+    const paid = await createOnlineOrder();
+    await recordPayment(paid.id);
+    await orderRepository.executePaymentTransaction(paid.id);
+    const withoutStock = await createOnlineOrder();
+    await recordPayment(withoutStock.id);
+    await orderRepository.recordPaymentWithoutStock(withoutStock.id);
+    const refunded = await createOnlineOrder();
+    const payment = await recordPayment(refunded.id);
+    await db.insert(refunds).values({
+      orderId: refunded.id,
+      paymentId: payment?.id,
+      amountCents: 2_119,
+    });
+
+    await expect(orderRepository.findPaidPendingIds()).resolves.toEqual([
+      forgotten.id,
+    ]);
+  });
+
+  test('two checks at once take the units of an order only once', async () => {
+    const product = await createTestProduct({ stock: 5 });
+    const order = await createOrder({
+      paymentMethod: 'PAYPAL',
+      items: [buildTestOrderItem({ productId: product.id, quantity: 2 })],
+    });
+    await recordPayment(order.id);
+
+    const results = await Promise.all([
+      orderRepository.executePaymentTransaction(order.id),
+      orderRepository.executePaymentTransaction(order.id),
+    ]);
+
+    expect(results.toSorted()).toEqual(['already-processed', 'paid']);
+    expect(await getStock(product.id)).toBe(3);
+  });
+
+  test('an order keeps the id of its PayPal order', async () => {
+    const order = await createOnlineOrder();
+
+    await orderRepository.updatePayPalOrderId({
+      id: order.id,
+      paypalOrderId: 'PAYPAL1',
+    });
+
+    await expect(
+      orderRepository.findAbandoned(new Date(Date.now() + 60_000)),
+    ).resolves.toMatchObject([{ id: order.id, paypalOrderId: 'PAYPAL1' }]);
+  });
+});
+
 describe('finding missing confirmations', () => {
   const period = {
     createdAfter: new Date('2026-12-24T12:00:00Z'),

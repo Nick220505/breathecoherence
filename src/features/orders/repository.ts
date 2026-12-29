@@ -439,12 +439,40 @@ export const orderRepository = {
       .select({
         id: orders.id,
         paymentMethod: orders.paymentMethod,
+        paypalOrderId: orders.paypalOrderId,
         createdAt: orders.createdAt,
       })
       .from(orders)
       .where(and(isUnpaidOnlineOrder(), lt(orders.createdAt, createdBefore)))
       .orderBy(orders.createdAt)
       .limit(MAX_ABANDONED_ORDERS_PER_RUN);
+  },
+
+  async findPaidPendingIds(): Promise<string[]> {
+    const paidOrders = await db
+      .select({ id: orders.id })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.status, 'PENDING'),
+          inArray(orders.paymentMethod, ['CARD', 'PAYPAL']),
+          isNull(orders.paidWithoutStockAt),
+          exists(
+            db
+              .select({ id: payments.id })
+              .from(payments)
+              .where(eq(payments.orderId, orders.id)),
+          ),
+          notExists(
+            db
+              .select({ id: refunds.id })
+              .from(refunds)
+              .where(eq(refunds.orderId, orders.id)),
+          ),
+        ),
+      )
+      .orderBy(orders.createdAt);
+    return paidOrders.map(({ id }) => id);
   },
 
   async findMissingConfirmationIds({
@@ -960,6 +988,13 @@ export const orderRepository = {
 
       return { ...updatedRequest, refundId };
     });
+  },
+
+  async updatePayPalOrderId({
+    id,
+    paypalOrderId,
+  }: Pick<Order, 'id' | 'paypalOrderId'>): Promise<void> {
+    await db.update(orders).set({ paypalOrderId }).where(eq(orders.id, id));
   },
 
   async cancelAbandoned(id: string): Promise<Order | undefined> {
