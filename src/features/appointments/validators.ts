@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { getDayOfWeek } from './dates';
+
 const appointmentHourSchema = z.int().min(7).max(16);
 
 const scheduleSlotSchema = z.object({
@@ -44,9 +46,12 @@ export const createAppointmentSchema = z.object({
 
 export type CreateAppointment = z.infer<typeof createAppointmentSchema>;
 
-export const appointmentWeekQuerySchema = z.object({
-  weekStart: z.iso.date(),
-});
+export const appointmentWeekQuerySchema = z
+  .object({ weekStart: z.iso.date() })
+  .refine(({ weekStart }) => getDayOfWeek(weekStart) === 1, {
+    path: ['weekStart'],
+    error: 'The week starts on Monday',
+  });
 
 export type AppointmentWeekQuery = z.infer<typeof appointmentWeekQuerySchema>;
 

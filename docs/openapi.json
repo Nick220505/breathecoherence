@@ -93,6 +93,16 @@
         },
         "required": ["therapistId", "appointmentDate", "hour"]
       },
+      "AppointmentWeekQuery": {
+        "type": "object",
+        "properties": {
+          "weekStart": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        "required": ["weekStart"]
+      },
       "appointmentWeekQuerySchema": {
         "type": "object",
         "properties": {

@@ -3,8 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import type { UnpaidOrdersRunResult } from '@/features/orders/types';
 import { paymentService } from '@/features/payments/service';
 import { rejectUnauthorizedCron } from '@/lib/cron-auth';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Settle the online orders that look unpaid
@@ -21,10 +20,9 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json<UnpaidOrdersRunResult>(runResult);
   } catch (error) {
-    reportError('Error settling unpaid orders:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to settle unpaid orders' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error settling unpaid orders:',
+      message: 'Failed to settle unpaid orders',
+    });
   }
 }

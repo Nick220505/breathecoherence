@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { hasPermission } from '@/features/auth/permissions';
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import {
   ReturnRequestAlreadyResolvedError,
   ReturnRequestNotFoundError,
@@ -10,8 +8,7 @@ import {
 import { orderService } from '@/features/orders/service';
 import type { ResolvedReturnRequest } from '@/features/orders/types';
 import { decideReturnRequestSchema } from '@/features/orders/validators';
-import { reportError } from '@/lib/error-alerts';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Resolve a return or exchange request
@@ -26,54 +23,26 @@ export async function PATCH(
   { params }: RouteContext<'/api/return-requests/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (!hasPermission(session.user.role, { returnRequest: ['review'] })) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    const user = await requirePermission({ returnRequest: ['review'] });
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = decideReturnRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, decideReturnRequestSchema);
 
     const returnRequest = await orderService.resolveReturnRequest(
       id,
-      session.user.id,
+      user.id,
       data,
     );
 
     return NextResponse.json<ResolvedReturnRequest>(returnRequest);
   } catch (error) {
-    if (
-      error instanceof ReturnRequestNotFoundError ||
-      error instanceof ReturnRequestAlreadyResolvedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: error instanceof ReturnRequestNotFoundError ? 404 : 409 },
-      );
-    }
-    reportError('Error resolving return request:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to resolve return request' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error resolving return request:',
+      message: 'Failed to resolve return request',
+      statuses: {
+        404: [ReturnRequestNotFoundError],
+        409: [ReturnRequestAlreadyResolvedError],
+      },
+    });
   }
 }

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
+import { requireUser } from '@/features/auth/request-user';
 import { BotDetectedError } from '@/features/bot-check/errors';
 import {
   CheckoutTotalChangedError,
@@ -20,9 +19,8 @@ import {
   TaxAddressNotFoundError,
   TaxCalculationFailedError,
 } from '@/features/taxes/errors';
-import { reportError } from '@/lib/error-alerts';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Create payment intent
@@ -34,82 +32,29 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    const user = await requireUser();
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = checkoutRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, checkoutRequestSchema);
 
     const paymentIntent = await checkoutService.createCardPayment(
-      session.user.id,
+      user.id,
       data,
       getRequestLocale(request),
     );
 
     return NextResponse.json<PaymentIntentResponse>(paymentIntent);
   } catch (error) {
-    if (error instanceof BotDetectedError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 403 },
-      );
-    }
-    if (error instanceof TooManyRequestsError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 429 },
-      );
-    }
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (
-      error instanceof ProductBaseRequiredError ||
-      error instanceof TaxAddressNotFoundError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 400 },
-      );
-    }
-    if (
-      error instanceof InsufficientStockError ||
-      error instanceof CheckoutTotalChangedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    if (
-      error instanceof TaxCalculationFailedError ||
-      error instanceof PaymentIntentCreationFailedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 502 },
-      );
-    }
-    reportError('Error creating payment intent:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Error creating payment intent' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating payment intent:',
+      message: 'Error creating payment intent',
+      statuses: {
+        400: [ProductBaseRequiredError, TaxAddressNotFoundError],
+        403: [BotDetectedError],
+        404: [ProductNotFoundError],
+        409: [InsufficientStockError, CheckoutTotalChangedError],
+        429: [TooManyRequestsError],
+        502: [TaxCalculationFailedError, PaymentIntentCreationFailedError],
+      },
+    });
   }
 }
