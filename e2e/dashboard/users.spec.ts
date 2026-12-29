@@ -3,6 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures';
 import { UNREACHABLE_EMAIL_PREFIX } from '../services/settings';
 import { createOrder, createUser } from '../support/database';
+import { disconnect } from '../support/network';
 import { waitForCode, waitForEmail } from '../support/services';
 import { getSessionFile, PASSWORD, staff } from '../support/users';
 
@@ -149,4 +150,30 @@ test('some users are protected', async ({ page }) => {
     page.getByText('A user with this email already exists.'),
   ).toBeVisible();
   await expect(page.getByLabel('Email')).toBeFocused();
+});
+
+test('a new user needs a name and an email that nobody uses', async ({
+  page,
+}) => {
+  await page.goto('/en/dashboard/users');
+  await page.getByRole('button', { name: 'Add User' }).click();
+  const form = page.getByRole('dialog');
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(form.getByLabel('User Name')).toHaveAttribute(
+    'aria-invalid',
+    'true',
+  );
+
+  await form.getByLabel('User Name').fill('Rita Repeated');
+  await form.getByLabel('Email').fill(staff.employee.email);
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(
+    form.getByText('A user with this email already exists.'),
+  ).toBeVisible();
+
+  await disconnect(page, '/api/auth/**');
+  await form.getByLabel('Email').fill(`${crypto.randomUUID()}@example.com`);
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(form.getByRole('alert').last()).toBeVisible();
+  await expect(form).toBeVisible();
 });

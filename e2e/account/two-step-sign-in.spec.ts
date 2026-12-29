@@ -148,3 +148,22 @@ test('an employee turns the second step on and off', async ({
   await section.getByRole('button', { name: 'Continue' }).click();
   await expect(section.getByText('Two-step sign-in is off.')).toBeVisible();
 });
+
+test('a wrong password changes nothing in the second step', async ({
+  page,
+  signInStaff,
+}) => {
+  await signInStaff(page, await createUser({ name: 'Wes', role: 'EMPLOYEE' }));
+  await page.goto('/en/account');
+
+  for (const change of ['New backup codes', 'Turn off']) {
+    await page.getByRole('button', { name: change }).click();
+    await getPasswordField(page).fill('not-my-password');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(
+      page.getByText('Your current password is incorrect.'),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('Two-step sign-in is on.')).toBeVisible();
+  }
+});
