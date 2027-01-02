@@ -21,6 +21,7 @@ import {
 import { getOrderReceipt } from '@/features/orders/receipt';
 import { orderService } from '@/features/orders/service';
 import type { LocalizedOrder } from '@/features/orders/types';
+import { CUSTOM_BLEND_IMAGE_PATH } from '@/features/products/constants';
 import { returnService } from '@/features/returns/service';
 import { Link, redirect } from '@/i18n/navigation';
 import { formatCalendarDate, formatDate } from '@/lib/format-date';
@@ -124,7 +125,11 @@ export default async function OrderDetailPage({
               <li key={item.id} className="flex gap-4 py-5">
                 <ProductImage
                   productId={item.productId ?? item.id}
-                  imageUrl={item.product?.imageUrl ?? item.productImageBase64}
+                  imageUrl={
+                    item.customBlendEssenceIds
+                      ? CUSTOM_BLEND_IMAGE_PATH
+                      : (item.product?.imageUrl ?? null)
+                  }
                   isEssence={item.base !== null}
                   sizes="80px"
                   className="size-20"
