@@ -1,18 +1,9 @@
 import type { Locale } from 'next-intl';
 
-import type { AppointmentNotification } from '@/features/appointments/types';
 import type { Product } from '@/features/products/schema';
+import type { SalesTax } from '@/features/taxes/types';
 
-import type {
-  Order,
-  OrderItem,
-  OrderStatus,
-  PaymentMethod,
-  ReturnRequest,
-  ReturnRequestStatus,
-  ReturnRequestType,
-} from './schema';
-import type { CreateReturnRequest } from './validators';
+import type { Order, OrderItem, OrderStatus, PaymentMethod } from './schema';
 
 export type OrderWithUser = Pick<
   Order,
@@ -33,7 +24,7 @@ export type OrderWithUser = Pick<
 export type OrderItemWithProduct = OrderItem & {
   product: Pick<
     Product,
-    'id' | 'name' | 'description' | 'priceCents' | 'imageBase64' | 'categoryId'
+    'id' | 'name' | 'description' | 'priceCents' | 'imageUrl' | 'categoryId'
   > | null;
 };
 
@@ -63,6 +54,7 @@ export interface CreateOrderItem {
   base: OrderItem['base'];
   quantity: number;
   priceCents: number;
+  taxCents: number;
 }
 
 export interface DeliveryDetails {
@@ -75,16 +67,45 @@ export interface DeliveryDetails {
   notes: string | null;
 }
 
-export interface CreateOrderInput extends DeliveryDetails {
+export interface CreateOrderInput extends DeliveryDetails, SalesTax {
   userId: string;
   paymentMethod: PaymentMethod;
   totalCents: number;
   items: CreateOrderItem[];
 }
 
+export type OrderInsertInput = CreateOrderInput & Pick<Order, 'reservedUntil'>;
+
+export interface OrderCreationPeriod {
+  createdAfter: Date;
+  createdBefore: Date;
+}
+
+export interface ReservationExpiryRunResult {
+  cancelledOrders: number;
+  failedOrders: number;
+}
+
+export type AbandonedOrder = Pick<
+  Order,
+  'id' | 'paymentMethod' | 'paypalOrderId' | 'createdAt'
+>;
+
+export interface UnpaidOrdersRunResult {
+  recoveredOrders: number;
+  cancelledOrders: number;
+  failedOrders: number;
+}
+
+export interface ConfirmationRetryRunResult {
+  confirmationsSent: number;
+  confirmationsFailed: number;
+}
+
 export interface OrderFilters {
   userId?: string;
   limit?: number;
+  offset?: number;
   excludeUnpaid?: boolean;
 }
 
@@ -98,124 +119,39 @@ export interface OrderStatusCount {
   count: number;
 }
 
+/** An order line without its returned units, and the tax that was charged for the rest. */
 export interface SalesReportRow {
   id: string;
   orderId: string;
+  orderedAt: Date;
   date: string;
-  orderTotalCents: number;
   customerEmail: string | null;
   productId: string | null;
   productName: string;
   categoryId: string | null;
-  quantity: number;
-  returnedQuantity: number;
-  subtotalCents: number;
   customBlendEssenceIds: string[] | null;
+  quantity: number;
+  subtotalCents: number;
+  taxCents: number;
+}
+
+export interface DailySales {
+  date: string;
+  revenueCents: number;
+  orders: number;
 }
 
 export type PaymentTransactionResult =
   'paid' | 'already-processed' | 'insufficient-stock';
 
-export type OrderReturnRequest = Omit<
-  ReturnRequest,
-  'latestForOrderId' | 'supersededForOrderId'
-> & {
-  orderId: string;
-};
-
-export type ReturnRequestWithCustomer = OrderReturnRequest & {
-  customerName: string | null;
-  customerEmail: string;
-};
-
-export type ReturnRequestItem = Pick<
-  OrderItem,
-  'productId' | 'productName' | 'customBlendEssenceIds' | 'base' | 'quantity'
-> & {
-  returnRequestId: string;
-};
-
-export type RequestedItem = OrderItemSelection & { quantity: number };
-
-export type LocalizedReturnRequest = OrderReturnRequest & {
-  items: RequestedItem[];
-};
-
-export type ReturnableItem = OrderItemSelection & {
-  orderItemId: string;
-  availableQuantity: number;
-};
-
-export type OrderDetails = LocalizedOrder & {
-  returnRequests: LocalizedReturnRequest[];
-};
-
-export interface OrderReturns {
-  requests: LocalizedReturnRequest[];
-  returnableItems: ReturnableItem[];
+export interface CancelledPayment {
+  refundId: string | null;
 }
-
-export type CreateReturnRequestInput = CreateReturnRequest & {
-  orderId: string;
-  requesterId: string;
-};
-
-export type CreateReturnRequestResult =
-  | { outcome: 'created'; returnRequest: OrderReturnRequest }
-  | { outcome: 'not-allowed' | 'already-requested' | 'quantity-exceeded' };
 
 export type UnfulfilledPayment = Pick<Order, 'id' | 'paidWithoutStockAt'> & {
   customerName: string | null;
   customerEmail: string;
 };
-
-export interface ReturnRequestNotification {
-  id: string;
-  type: 'RETURN_REQUEST';
-  orderId: string;
-  requestType: ReturnRequestType;
-  items: RequestedItem[];
-  status: ReturnRequestStatus;
-  reason: string;
-  createdAt: string;
-  customerName: string | null;
-  customerEmail: string;
-}
-
-export interface OrderNotification {
-  id: string;
-  type: 'ORDER';
-  orderId: string;
-  status: Order['status'];
-  isPaidWithoutStock: boolean;
-  createdAt: string;
-}
-
-export interface UnfulfilledPaymentNotification {
-  id: string;
-  type: 'UNFULFILLED_PAYMENT';
-  orderId: string;
-  createdAt: string;
-  customerName: string | null;
-  customerEmail: string;
-}
-
-export interface LowStockNotification {
-  id: string;
-  type: 'LOW_STOCK';
-  productId: string;
-  productName: string;
-  stock: number;
-  minStock: number;
-  createdAt: string;
-}
-
-export type Notification =
-  | ReturnRequestNotification
-  | OrderNotification
-  | UnfulfilledPaymentNotification
-  | LowStockNotification
-  | AppointmentNotification;
 
 export type EmailOrderItem = Pick<
   LocalizedOrderItem,
@@ -235,4 +171,20 @@ export type OrderConfirmationEmailData = {
   customerEmail: string;
   shippingAddress?: ShippingAddress;
   locale: Locale;
+};
+
+export interface OrderReceipt {
+  orderId: string;
+  status: OrderStatus;
+  subtotalCents: number;
+  taxCents: number;
+  totalCents: number;
+  isConfirmationEmailSent: boolean;
+}
+
+export type ReceiptOrder = Pick<
+  Order,
+  'id' | 'status' | 'totalCents' | 'confirmationEmailSentAt'
+> & {
+  items: Pick<OrderItem, 'priceCents' | 'quantity'>[];
 };

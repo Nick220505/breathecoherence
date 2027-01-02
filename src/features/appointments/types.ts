@@ -3,6 +3,7 @@ import type { Locale } from 'next-intl';
 import type {
   AppointmentNotificationRecord,
   TherapeuticAppointment,
+  TherapeuticAppointmentInsert,
   TherapistSchedule,
 } from './schema';
 
@@ -50,11 +51,6 @@ export type CustomerAppointment = Pick<
 > & {
   therapistName: string;
 };
-
-export type AppointmentReminderCandidate = Pick<
-  TherapeuticAppointment,
-  'id' | 'customerId' | 'appointmentDate' | 'hour'
->;
 
 export type AppointmentEmailRecord = Pick<
   TherapeuticAppointment,
@@ -128,6 +124,15 @@ export type ManageAppointmentResult =
       previousAppointmentDate: string;
       previousHour: number;
     };
+
+export interface BookingInput extends Pick<
+  TherapeuticAppointmentInsert,
+  'therapistId' | 'customerId' | 'appointmentDate' | 'hour' | 'priceCents'
+> {
+  dayOfWeek: number;
+  currentDate: string;
+  currentHour: number;
+}
 
 export interface BookedAppointmentCounts {
   upcoming: number;

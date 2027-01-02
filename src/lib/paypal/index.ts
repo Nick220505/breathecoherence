@@ -1,20 +1,31 @@
 import 'server-only';
 
-import { centsToDecimalString } from '@/lib/money';
+import { centsToDecimalString, toCents } from '@/lib/money';
 
 import {
   ACCESS_TOKEN_EXPIRY_BUFFER_SECONDS,
+  DECLINED_CAPTURE_STATUSES,
   PAYPAL_COUNTRY_CODE,
   PAYPAL_CURRENCY,
+  REQUEST_TIMEOUT_MS,
 } from './constants';
 import { PAYPAL_API_BASE } from './environment';
 import { PayPalApiError } from './errors';
-import type { PayPalOrder, PayPalOrderInput } from './types';
+import { buildOrderReference, readOrderReference } from './order-reference';
+import type {
+  PayPalOrder,
+  PayPalOrderInput,
+  PayPalRefund,
+  PayPalRefundInput,
+  PayPalWebhookInput,
+} from './types';
 import {
   accessTokenSchema,
   apiErrorResponseSchema,
   createdOrderSchema,
   orderSchema,
+  refundSchema,
+  webhookVerificationSchema,
 } from './validators';
 
 if (!process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID) {
@@ -40,6 +51,7 @@ const requestAccessToken = async (): Promise<string> => {
         'Content-Type': 'application/x-www-form-urlencoded',
       },
       body: 'grant_type=client_credentials',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
     throw new PayPalApiError(
@@ -97,23 +109,31 @@ const paypalRequest = async ({
   paypalRequestId,
 }: {
   path: string;
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PATCH';
   body: string;
   paypalRequestId?: string;
 }): Promise<unknown> => {
   const accessToken = await getAccessToken();
 
   let response: Response;
+  let responseText: string;
   try {
     response = await fetch(`${PAYPAL_API_BASE}${path}`, {
       method,
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
-        ...(paypalRequestId ? { 'PayPal-Request-Id': paypalRequestId } : {}),
+        ...(paypalRequestId
+          ? {
+              'PayPal-Request-Id': paypalRequestId,
+              Prefer: 'return=representation',
+            }
+          : {}),
       },
-      body: method === 'POST' ? body : undefined,
+      body: method === 'GET' ? undefined : body,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+    responseText = await response.text();
   } catch (error) {
     throw new PayPalApiError(
       `Failed to reach the PayPal API: ${String(error)}`,
@@ -121,7 +141,6 @@ const paypalRequest = async ({
   }
 
   let parsedBody: unknown = {};
-  const responseText = await response.text();
   if (responseText) {
     try {
       parsedBody = JSON.parse(responseText);
@@ -133,10 +152,24 @@ const paypalRequest = async ({
   }
 
   if (!response.ok) {
-    throw new PayPalApiError(buildApiErrorMessage(response.status, parsedBody));
+    const { data: errorResponse } =
+      apiErrorResponseSchema.safeParse(parsedBody);
+    throw new PayPalApiError(
+      buildApiErrorMessage(response.status, parsedBody),
+      {
+        status: response.status,
+        issue: errorResponse?.details?.[0]?.issue,
+        reason: errorResponse?.details?.[0]?.description,
+      },
+    );
   }
   return parsedBody;
 };
+
+const toPayPalAmount = (cents: number) => ({
+  currency_code: PAYPAL_CURRENCY,
+  value: centsToDecimalString(cents),
+});
 
 const buildOrderPayload = (input: PayPalOrderInput): string => {
   return JSON.stringify({
@@ -144,21 +177,38 @@ const buildOrderPayload = (input: PayPalOrderInput): string => {
     purchase_units: [
       {
         amount: {
-          currency_code: PAYPAL_CURRENCY,
-          value: centsToDecimalString(input.amountCents),
+          ...toPayPalAmount(input.amountCents),
+          breakdown: {
+            item_total: toPayPalAmount(input.subtotalCents),
+            tax_total: toPayPalAmount(input.taxCents),
+          },
+        },
+        items: input.items.map(({ name, quantity, priceCents }) => ({
+          name,
+          quantity: String(quantity),
+          unit_amount: toPayPalAmount(priceCents),
+        })),
+        shipping: {
+          name: { full_name: input.customerName },
+          address: {
+            address_line_1: input.customerAddress,
+            admin_area_1: input.customerState,
+            admin_area_2: input.customerCity,
+            postal_code: input.customerZipCode,
+            country_code: PAYPAL_COUNTRY_CODE,
+          },
         },
         custom_id: input.orderId,
+        invoice_id: input.orderId,
       },
     ],
-    payer: {
-      email_address: input.customerEmail,
-      name: { given_name: input.customerName },
-      address: {
-        address_line_1: input.customerAddress,
-        admin_area_1: input.customerState,
-        admin_area_2: input.customerCity,
-        postal_code: input.customerZipCode,
-        country_code: PAYPAL_COUNTRY_CODE,
+    payment_source: {
+      paypal: {
+        email_address: input.customerEmail,
+        experience_context: {
+          shipping_preference: 'SET_PROVIDED_ADDRESS',
+          user_action: 'PAY_NOW',
+        },
       },
     },
   });
@@ -186,15 +236,73 @@ const parseOrder = (orderData: unknown): PayPalOrder => {
         }
       : undefined;
 
+  const [purchaseUnit] = order.purchase_units;
+  const capture = purchaseUnit.payments?.captures?.[0];
   const parsedOrder: PayPalOrder = {
     id: order.id,
     status: order.status,
-    customId: order.purchase_units[0]?.custom_id,
+    orderId: readOrderReference(purchaseUnit.custom_id, order.id),
+    amountCents: purchaseUnit.amount
+      ? toCents(Number(purchaseUnit.amount.value))
+      : undefined,
+    currency: purchaseUnit.amount?.currency_code,
+    capture: capture && {
+      id: capture.id,
+      status: capture.status,
+      isDeclined:
+        capture.status !== undefined &&
+        DECLINED_CAPTURE_STATUSES.includes(capture.status),
+      amountCents: toCents(capture.amount.value),
+    },
     payerEmail: payer?.email_address,
     payerName: payer?.name?.given_name ?? payer?.email_address,
     payerAddress: payerAddressComplete,
   };
   return parsedOrder;
+};
+
+const buildWebhookVerification = ({
+  webhookId,
+  body,
+  authAlgorithm,
+  certificateUrl,
+  transmissionId,
+  transmissionSignature,
+  transmissionTime,
+}: PayPalWebhookInput): string => {
+  const signature = JSON.stringify({
+    auth_algo: authAlgorithm,
+    cert_url: certificateUrl,
+    transmission_id: transmissionId,
+    transmission_sig: transmissionSignature,
+    transmission_time: transmissionTime,
+    webhook_id: webhookId,
+  });
+  return `${signature.slice(0, -1)},"webhook_event":${body}}`;
+};
+
+const isJson = (text: string): boolean => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch (error) {
+    if (error instanceof SyntaxError) return false;
+    throw error;
+  }
+};
+
+const parseRefund = (refundData: unknown): PayPalRefund => {
+  const { success, data: refund } = refundSchema.safeParse(refundData);
+  if (!success) {
+    throw new PayPalApiError('Unexpected PayPal refund response shape');
+  }
+
+  return {
+    id: refund.id,
+    status: refund.status,
+    amountCents: refund.amount && toCents(refund.amount.value),
+    customId: refund.custom_id,
+  };
 };
 
 export const paypal = {
@@ -203,12 +311,25 @@ export const paypal = {
       path: '/v2/checkout/orders',
       method: 'POST',
       body: buildOrderPayload(input),
+      paypalRequestId: `checkout-paypal-${input.orderId}`,
     });
 
     const { success, data: order } = createdOrderSchema.safeParse(createdOrder);
     if (!success) {
       throw new PayPalApiError('Unexpected PayPal create order response shape');
     }
+
+    await paypalRequest({
+      path: `/v2/checkout/orders/${order.id}`,
+      method: 'PATCH',
+      body: JSON.stringify([
+        {
+          op: 'replace',
+          path: "/purchase_units/@reference_id=='default'/custom_id",
+          value: buildOrderReference(input.orderId, order.id),
+        },
+      ]),
+    });
     return order.id;
   },
 
@@ -232,5 +353,50 @@ export const paypal = {
       paypalRequestId,
     });
     return parseOrder(capturedOrder);
+  },
+
+  async getRefund(refundId: string): Promise<PayPalRefund> {
+    const refundData = await paypalRequest({
+      path: `/v2/payments/refunds/${refundId}`,
+      method: 'GET',
+      body: '',
+    });
+    return parseRefund(refundData);
+  },
+
+  async refundCapture({
+    captureId,
+    amountCents,
+    refundId,
+    paypalRequestId,
+  }: PayPalRefundInput): Promise<PayPalRefund> {
+    const refundData = await paypalRequest({
+      path: `/v2/payments/captures/${captureId}/refund`,
+      method: 'POST',
+      body: JSON.stringify({
+        amount: toPayPalAmount(amountCents),
+        custom_id: refundId,
+      }),
+      paypalRequestId,
+    });
+    return parseRefund(refundData);
+  },
+
+  async isWebhookAuthentic(input: PayPalWebhookInput): Promise<boolean> {
+    if (!isJson(input.body)) return false;
+
+    const verification = await paypalRequest({
+      path: '/v1/notifications/verify-webhook-signature',
+      method: 'POST',
+      body: buildWebhookVerification(input),
+    });
+
+    const { success, data } = webhookVerificationSchema.safeParse(verification);
+    if (!success) {
+      throw new PayPalApiError(
+        'Unexpected PayPal webhook verification response shape',
+      );
+    }
+    return data.verification_status === 'SUCCESS';
   },
 };

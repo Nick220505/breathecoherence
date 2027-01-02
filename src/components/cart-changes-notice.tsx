@@ -4,18 +4,20 @@ import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { OrderItemName } from '@/components/order-item-name';
-import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { useCart } from '@/features/products/use-cart';
 import type { CartChange } from '@/features/products/validators';
 import { formatMoney } from '@/lib/money';
 
 interface CartChangesNoticeProps {
   onDismiss?: () => void;
+  className?: string;
 }
 
 export function CartChangesNotice({
   onDismiss,
+  className,
 }: Readonly<CartChangesNoticeProps>) {
   const t = useTranslations('CartChangesNotice');
   const locale = useLocale();
@@ -50,7 +52,7 @@ export function CartChangesNotice({
   if (cartChanges.length === 0) return null;
 
   return (
-    <Alert role="status">
+    <Alert role="status" className={className}>
       <AlertCircle />
       <AlertDescription className="text-foreground gap-2">
         <p className="font-medium">{t('title')}</p>

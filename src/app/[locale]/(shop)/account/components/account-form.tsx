@@ -2,20 +2,15 @@
 
 import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Check, Loader2, User } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
+import { MAX_NAME_LENGTH } from '@/features/auth/constants';
 import {
   updateProfileSchema,
   type UpdateProfile,
@@ -66,54 +61,37 @@ export function AccountForm({ name }: Readonly<AccountFormProps>) {
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <User className="h-4 w-4" />
-                {t('name')}
-              </FormLabel>
-              <FormControl>
-                <Input disabled={isPending} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <TextField
+        control={form.control}
+        name="name"
+        maxLength={MAX_NAME_LENGTH}
+        label={t('name')}
+        autoComplete="name"
+        disabled={isPending}
+      />
 
-        {feedback && (
-          <p
-            className={`flex items-center gap-2 rounded-md p-3 text-sm ${feedback === 'success' ? 'bg-green-500/10 text-green-700' : 'bg-red-500/10 text-red-600'}`}
-          >
-            {feedback === 'success' ? (
-              <>
-                <Check className="h-4 w-4" />
-                {t('success')}
-              </>
-            ) : (
-              <>
-                <AlertCircle className="h-4 w-4" />
-                {t('error')}
-              </>
-            )}
-          </p>
+      {feedback === 'success' && (
+        <p
+          role="status"
+          className="bg-success text-success-foreground flex items-center gap-2 rounded-lg p-3 text-sm"
+        >
+          <Check className="size-4" />
+          {t('success')}
+        </p>
+      )}
+      {feedback === 'error' && <FormError message={t('error')} />}
+
+      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('saving')}
+          </>
+        ) : (
+          t('save')
         )}
-
-        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t('saving')}
-            </>
-          ) : (
-            t('save')
-          )}
-        </Button>
-      </form>
-    </Form>
+      </Button>
+    </form>
   );
 }

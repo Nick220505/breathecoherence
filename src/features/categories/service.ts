@@ -1,7 +1,10 @@
 import 'server-only';
 
+import { cacheLife, cacheTag } from 'next/cache';
+
 import { translationService } from '@/features/translations/service';
 import type { TranslationConfig } from '@/features/translations/types';
+import { CATALOG_CACHE_TAG, expireCatalogCache } from '@/lib/catalog-cache';
 
 import { SLUGS_BY_DEFAULT_NAME } from './constants';
 import {
@@ -12,7 +15,7 @@ import {
 import { categoryRepository } from './repository';
 import type { Category } from './schema';
 import type { LocalizedCategory } from './types';
-import type { CreateCategory, UpdateCategory } from './validators';
+import type { CategoryInput } from './validators';
 
 const findFreeSlug = async (defaultName: string): Promise<string | null> => {
   const slug = SLUGS_BY_DEFAULT_NAME.get(defaultName);
@@ -44,6 +47,15 @@ export const categoryService = {
     return localizedCategories;
   },
 
+  async getAllCached(locale: string): Promise<LocalizedCategory[]> {
+    'use cache';
+    cacheLife('days');
+    cacheTag(CATALOG_CACHE_TAG);
+
+    const localizedCategories = await categoryService.getAll(locale);
+    return localizedCategories;
+  },
+
   async getCount(): Promise<number> {
     const categoryCount = await categoryRepository.count();
     return categoryCount;
@@ -61,7 +73,7 @@ export const categoryService = {
     return translatedCategory;
   },
 
-  async create(data: CreateCategory, locale: string): Promise<Category> {
+  async create(data: CategoryInput, locale: string): Promise<Category> {
     const { defaultLocaleData, translations } =
       await translationService.translateFields(
         data,
@@ -78,6 +90,7 @@ export const categoryService = {
     if (!newCategory) throw new CategoryNameAlreadyExistsError();
 
     await translationService.saveTranslations(newCategory.id, translations);
+    expireCatalogCache();
 
     const translatedCategory = await translationService.getTranslatedEntity(
       newCategory,
@@ -89,7 +102,7 @@ export const categoryService = {
 
   async update(
     id: string,
-    data: UpdateCategory,
+    data: CategoryInput,
     locale: string,
   ): Promise<Category> {
     const currentCategory = await this.getById(id, locale);
@@ -127,6 +140,7 @@ export const categoryService = {
     if (!updatedCategory) throw new CategoryNotFoundError();
 
     await translationService.saveTranslations(id, translations);
+    expireCatalogCache();
 
     const translatedCategory = await translationService.getTranslatedEntity(
       updatedCategory,
@@ -144,6 +158,7 @@ export const categoryService = {
 
     await categoryRepository.delete(id);
     await translationService.deleteTranslations(id, this.translationConfig);
+    expireCatalogCache();
 
     return translatedCategory;
   },

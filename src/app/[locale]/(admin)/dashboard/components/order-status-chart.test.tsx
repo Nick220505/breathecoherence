@@ -20,10 +20,6 @@ vi.mock('@/features/dashboard/service', () => ({
   },
 }));
 
-vi.mock('./order-status-pie-chart', () => ({
-  OrderStatusPieChart: () => <div data-testid="pie-chart">Chart</div>,
-}));
-
 describe('OrderStatusChart', () => {
   afterEach(() => {
     cleanup();
@@ -38,7 +34,9 @@ describe('OrderStatusChart', () => {
     render(component);
     expect(screen.getByText('status.pending')).toBeInTheDocument();
     expect(screen.getByText('status.paid')).toBeInTheDocument();
-    expect(screen.getByTestId('pie-chart')).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('listitem').map((item) => item.textContent),
+    ).toEqual(['status.pending5 (33.3%)', 'status.paid10 (66.7%)']);
     expect(screen.queryByText('noOrders')).not.toBeInTheDocument();
   });
 
@@ -50,6 +48,6 @@ describe('OrderStatusChart', () => {
     render(await OrderStatusChart());
 
     expect(screen.getByText('noOrders')).toBeInTheDocument();
-    expect(screen.queryByTestId('pie-chart')).not.toBeInTheDocument();
+    expect(screen.queryByRole('list')).not.toBeInTheDocument();
   });
 });

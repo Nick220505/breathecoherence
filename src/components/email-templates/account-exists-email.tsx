@@ -37,14 +37,14 @@ export async function AccountExistsEmail({
       <Section className="my-6 text-center">
         <Button
           href={loginUrl}
-          className="rounded-lg bg-purple-600 px-6 py-3 text-base font-medium text-white"
+          className="bg-brand-600 rounded-lg px-6 py-3 text-base font-medium text-white"
         >
           {t('login')}
         </Button>
       </Section>
       <Text className="text-base text-gray-600">
         {t('forgotPassword')}{' '}
-        <Link href={resetPasswordUrl} className="text-purple-600">
+        <Link href={resetPasswordUrl} className="text-brand-600">
           {t('resetPassword')}
         </Link>
       </Text>

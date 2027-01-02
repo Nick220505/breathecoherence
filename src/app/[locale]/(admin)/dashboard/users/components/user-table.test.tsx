@@ -29,6 +29,8 @@ describe('UserTable', () => {
       name: 'John Doe',
       email: 'john@example.com',
       role: 'USER',
+      banned: false,
+      banReason: null,
       createdAt: new Date('2024-01-01T10:00:00Z'),
       updatedAt: new Date('2024-01-01T10:00:00Z'),
     },
@@ -37,6 +39,8 @@ describe('UserTable', () => {
       name: 'Jane Smith',
       email: 'jane@example.com',
       role: 'ADMIN',
+      banned: false,
+      banReason: null,
       createdAt: new Date('2024-01-02T10:00:00Z'),
       updatedAt: new Date('2024-01-02T10:00:00Z'),
     },
@@ -68,7 +72,7 @@ describe('UserTable', () => {
     }
   });
 
-  test('renders edit and delete buttons for each user', () => {
+  test('renders the actions of each user', () => {
     render(<UserTable users={mockUsers} />);
 
     const buttons = screen.getAllByRole('button');
@@ -76,7 +80,30 @@ describe('UserTable', () => {
       (button) => button.querySelector('svg') !== null,
     );
 
-    expect(iconButtons.length).toBe(mockUsers.length * 2);
+    expect(iconButtons.length).toBe(mockUsers.length * 3);
+  });
+
+  test('shows who is suspended, why, and how to reactivate the account', () => {
+    render(
+      <UserTable
+        users={[
+          { ...mockUsers[0], banned: true, banReason: 'Left the team' },
+          mockUsers[1],
+        ]}
+      />,
+    );
+
+    const suspendedRow = screen.getByRole('row', { name: /John Doe/ });
+    const activeRow = screen.getByRole('row', { name: /Jane Smith/ });
+    expect(within(suspendedRow).getByText('suspended')).toBeInTheDocument();
+    expect(within(suspendedRow).getByText('Left the team')).toBeInTheDocument();
+    expect(
+      within(suspendedRow).getByRole('button', { name: 'reactivateTooltip' }),
+    ).toBeInTheDocument();
+    expect(within(activeRow).queryByText('suspended')).not.toBeInTheDocument();
+    expect(
+      within(activeRow).getByRole('button', { name: 'suspendTooltip' }),
+    ).toBeInTheDocument();
   });
 
   test('renders empty table when no users', () => {

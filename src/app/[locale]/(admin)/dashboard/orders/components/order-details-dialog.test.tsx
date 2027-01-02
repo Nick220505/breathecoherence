@@ -1,17 +1,20 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type {
-  LocalizedOrder,
-  LocalizedReturnRequest,
-} from '@/features/orders/types';
+import type { LocalizedOrder } from '@/features/orders/types';
+import type { OrderRefund } from '@/features/refunds/types';
+import type { LocalizedReturnRequest } from '@/features/returns/types';
 
 import { OrderDetailsDialog } from './order-details-dialog';
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'es',
-  useTranslations: () => (key: string, values?: Record<string, string>) =>
-    values ? `${key}:${Object.values(values).join(',')}` : key,
+  useTranslations: () =>
+    Object.assign(
+      (key: string, values?: Record<string, string>) =>
+        values ? `${key}:${Object.values(values).join(',')}` : key,
+      { has: () => true },
+    ),
 }));
 
 const mockFetch = vi.fn();
@@ -19,6 +22,8 @@ const mockFetch = vi.fn();
 type OrderDetails = Pick<
   LocalizedOrder,
   | 'id'
+  | 'status'
+  | 'reservedUntil'
   | 'paymentMethod'
   | 'customerName'
   | 'customerEmail'
@@ -33,10 +38,13 @@ type OrderDetails = Pick<
     'id' | 'productName' | 'essenceNames' | 'base' | 'quantity'
   >[];
   returnRequests: LocalizedReturnRequest[];
+  refunds: OrderRefund[];
 };
 
 const order: OrderDetails = {
   id: 'order-1',
+  status: 'PAID',
+  reservedUntil: null,
   paymentMethod: 'PHYSICAL',
   customerName: 'Casey Customer',
   customerEmail: 'casey@example.com',
@@ -46,6 +54,7 @@ const order: OrderDetails = {
   shippingZipCode: '33101',
   notes: 'Ring twice',
   returnRequests: [],
+  refunds: [],
   items: [
     {
       id: 'item-1',
@@ -96,6 +105,20 @@ describe('OrderDetailsDialog', () => {
     );
   });
 
+  test('shows until when an unpaid order is held', async () => {
+    renderDialog({ ...order, status: 'PENDING', reservedUntil: '2027-01-06' });
+
+    expect(await screen.findByText('reservedUntil')).toBeInTheDocument();
+    expect(screen.getByText('6 ene 2027')).toBeInTheDocument();
+  });
+
+  test('shows no deadline once the order is paid', async () => {
+    renderDialog({ ...order, status: 'PAID', reservedUntil: '2027-01-06' });
+
+    expect(await screen.findByText('Casey Customer')).toBeInTheDocument();
+    expect(screen.queryByText('reservedUntil')).not.toBeInTheDocument();
+  });
+
   test('lists the products with their units, base and essences', async () => {
     renderDialog(order);
 
@@ -142,6 +165,28 @@ describe('OrderDetailsDialog', () => {
     );
   });
 
+  test('shows the refunds of the order', async () => {
+    renderDialog({
+      ...order,
+      refunds: [
+        {
+          id: 'refund-1',
+          orderId: 'order-1',
+          amountCents: 2650,
+          status: 'SUCCEEDED',
+          failureReason: null,
+          createdAt: new Date('2026-01-03T12:00:00Z'),
+          provider: 'STRIPE',
+          isSent: true,
+        },
+      ],
+    });
+
+    expect(
+      await screen.findByText('refunded:provider.STRIPE'),
+    ).toBeInTheDocument();
+  });
+
   test('says when the customer left no notes', async () => {
     renderDialog({ ...order, notes: null });
 
@@ -151,6 +196,8 @@ describe('OrderDetailsDialog', () => {
   test('explains that older orders have no delivery details', async () => {
     renderDialog({
       id: 'order-1',
+      status: 'PENDING',
+      reservedUntil: null,
       paymentMethod: null,
       customerName: null,
       customerEmail: null,
@@ -161,6 +208,7 @@ describe('OrderDetailsDialog', () => {
       notes: null,
       items: [],
       returnRequests: [],
+      refunds: [],
     });
 
     expect(await screen.findAllByText('notRecorded')).toHaveLength(2);

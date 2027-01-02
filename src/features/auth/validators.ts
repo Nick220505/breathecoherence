@@ -1,12 +1,15 @@
 import { z } from 'zod';
 
 import {
+  MAX_NAME_LENGTH,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
   VERIFICATION_CODE_LENGTH,
 } from './constants';
 
+export const nameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH);
 const passwordSchema = z.string().min(MIN_PASSWORD_LENGTH);
+export const newPasswordSchema = passwordSchema.max(MAX_PASSWORD_LENGTH);
 const verificationCodeSchema = z.string().length(VERIFICATION_CODE_LENGTH);
 
 export const loginSchema = z.object({
@@ -16,9 +19,21 @@ export const loginSchema = z.object({
 
 export type Login = z.infer<typeof loginSchema>;
 
+export const twoStepCodeSchema = z.object({
+  code: z.string().trim().min(1),
+});
+
+export type TwoStepCode = z.infer<typeof twoStepCodeSchema>;
+
+export const currentPasswordSchema = z.object({
+  password: z.string().min(1),
+});
+
+export type CurrentPassword = z.infer<typeof currentPasswordSchema>;
+
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(1),
+    name: nameSchema,
     email: z.email(),
     password: passwordSchema,
     confirmPassword: passwordSchema,
@@ -30,9 +45,9 @@ export const registerSchema = z
 export type Register = z.infer<typeof registerSchema>;
 
 export const signUpSchema = z.object({
-  name: z.string().trim().min(1),
+  name: nameSchema,
   email: z.email(),
-  password: passwordSchema.max(MAX_PASSWORD_LENGTH),
+  password: newPasswordSchema,
 });
 
 export type SignUp = z.infer<typeof signUpSchema>;
@@ -42,6 +57,12 @@ export const signUpAnswerSchema = z.object({
 });
 
 export type SignUpAnswer = z.infer<typeof signUpAnswerSchema>;
+
+export const createdUserSchema = z.object({
+  user: z.object({ name: z.string(), email: z.email() }),
+});
+
+export type CreatedUser = z.infer<typeof createdUserSchema>;
 
 export const verifySchema = z.object({
   email: z.email(),

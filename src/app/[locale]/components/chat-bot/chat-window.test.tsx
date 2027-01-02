@@ -14,16 +14,6 @@ class ResizeObserverMock {
 }
 global.ResizeObserver = ResizeObserverMock;
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
-vi.mock('./animations', () => ({
-  chatBotVariants: {},
-}));
-
 vi.mock('./chat-header', () => ({
   ChatHeader: ({ onClose }: { onClose: () => void }) => (
     <div data-testid="chat-header">
@@ -33,15 +23,38 @@ vi.mock('./chat-header', () => ({
 }));
 
 vi.mock('./chat-messages', () => ({
-  ChatMessages: () => <div data-testid="chat-messages">Messages</div>,
+  ChatMessages: () => (
+    <div data-testid="chat-messages">
+      Messages <a href="#product">Product</a>
+    </div>
+  ),
 }));
 
 vi.mock('./chat-input', () => ({
   ChatInput: () => <div data-testid="chat-input">Input</div>,
 }));
 
+const renderWindow = ({ isSmallScreen = false } = {}) => {
+  vi.stubGlobal('matchMedia', () => ({ matches: isSmallScreen }));
+  const onClose = vi.fn();
+  const { result } = renderHook(() => useForm<ChatMessageForm>());
+  render(
+    <ChatWindow
+      form={result.current}
+      conversationId={0}
+      messages={[]}
+      isTyping={false}
+      onClose={onClose}
+      onNewConversation={vi.fn()}
+      onSubmit={vi.fn()}
+    />,
+  );
+  return { onClose, user: userEvent.setup() };
+};
+
 afterEach(() => {
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe('ChatWindow', () => {
@@ -52,7 +65,6 @@ describe('ChatWindow', () => {
   }> = [{ id: '1', content: 'Hello', role: 'user' }];
 
   test('renders chat window with all components', () => {
-    const messagesEndRef = { current: null };
     const { result } = renderHook(() => useForm<ChatMessageForm>());
 
     render(
@@ -61,7 +73,6 @@ describe('ChatWindow', () => {
         conversationId={0}
         messages={mockMessages}
         isTyping={false}
-        messagesEndRef={messagesEndRef}
         onClose={vi.fn()}
         onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
@@ -74,7 +85,6 @@ describe('ChatWindow', () => {
   });
 
   test('calls onClose when close button is clicked', async () => {
-    const messagesEndRef = { current: null };
     const onClose = vi.fn();
     const user = userEvent.setup();
     const { result } = renderHook(() => useForm<ChatMessageForm>());
@@ -85,7 +95,6 @@ describe('ChatWindow', () => {
         conversationId={0}
         messages={mockMessages}
         isTyping={false}
-        messagesEndRef={messagesEndRef}
         onClose={onClose}
         onNewConversation={vi.fn()}
         onSubmit={vi.fn()}
@@ -95,6 +104,35 @@ describe('ChatWindow', () => {
     const closeButton = screen.getAllByText('Close')[0];
     await user.click(closeButton);
 
-    expect(screen.getAllByText('Close')).toHaveLength(1);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  test('closes with the Escape key', async () => {
+    const { onClose, user } = renderWindow();
+
+    expect(screen.getByRole('dialog')).toHaveFocus();
+    await user.keyboard('a{Escape}');
+
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  test('gets out of the way when a phone opens a link', async () => {
+    const { onClose, user } = renderWindow({ isSmallScreen: true });
+
+    await user.click(screen.getByTestId('chat-messages'));
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('link', { name: 'Product' }));
+
+    await vi.waitFor(() =>
+      expect(onClose).toHaveBeenCalledExactlyOnceWith(false),
+    );
+  });
+
+  test('stays next to the page that a wide screen opens', async () => {
+    const { onClose, user } = renderWindow();
+
+    await user.click(screen.getByRole('link', { name: 'Product' }));
+
+    expect(onClose).not.toHaveBeenCalled();
   });
 });

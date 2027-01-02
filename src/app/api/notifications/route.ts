@@ -1,10 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { connection, NextRequest, NextResponse } from 'next/server';
 
-import { authService } from '@/features/auth/service';
-import { orderService } from '@/features/orders/service';
-import type { Notification } from '@/features/orders/types';
+import { requireUser } from '@/features/auth/request-user';
+import { notificationService } from '@/features/notifications/service';
+import type { Notification } from '@/features/notifications/types';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get notifications
@@ -13,28 +13,22 @@ import type { ErrorResponse } from '@/lib/types';
  * @openapi
  */
 export async function GET(request: NextRequest) {
+  await connection();
+
   try {
-    const session = await authService.getSession();
+    const user = await requireUser();
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    const notifications = await orderService.getNotifications(
-      session.user.id,
-      session.user.role,
+    const notifications = await notificationService.getForUser(
+      user.id,
+      user.role,
       getRequestLocale(request),
     );
 
     return NextResponse.json<Notification[]>(notifications);
   } catch (error) {
-    console.error('Error fetching notifications:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch notifications' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching notifications:',
+      message: 'Failed to fetch notifications',
+    });
   }
 }

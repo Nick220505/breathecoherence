@@ -1,7 +1,11 @@
 import type { Locale } from 'next-intl';
 
 import { getCartLineId, getProductUnits, reconcileCart } from './cart-lines';
-import { CART_STORAGE_KEY, CUSTOM_BLEND_PRICE_CENTS } from './constants';
+import {
+  CART_STORAGE_KEY,
+  CUSTOM_BLEND_IMAGE_PATH,
+  CUSTOM_BLEND_PRICE_CENTS,
+} from './constants';
 import type { CartItem, LocalizedProduct } from './types';
 import { storedCartSchema, type StoredCart } from './validators';
 
@@ -26,7 +30,11 @@ const readStoredCart = (): StoredCart => {
       ...storedCart,
       items: storedCart.items.map((item) =>
         item.customBlend
-          ? { ...item, priceCents: CUSTOM_BLEND_PRICE_CENTS }
+          ? {
+              ...item,
+              priceCents: CUSTOM_BLEND_PRICE_CENTS,
+              imageUrl: CUSTOM_BLEND_IMAGE_PATH,
+            }
           : item,
       ),
     };
@@ -38,18 +46,7 @@ const readStoredCart = (): StoredCart => {
 
 const writeStoredCart = (cart: StoredCart) => {
   try {
-    window.localStorage.setItem(
-      CART_STORAGE_KEY,
-      JSON.stringify({
-        ...cart,
-        items: cart.items.map((item) => ({
-          ...item,
-          imageBase64: item.imageBase64?.startsWith('data:')
-            ? null
-            : item.imageBase64,
-        })),
-      }),
-    );
+    window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
   } catch (error) {
     console.error('Failed to store the cart:', error);
   }
@@ -63,21 +60,14 @@ const setCurrentCart = (cart: StoredCart) => {
 const handleStorageChange = (event: StorageEvent) => {
   if (event.key !== null && event.key !== CART_STORAGE_KEY) return;
 
-  const knownImages = new Map(
-    getCart().items.map((item) => [getCartLineId(item), item.imageBase64]),
+  const knownLineIds = new Set(
+    getCart().items.map((item) => getCartLineId(item)),
   );
   const storedCart = readStoredCart();
-  setCurrentCart({
-    ...storedCart,
-    items: storedCart.items.map((item) => ({
-      ...item,
-      imageBase64:
-        item.imageBase64 ?? knownImages.get(getCartLineId(item)) ?? null,
-    })),
-  });
+  setCurrentCart(storedCart);
 
   const hasNewItems = storedCart.items.some(
-    (item) => !knownImages.has(getCartLineId(item)),
+    (item) => !knownLineIds.has(getCartLineId(item)),
   );
   if (hasNewItems && latestRefresh) void refreshCart(latestRefresh.locale);
 };

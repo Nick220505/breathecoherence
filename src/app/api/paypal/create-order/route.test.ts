@@ -1,16 +1,20 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  CheckoutTotalChangedError,
-  PayPalPaymentCreationFailedError,
-} from '@/features/checkout/errors';
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
+import { CheckoutTotalChangedError } from '@/features/orders/errors';
 import {
   ProductNotFoundError,
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 
 import { POST } from './route';
 
@@ -240,6 +244,10 @@ describe('PayPal Create Order API Route', () => {
   test.each([
     [new CheckoutTotalChangedError(), 409],
     [new ProductBaseRequiredError(), 400],
+    [new TaxAddressNotFoundError(), 400],
+    [new TaxCalculationFailedError(), 502],
+    [new TooManyRequestsError(), 429],
+    [new BotDetectedError(), 403],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createPayPalPayment).mockRejectedValue(error);
 

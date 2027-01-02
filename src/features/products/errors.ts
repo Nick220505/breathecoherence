@@ -5,6 +5,13 @@ export class ProductHasOrdersError extends Error {
   }
 }
 
+export class InvalidProductImageError extends Error {
+  constructor() {
+    super('The product image is not valid');
+    this.name = 'InvalidProductImageError';
+  }
+}
+
 export class ProductNotFoundError extends Error {
   constructor() {
     super('Product not found');

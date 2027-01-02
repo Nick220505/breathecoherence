@@ -1,17 +1,16 @@
 import { useState } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
-import { Form } from '@/components/ui/form';
-import { readProductImage } from '@/features/products/read-product-image';
 import type {
   ProductForm,
   ProductFormInput,
 } from '@/features/products/validators';
 
 import { ProductImageField } from './product-image-field';
+import { readProductImage } from './read-product-image';
 
 vi.mock('next-intl', () => ({ useTranslations: () => (key: string) => key }));
 
@@ -21,23 +20,23 @@ vi.mock('next/image', () => ({
   ),
 }));
 
-vi.mock('@/features/products/read-product-image', () => ({
+vi.mock('./read-product-image', () => ({
   readProductImage: vi.fn(),
 }));
 
 const ImageForm = () => {
   const form = useForm<ProductFormInput, unknown, ProductForm>({
-    defaultValues: { imageBase64: '' },
+    defaultValues: { image: '' },
   });
   const [isReadingImage, setIsReadingImage] = useState(false);
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <ProductImageField
         isReadingImage={isReadingImage}
         onReadingImageChange={setIsReadingImage}
       />
-    </Form>
+    </FormProvider>
   );
 };
 

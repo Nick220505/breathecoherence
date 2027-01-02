@@ -5,6 +5,20 @@ export class OrderEmailSendFailedError extends Error {
   }
 }
 
+export class TooManyReservationsError extends Error {
+  constructor() {
+    super('The customer reached the limit of open reservations');
+    this.name = 'TooManyReservationsError';
+  }
+}
+
+export class ReservationTooLargeError extends Error {
+  constructor() {
+    super('The order has too many units to reserve');
+    this.name = 'ReservationTooLargeError';
+  }
+}
+
 export class OrderNotFoundError extends Error {
   constructor() {
     super('Order not found');
@@ -26,37 +40,16 @@ export class OrderAlreadyProcessedError extends Error {
   }
 }
 
-export class ReturnRequestNotAllowedError extends Error {
+export class OrderCancelledError extends Error {
   constructor() {
-    super('A return can only be requested for a paid or shipped order');
-    this.name = 'ReturnRequestNotAllowedError';
+    super('This order was cancelled');
+    this.name = 'OrderCancelledError';
   }
 }
 
-export class ReturnRequestAlreadyExistsError extends Error {
+export class CheckoutTotalChangedError extends Error {
   constructor() {
-    super('A return request for this order is still waiting for review');
-    this.name = 'ReturnRequestAlreadyExistsError';
-  }
-}
-
-export class ReturnQuantityExceededError extends Error {
-  constructor() {
-    super('The request includes more units than the order can still return');
-    this.name = 'ReturnQuantityExceededError';
-  }
-}
-
-export class ReturnRequestNotFoundError extends Error {
-  constructor() {
-    super('Return request not found');
-    this.name = 'ReturnRequestNotFoundError';
-  }
-}
-
-export class ReturnRequestAlreadyResolvedError extends Error {
-  constructor() {
-    super('Return request has already been resolved');
-    this.name = 'ReturnRequestAlreadyResolvedError';
+    super('The total of the order changed');
+    this.name = 'CheckoutTotalChangedError';
   }
 }

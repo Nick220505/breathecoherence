@@ -1,14 +1,69 @@
 {
   "Footer": {
+    "description": "Sacred geometry, flower essences and therapeutic appointments.",
     "rights": "All rights reserved.",
-    "nav": {
-      "sacredGeometry": "Sacred Geometry",
-      "flowerEssences": "Flower Essences"
-    }
+    "shop": {
+      "title": "Store",
+      "all": "All products",
+      "sacredGeometry": "Sacred geometry",
+      "flowerEssences": "Flower essences",
+      "customBlend": "Custom blend"
+    },
+    "discover": {
+      "title": "Discover",
+      "aboutEssences": "About flower essences",
+      "appointments": "Appointments"
+    },
+    "account": {
+      "title": "Your account",
+      "profile": "My account",
+      "orders": "My orders"
+    },
+    "privacy": "Privacy"
   },
   "RegisterPage": {
     "title": "Create Account",
     "description": "Join our community"
+  },
+  "PrivacyPage": {
+    "title": "Privacy",
+    "metadataDescription": "What Breathe Coherence knows about you, who receives it and how to delete it.",
+    "introduction": "This page explains what we know about you when you use this site, why we need it and what you can do about it. We do not sell your data and we do not use it for advertising.",
+    "collected": {
+      "title": "What we save",
+      "account": "Your account: your name, your email, your language and your password, which is saved in a form that nobody can read.",
+      "orders": "Your orders: what you bought, the name, email and delivery address you gave us, your notes, your payments and your returns. We never see or save your card number.",
+      "appointments": "Your appointments: the date, the time and the therapist.",
+      "security": "Your sign-ins: the IP address and the browser of each open session, to protect your account."
+    },
+    "services": {
+      "title": "Who receives it",
+      "description": "We use other companies to run the site. Each one receives only what it needs for its work.",
+      "payments": "Stripe or PayPal, depending on how you pay: the amount, your name, your delivery address and, with Stripe, your email.",
+      "emails": "Resend: your email address and the messages that we send you.",
+      "hosting": "Vercel and Neon: the site and its database are on their servers. Vercel also sees the IP address of every visit.",
+      "chat": "Google: the messages that you write in the chat.",
+      "passwords": "Have I Been Pwned: a small piece of a coded version of a new password, to know if it was leaked. It cannot be used to find out your password."
+    },
+    "details": {
+      "chat": {
+        "title": "The chat assistant",
+        "description": "The assistant is an artificial intelligence from Google. It receives what you write and, if you are signed in, the number, the date and the status of your latest orders. We do not save the conversation. Please do not write health details, passwords or payment details in the chat."
+      },
+      "browser": {
+        "title": "Cookies and your browser",
+        "description": "We use only the cookies that the site needs: to keep you signed in, to protect your account and to remember your language. Your browser also saves your cart. Stripe and PayPal can use their own cookies when you pay."
+      },
+      "retention": {
+        "title": "How long we keep it",
+        "description": "A session is deleted after it ends, and the count of your chat messages after about a day. We keep your account until you delete it. We keep orders, payments and past appointments after that, because they are the records of the business."
+      }
+    },
+    "choices": {
+      "title": "What you can do",
+      "description": "In <account>My account</account> you can correct your name and email, and delete your account. When you delete it, your name, your email and your password are removed from it. The name, the email and the address written in your past orders stay in those orders."
+    },
+    "updated": "Last updated: December 28, 2026"
   },
   "LoginPage": {
     "title": "Sign In",
@@ -16,19 +71,13 @@
   },
   "RegisterForm": {
     "submit": "Create Account",
-    "creating": "Creating Account...",
+    "creating": "Creating Account",
     "name": "Name",
     "email": "Email",
     "password": "Password",
     "confirmPassword": "Confirm Password",
     "haveAccount": "Already have an account?",
     "login": "Sign in",
-    "placeholder": {
-      "name": "Enter your full name",
-      "email": "Enter your email",
-      "password": "Enter your password",
-      "confirmPassword": "Confirm your password"
-    },
     "error": "Registration failed. Please try again.",
     "validation": {
       "nameRequired": "Name is required",
@@ -42,20 +91,19 @@
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters",
       "PASSWORD_TOO_LONG": "Password is too long",
       "FAILED_TO_CREATE_USER": "We could not create your account. Please try again.",
-      "EmailNotSentError": "We could not send you the email to continue. Please try again in a few moments."
+      "EmailNotSentError": "We could not send you the email to continue. Please try again in a few moments.",
+      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so your account was not created. Turn off your ad blocker or try another browser."
     }
   },
   "LoginForm": {
     "submit": "Sign In",
-    "loading": "Signing In...",
+    "loading": "Signing In",
     "email": "Email",
     "password": "Password",
     "noAccount": "Don't have an account?",
     "register": "Sign up",
-    "placeholder": {
-      "email": "Enter your email",
-      "password": "Enter your password"
-    },
     "error": "Sign in failed. Please try again.",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
@@ -65,15 +113,46 @@
     "errors": {
       "INVALID_EMAIL_OR_PASSWORD": "Invalid email or password",
       "BANNED_USER": "Your account has been suspended. Please contact support.",
-      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments."
+      "EmailNotSentError": "We could not send you the email with the code. Please try again in a few moments.",
+      "TooManyRequestsError": "Too many attempts to sign in. Wait 15 minutes and try again, or reset your password."
+    }
+  },
+  "PasskeySignIn": {
+    "submit": "Staff: use a passkey",
+    "error": "We could not sign you in with a passkey. Try again or use your password.",
+    "errors": {
+      "PASSKEY_NOT_FOUND": "This passkey is no longer in any account. Use your password.",
+      "BANNED_USER": "This account is suspended."
+    }
+  },
+  "TwoStepCodeForm": {
+    "title": "Two-step sign-in",
+    "appDescription": "Enter the 6-digit code from your authenticator app.",
+    "backupDescription": "Enter one of the backup codes you saved. Each code works once.",
+    "appCode": "Code",
+    "backupCode": "Backup code",
+    "useBackup": "Use a backup code",
+    "useApp": "Use the app",
+    "submit": "Continue",
+    "loading": "Checking",
+    "cancel": "Back",
+    "codeRequired": "Enter the code.",
+    "error": "We could not check the code. Please try again.",
+    "errors": {
+      "INVALID_CODE": "That code is not correct.",
+      "INVALID_BACKUP_CODE": "That backup code is not correct or was already used.",
+      "INVALID_TWO_FACTOR_COOKIE": "Too much time has passed. Go back and sign in again.",
+      "TOO_MANY_ATTEMPTS_REQUEST_NEW_CODE": "Too many attempts. Go back and sign in again.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Too many attempts. Please try again later."
     }
   },
   "VerificationForm": {
     "title": "Verify your email",
     "description": "Enter the code sent to",
+    "code": "Verification code",
     "error": "Verification failed. Please try again.",
     "submit": "Verify Email",
-    "loading": "Verifying...",
+    "loading": "Verifying",
     "validation": {
       "emailInvalid": "Please enter a valid email address",
       "codeLength": "Verification code must be 6 digits"
@@ -85,8 +164,10 @@
     "errors": {
       "INVALID_OTP": "Invalid verification code",
       "OTP_EXPIRED": "The verification code has expired. Request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     },
+    "alreadyConfirmed": "This email was already confirmed. Sign in to continue.",
     "existingAccount": "If you already had an account with this email, we sent you instructions to sign in."
   },
   "ForgotPasswordPage": {
@@ -95,33 +176,31 @@
   },
   "ForgotPasswordForm": {
     "email": "Email",
-    "placeholder": {
-      "email": "Enter your email"
-    },
     "submit": "Send Reset Code",
-    "loading": "Sending...",
+    "loading": "Sending",
     "error": "We could not send the reset code. Please try again.",
     "rememberPassword": "Remember your password?",
     "login": "Sign in",
     "validation": {
       "emailInvalid": "Please enter a valid email address"
+    },
+    "errors": {
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so we did not send the code. Turn off your ad blocker or try another browser."
     }
   },
   "ResetPasswordPage": {
     "title": "Reset Password",
-    "description": "Choose a new password for your account"
+    "description": "Choose a new password for your account",
+    "loading": "Loading"
   },
   "ResetPasswordForm": {
     "codeSentTo": "If an account exists, we sent a code to",
     "code": "Reset code",
     "password": "New Password",
     "confirmPassword": "Confirm New Password",
-    "placeholder": {
-      "password": "Enter your new password",
-      "confirmPassword": "Confirm your new password"
-    },
     "submit": "Reset Password",
-    "loading": "Resetting...",
+    "loading": "Resetting",
     "success": "Your password was reset. You can now sign in.",
     "error": "We could not reset your password. Please try again.",
     "requestNewCode": "Request a new code",
@@ -136,7 +215,8 @@
       "OTP_EXPIRED": "The verification code has expired. Request a new one.",
       "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters",
-      "PASSWORD_TOO_LONG": "Password is too long"
+      "PASSWORD_TOO_LONG": "Password is too long",
+      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one."
     }
   },
   "ThemeToggle": {
@@ -163,13 +243,27 @@
     }
   },
   "StoreHeader": {
-    "title": "Our Products",
-    "categoryTitle": "{name} Collection",
-    "subtitle": "Discover our curated collection of sacred geometric forms and healing flower essences, designed to enhance your spiritual and emotional well-being."
+    "title": "Store",
+    "categoryTitle": "{name}",
+    "subtitle": "Sacred geometry figures and flower essences, with live availability.",
+    "categories": "Product categories",
+    "all": "All"
   },
   "StoreContent": {
+    "search": "Search by name or use",
+    "count": "{count, plural, one {# product} other {# products}}",
+    "results": "Products",
+    "sort": {
+      "label": "Sort by",
+      "recommended": "Recommended",
+      "priceAscending": "Price: low to high",
+      "priceDescending": "Price: high to low",
+      "name": "Name"
+    },
     "noProducts": "No products found",
-    "tryAdjusting": "Try adjusting your filters or check back later for new items."
+    "checkLater": "There is nothing here yet. Check back later.",
+    "tryAnotherSearch": "Try another word, or see everything again.",
+    "clearSearch": "Clear search"
   },
   "StockStatusBadge": {
     "outOfStock": "Out of stock",
@@ -178,19 +272,16 @@
   },
   "AddToCartButton": {
     "addToCart": "Add to Cart",
-    "addingToCart": "Adding to cart...",
     "outOfStock": "Out of stock",
     "maxQuantityReached": "Maximum quantity reached"
   },
   "CustomBlendCard": {
-    "title": "Create Your Custom Blend",
-    "subtitle": "Personalized Flower Essence",
-    "description": "Design your own unique blend of flower essences tailored to your specific needs. Select from our curated collection to create a personalized remedy that resonates with your journey.",
-    "cta": "Create Your Blend",
-    "imageAlt": "Custom blend bottle with flowers"
+    "title": "Create your own blend",
+    "description": "From two to seven essences in one bottle, in brandy or water.",
+    "cta": "Start blending"
   },
   "ProductCard": {
-    "viewDetails": "View Details"
+    "price": "Price:"
   },
   "ProductsPage": {
     "title": "Product Management"
@@ -199,24 +290,11 @@
     "addProduct": "Add Product"
   },
   "ProductsLoading": {
-    "title": "Product Management",
-    "addProduct": "Add Product",
-    "image": "Image",
-    "name": "Name",
-    "category": "Category",
-    "price": "Price",
-    "stock": "Stock",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At",
-    "actions": "Actions",
-    "minStock": "Minimum stock"
+    "title": "Product Management"
   },
   "DeleteProductDialog": {
     "deleteConfirmTitle": "Delete Product",
     "deleteConfirmDescription": "Are you sure you want to delete this product? This action cannot be undone.",
-    "cancel": "Cancel",
-    "deleting": "Deleting Product...",
-    "confirmDelete": "Delete",
     "deletedTitle": "Product Deleted",
     "deletedDescription": "The product \"{name}\" has been deleted successfully.",
     "error": "Failed to delete product. Please try again.",
@@ -242,30 +320,39 @@
       "doneDescription": "The product \"{name}\" is offered in the store again."
     }
   },
-  "CategoriesError": {
-    "title": "Something went wrong",
-    "message": "An error occurred while loading categories",
-    "retry": "Try again"
+  "ConfirmDeleteDialog": {
+    "cancel": "Cancel",
+    "deleting": "Deleting",
+    "confirmDelete": "Delete"
   },
   "DeleteCategoryDialog": {
     "deleteConfirmTitle": "Delete Category",
     "deleteConfirmDescription": "Are you sure you want to delete this category? This action cannot be undone.",
-    "cancel": "Cancel",
-    "deleting": "Deleting Category...",
-    "confirmDelete": "Delete",
     "deletedTitle": "Category Deleted",
     "deletedDescription": "The category \"{name}\" has been deleted successfully.",
     "error": "Failed to delete category. Please try again.",
     "CategoryNotFoundError": "Category not found. It may have been already deleted.",
     "CategoryHasProductsError": "This category has products and cannot be deleted."
   },
-  "CreateProductDialog": {
-    "addProduct": "Add Product",
-    "formDescription": "Form to add a new product",
-    "createdTitle": "Product Created",
-    "createdDescription": "The product \"{name}\" has been created successfully.",
-    "adding": "Creating product...",
-    "add": "Create",
+  "ProductFormDialog": {
+    "create": {
+      "title": "Add Product",
+      "description": "Form to add a new product",
+      "save": "Create",
+      "saving": "Creating product",
+      "savedTitle": "Product Created",
+      "savedDescription": "The product \"{name}\" has been created successfully.",
+      "error": "Failed to create product. Please try again."
+    },
+    "edit": {
+      "title": "Edit Product",
+      "description": "Form to edit an existing product",
+      "save": "Save Changes",
+      "saving": "Saving changes",
+      "savedTitle": "Product Updated",
+      "savedDescription": "The product \"{name}\" has been updated successfully.",
+      "error": "Failed to update product. Please try again."
+    },
     "cancel": "Cancel",
     "validation": {
       "name": "Name must be between 3 and 255 characters",
@@ -274,29 +361,8 @@
       "price": "Price must be between {minPrice} and {maxPrice}",
       "stock": "Stock must be a whole number between 0 and {maxStock, number}",
       "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
-      "imageBase64": "The image is not valid. Choose another one or remove it."
+      "image": "The image is not valid. Choose another one or remove it."
     },
-    "error": "Failed to create product. Please try again.",
-    "ProductNameAlreadyExistsError": "A product with this name already exists."
-  },
-  "EditProductDialog": {
-    "editProduct": "Edit Product",
-    "editFormDescription": "Form to edit an existing product",
-    "updatedTitle": "Product Updated",
-    "updatedDescription": "The product \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
-    "validation": {
-      "name": "Name must be between 3 and 255 characters",
-      "description": "Description must be at least 10 characters",
-      "categoryId": "Please select a category",
-      "price": "Price must be between {minPrice} and {maxPrice}",
-      "stock": "Stock must be a whole number between 0 and {maxStock, number}",
-      "minStock": "Minimum stock must be a whole number between 0 and {maxStock, number}",
-      "imageBase64": "The image is not valid. Choose another one or remove it."
-    },
-    "error": "Failed to update product. Please try again.",
     "ProductNotFoundError": "Product not found. It may have been deleted.",
     "ProductNameAlreadyExistsError": "A product with this name already exists.",
     "ProductStockChangedError": "The stock changed while you were editing this product. Close this window and open it again to see the current quantity."
@@ -318,14 +384,13 @@
       "stock": "0"
     },
     "noCategories": "There are no categories yet and every product needs one. An administrator must create the first one.",
-    "goToCategories": "Go to Categories",
-    "categoriesError": "Failed to load categories. Please try again."
+    "goToCategories": "Go to Categories"
   },
   "ProductImageField": {
     "image": "Product Image",
     "preview": "Image preview",
     "chooseFile": "Choose File",
-    "readingImage": "Processing image...",
+    "readingImage": "Processing image",
     "removeImage": "Remove Image",
     "help": "PNG, JPEG or WebP, up to {maxMegabytes} MB.",
     "invalidType": "This format is not allowed. Choose a PNG, JPEG or WebP image.",
@@ -356,7 +421,7 @@
     "backToStore": "Back to Store"
   },
   "FlowerEssencesPage": {
-    "title": "Understanding Flower Essences",
+    "title": "Understanding flower essences",
     "introduction": "Flower essences are natural preparations extracted from specific flowers in their natural habitat, carefully crafted to maintain their purity and energy. These essences are known for their ability to harmonize and balance our energetic body, acting as vibration and liquid consciousness.",
     "energy": {
       "title": "Energy & Vibration",
@@ -367,11 +432,16 @@
       "description": "Flower essences work in a subtle but profound way, facilitating connection with our emotions and fostering greater understanding and inner clarity. When using them, the harmonization of the body's energy centers is promoted, which can result in an overall improvement in emotional and mental state."
     },
     "benefits": "The use of flower essences is a natural and conscious way to work with our internal energies, allowing the flower's vibration to interweave with our own frequency, and guiding us towards a state of greater peace and balance.",
-    "cta": "Explore Our Flower Essences"
+    "cta": "See our flower essences",
+    "metadataDescription": "Learn what flower essences are, how they are prepared and how people use them.",
+    "store": "Store"
   },
   "DashboardPage": {
     "title": "Dashboard",
     "metadataDescription": "Manage your products and inventory"
+  },
+  "DashboardLoading": {
+    "title": "Dashboard"
   },
   "ReportsPage": {
     "title": "Financial Reports",
@@ -394,6 +464,10 @@
     "revenueByCategory": "Income by Category",
     "revenueByCategoryDescription": "Amounts before tax. Booked appointments are shown separately.",
     "salesHistory": "Sales History"
+  },
+  "ReportsLoading": {
+    "title": "Financial Reports",
+    "incomeAndTax": "Income and Tax"
   },
   "ReportPeriodForm": {
     "period": "Report period",
@@ -422,9 +496,6 @@
     "month": "Month",
     "appointments": "Appointments",
     "noAppointments": "No appointments booked in the last 12 months"
-  },
-  "ServiceDemandTooltip": {
-    "appointments": "{count, plural, one {# appointment} other {# appointments}}"
   },
   "MonthlyTotalsTable": {
     "tableLabel": "Income and tax by month",
@@ -455,13 +526,8 @@
     "noSales": "No sales in this period"
   },
   "AppointmentsCard": {
-    "upcoming": "Upcoming appointments (from today)",
+    "upcoming": "Upcoming appointments",
     "currentMonth": "Appointments this month"
-  },
-  "DashboardLayout": {
-    "openNavigation": "Open navigation menu",
-    "navigationTitle": "Navigation Menu",
-    "navigationDescription": "Admin panel navigation links"
   },
   "ProductsCard": {
     "productsLabel": "Products"
@@ -480,29 +546,38 @@
     "metadataDescription": "Complete your purchase securely with card, PayPal, or pay at our physical location."
   },
   "Checkout": {
-    "title": "Secure Checkout",
+    "title": "Checkout",
     "physicalOrderError": "We could not create your order. Please try again.",
-    "cardPaymentError": "We could not load the card payment form. Please try again or choose another payment method.",
+    "cardPaymentError": "We could not start your card payment, so you were not charged. Please try again or choose another payment method.",
+    "deliveryDetailsError": "We could not save your delivery details, so your card was not charged. Please try again.",
+    "OrderAlreadyProcessedError": "This order has already been processed. Check your orders before paying again.",
     "signInRequired": "Please sign in to your account to place your order.",
+    "taxError": "We could not calculate the sales tax, so you were not charged. Please try again in a moment.",
+    "TaxCalculationFailedError": "We could not calculate the sales tax, so you were not charged. Please try again in a moment.",
+    "TaxAddressNotFoundError": "We could not find this address, so we cannot calculate the sales tax. Check the street, the city and the ZIP code.",
     "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
     "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
     "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
     "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
-    "guest": {
-      "title": "Sign in to buy",
-      "description": "You need an account to pay. Your cart will be saved.",
-      "signIn": "Sign In",
-      "createAccount": "Create Account"
-    },
+    "TooManyReservationsError": "You already have {maxOrders} orders waiting for payment at our physical location. Pay for one of them or ask us to cancel it before you place another.",
+    "ReservationTooLargeError": "You can reserve up to {maxUnits} units per order to pay at our physical location. Reduce the quantity or pay online.",
+    "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again.",
     "validation": {
       "nameMin": "Name must be at least 2 characters",
       "emailInvalid": "Invalid email address",
       "addressMin": "Address must be at least 5 characters",
       "cityMin": "City must be at least 2 characters",
-      "stateMin": "State must be at least 2 characters",
+      "stateRequired": "Choose your state",
       "zipInvalid": "Invalid ZIP code (e.g., 12345 or 12345-6789)",
       "tooLong": "This text is too long"
-    }
+    },
+    "BotDetectedError": "We could not confirm that you are a person, so you were not charged. Turn off your ad blocker or try another browser."
+  },
+  "CheckoutGuestNotice": {
+    "title": "Sign in to buy",
+    "description": "You need an account to pay. Your cart will be saved.",
+    "signIn": "Sign In",
+    "createAccount": "Create Account"
   },
   "CheckoutEmptyCart": {
     "emptyCart": "Your Cart is Empty",
@@ -510,30 +585,42 @@
     "continueShopping": "Continue Shopping"
   },
   "CheckoutLoading": {
-    "title": "Secure Checkout"
+    "title": "Checkout"
   },
   "CheckoutOrderSummary": {
     "orderSummary": "Order Summary",
     "subtotal": "Subtotal",
-    "tax": "Florida sales tax (6%)",
-    "total": "Total"
+    "tax": "Sales tax",
+    "taxPending": "Calculated with your address",
+    "calculatingTax": "Calculating",
+    "totalBeforeTax": "Total before tax",
+    "total": "Total",
+    "quantity": "Quantity: {quantity}",
+    "showOrder": "Show order",
+    "hideOrder": "Hide order"
   },
   "CheckoutPaymentMethod": {
     "paymentMethod": "Payment Method",
-    "completeForm": "Please complete the form to proceed with payment",
+    "retryTax": "Try again",
     "cardPayment": "Card Payment",
     "paypal": "PayPal",
     "physicalPayment": "Pay at physical location",
-    "physicalPaymentDescription": "Place your order now and pay when you collect it at our physical location.",
-    "loadingPaymentForm": "Loading payment form...",
-    "retryCardPayment": "Try again",
     "placePhysicalOrder": "Place Order",
-    "placingPhysicalOrder": "Placing order..."
+    "placingPhysicalOrder": "Placing order",
+    "cardDescription": "Pay now with a debit or credit card.",
+    "paypalDescription": "Pay from your PayPal account.",
+    "physicalDescription": "Reserve now and pay when you collect it. We hold it for {days} days."
   },
   "ChatBot": {
-    "welcome": "Welcome to the Breathe Coherence assistant! 👋\n\nI can help you with:\n\n**Products**\n- Sacred Geometry products and Bach Flower Remedies\n- Product information, prices, and recommendations\n\n**Therapeutic appointments**\n- How to book and check open time slots in the appointment calendar\n- Appointments cost $50 USD and are paid in cash at the appointment\n\n**Physical location**\n- Customer service hours: 7:00–18:00 Eastern Time (Florida)\n\nHow can I help you today?",
+    "loadError": "We could not open the chat. Check your connection and try again."
+  },
+  "Chat": {
+    "welcome": "Welcome to the Breathe Coherence assistant!\n\nI can help you choose a product, find open appointment hours or check an order. What are you looking for?",
     "error": "We could not answer your message. Check your connection and try again.",
     "ChatProcessingError": "The assistant is temporarily unavailable. Please try again shortly.",
+    "ChatVisitorLimitError": "You have sent many messages in a short time. Please try again in an hour.",
+    "ChatVisitorDailyLimitError": "You have sent many messages today. Please try again tomorrow.",
+    "ChatDailyLimitError": "The assistant has answered as many messages as it can today. Please try again tomorrow.",
     "ProductFetchError": "We could not look up the products of the store. Please try again shortly."
   },
   "ChatHeader": {
@@ -549,12 +636,16 @@
   "ChatMessage": {
     "recommendedProducts": "Recommended Products:"
   },
+  "ChatMessages": {
+    "label": "Conversation",
+    "scrollToEnd": "Go to the latest message"
+  },
   "ProductRecommendation": {
     "viewDetails": "View Details",
     "outOfStock": "Out of stock"
   },
   "TypingIndicator": {
-    "typing": "Typing..."
+    "typing": "Typing"
   },
   "CategoriesPage": {
     "title": "Category Management"
@@ -572,54 +663,93 @@
     "deleteTooltip": "Delete category"
   },
   "CategoriesLoading": {
-    "title": "Category Management",
-    "name": "Name",
-    "description": "Description",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At"
+    "title": "Category Management"
   },
-  "CreateCategoryDialog": {
-    "addCategory": "Add Category",
-    "formDescription": "Form to add a new category",
+  "CategoryFormDialog": {
+    "create": {
+      "title": "Add Category",
+      "description": "Form to add a new category",
+      "save": "Create",
+      "saving": "Creating category",
+      "savedTitle": "Category Created",
+      "savedDescription": "The category \"{name}\" has been created successfully.",
+      "error": "Failed to create category. Please try again."
+    },
+    "edit": {
+      "title": "Edit Category",
+      "description": "Form to edit an existing category",
+      "save": "Save Changes",
+      "saving": "Saving changes",
+      "savedTitle": "Category Updated",
+      "savedDescription": "The category \"{name}\" has been updated successfully.",
+      "error": "Failed to update category. Please try again."
+    },
     "name": "Category Name",
     "description": "Description",
     "placeholder": {
       "name": "Enter category name",
       "description": "Enter category description"
     },
-    "createdTitle": "Category Created",
-    "createdDescription": "The category \"{name}\" has been created successfully.",
-    "adding": "Creating category...",
-    "add": "Create",
     "cancel": "Cancel",
     "validation": {
       "name": "Name must be between 3 and 255 characters",
       "description": "Description must be at least 10 characters"
     },
-    "error": "Failed to create category. Please try again.",
-    "CategoryNameAlreadyExistsError": "A category with this name already exists."
-  },
-  "EditCategoryDialog": {
-    "editCategory": "Edit Category",
-    "editFormDescription": "Form to edit an existing category",
-    "name": "Category Name",
-    "description": "Description",
-    "placeholder": {
-      "name": "Enter category name",
-      "description": "Enter category description"
-    },
-    "updatedTitle": "Category Updated",
-    "updatedDescription": "The category \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
-    "validation": {
-      "name": "Name must be between 3 and 255 characters",
-      "description": "Description must be at least 10 characters"
-    },
-    "error": "Failed to update category. Please try again.",
     "CategoryNotFoundError": "Category not found. It may have been deleted.",
     "CategoryNameAlreadyExistsError": "A category with this name already exists."
+  },
+  "TablePagination": {
+    "label": "Pages",
+    "previous": "Previous",
+    "next": "Next",
+    "position": "Page {page} of {pageCount}"
+  },
+  "ActivityPage": {
+    "title": "Activity",
+    "description": "Changes your team made to orders, refunds, products and accounts."
+  },
+  "ActivityLoading": {
+    "title": "Activity"
+  },
+  "ActivityTable": {
+    "empty": "There are no changes yet.",
+    "date": "Date",
+    "person": "Person",
+    "change": "Change",
+    "item": "Item",
+    "before": "Before",
+    "after": "After",
+    "order": "Order #{shortId}",
+    "account": "Account #{shortId}",
+    "units": "{count, plural, one {# unit} other {# units}}",
+    "actions": {
+      "ORDER_STATUS_CHANGED": "Order status",
+      "RETURN_REVIEWED": "Return or exchange reviewed",
+      "REFUND_RETRIED": "Refund sent again",
+      "REFUND_MARKED_AS_REFUNDED": "Refund made by hand",
+      "PRODUCT_CREATED": "Product created",
+      "PRODUCT_PRICE_CHANGED": "Price",
+      "PRODUCT_STOCK_CHANGED": "Stock",
+      "PRODUCT_DELETED": "Product deleted",
+      "USER_ROLE_CHANGED": "Role",
+      "USER_DELETED": "Account deleted",
+      "USER_SUSPENDED": "Account suspended",
+      "USER_REACTIVATED": "Account reactivated",
+      "USER_EMAIL_CHANGED": "Account email"
+    },
+    "values": {
+      "PENDING": "Pending",
+      "PAID": "Paid",
+      "SHIPPED": "Shipped",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled",
+      "APPROVED": "Approved",
+      "REJECTED": "Rejected",
+      "USER": "Customer",
+      "EMPLOYEE": "Employee",
+      "THERAPIST": "Therapist",
+      "ADMIN": "Admin"
+    }
   },
   "UsersPage": {
     "title": "User Management"
@@ -636,6 +766,9 @@
     "actions": "Actions",
     "editTooltip": "Edit user",
     "deleteTooltip": "Delete user",
+    "suspendTooltip": "Suspend account",
+    "reactivateTooltip": "Reactivate account",
+    "suspended": "Suspended",
     "roles": {
       "user": "Customer",
       "employee": "Employee",
@@ -644,55 +777,31 @@
     }
   },
   "UsersLoading": {
-    "title": "User Management",
-    "addUser": "Add User",
-    "name": "Name",
-    "email": "Email",
-    "role": "Role",
-    "createdAt": "Created At",
-    "updatedAt": "Updated At",
-    "actions": "Actions"
+    "title": "User Management"
   },
   "CreateUserDialog": {
     "addUser": "Add User",
-    "formDescription": "Form to add a new user",
-    "name": "User Name",
-    "email": "Email",
-    "password": "Password",
-    "role": "Role",
-    "placeholder": {
-      "name": "Enter user name",
-      "email": "Enter user email",
-      "password": "Enter password",
-      "role": "Select role"
-    },
+    "formDescription": "The person receives an email to create their own password.",
     "createdTitle": "User Created",
-    "createdDescription": "The user \"{name}\" has been created successfully.",
-    "adding": "Creating user...",
+    "createdDescription": "We sent {name} an email to create their password.",
+    "invitationNotSent": "We could not send the email to {name}. Ask them to create their password with \"Forgot your password?\" on the sign-in page.",
+    "adding": "Creating user",
     "add": "Create",
     "cancel": "Cancel",
-    "roles": {
-      "admin": "Admin",
-      "employee": "Employee",
-      "therapist": "Therapist",
-      "user": "Customer"
-    },
     "validation": {
       "nameMin": "Name must be at least 1 character",
       "emailInvalid": "Please enter a valid email",
-      "passwordMin": "Password must be at least 8 characters",
       "roleInvalid": "Please select a valid role"
     },
     "error": "Failed to create user. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
       "INVALID_EMAIL": "Please enter a valid email",
       "YOU_ARE_NOT_ALLOWED_TO_CREATE_USERS": "You are not allowed to create users."
     }
   },
-  "EditUserDialog": {
-    "editUser": "Edit User",
-    "editFormDescription": "Form to edit an existing user",
+  "UserFormFields": {
     "name": "User Name",
     "email": "Email",
     "role": "Role",
@@ -701,17 +810,21 @@
       "email": "Enter user email",
       "role": "Select role"
     },
-    "updatedTitle": "User Updated",
-    "updatedDescription": "The user \"{name}\" has been updated successfully.",
-    "editing": "Saving changes...",
-    "edit": "Save Changes",
-    "cancel": "Cancel",
     "roles": {
       "admin": "Admin",
       "employee": "Employee",
       "therapist": "Therapist",
       "user": "Customer"
-    },
+    }
+  },
+  "EditUserDialog": {
+    "editUser": "Edit User",
+    "editFormDescription": "Form to edit an existing user",
+    "updatedTitle": "User Updated",
+    "updatedDescription": "The user \"{name}\" has been updated successfully.",
+    "editing": "Saving changes",
+    "edit": "Save Changes",
+    "cancel": "Cancel",
     "validation": {
       "nameMin": "Name must be at least 1 character",
       "emailInvalid": "Please enter a valid email",
@@ -719,6 +832,7 @@
     },
     "error": "Failed to update user. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL": "A user with this email already exists.",
       "INVALID_EMAIL": "Please enter a valid email",
@@ -728,22 +842,55 @@
       "UserHasUpcomingAppointmentsError": "This person has upcoming appointments. You can change their role once they have been attended or cancelled."
     }
   },
+  "SuspendUserDialog": {
+    "title": "Suspend {name}",
+    "description": "The person is signed out and cannot sign in until you reactivate the account. Their orders and appointments are kept.",
+    "reason": "Reason (optional)",
+    "reasonHint": "Only administrators see it.",
+    "reasonTooLong": "The reason can have up to 200 characters.",
+    "cancel": "Cancel",
+    "suspend": "Suspend",
+    "suspending": "Suspending",
+    "suspendedTitle": "Account Suspended",
+    "suspendedDescription": "{name} can no longer sign in.",
+    "error": "Failed to suspend the account. Please try again.",
+    "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
+      "USER_NOT_FOUND": "User not found. It may have been deleted.",
+      "YOU_CANNOT_BAN_YOURSELF": "You cannot suspend your own account.",
+      "AdminRoleRequiredError": "You no longer have the Administrator role, so you cannot suspend accounts.",
+      "UserHasUpcomingAppointmentsError": "This person has upcoming appointments. You can suspend the account once they have been attended or cancelled."
+    }
+  },
+  "ReactivateUserDialog": {
+    "title": "Reactivate {name}",
+    "description": "The person will be able to sign in again with the same password and role.",
+    "cancel": "Cancel",
+    "reactivate": "Reactivate",
+    "reactivating": "Reactivating",
+    "reactivatedTitle": "Account Reactivated",
+    "reactivatedDescription": "{name} can sign in again.",
+    "error": "Failed to reactivate the account. Please try again.",
+    "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
+      "USER_NOT_FOUND": "User not found. It may have been deleted.",
+      "AdminRoleRequiredError": "You no longer have the Administrator role, so you cannot reactivate accounts."
+    }
+  },
   "DeleteUserDialog": {
     "deleteConfirmTitle": "Delete User",
     "deleteConfirmDescription": "Are you sure you want to delete this user? This action cannot be undone.",
-    "cancel": "Cancel",
-    "deleting": "Deleting User...",
-    "confirmDelete": "Delete",
     "deletedTitle": "User Deleted",
     "deletedDescription": "The user \"{name}\" has been deleted successfully.",
     "error": "Failed to delete user. Please try again.",
     "errors": {
+      "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
       "USER_NOT_FOUND": "User not found. It may have been deleted.",
       "YOU_CANNOT_REMOVE_YOURSELF": "You cannot delete your own account.",
-      "UserHasOrdersError": "This user has orders and cannot be deleted.",
+      "UserHasOrdersError": "This user has orders and cannot be deleted. You can suspend the account instead.",
       "UserHasUpcomingAppointmentsError": "This person has upcoming appointments and cannot be deleted.",
-      "UserHasAppointmentHistoryError": "This person has past appointments and cannot be deleted.",
-      "UserHasReviewedReturnsError": "This person reviewed return requests and cannot be deleted. If they should no longer access the dashboard, change their role to Customer."
+      "UserHasAppointmentHistoryError": "This person has past appointments and cannot be deleted. You can suspend the account instead.",
+      "UserHasReviewedReturnsError": "This person reviewed return requests and cannot be deleted. You can suspend the account instead."
     }
   },
   "OrderTable": {
@@ -780,27 +927,21 @@
     },
     "cancel": "Cancel",
     "update": "Update Status",
-    "updating": "Updating...",
+    "updating": "Updating",
     "updatedTitle": "Order Status Updated",
     "updatedDescription": "The status for order #{id} has been updated successfully.",
     "error": "Failed to update order status. Please try again.",
+    "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
     "OrderNotFoundError": "Order not found. It may have been deleted.",
     "OrderStatusTransitionError": "This order can no longer change to that status. We updated the table with its current status.",
     "InsufficientStockError": "There is not enough stock for this order. Add stock and then mark it as paid.",
-    "paidWithoutStockWarning": "The customer already paid for this order, but there is not enough stock. Add stock and mark it as paid, or refund the money in Stripe or PayPal and cancel it."
+    "paidWithoutStockWarning": "The customer already paid for this order, but there is not enough stock. Add stock and mark it as paid, or cancel it to refund the full amount."
   },
   "OrdersPage": {
     "title": "Order Management"
   },
   "OrdersLoading": {
-    "title": "Order Management",
-    "customerEmail": "Customer Email",
-    "total": "Total",
-    "status": "Status",
-    "createdAt": "Created At",
-    "actions": "Actions",
-    "paymentMethod": "Payment Method",
-    "itemCount": "Units"
+    "title": "Order Management"
   },
   "AdminDashboardLink": {
     "dashboard": "Dashboard"
@@ -813,7 +954,7 @@
     "subtotal": "Subtotal",
     "taxAtCheckout": "Tax is calculated at checkout.",
     "checkout": "Checkout",
-    "open": "Open cart"
+    "open": "{count, plural, =0 {Open cart} one {Open cart, # item} other {Open cart, # items}}"
   },
   "CartLine": {
     "decreaseQuantity": "Decrease quantity of {name}",
@@ -825,7 +966,8 @@
     "base": {
       "brandy": "Brandy",
       "water": "Water"
-    }
+    },
+    "unitPrice": "{price} each"
   },
   "CartChangesNotice": {
     "title": "Your cart changed",
@@ -838,10 +980,16 @@
     "dismiss": "Got it"
   },
   "CheckoutSuccess": {
+    "orderDetails": "Order Details",
+    "viewOrder": "View Order",
+    "viewAllOrders": "View All Orders",
+    "backToStore": "Back to Store"
+  },
+  "SuccessHeading": {
     "title": "Payment Completed!",
     "subtitle": "Thank you for your purchase. Your order has been processed successfully.",
     "physicalTitle": "Order Confirmed!",
-    "physicalSubtitle": "Your order is reserved. Pay when you collect it at our physical location.",
+    "physicalSubtitle": "Your order is reserved for {days} days. Pay when you collect it at our physical location.",
     "confirmingTitle": "Checking your payment",
     "confirmingSubtitle": "This only takes a moment.",
     "processingTitle": "Payment in Progress",
@@ -849,95 +997,67 @@
     "incompleteTitle": "Payment Not Completed",
     "incompleteSubtitle": "The payment was not completed and you have not been charged. Please place your order again from the store.",
     "unverifiedTitle": "We Could Not Confirm Your Order",
-    "unverifiedSubtitle": "Your payment may have gone through. Check your orders before you pay again.",
+    "unverifiedSubtitle": "Your payment may have gone through. Check your orders before you pay again."
+  },
+  "OrderReceiptDetails": {
     "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
-    "backToStore": "Back to Store",
-    "orderDetails": "Order Details",
     "orderId": "Order ID",
     "confirmationSent": "A confirmation has been sent to your email address.",
     "confirmationSending": "We are sending the confirmation to your email.",
     "confirmationNotSent": "We could not confirm that the email with your receipt was sent. You can see it at any time in \"View Order\".",
     "noOrderDetails": "No order details found.",
-    "viewOrder": "View Order",
-    "viewAllOrders": "View All Orders",
-    "continueShopping": "Continue Shopping",
-    "loadingDetails": "Loading order details...",
+    "loadingDetails": "Loading order details",
     "errorFetchingOrder": "Error fetching order details",
     "tryViewOrders": "Try viewing your orders in the account section.",
     "subtotal": "Subtotal",
-    "tax": "Florida sales tax (6%)",
+    "tax": "Sales tax",
     "totalAmount": "Total Amount",
     "status": "Status"
   },
   "CheckoutSuccessPage": {
-    "loading": "Loading..."
-  },
-  "CTASection": {
-    "title": "Ready to Begin Your Journey?",
-    "description": "Join us in exploring the intersection of sacred geometry and natural healing.",
-    "shop": "Shop Now",
-    "signin": "Sign In"
+    "loading": "Loading",
+    "title": "Order Confirmation"
   },
   "DashboardError": {
     "title": "Something went wrong!",
     "tryAgain": "Try again",
     "description": "An unexpected error occurred. Please try again."
   },
+  "CustomBlendLoading": {
+    "loading": "Loading"
+  },
   "CustomBlendForm": {
-    "title": "Create Your Custom Blend",
-    "subtitle": "Custom Flower Essence",
-    "description": "Design your own unique blend of up to 7 flower essences. Choose at least 2 essences to get started.",
+    "figureHint": "Your essences will appear here.",
+    "selected": "{count} of {max} essences",
+    "essences": {
+      "title": "Pick your essences",
+      "description": "At least two, up to seven."
+    },
+    "search": "Search by name or use",
+    "noResults": "No essence matches your search.",
     "whatsappHelp": "Need help choosing your essences? Contact us on WhatsApp for a personalized consultation.",
-    "learnMore": "Learn More About Flower Essences",
     "base": {
-      "label": "Choose Your Base",
       "brandy": "Brandy",
-      "water": "Water",
-      "placeholder": "Select a base"
+      "water": "Water"
     },
-    "essence": {
-      "label": "Essence {number}",
-      "outOfStock": "{name} (Out of stock)"
-    },
-    "addToCart": "Add Custom Blend to Cart",
-    "addingToCart": "Adding to cart...",
-    "selectOption": "Select an essence",
-    "skipOption": "None (optional)",
+    "addToCart": "Add blend to cart",
     "backToStore": "Back to Store",
-    "imageAlt": "Custom blend bottle with flowers",
     "cart": {
       "name": "Custom Blend ({essences})",
       "description": "Base: {base}, Essences: {essences}"
     },
     "notEnoughEssences": "There are not enough essences in stock to create a blend right now. Please try again later.",
-    "allUnitsInCart": "Your cart already has all the available units of one of these essences."
-  },
-  "FeaturesSection": {
-    "title": "Why Choose Us",
-    "geometry": {
-      "title": "Sacred Geometry",
-      "description": "Handcrafted geometric forms that embody universal patterns of creation."
-    },
-    "essences": {
-      "title": "Flower Essences",
-      "description": "Pure natural essences that promote emotional and spiritual well-being."
-    },
-    "harmony": {
-      "title": "Holistic Harmony",
-      "description": "The perfect blend of form and essence for complete spiritual alignment."
-    }
+    "allUnitsInCart": "Your cart already has all the available units of one of these essences.",
+    "added": "{name} is in your cart",
+    "viewCart": "View cart"
   },
   "HeroSection": {
-    "title": "Sacred Geometry & Healing Essences",
-    "subtitle": "Discover the perfect harmony between sacred geometric forms and the healing power of flower essences.",
-    "cta": "Explore Our Collection"
+    "title": "Sacred geometry and flower essences",
+    "subtitle": "Shapes to look at slowly, essences you can blend your own way, and one-hour appointments with a therapist.",
+    "shop": "Shop the collection",
+    "book": "Book an appointment"
   },
-  "LoginError": {
-    "signInError": "Sign In Error",
-    "tryAgainLater": "Please try again later",
-    "tryAgain": "Try Again"
-  },
-  "LoginLoading": {
+  "VerificationLoading": {
     "loading": "Loading"
   },
   "MobileMenu": {
@@ -945,69 +1065,76 @@
     "description": "Navigation links",
     "open": "Open menu"
   },
+  "NavigationCategories": {
+    "label": "Store categories"
+  },
   "NavigationItems": {
-    "appointments": "Therapeutic Appointments",
-    "error": {
-      "loadCategories": "Categories unavailable"
-    }
+    "store": "Store",
+    "appointments": "Appointments",
+    "label": "Main navigation"
   },
   "TherapeuticAppointmentsPage": {
     "title": "Therapeutic Appointments",
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00."
+  },
+  "AppointmentsContent": {
     "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
     "therapistDescription": "Check your agenda, block specific hours and define the hours you work each week.",
     "signInToBook": "<link>Sign in</link> to book one of the available hours.",
+    "setUpTwoSteps": "Set up two-step sign-in in <link>My account</link> to use the tools of the staff.",
     "empty": "There are no therapists with published hours yet."
   },
+  "AppointmentsLoading": {
+    "description": "Book a one-hour appointment from Monday to Friday, between 7:00 and 17:00.",
+    "loading": "Loading the available hours"
+  },
   "TherapistSchedule": {
-    "days": {
-      "1": "Monday",
-      "2": "Tuesday",
-      "3": "Wednesday",
-      "4": "Thursday",
-      "5": "Friday"
-    },
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
-    "available": "Available",
-    "unavailable": "Unavailable",
-    "occupied": "Occupied",
-    "timezone": "Appointment times use Eastern Time (Florida).",
-    "availabilityError": "Could not refresh availability. Booking is temporarily disabled.",
+    "availabilityError": "Could not refresh availability. Booking is temporarily disabled."
+  },
+  "BookingDialog": {
     "confirmTitle": "Confirm your appointment",
     "confirmDescription": "Review your appointment with {therapistName}.",
     "cashAppointmentFee": "Appointment fee: {price} USD",
     "cashPaymentOnly": "Pay in cash at the appointment. No online payment is needed.",
-    "confirming": "Confirming...",
+    "confirming": "Confirming",
     "confirm": "Confirm appointment",
     "cancel": "Cancel",
     "bookingConfirmed": "Your appointment has been confirmed.",
     "bookingError": "Could not book this appointment. Please try again.",
-    "slotUnavailable": "This time was just booked or is no longer available."
+    "slotUnavailable": "This time was just booked or is no longer available.",
+    "tooManyAppointments": "You already have {count} upcoming appointments. Attend or cancel one before you book another.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "TherapistAgenda": {
     "title": "My agenda",
     "description": "Select an appointment to see its details, or a free hour to block it. The agenda updates by itself.",
-    "view": "Agenda view",
-    "day": "Day",
-    "week": "Week",
-    "today": "Today",
     "previousDay": "Previous day",
     "nextDay": "Next day",
     "previousWeek": "Previous week",
     "nextWeek": "Next week",
     "appointmentCount": "{count, plural, =0 {No appointments} one {# appointment} other {# appointments}}",
-    "available": "Available",
-    "blocked": "Blocked",
-    "unavailable": "Unavailable",
     "loadError": "Could not refresh your agenda. The information may be out of date.",
     "blockSaved": "Hours blocked. Customers can no longer book them.",
     "blockRemoved": "Hours available again.",
     "blockNotAllowed": "These hours can no longer be blocked. They may have just been booked.",
     "blockError": "Could not update your agenda. Please try again."
   },
+  "AgendaToolbar": {
+    "view": "Agenda view",
+    "day": "Day",
+    "week": "Week",
+    "today": "Today"
+  },
+  "AgendaSlot": {
+    "available": "Available",
+    "blocked": "Blocked",
+    "unavailable": "Unavailable"
+  },
   "WeeklyScheduleForm": {
     "title": "My weekly hours",
-    "description": "Mark the hours you work every week, from Monday to Friday between 7:00 and 17:00. Appointments that are already booked do not change.",
+    "description": "Mark the hours you work every week, from Monday to Friday between 7:00 and 17:00. Select a day to change all its hours. Appointments that are already booked do not change.",
     "notSavedYet": "You have not published your hours yet. Review them and save so customers can book with you.",
     "days": {
       "1": "Monday",
@@ -1017,7 +1144,7 @@
       "5": "Friday"
     },
     "save": "Save weekly hours",
-    "saving": "Saving...",
+    "saving": "Saving",
     "saved": "Weekly hours saved.",
     "saveError": "Could not save your weekly hours. Please try again."
   },
@@ -1047,13 +1174,15 @@
     "title": "Order Details",
     "quantity": "Quantity",
     "subtotal": "Subtotal",
-    "tax": "Florida sales tax (6%)",
+    "tax": "Sales tax",
     "total": "Total",
     "paymentMethod": "Payment Method",
     "deliveryDetails": "Delivery Details",
     "notes": "Order Notes",
     "paymentIncomplete": "We have not registered any payment for this order. If you have just paid, wait a few minutes and reload the page. If you did not finish the purchase, you were not charged for this order.",
-    "paidWithoutStock": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you."
+    "reservedUntil": "Your items are reserved until {date}. Pay when you collect them at our physical location. After that day, the order is cancelled automatically.",
+    "paidWithoutStock": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
+    "orders": "Orders"
   },
   "RequestReturnButton": {
     "request": "Request a return or exchange",
@@ -1072,7 +1201,7 @@
     "reasonPlaceholder": "Describe the issue or reason for your request",
     "cancel": "Cancel",
     "submit": "Send request",
-    "submitting": "Sending...",
+    "submitting": "Sending",
     "requestedTitle": "Request sent",
     "error": "Could not send the request. Please try again.",
     "validation": {
@@ -1083,6 +1212,33 @@
     "ReturnRequestNotAllowedError": "Only paid or shipped orders can be returned or exchanged.",
     "ReturnRequestAlreadyExistsError": "This order already has a request waiting for review.",
     "ReturnQuantityExceededError": "You asked for more units than can still be returned. Reload the page to see how many are left."
+  },
+  "RefundList": {
+    "title": "Refunds",
+    "provider": {
+      "STRIPE": "Stripe",
+      "PAYPAL": "PayPal"
+    },
+    "refunded": "Refunded through {provider}",
+    "refundedByHand": "Refunded by hand",
+    "giveBackByHand": "There is no card or PayPal payment to refund. Give the money back by hand and then mark it here.",
+    "processing": "{provider} is processing the refund",
+    "unconfirmed": "{provider} has not confirmed the refund yet",
+    "rejected": "{provider} rejected the refund",
+    "reason": "Reason: {reason}",
+    "retry": "Try again",
+    "checkStatus": "Check status",
+    "markAsRefunded": "I gave the money back",
+    "completed": "The refund is complete.",
+    "error": "Could not update the refund. Please try again.",
+    "PasswordConfirmationRequiredError": "The change was not made, because it needs your password.",
+    "RefundNotFoundError": "This refund no longer exists.",
+    "RefundActionNotAllowedError": "This refund changed in the meantime. Close the order details and open them again."
+  },
+  "OrderRefunds": {
+    "title": "Refunds",
+    "sent": "Refund sent. Your bank may take a few days to show it.",
+    "inProgress": "We are processing this refund."
   },
   "ReturnRequestList": {
     "title": "Returns and exchanges",
@@ -1098,85 +1254,54 @@
     "units": "{quantity} ×"
   },
   "OrderDetailLoading": {
-    "backToOrders": "Back to Orders",
-    "title": "Order Details",
-    "quantity": "Quantity",
-    "total": "Total"
-  },
-  "OrdersError": {
-    "title": "Something went wrong",
-    "message": "An unexpected error occurred. Please try again.",
-    "retry": "Try Again"
+    "title": "Order Details"
   },
   "OrderHistoryPage": {
     "title": "Order History",
     "subtitle": "View and track your orders",
-    "guestOrderTitle": "Your Order",
-    "guestOrderSubtitle": "View details of your recent purchase",
     "noOrdersTitle": "No Orders Yet",
     "noOrdersMessage": "You haven't placed any orders yet. Start shopping to see your orders here.",
     "browseProducts": "Browse Products",
-    "orderId": "Order ID",
-    "date": "Date",
-    "status": "Status",
-    "total": "Total",
-    "actions": "Actions",
     "viewDetails": "View Details",
-    "paymentMethod": "Payment Method"
+    "itemCount": "{count, plural, one {# item} other {# items}}"
   },
   "OrderHistoryLoading": {
     "title": "Order History",
-    "subtitle": "View and track your orders",
-    "orderId": "Order ID",
-    "date": "Date",
-    "paymentMethod": "Payment Method",
-    "status": "Status",
-    "total": "Total",
-    "actions": "Actions"
+    "subtitle": "View and track your orders"
   },
   "PayPalPaymentButton": {
     "completeForm": "Please complete the form to proceed with payment",
-    "loading": "Loading PayPal...",
+    "loading": "Loading PayPal",
     "InsufficientStockError": "We received your payment, but an item sold out before we could confirm your order. Do not pay again. Contact us and we will help you.",
     "error": {
       "paymentFailed": "Your PayPal payment could not be processed. Please try again.",
+      "declined": "Your payment was declined and you were not charged. Try another card or payment method.",
       "unverified": "We could not confirm your order, but you may have been charged. Check your PayPal or card activity before you pay again.",
       "unavailable": "PayPal is unavailable right now. Please choose another payment method.",
       "signInRequired": "Please sign in to your account to place your order."
     },
     "createError": {
+      "TaxCalculationFailedError": "We could not calculate the sales tax, so you were not charged. Please try again in a moment.",
+      "TaxAddressNotFoundError": "We could not find this address, so we cannot calculate the sales tax. Check the street, the city and the ZIP code.",
       "InsufficientStockError": "There is not enough stock for one of the products in your cart. Please update your cart to continue.",
       "ProductNotFoundError": "One of the products in your cart is no longer available. Please remove it to continue.",
       "CheckoutTotalChangedError": "The price of your order changed. We updated your cart. Check the new total before you pay.",
-      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store."
+      "ProductBaseRequiredError": "A flower essence in your cart has no base. Remove it and add it again from the store.",
+      "TooManyRequestsError": "You tried to pay too many times, so you were not charged. Please wait an hour and try again.",
+      "BotDetectedError": "We could not confirm that you are a person, so you were not charged. Turn off your ad blocker or try another browser."
     }
   },
-  "ProductDetails": {
-    "backToStore": "Back to Store",
-    "selectOption": "Select an option",
-    "base": {
-      "label": "Base",
-      "brandy": "Brandy",
-      "water": "Water"
-    },
-    "outOfStock": "Out of stock"
-  },
-  "ProductsError": {
-    "title": "Something went wrong",
-    "message": "An unexpected error occurred. Please try again.",
-    "retry": "Try Again"
-  },
-  "RegisterError": {
-    "errorOccurred": "Registration Error",
-    "tryAgainLater": "Please try again later",
-    "tryAgain": "Try Again"
-  },
-  "RegisterLoading": {
+  "ProductLoading": {
     "loading": "Loading"
+  },
+  "ProductDetails": {
+    "learnMore": "New to essences? <link>Read what they are</link>.",
+    "createBlend": "Want to combine several? <link>Create your own blend</link>.",
+    "illustration": "Illustration, not a photo of the product."
   },
   "ShippingFormFields": {
     "shippingInfo": "Shipping Information",
-    "orderNotes": "Order Notes",
+    "orderNotes": "Order Notes (optional)",
     "name": "Full Name *",
     "email": "Email *",
     "address": "Address *",
@@ -1184,14 +1309,9 @@
     "city": "City *",
     "zipCode": "Zip Code *",
     "placeholder": {
-      "name": "Enter your full name",
-      "email": "Enter your email address",
-      "address": "Enter your shipping address",
-      "state": "Select a State",
-      "city": "Enter your city",
-      "zipCode": "Enter the ZIP code",
-      "orderNotes": "Notes about your order, e.g. special notes for delivery"
-    }
+      "state": "Select a State"
+    },
+    "requiredHint": "Fields marked with * are required."
   },
   "SidebarNav": {
     "dashboard": "Dashboard",
@@ -1199,10 +1319,9 @@
     "categories": "Categories",
     "orders": "Orders",
     "reports": "Reports",
-    "users": "Users"
-  },
-  "SidebarHeader": {
-    "panel": "Dashboard"
+    "users": "Users",
+    "activity": "Activity",
+    "label": "Dashboard navigation"
   },
   "UserMenu": {
     "signout": "Sign Out",
@@ -1211,15 +1330,42 @@
     "login": "Sign In",
     "register": "Create Account",
     "open": "Open user menu",
-    "signoutError": "We could not sign you out and your session is still open. Please try again."
+    "signoutError": "We could not sign you out and your session is still open. Please try again.",
+    "openGuest": "Sign in or create an account"
+  },
+  "AppointmentNotice": {
+    "new": "New",
+    "appointmentNoticeDate": "Notice from {date}",
+    "appointmentCashPayment": "Appointment fee: {price} USD. Pay in cash at the appointment.",
+    "appointmentRescheduledFrom": "Previously: {date} at {time}",
+    "viewAppointments": "View appointments"
+  },
+  "AppointmentNoticeText": {
+    "appointmentEvent": {
+      "booked": "Appointment with {person} was booked.",
+      "cancelled": "Appointment with {person} was cancelled.",
+      "rescheduled": "Appointment with {person} was rescheduled.",
+      "reminder": "Reminder of your appointment with {person} at {time}.",
+      "reminderToday": "You have an appointment with {person} today at {time}.",
+      "reminderTomorrow": "You have an appointment with {person} tomorrow at {time}."
+    }
+  },
+  "LowStockNotice": {
+    "lowStock": "{product} has reached the minimum stock level.",
+    "lowStockQuantity": "Available stock: {stock} · Minimum: {minStock}",
+    "viewProducts": "View products",
+    "resolveLowStock": "Mark inventory alert as resolved"
   },
   "NotificationBell": {
     "open": "Open notifications",
     "title": "Notifications",
-    "description": "Your most recent notices",
+    "description": "Your most recent notices"
+  },
+  "NotificationList": {
     "empty": "You have no notifications.",
-    "new": "New",
-    "appointmentNoticeDate": "Notice from {date}",
+    "loadError": "Notifications could not be loaded. We will try again in a few seconds."
+  },
+  "OrderNotice": {
     "orderTitle": "Order #{id}",
     "orderStatus": {
       "pending": "Pending",
@@ -1229,22 +1375,17 @@
       "cancelled": "Cancelled"
     },
     "paidWithoutStock": "Paid, out of stock",
-    "unfulfilledPayment": "We received the payment for order #{id} from {customer}, but there is not enough stock.",
-    "viewOrder": "View order",
-    "viewOrders": "View orders",
-    "viewProducts": "View products",
-    "resolveLowStock": "Mark inventory alert as resolved",
-    "lowStock": "{product} has reached the minimum stock level.",
-    "lowStockQuantity": "Available stock: {stock} · Minimum: {minStock}",
+    "viewOrder": "View order"
+  },
+  "RefundNotice": {
+    "refundByHand": "Give {amount} back by hand for order #{id}, then mark it in the order details.",
+    "unfinishedRefund": "The refund of {amount} for order #{id} is not complete. Open the order details to finish it.",
+    "viewOrders": "View orders"
+  },
+  "ReturnRequestNotice": {
     "requestTitle": {
       "RETURN": "{customer} requested a return of products from order #{id}.",
       "EXCHANGE": "{customer} requested an exchange of products from order #{id}."
-    },
-    "units": "{quantity} ×",
-    "reason": "Reason: {reason}",
-    "approvalEffect": {
-      "RETURN": "If you approve, these units go back to the inventory.",
-      "EXCHANGE": "If you approve, the inventory does not change: one unit comes in and another of the same product goes out."
     },
     "requestStatus": {
       "RETURN": "Return request for order #{id}: {status}",
@@ -1255,39 +1396,53 @@
       "approved": "Approved",
       "rejected": "Declined"
     },
-    "appointmentEvent": {
-      "booked": "Appointment with {person} was booked.",
-      "cancelled": "Appointment with {person} was cancelled.",
-      "rescheduled": "Appointment with {person} was rescheduled.",
-      "reminder": "Reminder of your appointment with {person} at {time}.",
-      "reminderToday": "You have an appointment with {person} today at {time}.",
-      "reminderTomorrow": "You have an appointment with {person} tomorrow at {time}."
+    "units": "{quantity} ×",
+    "reason": "Reason: {reason}",
+    "approvalRefund": "If you approve, these units go back to the inventory and the customer gets {amount} back. Card and PayPal payments are refunded right away.",
+    "approvalEffect": {
+      "RETURN": "If you approve, these units go back to the inventory.",
+      "EXCHANGE": "If you approve, the inventory does not change: one unit comes in and another of the same product goes out."
     },
-    "appointmentCashPayment": "Appointment fee: {price} USD. Pay in cash at the appointment.",
-    "appointmentRescheduledFrom": "Previously: {date} at {time}",
-    "viewAppointments": "View appointments",
     "approve": "Approve",
     "reject": "Decline",
-    "processing": "Processing...",
+    "processing": "Processing",
+    "viewOrder": "View order",
     "approvedToast": "Return approved. The units are back in the inventory.",
     "exchangeApprovedToast": "Exchange approved. The inventory did not change.",
+    "refundSentToast": "Return approved. {amount} is on its way back to the customer.",
+    "refundByHandToast": "Return approved. Give {amount} back to the customer by hand and mark it in the order details.",
+    "refundFailedToast": "Return approved, but the refund of {amount} did not go through. Try again from the order details.",
     "rejectedToast": "Request declined.",
     "alreadyReviewed": "Someone else already reviewed this request. We updated the list.",
     "error": "Could not update notifications. Please try again.",
-    "loadError": "Notifications could not be loaded. We will try again in a few seconds."
+    "PasswordConfirmationRequiredError": "The change was not made, because it needs your password."
+  },
+  "UnfulfilledPaymentNotice": {
+    "unfulfilledPayment": "We received the payment for order #{id} from {customer}, but there is not enough stock.",
+    "viewOrders": "View orders"
   },
   "CustomerAppointments": {
     "title": "My appointments",
     "description": "Manage your upcoming therapeutic appointments.",
-    "appointmentCount": "{count, plural, one {# upcoming appointment} other {# upcoming appointments}}",
     "empty": "You do not have any upcoming appointments.",
-    "book": "Book an appointment",
+    "book": "Book an appointment"
+  },
+  "AppointmentCard": {
     "reschedule": "Reschedule",
-    "cancel": "Cancel",
+    "cancel": "Cancel"
+  },
+  "CancelAppointmentDialog": {
     "cancelTitle": "Cancel appointment",
     "cancelDescription": "Are you sure you want to cancel this appointment?",
     "keepAppointment": "Keep appointment",
     "confirmCancel": "Confirm cancellation",
+    "slotUnavailable": "That time is no longer available. Choose another time.",
+    "saving": "Saving",
+    "cancelled": "Appointment cancelled.",
+    "changeError": "Could not update the appointment. Please try again.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
+  },
+  "RescheduleAppointmentDialog": {
     "rescheduleTitle": "Reschedule appointment",
     "rescheduleDescription": "Choose a future available date and time.",
     "date": "Date",
@@ -1295,66 +1450,121 @@
     "chooseTime": "Choose a time",
     "invalidDate": "Select a valid appointment date.",
     "noAvailableTimes": "No available times for this date.",
-    "loadingAvailability": "Checking availability...",
+    "loadingAvailability": "Checking availability",
     "availabilityError": "Could not check availability. Try again.",
     "slotUnavailable": "That time is no longer available. Choose another time.",
     "confirmReschedule": "Confirm new time",
     "close": "Close",
-    "saving": "Saving...",
-    "cancelled": "Appointment cancelled.",
+    "saving": "Saving",
     "rescheduled": "Appointment rescheduled.",
-    "changeError": "Could not update the appointment. Please try again."
+    "changeError": "Could not update the appointment. Please try again.",
+    "tooManyRequests": "You changed your appointments too many times today. Please try again tomorrow or contact us."
   },
   "AccountPage": {
     "title": "My account",
     "welcome": "Welcome back, {name}",
     "description": "Manage your appointments, personal details, and account security in one place.",
-    "quickLinks": "Account sections",
-    "appointmentsLink": "Appointments",
-    "appointmentsHint": "View or change upcoming visits",
-    "profileLink": "Personal details",
-    "profileHint": "Keep your profile up to date",
-    "emailLink": "Email address",
-    "emailHint": "Manage your sign-in email",
-    "securityLink": "Password & security",
-    "securityHint": "Keep your account protected",
     "profileTitle": "Personal details",
     "profileDescription": "Update the name associated with your account.",
     "emailTitle": "Email address",
     "emailDescription": "Change the email address you use to sign in.",
     "passwordTitle": "Password",
-    "passwordDescription": "Update your password. Other devices will be signed out."
+    "passwordDescription": "Update your password. Other devices will be signed out.",
+    "twoStepTitle": "Two-step sign-in",
+    "twoStepDescription": "Besides your password, sign in with a code from an app on your phone.",
+    "deleteTitle": "Delete your account",
+    "deleteDescription": "Close your account and remove your personal details from it.",
+    "passkeysTitle": "Passkeys",
+    "passkeysDescription": "Sign in with your fingerprint, your face or the PIN of your device. A fake site cannot steal it."
+  },
+  "AccountLoading": {
+    "title": "My account"
   },
   "AccountForm": {
     "name": "Name",
     "save": "Save changes",
-    "saving": "Saving...",
+    "saving": "Saving",
     "success": "Your account was updated successfully.",
     "error": "We could not update your account. Please try again.",
     "validation": {
       "nameRequired": "Name is required."
     }
   },
+  "DeleteAccount": {
+    "open": "Delete account",
+    "title": "Delete your account?",
+    "description": "You will not be able to sign in or see your orders again, and this cannot be undone. We keep the records of your purchases and past appointments. Write your password to confirm.",
+    "password": "Password",
+    "passwordRequired": "Enter your password.",
+    "cancel": "Cancel",
+    "confirm": "Delete account",
+    "deleting": "Deleting",
+    "error": "We could not delete your account. Please try again.",
+    "errors": {
+      "IncorrectPasswordError": "Your password is incorrect.",
+      "TooManyRequestsError": "Too many attempts. Wait a few minutes and try again.",
+      "UserHasOpenOrdersError": "You have an order or a return in progress. You can delete your account when it is finished.",
+      "UserHasUpcomingAppointmentsError": "You have an upcoming appointment. Cancel it first, or delete your account after it.",
+      "StaffAccountDeletionError": "Members of the staff cannot delete their own account. Ask an administrator."
+    }
+  },
+  "Passkeys": {
+    "empty": "You have no passkeys yet.",
+    "unnamed": "Passkey",
+    "createdAt": "Added on {date}",
+    "add": "Add a passkey",
+    "added": "The passkey was saved. You can use it the next time you sign in.",
+    "error": "The passkey was not saved. Please try again.",
+    "errors": {
+      "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED": "This device already has a passkey for your account.",
+      "PasswordConfirmationRequiredError": "The passkey was not saved, because it needs your password.",
+      "TwoStepSetupRequiredError": "Set up two-step sign-in first."
+    }
+  },
+  "RemovePasskey": {
+    "label": "Remove {name}",
+    "title": "Remove this passkey?",
+    "description": "You will not be able to sign in with it again. Delete it from your device too.",
+    "success": "The passkey was removed.",
+    "error": "The passkey was not removed. Please try again.",
+    "unnamed": "Passkey"
+  },
   "ChangeEmailForm": {
     "email": "New email",
-    "description": "We'll send a confirmation code to the new address.",
+    "description": "To protect your account, we'll first send a code to your current email and then another one to the new address.",
     "submit": "Send code",
-    "sending": "Sending...",
+    "sending": "Sending",
     "error": "We could not start the email change. Please try again.",
     "validation": {
       "emailInvalid": "Enter a valid email address.",
       "sameEmail": "This is already your email address."
     },
     "errors": {
-      "INVALID_EMAIL": "Enter a valid email address.",
-      "SESSION_NOT_FRESH": "For your security, sign in again before changing your email."
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
+    }
+  },
+  "ConfirmCurrentEmailForm": {
+    "code": "Code sent to your current email",
+    "description": "Enter the code we sent to {email} to confirm that the change is yours.",
+    "submit": "Continue",
+    "confirming": "Confirming",
+    "cancel": "Cancel",
+    "error": "We could not confirm your current email. Please try again.",
+    "validation": {
+      "codeLength": "The code must be 6 digits."
+    },
+    "errors": {
+      "INVALID_OTP": "Invalid confirmation code.",
+      "OTP_EXPIRED": "The confirmation code has expired. Request a new one.",
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
+      "TooManyRequestsError": "We already sent several codes to this email. Use the last one, or wait an hour and try again."
     }
   },
   "ConfirmEmailChangeForm": {
     "code": "Confirmation code",
     "description": "If the address is available, we sent a code to {newEmail}. If it does not arrive, check that it is spelled correctly or use another one.",
     "submit": "Confirm email",
-    "confirming": "Confirming...",
+    "confirming": "Confirming",
     "cancel": "Cancel",
     "success": "Your email address was updated.",
     "error": "We could not update your email. Please try again.",
@@ -1364,8 +1574,7 @@
     "errors": {
       "INVALID_OTP": "Invalid confirmation code.",
       "OTP_EXPIRED": "The confirmation code has expired. Request a new one.",
-      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code.",
-      "SESSION_NOT_FRESH": "For your security, sign in again before changing your email."
+      "TOO_MANY_ATTEMPTS": "Too many attempts. Request a new code."
     }
   },
   "ChangePasswordForm": {
@@ -1373,7 +1582,7 @@
     "newPassword": "New password",
     "confirmPassword": "Confirm new password",
     "submit": "Update password",
-    "saving": "Updating...",
+    "saving": "Updating",
     "success": "Your password was updated.",
     "error": "We could not update your password. Please try again.",
     "validation": {
@@ -1386,24 +1595,75 @@
       "INVALID_PASSWORD": "Your current password is incorrect.",
       "PASSWORD_TOO_SHORT": "Password must be at least 8 characters.",
       "PASSWORD_TOO_LONG": "Password is too long.",
-      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Your account does not have a password yet."
+      "CREDENTIAL_ACCOUNT_NOT_FOUND": "Your account does not have a password yet.",
+      "PASSWORD_COMPROMISED": "This password appears in a public data leak. Please choose another one."
     }
   },
-  "UsersError": {
-    "title": "Something went wrong",
-    "message": "An unexpected error occurred. Please try again.",
-    "retry": "Try Again"
+  "TwoStepSignIn": {
+    "required": "Set it up to use the tools of the staff. It protects the orders, the appointments and the data of the customers.",
+    "enabled": "Two-step sign-in is on.",
+    "disabled": "Two-step sign-in is off.",
+    "enable": "Set up",
+    "newCodes": "New backup codes",
+    "disable": "Turn off",
+    "enableHint": "Enter your password to start.",
+    "newCodesHint": "The codes you saved before will stop working.",
+    "disableHint": "To change your phone, turn it off and set it up again. You cannot use the tools of the staff while it is off.",
+    "enabledSuccess": "Two-step sign-in is on. Your other devices were signed out.",
+    "disabledSuccess": "Two-step sign-in is off."
+  },
+  "PasswordConfirmationDialog": {
+    "title": "Confirm that it is you",
+    "description": "This change needs your password again. You will not be asked for it for the next 15 minutes.",
+    "password": "Password",
+    "passwordRequired": "Enter your password.",
+    "cancel": "Cancel",
+    "checking": "Checking",
+    "confirm": "Confirm",
+    "error": "We could not check your password. Please try again.",
+    "IncorrectPasswordError": "Your password is incorrect.",
+    "TooManyRequestsError": "Too many attempts. Wait a few minutes and try again."
+  },
+  "CurrentPasswordForm": {
+    "password": "Current password",
+    "submit": "Continue",
+    "loading": "Checking",
+    "cancel": "Cancel",
+    "passwordRequired": "Enter your password.",
+    "error": "We could not complete the change. Please try again.",
+    "errors": {
+      "INVALID_PASSWORD": "Your current password is incorrect."
+    }
+  },
+  "AuthenticatorSetup": {
+    "scan": "Scan this image with an authenticator app, such as Google Authenticator or 1Password.",
+    "imageLabel": "QR code for the authenticator app",
+    "manual": "If you cannot scan it, enter this key in the app:",
+    "code": "Code shown by the app",
+    "submit": "Turn on",
+    "loading": "Checking",
+    "cancel": "Cancel",
+    "codeRequired": "Enter the code.",
+    "error": "We could not check the code. Please try again.",
+    "errors": {
+      "INVALID_CODE": "That code is not correct. Check the time on your phone and try the next code.",
+      "ACCOUNT_TEMPORARILY_LOCKED": "Too many attempts. Please try again later."
+    }
+  },
+  "BackupCodes": {
+    "description": "Save these codes in a safe place. Each one lets you sign in once if you lose your phone. We will not show them again.",
+    "copy": "Copy codes",
+    "copied": "Codes copied.",
+    "copyError": "We could not copy the codes. Select them and copy them yourself.",
+    "done": "I saved them"
   },
   "StripePaymentForm": {
     "payNow": "Pay Now",
-    "processing": "Processing...",
+    "processing": "Processing",
     "error": {
       "unknown": "An unknown error occurred",
-      "unexpected": "An unexpected error occurred",
-      "signInRequired": "Your session has expired. Please sign in again to pay.",
-      "saveDeliveryDetails": "We could not save your delivery details, so your card was not charged. Please try again."
-    },
-    "OrderAlreadyProcessedError": "This order has already been processed. Check your orders before paying again."
+      "unexpected": "An unexpected error occurred"
+    }
   },
   "SalesOverviewChart": {
     "title": "Sales Overview"
@@ -1414,9 +1674,7 @@
     "week": "Week",
     "month": "Month",
     "year": "Year",
-    "noSales": "No sales in this period"
-  },
-  "SalesOverviewTooltip": {
+    "noSales": "No sales in this period",
     "revenue": "Revenue",
     "orders": "Orders"
   },
@@ -1445,19 +1703,6 @@
     "title": "Order Status",
     "noOrders": "There are no orders yet."
   },
-  "OrderStatusPieChart": {
-    "status": {
-      "pending": "Pending",
-      "paid": "Paid",
-      "shipped": "Shipped",
-      "returned": "Returned",
-      "cancelled": "Cancelled"
-    },
-    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
-  },
-  "OrderStatusTooltip": {
-    "orderCount": "{count, plural, one {# order} other {# orders}} ({percentage})"
-  },
   "ProductStockChart": {
     "title": "Product Stock",
     "inStock": "In Stock",
@@ -1466,13 +1711,8 @@
   },
   "ProductStockBarChart": {
     "noProductsFound": "No products found",
-    "stockOverview": "Stock Overview"
-  },
-  "ProductStockTooltip": {
-    "inStock": "In Stock",
-    "lowStock": "Low Stock",
-    "outOfStock": "Out of Stock",
-    "stock": "Stock: {stock, plural, one {# unit} other {# units}}"
+    "stockOverview": "Stock Overview",
+    "stock": "Stock"
   },
   "RecentActivityChart": {
     "title": "Recent Activity",
@@ -1506,19 +1746,31 @@
   "OrderDetailsDialog": {
     "title": "Order Details",
     "description": "Order #{orderId}",
-    "loading": "Loading order details...",
+    "loading": "Loading order details",
     "error": "Failed to load the order details. Please try again.",
     "products": "Products",
     "units": "{quantity} ×",
     "paymentMethod": "Payment Method",
+    "reservedUntil": "Reserved Until",
     "customer": "Customer",
     "address": "Address",
     "notes": "Order Notes",
     "noNotes": "No notes",
     "notRecorded": "This order was created before delivery details were saved."
   },
+  "LocaleError": {
+    "title": "Something went wrong",
+    "description": "We could not load this page. Please try again in a moment.",
+    "tryAgain": "Try again",
+    "backToHome": "Back to home"
+  },
   "LocaleLayout": {
     "title": "Breathe Coherence - Sacred Geometry and Flower Essences Shop",
+    "description": "Discover our collection of sacred geometry objects and healing flower essences.",
+    "skipToContent": "Skip to content"
+  },
+  "OpenGraphImage": {
+    "title": "Sacred Geometry & Healing Essences",
     "description": "Discover our collection of sacred geometry objects and healing flower essences."
   },
   "GlobalNotFound": {
@@ -1549,8 +1801,58 @@
       "heading": "Confirm your new email address",
       "instructions": "Use the following code to confirm this as the new email address for your account:"
     },
+    "current-email": {
+      "subject": "Confirm that this email is yours",
+      "heading": "Confirm that this email is yours",
+      "instructions": "Do not share this code with anyone, because it allows changing the email of your account. Use it to confirm that this email is yours:"
+    },
     "expiration": "This code will expire in {minutes} minutes.",
     "ignore": "If you did not request this code, please ignore this email."
+  },
+  "InvitationEmail": {
+    "subject": "Your {companyName} account is ready",
+    "heading": "Welcome, {name}",
+    "instructions": "We created a {companyName} account for you with this email. To sign in, create your password first: write this email on the page of the button and we will send you a code.",
+    "createPassword": "Create my password",
+    "ignore": "If you were not expecting this account, ignore this email. Nobody can sign in without a password."
+  },
+  "EmailChangedEmail": {
+    "subject": "The email of your {companyName} account changed",
+    "heading": "Hello, {name}",
+    "explanation": "An administrator of {companyName} changed the email of your account, so this address no longer opens it. Sign in with the new email. For your safety, the account was signed out on every device.",
+    "notRequested": "If you did not ask for it, contact us as soon as possible."
+  },
+  "SecurityNoticeEmail": {
+    "heading": "Hello, {name}",
+    "changes": {
+      "password": {
+        "subject": "Your {companyName} password changed",
+        "explanation": "The password of your {companyName} account has just changed."
+      },
+      "two-step-on": {
+        "subject": "Two-step sign-in is on in {companyName}",
+        "explanation": "Two-step sign-in was turned on in your {companyName} account. From now on, signing in also asks for a code."
+      },
+      "two-step-off": {
+        "subject": "Two-step sign-in is off in {companyName}",
+        "explanation": "Two-step sign-in was turned off in your {companyName} account. Now the password alone opens it."
+      },
+      "backup-codes": {
+        "subject": "New backup codes for your {companyName} account",
+        "explanation": "New backup codes were created for your {companyName} account. The earlier ones no longer work."
+      },
+      "passkey-added": {
+        "subject": "A passkey was added to your {companyName} account",
+        "explanation": "A passkey was added to your {companyName} account. It opens the account without the password. If it was not you, remove it in My account."
+      },
+      "passkey-removed": {
+        "subject": "A passkey was removed from your {companyName} account",
+        "explanation": "A passkey was removed from your {companyName} account. It can no longer open it."
+      }
+    },
+    "notYou": "If it was not you, somebody else may be using your account. Create a new password now, which signs out every device, and contact us.",
+    "resetPassword": "Create a new password",
+    "ignore": "If it was you, there is nothing else to do."
   },
   "AccountExistsEmail": {
     "subject": "You already have a {companyName} account",
@@ -1569,6 +1871,7 @@
     "greetingWithoutName": "Dear customer,",
     "processingMessage": "Thank you for your order! We're pleased to confirm that your order has been received and is being processed.",
     "reservedMessage": "Thank you for your order! Your items are reserved. Please pay for them when you collect them at our physical location.",
+    "reservedUntil": "We hold them until {date}. After that day, the order is cancelled automatically.",
     "orderNumber": "Order #{orderId}",
     "product": "Product",
     "customBlend": "Custom Blend ({essences})",
@@ -1580,7 +1883,7 @@
     "quantity": "Qty",
     "price": "Price",
     "subtotal": "Subtotal:",
-    "tax": "Florida sales tax (6%):",
+    "tax": "Sales tax:",
     "total": "Total:",
     "contactAddress": "Contact Address:",
     "shippingAddress": "Shipping Address:",
@@ -1641,6 +1944,131 @@
     "close": "Close"
   },
   "ChatButton": {
-    "open": "Open chat"
+    "open": "Open chat",
+    "opening": "Opening chat"
+  },
+  "StorePage": {
+    "title": "Store",
+    "description": "Browse sacred geometry figures and flower essences, with prices and live availability."
+  },
+  "CustomBlendPage": {
+    "title": "Custom Flower Essence Blend",
+    "description": "Design your own blend of 2 to 7 flower essences and choose its base.",
+    "store": "Store",
+    "heading": "Create your own blend",
+    "introduction": "Choose the base and from two to seven essences. Each essence lights one circle of the figure.",
+    "learnMore": "About flower essences"
+  },
+  "VerifyPage": {
+    "title": "Verify Your Email"
+  },
+  "BreathingFigure": {
+    "breatheIn": "Breathe in",
+    "breatheOut": "Breathe out",
+    "pause": "Pause the breathing animation",
+    "play": "Play the breathing animation"
+  },
+  "CollectionsSection": {
+    "title": "What you can find here",
+    "geometry": {
+      "title": "Sacred geometry",
+      "description": "Figures built from circles and straight lines, for your home or your practice."
+    },
+    "essences": {
+      "title": "Flower essences",
+      "description": "Single essences in a brandy or water base."
+    },
+    "appointments": {
+      "title": "Appointments",
+      "description": "One hour with a therapist, on the day that suits you."
+    }
+  },
+  "FeaturedProducts": {
+    "title": "From the store",
+    "viewAll": "View all"
+  },
+  "CustomBlendSection": {
+    "title": "Seven circles, seven essences",
+    "description": "Make a flower essence that is only yours. Combine from two to seven essences in one bottle for {price}.",
+    "imageAlt": "Violet flower",
+    "steps": {
+      "base": {
+        "title": "Choose the base",
+        "description": "Brandy or water."
+      },
+      "essences": {
+        "title": "Pick your essences",
+        "description": "From two to seven. Read what each one is for as you choose."
+      },
+      "order": {
+        "title": "Add it to your cart",
+        "description": "Order it alone or with other products."
+      }
+    },
+    "cta": "Create your blend",
+    "learnMore": "Learn about flower essences"
+  },
+  "AppointmentsSection": {
+    "title": "An hour for you",
+    "description": "Choose a therapist, pick one of the open hours and confirm. You can change or cancel the appointment from your account.",
+    "cta": "See open hours",
+    "length": "One hour, one to one",
+    "schedule": "Monday to Friday, {opening} to {closing} (Florida time)",
+    "price": "{price}, paid in cash at the appointment"
+  },
+  "Breadcrumbs": {
+    "label": "Breadcrumb"
+  },
+  "BaseChoice": {
+    "label": "Choose the base",
+    "brandy": {
+      "name": "Brandy",
+      "description": "Contains alcohol"
+    },
+    "water": {
+      "name": "Water",
+      "description": "Without alcohol"
+    }
+  },
+  "ProductPage": {
+    "store": "Store"
+  },
+  "RelatedProducts": {
+    "title": "You may also like"
+  },
+  "EssenceOption": {
+    "outOfStock": "{name} (Out of stock)",
+    "soldOut": "Out of stock"
+  },
+  "AccountNavigation": {
+    "label": "Account sections",
+    "settings": "Settings",
+    "orders": "Orders"
+  },
+  "ScheduleDay": {
+    "available": "Available",
+    "noOpenHours": "No open hours",
+    "openHours": "Open hours on {weekday}"
+  },
+  "AppointmentFacts": {
+    "length": "One hour, one to one",
+    "price": "{price}, paid in cash at the appointment",
+    "timeZone": "Eastern Time (Florida)"
+  },
+  "ProductPurchase": {
+    "outOfStock": "Out of stock",
+    "baseRequired": "Choose brandy or water before you add it to the cart.",
+    "taxAtCheckout": "Tax is calculated at checkout.",
+    "added": "{name} is in your cart",
+    "viewCart": "View cart"
+  },
+  "AuthCard": {
+    "tagline": "Sacred geometry, flower essences and therapeutic appointments."
+  },
+  "ChatSuggestions": {
+    "label": "Suggested questions",
+    "essences": "Which flower essences do you have?",
+    "blend": "How do I create my own blend?",
+    "appointments": "How do I book an appointment?"
   }
 }

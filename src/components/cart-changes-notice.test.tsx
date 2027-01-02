@@ -10,7 +10,7 @@ import { CartChangesNotice } from './cart-changes-notice';
 
 const mockUseCart = vi.hoisted(() => vi.fn());
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: mockUseCart,
 }));
 

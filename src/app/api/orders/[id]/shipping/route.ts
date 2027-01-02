@@ -1,14 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
+import { requireUser } from '@/features/auth/request-user';
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
+  OrderCancelledError,
   OrderNotFoundError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
 import { checkoutSchema } from '@/features/orders/validators';
-import type { ErrorResponse } from '@/lib/types';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Update the delivery details of an order
@@ -21,49 +27,32 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/orders/[id]/shipping'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const user = await requireUser();
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = checkoutSchema.safeParse(body);
+    const data = await readBody(request, checkoutSchema);
 
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    await orderService.updateCardDelivery(id, session.user.id, data);
+    await orderService.updateCardDelivery(id, user.id, data);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof OrderAlreadyProcessedError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error updating delivery details:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to update delivery details' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error updating delivery details:',
+      message: 'Failed to update delivery details',
+      statuses: {
+        400: [TaxAddressNotFoundError],
+        404: [OrderNotFoundError],
+        409: [
+          OrderAlreadyProcessedError,
+          OrderCancelledError,
+          CheckoutTotalChangedError,
+        ],
+        429: [TooManyRequestsError],
+        502: [TaxCalculationFailedError],
+      },
+    });
   }
 }

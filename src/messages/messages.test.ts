@@ -256,13 +256,11 @@ describe('Translation messages', () => {
 
   test('every order status and payment method has a label', () => {
     const labelKeys = [
-      ...['OrderStatusBadge', 'OrderStatusPieChart'].flatMap((namespace) =>
-        ORDER_STATUSES.map(
-          (status) => `${namespace}.status.${status.toLowerCase()}`,
-        ),
+      ...ORDER_STATUSES.map(
+        (status) => `OrderStatusBadge.status.${status.toLowerCase()}`,
       ),
       ...ORDER_STATUSES.map(
-        (status) => `NotificationBell.orderStatus.${status.toLowerCase()}`,
+        (status) => `OrderNotice.orderStatus.${status.toLowerCase()}`,
       ),
       ...paymentMethodEnum.enumValues.map(
         (method) => `PaymentMethodLabel.method.${method.toLowerCase()}`,

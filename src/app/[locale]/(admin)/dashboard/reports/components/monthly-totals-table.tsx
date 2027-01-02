@@ -1,6 +1,4 @@
-'use client';
-
-import { useLocale, useTranslations } from 'next-intl';
+import { getLocale, getTranslations } from 'next-intl/server';
 
 import {
   Table,
@@ -11,17 +9,18 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { MonthlyReportTotals } from '@/features/dashboard/types';
+import { formatMonth } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 interface MonthlyTotalsTableProps {
   rows: MonthlyReportTotals[];
 }
 
-export function MonthlyTotalsTable({
+export async function MonthlyTotalsTable({
   rows,
 }: Readonly<MonthlyTotalsTableProps>) {
-  const locale = useLocale();
-  const t = useTranslations('MonthlyTotalsTable');
+  const locale = await getLocale();
+  const t = await getTranslations('MonthlyTotalsTable');
 
   return (
     <Table aria-label={t('tableLabel')} className="tabular-nums">
@@ -37,12 +36,7 @@ export function MonthlyTotalsTable({
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.month}>
-            <TableCell>
-              {new Date(`${row.month}-01T00:00:00Z`).toLocaleDateString(
-                locale,
-                { month: 'long', year: 'numeric', timeZone: 'UTC' },
-              )}
-            </TableCell>
+            <TableCell>{formatMonth(row.month, locale)}</TableCell>
             <TableCell className="text-right">
               {formatMoney(row.subtotalCents, locale)}
             </TableCell>

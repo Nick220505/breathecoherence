@@ -5,11 +5,19 @@ import type { SetUserRole } from './validators';
 
 export type UserSummary = Pick<
   User,
-  'id' | 'name' | 'email' | 'role' | 'createdAt' | 'updatedAt'
+  | 'id'
+  | 'name'
+  | 'email'
+  | 'role'
+  | 'banned'
+  | 'banReason'
+  | 'createdAt'
+  | 'updatedAt'
 >;
 
 export interface UserFilters {
   limit?: number;
+  offset?: number;
 }
 
 export interface UpcomingAppointmentsQuery {
@@ -35,3 +43,14 @@ export type RoleChangeResult =
   | 'admin-role-required'
   | 'own-admin-role'
   | 'upcoming-appointments';
+
+export interface SuspensionChange extends UpcomingAppointmentsQuery {
+  adminId: string;
+  isSuspended: boolean;
+}
+
+export type AccountDeletionResult =
+  'deleted' | 'staff-account' | 'upcoming-appointments' | 'open-orders';
+
+export type SuspensionChangeResult =
+  'accepted' | 'unchanged' | 'admin-role-required' | 'upcoming-appointments';

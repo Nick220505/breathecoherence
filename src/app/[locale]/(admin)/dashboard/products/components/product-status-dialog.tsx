@@ -1,10 +1,10 @@
 'use client';
 
 import { useTransition } from 'react';
-import { Loader2 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,11 +15,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { Spinner } from '@/components/ui/spinner';
 import type { ProductWithCategory } from '@/features/products/types';
 import { useRouter } from '@/i18n/navigation';
 import type { ErrorResponse } from '@/lib/types';
 
-interface ProductStatusDialogProps extends React.ComponentProps<typeof Dialog> {
+interface ProductStatusDialogProps extends ControlledDialogProps {
   product: ProductWithCategory;
 }
 
@@ -55,8 +56,10 @@ export function ProductStatusDialog({
         toast.success(t(`${action}.doneTitle`), {
           description: t(`${action}.doneDescription`, { name: product.name }),
         });
-        onOpenChange?.(false);
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+        });
         window.dispatchEvent(new Event('notifications:refresh'));
       } catch (error) {
         console.error('Error updating the product status:', error);
@@ -75,15 +78,15 @@ export function ProductStatusDialog({
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline">{t('cancel')}</Button>
+          <DialogClose render={<Button variant="outline" />}>
+            {t('cancel')}
           </DialogClose>
           <Button
             variant={product.isActive ? 'destructive' : 'default'}
             disabled={isPending}
             onClick={handleConfirm}
           >
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {isPending && <Spinner />}
             {t(`${action}.confirm`)}
           </Button>
         </DialogFooter>

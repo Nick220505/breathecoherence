@@ -19,6 +19,24 @@ vi.mock('./change-email-form', () => ({
   ),
 }));
 
+vi.mock('./confirm-current-email-form', () => ({
+  ConfirmCurrentEmailForm: ({
+    email,
+    onConfirm,
+    onCancel,
+  }: {
+    email: string;
+    onConfirm: () => void;
+    onCancel: () => void;
+  }) => (
+    <div data-testid="confirm-current-email-form">
+      <div>{email}</div>
+      <button onClick={onConfirm}>Confirm Current</button>
+      <button onClick={onCancel}>Cancel</button>
+    </div>
+  ),
+}));
+
 vi.mock('./confirm-email-change-form', () => ({
   ConfirmEmailChangeForm: ({
     newEmail,
@@ -45,26 +63,40 @@ describe('ChangeEmailSection', () => {
     expect(screen.getByTestId('change-email-form')).toBeInTheDocument();
   });
 
-  test('switches to confirm form when code is sent', async () => {
+  test('asks for the code of the current email before the one of the new email', async () => {
     const user = userEvent.setup();
     render(<ChangeEmailSection email="test@example.com" />);
 
-    const sendButton = screen.getByText('Send Code');
-    await user.click(sendButton);
+    await user.click(screen.getByText('Send Code'));
+
+    expect(
+      screen.getByTestId('confirm-current-email-form'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('test@example.com')).toBeInTheDocument();
+
+    await user.click(screen.getByText('Confirm Current'));
 
     expect(screen.getByTestId('confirm-email-change-form')).toBeInTheDocument();
     expect(screen.getByText('new@example.com')).toBeInTheDocument();
   });
 
-  test('returns to change form when finished', async () => {
+  test('returns to the first form when the change is cancelled', async () => {
     const user = userEvent.setup();
     render(<ChangeEmailSection email="test@example.com" />);
 
-    const sendButton = screen.getByText('Send Code');
-    await user.click(sendButton);
+    await user.click(screen.getByText('Send Code'));
+    await user.click(screen.getByText('Cancel'));
 
-    const finishButton = screen.getByText('Finish');
-    await user.click(finishButton);
+    expect(screen.getByTestId('change-email-form')).toBeInTheDocument();
+  });
+
+  test('returns to the first form when finished', async () => {
+    const user = userEvent.setup();
+    render(<ChangeEmailSection email="test@example.com" />);
+
+    await user.click(screen.getByText('Send Code'));
+    await user.click(screen.getByText('Confirm Current'));
+    await user.click(screen.getByText('Finish'));
 
     expect(screen.getByTestId('change-email-form')).toBeInTheDocument();
   });

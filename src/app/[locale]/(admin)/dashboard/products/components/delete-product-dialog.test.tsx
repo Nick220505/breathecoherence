@@ -33,7 +33,7 @@ describe('DeleteProductDialog', () => {
     stock: 15,
     minStock: 5,
     isActive: true,
-    imageBase64: '',
+    imageUrl: null,
     categoryId: 'cat1',
     category: {
       id: 'cat1',

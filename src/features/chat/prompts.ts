@@ -5,13 +5,8 @@ import {
   UPCOMING_AVAILABILITY_DAYS,
   WORKING_HOURS,
 } from '@/features/appointments/constants';
-import {
-  addCalendarDays,
-  APPOINTMENT_TIME_ZONE,
-  getCurrentDateInFlorida,
-  getWeekStart,
-} from '@/features/appointments/dates';
 import type { AvailableAppointmentSlot } from '@/features/appointments/types';
+import { RESERVATION_DAYS } from '@/features/orders/constants';
 import {
   isPaidWithoutStock,
   isPaymentIncomplete,
@@ -19,6 +14,12 @@ import {
 import type { OrderStatus } from '@/features/orders/schema';
 import { CUSTOM_BLEND_PRICE_CENTS } from '@/features/products/constants';
 import type { CatalogProduct } from '@/features/products/types';
+import {
+  addCalendarDays,
+  STORE_TIME_ZONE,
+  getCurrentDateInFlorida,
+  getWeekStart,
+} from '@/lib/calendar';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 import en from '@/messages/en.json';
@@ -70,7 +71,7 @@ const formatDateWithWeekday = (date: string) => {
 
 const formatTimeInFlorida = (now: Date) =>
   new Intl.DateTimeFormat('en-US', {
-    timeZone: APPOINTMENT_TIME_ZONE,
+    timeZone: STORE_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -221,7 +222,7 @@ DATE AND TIME
 - When you answer about a day, name its weekday and its date in the customer's language.
 
 BUSINESS INFORMATION
-- Store: "${StoreHeader.title}" lists the products. They are paid by card, with PayPal, or at the physical store when the customer collects them. Customers need to sign in to place an order.
+- Store: "${StoreHeader.title}" lists the products. They are paid by card, with PayPal, or at the physical store when the customer collects them. The store holds those orders for ${RESERVATION_DAYS} days and then cancels them. Customers need to sign in to place an order.
 - Custom flower essence blend: the customer chooses 2 to 7 flower essences and a brandy or water base. It costs ${formatMoney(CUSTOM_BLEND_PRICE_CENTS, locale)} USD and is created in "${CustomBlendCard.title}" in the store.
 - Therapeutic appointments with a therapist: each one lasts one hour and costs ${formatMoney(APPOINTMENT_PRICE_CENTS, locale)} USD, paid in cash on the day of the appointment, never online. They take place from Monday to Friday between ${firstHour} and ${closingHour}, and the last one starts at ${lastHour}.
 - Appointments are booked in "${NavigationItems.appointments}" in the main menu after signing in. Customers cancel or reschedule them in "${CustomerAppointments.title}" inside "${UserMenu.account}". You cannot book, change or cancel anything yourself.

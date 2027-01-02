@@ -8,8 +8,9 @@ vi.mock('next-intl', () => ({
 }));
 
 vi.mock('@/i18n/navigation', () => ({
-  Link: ({ children, href }: { children: React.ReactNode; href: string }) => (
-    <a href={href}>{children}</a>
+  usePathname: () => '/dashboard/orders',
+  Link: ({ children, ...props }: React.ComponentProps<'a'>) => (
+    <a {...props}>{children}</a>
   ),
 }));
 
@@ -38,10 +39,12 @@ describe('AdminDashboardLink', () => {
     expect(screen.getByText('dashboard')).toBeInTheDocument();
   });
 
-  test('renders layout dashboard icon', () => {
+  test('is marked on every page of the dashboard', () => {
     render(<AdminDashboardLink />);
 
-    const link = screen.getByRole('link');
-    expect(link).toBeInTheDocument();
+    expect(screen.getByRole('link', { current: true })).toHaveAttribute(
+      'href',
+      '/dashboard',
+    );
   });
 });

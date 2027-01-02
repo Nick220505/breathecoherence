@@ -34,13 +34,13 @@ export type CustomBlendFormValues = z.infer<typeof customBlendFormSchema>;
 const productFields = {
   name: z.string().trim().min(3).max(255),
   description: z.string().trim().min(10),
-  imageBase64: z
-    .string()
-    .regex(/^$|^data:image\/(png|jpeg|webp);base64,/)
-    .max(MAX_ENCODED_IMAGE_LENGTH)
-    .nullable(),
   categoryId: z.string().min(1),
 };
+
+const newImageSchema = z
+  .string()
+  .regex(/^data:image\/(png|jpeg|webp);base64,/)
+  .max(MAX_ENCODED_IMAGE_LENGTH);
 
 const stockUnitsSchema = z.number().int().min(0).max(MAX_STOCK_UNITS);
 const priceCentsSchema = z
@@ -54,6 +54,10 @@ const toNumberInput = (value: string | number) =>
 
 export const productFormSchema = z.object({
   ...productFields,
+  image: z
+    .string()
+    .regex(/^$|^https:\/\/|^data:image\/(png|jpeg|webp);base64,/)
+    .max(MAX_ENCODED_IMAGE_LENGTH),
   price: z.preprocess(
     toNumberInput,
     z.number().min(fromCents(MIN_PRICE_CENTS)).max(fromCents(MAX_PRICE_CENTS)),
@@ -67,6 +71,7 @@ export type ProductFormInput = z.input<typeof productFormSchema>;
 
 export const createProductSchema = z.object({
   ...productFields,
+  image: newImageSchema.nullable(),
   priceCents: priceCentsSchema,
   stock: stockUnitsSchema,
   minStock: stockUnitsSchema,
@@ -77,6 +82,7 @@ export type CreateProduct = z.infer<typeof createProductSchema>;
 export const updateProductSchema = createProductSchema
   .omit({ stock: true })
   .extend({
+    image: newImageSchema.nullable().optional(),
     stockChange: z
       .object({ from: z.number().int().min(0), to: stockUnitsSchema })
       .optional(),
@@ -108,7 +114,7 @@ export const storedCartSchema = z.object({
       description: z.string(),
       priceCents: z.number().int().min(0),
       stock: z.number().int().min(0),
-      imageBase64: z.string().nullable(),
+      imageUrl: z.string().nullable().default(null),
       categoryId: z.string(),
       createdAt: z.coerce.date(),
       updatedAt: z.coerce.date(),

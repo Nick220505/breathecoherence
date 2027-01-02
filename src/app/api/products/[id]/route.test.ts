@@ -1,4 +1,3 @@
-import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -29,8 +28,6 @@ vi.mock('@/features/products/service', () => ({
   },
 }));
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
-
 const mockGetSession = vi.hoisted(() => vi.fn());
 
 vi.mock('@/features/auth/service', () => ({
@@ -46,10 +43,9 @@ describe('Products [id] API Route', () => {
       description: 'Product description',
       priceCents: 10_000,
       stock: 10,
-      minStock: 5,
       isActive: true,
       categoryId: 'cat-1',
-      imageBase64: null,
+      imageUrl: null,
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
       updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       category: {
@@ -152,7 +148,7 @@ describe('Products [id] API Route', () => {
         minStock: 5,
         isActive: true,
         categoryId: 'cat-1',
-        imageBase64: null,
+        imageUrl: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         updatedAt: new Date('2026-01-02T00:00:00.000Z'),
       });
@@ -177,12 +173,11 @@ describe('Products [id] API Route', () => {
                 stockChange: { from: 10, to: 15 },
                 minStock: 5,
                 categoryId: 'cat-1',
-                imageBase64: null,
+                image: null,
               }),
             });
 
             expect(response.status).toBe(200);
-            expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
             const json = await response.json();
             expect(json.name).toBe('Updated Product');
             expect(productService.update).toHaveBeenCalledWith(
@@ -192,6 +187,7 @@ describe('Products [id] API Route', () => {
                 stockChange: { from: 10, to: 15 },
               }),
               'es',
+              'staff-1',
             );
           },
         });
@@ -214,7 +210,7 @@ describe('Products [id] API Route', () => {
               stockChange: { from: 10, to: 15 },
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -242,7 +238,7 @@ describe('Products [id] API Route', () => {
               stockChange: { from: 10, to: 15 },
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -294,7 +290,7 @@ describe('Products [id] API Route', () => {
               stockChange: { from: 10, to: 15 },
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -324,14 +320,13 @@ describe('Products [id] API Route', () => {
               stockChange: { from: 10, to: 15 },
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
           expect(response.status).toBe(409);
           const json = await response.json();
           expect(json.errorCode).toBe(conflictError.name);
-          expect(revalidatePath).not.toHaveBeenCalled();
         },
       });
     });
@@ -354,7 +349,7 @@ describe('Products [id] API Route', () => {
               stockChange: { from: 10, to: 15 },
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -394,7 +389,7 @@ describe('Products [id] API Route', () => {
         minStock: 5,
         isActive: false,
         categoryId: 'cat-1',
-        imageBase64: null,
+        imageUrl: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         updatedAt: new Date('2026-01-02T00:00:00.000Z'),
       });
@@ -408,7 +403,6 @@ describe('Products [id] API Route', () => {
         { isActive: false },
         'es',
       );
-      expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
     });
 
     test.each([
@@ -438,8 +432,6 @@ describe('Products [id] API Route', () => {
       vi.mocked(productService.updateStatus).mockRejectedValue(error);
 
       await updateStatus({ isActive: true }, status);
-
-      expect(revalidatePath).not.toHaveBeenCalled();
     });
   });
 
@@ -457,7 +449,7 @@ describe('Products [id] API Route', () => {
         minStock: 5,
         isActive: true,
         categoryId: 'cat-1',
-        imageBase64: null,
+        imageUrl: null,
         createdAt: new Date('2026-01-01T00:00:00.000Z'),
         updatedAt: new Date('2026-01-01T00:00:00.000Z'),
       });
@@ -472,9 +464,12 @@ describe('Products [id] API Route', () => {
           const response = await fetch({ method: 'DELETE' });
 
           expect(response.status).toBe(204);
-          expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
           expect(await response.text()).toBe('');
-          expect(productService.delete).toHaveBeenCalledWith('prod-1', 'es');
+          expect(productService.delete).toHaveBeenCalledWith(
+            'prod-1',
+            'es',
+            'admin-1',
+          );
         },
       });
     });

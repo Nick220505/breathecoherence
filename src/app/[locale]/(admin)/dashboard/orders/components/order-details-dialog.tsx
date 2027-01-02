@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
 import { OrderItemName } from '@/components/order-item-name';
 import { PaymentMethodLabel } from '@/components/payment-method-label';
 import { ReturnRequestList } from '@/components/return-request-list';
@@ -13,9 +14,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { OrderDetails } from '@/features/orders/types';
+import { Spinner } from '@/components/ui/spinner';
+import type { OrderDetails } from '@/features/returns/types';
+import { formatCalendarDate } from '@/lib/format-date';
 
-interface OrderDetailsDialogProps extends React.ComponentProps<typeof Dialog> {
+import { RefundList } from './refund-list';
+
+interface OrderDetailsDialogProps extends ControlledDialogProps {
   orderId: string;
 }
 
@@ -53,9 +58,15 @@ export function OrderDetailsDialog({
   }, [orderId, locale]);
 
   const renderOrder = () => {
-    if (hasError) return <p className="text-sm text-red-500">{t('error')}</p>;
+    if (hasError)
+      return <p className="text-destructive text-sm">{t('error')}</p>;
     if (!order) {
-      return <p className="text-muted-foreground text-sm">{t('loading')}</p>;
+      return (
+        <p className="text-muted-foreground flex items-center gap-2 text-sm">
+          <Spinner />
+          {t('loading')}
+        </p>
+      );
     }
 
     return (
@@ -82,6 +93,12 @@ export function OrderDetailsDialog({
               <PaymentMethodLabel paymentMethod={order.paymentMethod} />
             </dd>
           </div>
+          {order.status === 'PENDING' && order.reservedUntil && (
+            <div>
+              <dt className="text-muted-foreground">{t('reservedUntil')}</dt>
+              <dd>{formatCalendarDate(order.reservedUntil, locale)}</dd>
+            </div>
+          )}
           {order.shippingAddress ? (
             <>
               <div>
@@ -111,6 +128,7 @@ export function OrderDetailsDialog({
         {order.returnRequests.length > 0 && (
           <ReturnRequestList requests={order.returnRequests} />
         )}
+        {order.refunds.length > 0 && <RefundList refunds={order.refunds} />}
       </div>
     );
   };

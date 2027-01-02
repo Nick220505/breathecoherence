@@ -2,7 +2,11 @@ import 'server-only';
 
 import type { Locale } from 'next-intl';
 
-import { OrderEmailSendFailedError } from '@/features/orders/errors';
+import { botCheckService } from '@/features/bot-check/service';
+import {
+  CheckoutTotalChangedError,
+  OrderEmailSendFailedError,
+} from '@/features/orders/errors';
 import {
   toDeliveryDetails,
   toShippingAddress,
@@ -11,43 +15,74 @@ import type { Order } from '@/features/orders/schema';
 import { orderService } from '@/features/orders/service';
 import type {
   CheckoutRequest,
-  PaymentIntentRequest,
+  TaxQuoteRequest,
 } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import { productService } from '@/features/products/service';
+import { requestLimitService } from '@/features/request-limits/service';
+import { taxService } from '@/features/taxes/service';
+import { reportError } from '@/lib/error-alerts';
+import { calculateSubtotal, CARD_PAYMENT_CURRENCY } from '@/lib/money';
 import { paypal } from '@/lib/paypal';
 import { PayPalApiError } from '@/lib/paypal/errors';
 import { stripe } from '@/lib/stripe';
 
 import {
-  CheckoutTotalChangedError,
   PaymentIntentCreationFailedError,
   PayPalPaymentCreationFailedError,
 } from './errors';
-import { calculateCheckoutTotals, calculateSubtotal } from './pricing';
 import type {
-  CheckoutConfirmation,
   CheckoutOrderInput,
   PayPalOrderResponse,
   PaymentIntentResponse,
+  TaxQuote,
 } from './types';
 
 export const checkoutService = {
+  async getTaxQuote(
+    userId: string,
+    {
+      items,
+      shippingAddress: { postalCode, ...shippingAddress },
+    }: TaxQuoteRequest,
+  ): Promise<TaxQuote> {
+    await requestLimitService.enforce('tax-calculation', userId);
+
+    const validatedItems = await productService.validateCartItems(items);
+    const { stateTaxCents, countyTaxCents } = await taxService.calculate({
+      items: validatedItems,
+      isStorePickup: false,
+      shippingAddress: { ...shippingAddress, zipCode: postalCode },
+    });
+    const taxQuote: TaxQuote = { taxCents: stateTaxCents + countyTaxCents };
+    return taxQuote;
+  },
+
   async createOrder({
     items,
     totalCents: expectedTotalCents,
     ...orderDetails
   }: CheckoutOrderInput): Promise<Order> {
+    await requestLimitService.enforce('payment', orderDetails.userId);
+
     const validatedItems = await productService.validateCartItems(items);
-    const { totalCents } = calculateCheckoutTotals(
-      calculateSubtotal(validatedItems),
-    );
+    const { itemTaxCents, ...salesTax } = await taxService.calculate({
+      items: validatedItems,
+      isStorePickup: orderDetails.paymentMethod === 'PHYSICAL',
+      shippingAddress: toShippingAddress(orderDetails),
+    });
+    const totalCents =
+      calculateSubtotal(validatedItems) +
+      salesTax.stateTaxCents +
+      salesTax.countyTaxCents;
     if (totalCents !== expectedTotalCents)
       throw new CheckoutTotalChangedError();
 
     const order = await orderService.create({
       ...orderDetails,
+      ...salesTax,
       totalCents,
-      items: validatedItems.map((item) => ({
+      items: validatedItems.map((item, index) => ({
         productId: item.productId,
         productName: item.name,
         productDescription: item.description,
@@ -56,6 +91,7 @@ export const checkoutService = {
         base: item.base,
         quantity: item.quantity,
         priceCents: item.priceCents,
+        taxCents: itemTaxCents[index],
       })),
     });
     return order;
@@ -85,7 +121,7 @@ export const checkoutService = {
       });
     } catch (error) {
       if (!(error instanceof OrderEmailSendFailedError)) throw error;
-      console.error('Physical payment order email failed:', error);
+      reportError('Physical payment order email failed:', error);
     }
 
     const confirmation: CheckoutConfirmation = {
@@ -98,24 +134,23 @@ export const checkoutService = {
 
   async createCardPayment(
     userId: string,
-    { items, totalCents, shippingDetails }: PaymentIntentRequest,
+    { items, totalCents, shippingDetails }: CheckoutRequest,
     locale: Locale,
   ): Promise<PaymentIntentResponse> {
+    await botCheckService.rejectBots();
+
     const order = await this.createOrder({
       userId,
       items,
       totalCents,
       paymentMethod: 'CARD',
-      ...toDeliveryDetails({
-        ...shippingDetails,
-        postalCode: shippingDetails.zipCode,
-      }),
+      ...toDeliveryDetails(shippingDetails),
     });
 
     const paymentIntent = await stripe.paymentIntents.create(
       {
         amount: order.totalCents,
-        currency: 'usd',
+        currency: CARD_PAYMENT_CURRENCY,
         metadata: {
           orderId: order.id,
           userId,
@@ -124,7 +159,7 @@ export const checkoutService = {
           customerAddress: shippingDetails.address,
           customerCity: shippingDetails.city,
           customerState: shippingDetails.state,
-          customerZipCode: shippingDetails.zipCode,
+          customerZipCode: shippingDetails.postalCode,
           locale,
         },
       },
@@ -145,6 +180,8 @@ export const checkoutService = {
     userId: string,
     { items, totalCents, shippingDetails }: CheckoutRequest,
   ): Promise<PayPalOrderResponse> {
+    await botCheckService.rejectBots();
+
     const order = await this.createOrder({
       userId,
       items,
@@ -153,8 +190,18 @@ export const checkoutService = {
       ...toDeliveryDetails(shippingDetails),
     });
 
+    const { items: orderItems } = await orderService.getById(order.id);
+    const subtotalCents = calculateSubtotal(orderItems);
+
     try {
       const paypalOrderId = await paypal.createOrder({
+        items: orderItems.map(({ productName, quantity, priceCents }) => ({
+          name: productName,
+          quantity,
+          priceCents,
+        })),
+        subtotalCents,
+        taxCents: order.totalCents - subtotalCents,
         amountCents: order.totalCents,
         orderId: order.id,
         customerEmail: shippingDetails.email,
@@ -164,12 +211,13 @@ export const checkoutService = {
         customerState: shippingDetails.state,
         customerZipCode: shippingDetails.postalCode,
       });
+      await orderService.savePayPalOrderId(order.id, paypalOrderId);
 
       const payPalOrderResponse: PayPalOrderResponse = { paypalOrderId };
       return payPalOrderResponse;
     } catch (error) {
       if (!(error instanceof PayPalApiError)) throw error;
-      console.error('PayPal order creation failed:', error);
+      reportError('PayPal order creation failed:', error);
       throw new PayPalPaymentCreationFailedError();
     }
   },

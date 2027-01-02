@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 
+import { MAX_NAME_LENGTH } from '@/features/auth/constants';
+
 import {
   createUserSchema,
   removeUserSchema,
@@ -15,7 +17,6 @@ describe('User Validators', () => {
     const validData: CreateUser = {
       name: 'John Doe',
       email: 'john@example.com',
-      password: 'password123',
       role: 'USER',
     };
 
@@ -25,6 +26,17 @@ describe('User Validators', () => {
       if (result.success) {
         expect(result.data).toEqual(validData);
       }
+    });
+
+    test('rejects a name longer than the limit', () => {
+      const name = 'a'.repeat(MAX_NAME_LENGTH);
+
+      expect(createUserSchema.safeParse({ ...validData, name }).success).toBe(
+        true,
+      );
+      expect(
+        createUserSchema.safeParse({ ...validData, name: `${name}a` }).success,
+      ).toBe(false);
     });
 
     test.each(['USER', 'EMPLOYEE', 'ADMIN'])('accepts the %s role', (role) => {
@@ -59,17 +71,6 @@ describe('User Validators', () => {
       expect(result.success).toBe(false);
       if (!result.success) {
         expect(result.error.issues[0].path).toContain('email');
-      }
-    });
-
-    test('rejects a password shorter than 8 characters', () => {
-      const result = createUserSchema.safeParse({
-        ...validData,
-        password: '1234567',
-      });
-      expect(result.success).toBe(false);
-      if (!result.success) {
-        expect(result.error.issues[0].path).toContain('password');
       }
     });
   });

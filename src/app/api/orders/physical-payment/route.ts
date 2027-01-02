@@ -1,22 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
+import { requireUser } from '@/features/auth/request-user';
 import { checkoutService } from '@/features/checkout/service';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
+import {
+  CheckoutTotalChangedError,
+  ReservationTooLargeError,
+  TooManyReservationsError,
+} from '@/features/orders/errors';
 import { checkoutRequestSchema } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Create an order for payment at a physical location
- * @description Create a pending order that reserves its items until the customer pays for them at a physical location. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
+ * @description Create a pending order that reserves its items until the customer pays for them at a physical location. The open orders of a customer and the units of each order are limited. Accepts an optional `locale` query parameter (`en` or `es`) for the confirmation email.
  * @body CheckoutRequest
  * @response 201:CheckoutConfirmation
  * @responseDescription Pending order confirmation
@@ -24,27 +28,12 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    const user = await requireUser();
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = checkoutRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, checkoutRequestSchema);
 
     const confirmation = await checkoutService.createPhysicalOrder(
-      session.user.id,
+      user.id,
       data,
       getRequestLocale(request),
     );
@@ -53,31 +42,20 @@ export async function POST(request: NextRequest) {
       status: 201,
     });
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof ProductBaseRequiredError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 400 },
-      );
-    }
-    if (
-      error instanceof InsufficientStockError ||
-      error instanceof CheckoutTotalChangedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error creating physical payment order:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to create order' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating physical payment order:',
+      message: 'Failed to create order',
+      statuses: {
+        400: [ProductBaseRequiredError],
+        404: [ProductNotFoundError],
+        409: [
+          InsufficientStockError,
+          CheckoutTotalChangedError,
+          TooManyReservationsError,
+          ReservationTooLargeError,
+        ],
+        429: [TooManyRequestsError],
+      },
+    });
   }
 }

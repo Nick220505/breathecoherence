@@ -2,26 +2,26 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2, Lock, Shield } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import {
   changePasswordSchema,
   type ChangePassword,
 } from '@/features/auth/validators';
 import { authClient } from '@/lib/auth-client';
+
+const ERROR_FIELDS: Partial<Record<string, keyof ChangePassword>> = {
+  INVALID_PASSWORD: 'currentPassword',
+  PASSWORD_TOO_SHORT: 'newPassword',
+  PASSWORD_TOO_LONG: 'newPassword',
+  PASSWORD_COMPROMISED: 'newPassword',
+};
 
 export function ChangePasswordForm() {
   const t = useTranslations('ChangePasswordForm');
@@ -64,7 +64,8 @@ export function ChangePasswordForm() {
         });
 
         if (error) {
-          form.setError('root', {
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(field, {
             message:
               error.code && t.has(`errors.${error.code}`)
                 ? t(`errors.${error.code}`)
@@ -82,92 +83,47 @@ export function ChangePasswordForm() {
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="currentPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
-                {t('currentPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="current-password"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <TextField
+        control={form.control}
+        name="currentPassword"
+        label={t('currentPassword')}
+        type="password"
+        autoComplete="current-password"
+        disabled={isPending}
+      />
 
-        <FormField
-          control={form.control}
-          name="newPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Lock className="h-4 w-4" />
-                {t('newPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <TextField
+        control={form.control}
+        name="newPassword"
+        deps={['confirmPassword']}
+        label={t('newPassword')}
+        type="password"
+        autoComplete="new-password"
+        disabled={isPending}
+      />
 
-        <FormField
-          control={form.control}
-          name="confirmPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <Shield className="h-4 w-4" />
-                {t('confirmPassword')}
-              </FormLabel>
-              <FormControl>
-                <Input
-                  type="password"
-                  autoComplete="new-password"
-                  disabled={isPending}
-                  {...field}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+      <TextField
+        control={form.control}
+        name="confirmPassword"
+        label={t('confirmPassword')}
+        type="password"
+        autoComplete="new-password"
+        disabled={isPending}
+      />
 
-        {form.formState.errors.root && (
-          <p className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600">
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </p>
+      <FormError message={form.formState.errors.root?.message} />
+
+      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('saving')}
+          </>
+        ) : (
+          t('submit')
         )}
-
-        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t('saving')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-      </form>
-    </Form>
+      </Button>
+    </form>
   );
 }

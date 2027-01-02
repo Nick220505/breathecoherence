@@ -1,30 +1,26 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AtSign, Loader2, Lock } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import { loginSchema, type Login } from '@/features/auth/validators';
 import { Link, useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
+
+import { PasskeySignIn } from './passkey-sign-in';
+import { TwoStepCodeForm } from './two-step-code-form';
 
 export function LoginForm() {
   const t = useTranslations('LoginForm');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [isCodeRequired, setIsCodeRequired] = useState(false);
 
   const form = useForm<Login>({
     resolver: zodResolver(loginSchema, {
@@ -46,7 +42,7 @@ export function LoginForm() {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.signIn.email(values);
+        const { data, error } = await authClient.signIn.email(values);
 
         if (error?.code === 'EMAIL_NOT_VERIFIED') {
           router.push({ pathname: '/verify', query: { email: values.email } });
@@ -63,6 +59,11 @@ export function LoginForm() {
           return;
         }
 
+        if (data && 'twoFactorRedirect' in data) {
+          setIsCodeRequired(true);
+          return;
+        }
+
         router.push('/');
         router.refresh();
       } catch {
@@ -71,120 +72,65 @@ export function LoginForm() {
     });
   };
 
+  if (isCodeRequired)
+    return <TwoStepCodeForm onCancel={() => setIsCodeRequired(false)} />;
+
   return (
-    <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        onChange={() => form.clearErrors('root')}
-        className="space-y-6"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <AtSign className="h-4 w-4" />
-                  {t('email')}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    type="email"
-                    placeholder={t('placeholder.email')}
-                    disabled={isPending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-        </motion.div>
+    <form
+      onSubmit={form.handleSubmit(handleSubmit)}
+      onChange={() => form.clearErrors('root')}
+      className="space-y-6"
+    >
+      <TextField
+        control={form.control}
+        name="email"
+        label={t('email')}
+        autoComplete="email"
+        type="email"
+        disabled={isPending}
+      />
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
+      <TextField
+        control={form.control}
+        name="password"
+        label={t('password')}
+        type="password"
+        autoComplete="current-password"
+        disabled={isPending}
+      />
+      <div className="mt-2 text-right text-sm">
+        <Link
+          href="/forgot-password"
+          className="text-brand rounded-sm font-medium underline-offset-4 hover:underline"
         >
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel className="flex items-center gap-2">
-                  <Lock className="h-4 w-4" />
-                  {t('password')}
-                </FormLabel>
-                <FormControl>
-                  <Input
-                    type="password"
-                    placeholder={t('placeholder.password')}
-                    disabled={isPending}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-                <div className="text-right text-sm">
-                  <Link
-                    href="/forgot-password"
-                    className="font-medium text-purple-600 transition-colors hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
-                  >
-                    {t('forgotPassword')}
-                  </Link>
-                </div>
-              </FormItem>
-            )}
-          />
-        </motion.div>
+          {t('forgotPassword')}
+        </Link>
+      </div>
 
-        {form.formState.errors.root && (
-          <motion.p
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="flex items-center justify-center gap-1 rounded-lg bg-red-500/10 p-3 text-center text-sm text-red-500"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </motion.p>
+      <FormError message={form.formState.errors.root?.message} />
+
+      <Button type="submit" disabled={isPending} size="lg" className="w-full">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('loading')}
+          </>
+        ) : (
+          t('submit')
         )}
+      </Button>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <Button
-            type="submit"
-            disabled={isPending}
-            className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('loading')}
-              </>
-            ) : (
-              t('submit')
-            )}
-          </Button>
-        </motion.div>
+      <PasskeySignIn />
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mt-6 text-center text-sm text-gray-600 dark:text-gray-400"
+      <div className="text-muted-foreground text-sm">
+        <span>{t('noAccount')}</span>{' '}
+        <Link
+          href="/register"
+          className="text-brand rounded-sm font-medium underline-offset-4 hover:underline"
         >
-          <span>{t('noAccount')}</span>{' '}
-          <Link
-            href="/register"
-            className="font-medium text-purple-600 transition-colors hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
-          >
-            {t('register')}
-          </Link>
-        </motion.div>
-      </form>
-    </Form>
+          {t('register')}
+        </Link>
+      </div>
+    </form>
   );
 }

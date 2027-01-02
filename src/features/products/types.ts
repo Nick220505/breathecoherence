@@ -10,21 +10,29 @@ export type LocalizedProduct = Product & {
   category: LocalizedCategory | null;
 };
 
+export type PublicProduct = Omit<LocalizedProduct, 'minStock'>;
+
 export type CatalogProductWithCategory = Pick<
   ProductWithCategory,
-  'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'priceCents'
+  | 'stock'
+  | 'imageUrl'
+  | 'category'
 >;
 
 export type CatalogProduct = Pick<
   LocalizedProduct,
-  'id' | 'name' | 'description' | 'priceCents' | 'stock' | 'category'
+  | 'id'
+  | 'name'
+  | 'description'
+  | 'priceCents'
+  | 'stock'
+  | 'imageUrl'
+  | 'category'
 >;
-
-export interface ProductImageSource {
-  id: string;
-  imageBase64?: string | null;
-  category: Pick<Category, 'slug'> | null;
-}
 
 export interface CustomBlendSelection {
   base: CustomBlendBase;
@@ -34,7 +42,6 @@ export interface CustomBlendSelection {
 export type StockStatus = 'OUT_OF_STOCK' | 'LOW_STOCK' | 'IN_STOCK';
 
 export interface ProductFilters {
-  categorySlug?: string;
   isActive?: boolean;
 }
 
@@ -72,6 +79,8 @@ export type ProductStockInfo = Pick<
 > & {
   categorySlug: string | null;
 };
+
+export type LiveProduct = Pick<Product, 'id' | 'stock' | 'priceCents'>;
 
 export type ProductName = Pick<Product, 'id' | 'name'>;
 

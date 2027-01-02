@@ -12,46 +12,129 @@
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
 
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
+  --animate-breathe: breathe 5.5s ease-in-out infinite alternate;
+  --animate-breathe-in-label: breathe-in-label 11s ease-in-out infinite;
+  --animate-breathe-out-label: breathe-out-label 11s ease-in-out infinite;
 
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
+  /*
+    One slow breath: 5.5 seconds in and 5.5 seconds out. Each circle of the
+    figure moves from the center to its own place, given by --x and --y.
+  */
+  @keyframes breathe {
+    from {
+      transform: translate(calc(var(--x) * 0.42), calc(var(--y) * 0.42))
+        scale(0.82);
+      opacity: 0.55;
+    }
+    to {
+      transform: translate(var(--x), var(--y)) scale(1);
+      opacity: 1;
+    }
+  }
 
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
+  @keyframes breathe-in-label {
+    0%,
+    44% {
+      opacity: 1;
+    }
+    50%,
+    94% {
+      opacity: 0;
+    }
+  }
 
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-
-  --color-chart-1: hsl(var(--chart-1));
-  --color-chart-2: hsl(var(--chart-2));
-  --color-chart-3: hsl(var(--chart-3));
-  --color-chart-4: hsl(var(--chart-4));
-  --color-chart-5: hsl(var(--chart-5));
-
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  @keyframes breathe-out-label {
+    0%,
+    44% {
+      opacity: 0;
+    }
+    50%,
+    94% {
+      opacity: 1;
+    }
+  }
 }
 
 @theme inline {
+  --font-sans: var(--font-hanken-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jost), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-chart-other: var(--chart-other);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.4);
+
+  --color-brand: var(--brand);
+  --color-brand-50: oklch(0.975 0.012 283);
+  --color-brand-100: oklch(0.945 0.028 283);
+  --color-brand-200: oklch(0.89 0.055 283);
+  --color-brand-300: oklch(0.81 0.095 283);
+  --color-brand-400: oklch(0.71 0.14 283);
+  --color-brand-500: oklch(0.6 0.18 283);
+  --color-brand-600: oklch(0.51 0.195 283);
+  --color-brand-700: oklch(0.47 0.19 283);
+  --color-brand-800: oklch(0.385 0.15 283);
+  --color-brand-900: oklch(0.315 0.115 283);
+  --color-brand-950: oklch(0.225 0.075 283);
+
+  --color-brand-accent-50: oklch(0.975 0.012 163);
+  --color-brand-accent-100: oklch(0.94 0.03 163);
+  --color-brand-accent-200: oklch(0.88 0.055 163);
+  --color-brand-accent-300: oklch(0.79 0.08 163);
+  --color-brand-accent-400: oklch(0.68 0.095 163);
+  --color-brand-accent-500: oklch(0.57 0.095 163);
+  --color-brand-accent-600: oklch(0.48 0.085 163);
+  --color-brand-accent-700: oklch(0.41 0.072 163);
+  --color-brand-accent-800: oklch(0.345 0.058 163);
+  --color-brand-accent-900: oklch(0.285 0.047 163);
+  --color-brand-accent-950: oklch(0.215 0.035 163);
+
+  --color-pollen: var(--pollen);
+
   --color-status-pending: var(--status-pending);
   --color-status-pending-foreground: var(--status-pending-foreground);
   --color-status-pending-accent: var(--status-pending-accent);
@@ -74,263 +157,171 @@
 }
 
 /*
-  The default border color has changed to `currentColor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
+  The same width and side space for the header, the footer and every page.
 */
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentColor);
+@utility page-container {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+/*
+  Entrances of the content. They are plain CSS so that the content is
+  visible before the scripts load, and they do nothing for people who prefer
+  reduced motion.
+*/
+@utility enter-rise {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-5 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
+@utility enter-zoom {
+  @apply motion-safe:animate-in motion-safe:fade-in motion-safe:zoom-in-75 motion-safe:animation-duration-500 motion-safe:fill-mode-backwards;
+}
+
+/*
+  Exits. `playLeaveAnimation` adds `data-leaving` and waits for the animation
+  before the element leaves the page.
+*/
+@utility leave-zoom {
+  &[data-leaving] {
+    @apply motion-safe:animate-out motion-safe:fade-out motion-safe:zoom-out-75 motion-safe:animation-duration-300 motion-safe:fill-mode-forwards pointer-events-none;
   }
 }
 
-@utility animation-delay-2000 {
-  animation-delay: 2s;
-}
+@utility leave-collapse {
+  @apply grid grid-rows-[1fr];
 
-@utility animation-delay-4000 {
-  animation-delay: 4s;
-}
+  &[data-leaving] {
+    @apply pointer-events-none;
 
-@utility animation-delay-6000 {
-  animation-delay: 6s;
-}
-
-@layer utilities {
-  body {
-    font-family: Arial, Helvetica, sans-serif;
+    @media (prefers-reduced-motion: no-preference) {
+      animation: collapse 0.3s ease-in-out forwards;
+    }
   }
 }
 
-@layer base {
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 262.1 83.3% 57.8%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 262.1 83.3% 57.8%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.75rem;
-
-    --status-pending: oklch(97.3% 0.071 103.193);
-    --status-pending-foreground: oklch(47.6% 0.114 61.907);
-    --status-pending-accent: oklch(79.5% 0.184 86.047);
-
-    --status-paid: oklch(96.2% 0.044 156.743);
-    --status-paid-foreground: oklch(44.8% 0.119 151.328);
-    --status-paid-accent: oklch(72.3% 0.219 149.579);
-
-    --status-shipped: oklch(93.2% 0.032 255.585);
-    --status-shipped-foreground: oklch(42.4% 0.199 265.638);
-    --status-shipped-accent: oklch(62.3% 0.214 259.815);
-
-    --status-returned: oklch(93.6% 0.032 17.717);
-    --status-returned-foreground: oklch(44.4% 0.177 26.899);
-    --status-returned-accent: oklch(63.7% 0.237 25.331);
-
-    --status-cancelled: oklch(92.9% 0.013 255.508);
-    --status-cancelled-foreground: oklch(37.2% 0.044 257.287);
-    --status-cancelled-accent: oklch(70.4% 0.04 256.788);
-  }
-  .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 263.4 70% 50.4%;
-    --primary-foreground: 210 20% 98%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 263.4 70% 50.4%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-
-    --status-pending: oklch(42.1% 0.095 57.708 / 0.3);
-    --status-pending-foreground: oklch(90.5% 0.182 98.111);
-
-    --status-paid: oklch(39.3% 0.095 152.535 / 0.3);
-    --status-paid-foreground: oklch(87.1% 0.15 154.449);
-
-    --status-shipped: oklch(37.9% 0.146 265.522 / 0.3);
-    --status-shipped-foreground: oklch(80.9% 0.105 251.813);
-
-    --status-returned: oklch(39.6% 0.141 25.723 / 0.3);
-    --status-returned-foreground: oklch(80.8% 0.114 19.571);
-
-    --status-cancelled: oklch(44.6% 0.043 257.281 / 0.3);
-    --status-cancelled-foreground: oklch(86.9% 0.022 252.894);
+@keyframes collapse {
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
   }
 }
 
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
+:root {
+  --background: oklch(0.985 0.005 290);
+  --foreground: oklch(0.22 0.035 285);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.035 285);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.035 285);
+  --primary: oklch(0.47 0.19 283);
+  --primary-foreground: oklch(0.99 0.005 290);
+  --brand: var(--primary);
+  --pollen: oklch(0.82 0.14 82);
+  --secondary: oklch(0.95 0.018 288);
+  --secondary-foreground: oklch(0.3 0.09 283);
+  --muted: oklch(0.96 0.01 290);
+  --muted-foreground: oklch(0.48 0.03 285);
+  --accent: oklch(0.945 0.02 288);
+  --accent-foreground: oklch(0.28 0.08 283);
+  --destructive: oklch(0.55 0.2 27);
+  --destructive-foreground: oklch(0.99 0 0);
+  --success: oklch(0.955 0.04 160);
+  --success-foreground: oklch(0.41 0.09 160);
+  --warning: oklch(0.96 0.055 90);
+  --warning-foreground: oklch(0.45 0.1 65);
+  --border: oklch(0.905 0.014 288);
+  --input: oklch(0.84 0.022 287);
+  --ring: oklch(0.6 0.18 284);
+  --chart-1: #5b4bd6;
+  --chart-2: #1f8f5f;
+  --chart-3: #d98a00;
+  --chart-4: #c2408f;
+  --chart-5: #2f86c9;
+  --chart-6: #a3553a;
+  --chart-other: oklch(0.7 0.02 287);
+  --radius: 0.75rem;
+
+  --status-pending: oklch(97.3% 0.071 103.193);
+  --status-pending-foreground: oklch(47.6% 0.114 61.907);
+  --status-pending-accent: oklch(79.5% 0.184 86.047);
+
+  --status-paid: oklch(96.2% 0.044 156.743);
+  --status-paid-foreground: oklch(44.8% 0.119 151.328);
+  --status-paid-accent: oklch(72.3% 0.219 149.579);
+
+  --status-shipped: oklch(93.2% 0.032 255.585);
+  --status-shipped-foreground: oklch(42.4% 0.199 265.638);
+  --status-shipped-accent: oklch(62.3% 0.214 259.815);
+
+  --status-returned: oklch(93.6% 0.032 17.717);
+  --status-returned-foreground: oklch(44.4% 0.177 26.899);
+  --status-returned-accent: oklch(63.7% 0.237 25.331);
+
+  --status-cancelled: oklch(92.9% 0.013 255.508);
+  --status-cancelled-foreground: oklch(37.2% 0.044 257.287);
+  --status-cancelled-accent: oklch(70.4% 0.04 256.788);
 }
 
-@layer utilities {
-  @keyframes blob {
-    0% {
-      transform: translate(0px, 0px) scale(1);
-    }
-    33% {
-      transform: translate(30px, -50px) scale(1.1);
-    }
-    66% {
-      transform: translate(-20px, 20px) scale(0.9);
-    }
-    100% {
-      transform: translate(0px, 0px) scale(1);
-    }
-  }
+.dark {
+  --background: oklch(0.17 0.02 285);
+  --foreground: oklch(0.96 0.008 290);
+  --card: oklch(0.21 0.026 285);
+  --card-foreground: oklch(0.96 0.008 290);
+  --popover: oklch(0.23 0.03 285);
+  --popover-foreground: oklch(0.96 0.008 290);
+  --primary: oklch(0.76 0.115 287);
+  --primary-foreground: oklch(0.2 0.05 285);
+  --secondary: oklch(0.29 0.045 285);
+  --secondary-foreground: oklch(0.94 0.02 288);
+  --muted: oklch(0.255 0.028 285);
+  --muted-foreground: oklch(0.74 0.025 287);
+  --accent: oklch(0.3 0.05 285);
+  --accent-foreground: oklch(0.96 0.01 290);
+  --destructive: oklch(0.7 0.18 22);
+  --destructive-foreground: oklch(0.17 0.02 285);
+  --success: oklch(0.36 0.07 160 / 0.45);
+  --success-foreground: oklch(0.86 0.12 160);
+  --warning: oklch(0.4 0.08 70 / 0.45);
+  --warning-foreground: oklch(0.88 0.13 88);
+  --border: oklch(0.32 0.03 285);
+  --input: oklch(0.42 0.035 285);
+  --ring: oklch(0.7 0.14 285);
+  --chart-1: #8577ee;
+  --chart-2: #2f9e6c;
+  --chart-3: #c07a00;
+  --chart-4: #d6559a;
+  --chart-5: #3a8fd0;
+  --chart-6: #c4623c;
+  --chart-other: oklch(0.55 0.02 287);
 
-  .animate-blob {
-    animation: blob 7s infinite;
-  }
+  --status-pending: oklch(42.1% 0.095 57.708 / 0.3);
+  --status-pending-foreground: oklch(90.5% 0.182 98.111);
 
-  /* Card hover effects */
-  .card-hover-effect {
-    @apply transition-all duration-300 hover:scale-[1.02] hover:shadow-lg;
-  }
+  --status-paid: oklch(39.3% 0.095 152.535 / 0.3);
+  --status-paid-foreground: oklch(87.1% 0.15 154.449);
 
-  /* Geometric shape animations */
-  .rotate-slow {
-    animation: rotate 20s linear infinite;
-  }
+  --status-shipped: oklch(37.9% 0.146 265.522 / 0.3);
+  --status-shipped-foreground: oklch(80.9% 0.105 251.813);
 
-  @keyframes rotate {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
+  --status-returned: oklch(39.6% 0.141 25.723 / 0.3);
+  --status-returned-foreground: oklch(80.8% 0.114 19.571);
 
-  /* Floating animation for elements */
-  .float {
-    animation: float 6s ease-in-out infinite;
-  }
-
-  @keyframes float {
-    0% {
-      transform: translateY(0px);
-    }
-    50% {
-      transform: translateY(-10px);
-    }
-    100% {
-      transform: translateY(0px);
-    }
-  }
-
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
-  }
-
-  /* Gradient text animation */
-  .animate-gradient {
-    background: linear-gradient(
-      to right,
-      var(--color-purple-400),
-      var(--color-blue-400),
-      var(--color-purple-400)
-    );
-    background-size: 200% auto;
-    color: transparent;
-    background-clip: text;
-    -webkit-background-clip: text;
-    animation: gradient 8s linear infinite;
-  }
-
-  @keyframes gradient {
-    to {
-      background-position: 200% center;
-    }
-  }
-
-  /* Plant growth animation */
-  .grow-animation {
-    animation: grow 2s ease-out;
-    transform-origin: bottom;
-  }
-
-  @keyframes grow {
-    from {
-      transform: scaleY(0);
-      opacity: 0;
-    }
-    to {
-      transform: scaleY(1);
-      opacity: 1;
-    }
-  }
-
-  /* Custom Scrollbar */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: transparent;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: #6b46c1;
-    border-radius: 3px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #805ad5;
-  }
+  --status-cancelled: oklch(44.6% 0.043 257.281 / 0.3);
+  --status-cancelled-foreground: oklch(86.9% 0.022 252.894);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    @apply scroll-pt-24 scroll-smooth motion-reduce:scroll-auto;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-heading text-balance;
   }
 }

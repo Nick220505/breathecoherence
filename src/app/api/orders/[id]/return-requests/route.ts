@@ -1,17 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
+import { requireUser } from '@/features/auth/request-user';
+import { OrderNotFoundError } from '@/features/orders/errors';
 import {
-  OrderNotFoundError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
-} from '@/features/orders/errors';
-import { orderService } from '@/features/orders/service';
-import type { OrderReturnRequest } from '@/features/orders/types';
-import { createReturnRequestSchema } from '@/features/orders/validators';
-import type { ErrorResponse } from '@/lib/types';
+} from '@/features/returns/errors';
+import { returnService } from '@/features/returns/service';
+import type { OrderReturnRequest } from '@/features/returns/types';
+import { createReturnRequestSchema } from '@/features/returns/validators';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Request an order return or exchange
@@ -23,59 +22,35 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/orders/[id]/return-requests'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
+    const user = await requireUser();
 
     const { id: orderId } = await params;
-    const body = await request.json();
-    const { success, data, error } = createReturnRequestSchema.safeParse(body);
+    const data = await readBody(request, createReturnRequestSchema);
 
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    const returnRequest = await orderService.createReturnRequest({
+    const returnRequest = await returnService.create({
       ...data,
       orderId,
-      requesterId: session.user.id,
+      requesterId: user.id,
     });
 
     return NextResponse.json<OrderReturnRequest>(returnRequest, {
       status: 201,
     });
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (
-      error instanceof ReturnRequestNotAllowedError ||
-      error instanceof ReturnRequestAlreadyExistsError ||
-      error instanceof ReturnQuantityExceededError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error creating return request:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to create return request' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating return request:',
+      message: 'Failed to create return request',
+      statuses: {
+        404: [OrderNotFoundError],
+        409: [
+          ReturnRequestNotAllowedError,
+          ReturnRequestAlreadyExistsError,
+          ReturnQuantityExceededError,
+        ],
+      },
+    });
   }
 }

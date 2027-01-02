@@ -31,15 +31,15 @@ vi.mock('./delete-category-dialog', () => ({
   ),
 }));
 
-vi.mock('./edit-category-dialog', () => ({
-  EditCategoryDialog: ({
+vi.mock('./category-form-dialog', () => ({
+  CategoryFormDialog: ({
     open,
     onOpenChange,
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
   }) => (
-    <div data-testid="edit-category-dialog">
+    <div data-testid="category-form-dialog">
       <div>Dialog open: {open.toString()}</div>
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>

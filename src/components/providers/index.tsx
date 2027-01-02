@@ -1,20 +1,20 @@
-import { MotionConfig } from 'motion/react';
 import { NextIntlClientProvider } from 'next-intl';
+import { getMessages } from 'next-intl/server';
 import { ThemeProvider } from 'next-themes';
 
-import { CartProvider } from './cart-provider';
+import { getSharedMessages } from '@/i18n/client-messages';
 
 interface ProvidersProps {
   children: React.ReactNode;
 }
 
-export function Providers({ children }: ProvidersProps) {
+export async function Providers({ children }: ProvidersProps) {
+  const messages = await getMessages();
+
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-      <NextIntlClientProvider>
-        <CartProvider>
-          <MotionConfig reducedMotion="user">{children}</MotionConfig>
-        </CartProvider>
+      <NextIntlClientProvider messages={getSharedMessages(messages)}>
+        {children}
       </NextIntlClientProvider>
     </ThemeProvider>
   );

@@ -4,17 +4,20 @@ import {
   AppointmentEmail,
   getAppointmentEmailSubject,
 } from '@/components/email-templates/appointment-email';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import { requestLimitService } from '@/features/request-limits/service';
 import { userService } from '@/features/users/service';
-import { sendEmail } from '@/lib/email';
-
 import {
   addCalendarDays,
   getCurrentDateInFlorida,
   getCurrentWeekStart,
-} from './dates';
+} from '@/lib/calendar';
+import { sendEmail } from '@/lib/email';
+
 import {
   AppointmentSlotUnavailableError,
   ScheduleBlockNotAllowedError,
+  TooManyAppointmentsError,
 } from './errors';
 import { appointmentRepository } from './repository';
 import { appointmentService } from './service';
@@ -22,6 +25,9 @@ import type { AppointmentEmailRecord } from './types';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
+}));
 vi.mock('@/features/users/service', () => ({
   userService: { updateLocale: vi.fn() },
 }));
@@ -32,12 +38,10 @@ vi.mock('@/components/email-templates/appointment-email', () => ({
 vi.mock('./repository', () => ({
   appointmentRepository: {
     countBooked: vi.fn(),
-    findSchedule: vi.fn(),
     findBookedSlots: vi.fn(),
     findBlockedSlots: vi.fn(),
     findTherapistAppointmentsForWeek: vi.fn(),
     findUpcomingForCustomer: vi.fn(),
-    findAppointmentsForReminder: vi.fn(),
     findEmailRecord: vi.fn(),
     findPendingReminderEmails: vi.fn(),
     createReminderNotification: vi.fn(),
@@ -84,24 +88,6 @@ describe('AppointmentService', () => {
       startDate: '2026-12-01',
       endDate: '2026-12-31',
     });
-  });
-
-  test('returns only the schedule fields for a therapist', async () => {
-    vi.mocked(appointmentRepository.findSchedule).mockResolvedValue([
-      {
-        id: 'slot-1',
-        therapistId: 'therapist-1',
-        dayOfWeek: 1,
-        hour: 9,
-        isAvailable: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ]);
-
-    await expect(
-      appointmentService.getSchedule('therapist-1'),
-    ).resolves.toEqual([{ dayOfWeek: 1, hour: 9, isAvailable: true }]);
   });
 
   test('groups public schedules by therapist', async () => {
@@ -280,41 +266,6 @@ describe('AppointmentService', () => {
     expect(appointmentRepository.findUpcomingForCustomer).toHaveBeenCalledWith({
       customerId: 'customer-1',
       fromDate: getCurrentDateInFlorida(),
-    });
-  });
-
-  test('creates tomorrow reminders only for the customer checking notifications', async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-12-12T13:00:00.000Z'));
-    vi.mocked(
-      appointmentRepository.findAppointmentsForReminder,
-    ).mockResolvedValue([
-      {
-        id: 'appointment-1',
-        customerId: 'customer-1',
-        appointmentDate: '2026-12-13',
-        hour: 9,
-      },
-    ]);
-    vi.mocked(
-      appointmentRepository.createReminderNotification,
-    ).mockResolvedValue(true);
-
-    await appointmentService.createReminderNotificationsForCustomer(
-      'customer-1',
-    );
-
-    expect(
-      appointmentRepository.findAppointmentsForReminder,
-    ).toHaveBeenCalledWith({
-      appointmentDate: '2026-12-13',
-      customerId: 'customer-1',
-    });
-    expect(
-      appointmentRepository.createReminderNotification,
-    ).toHaveBeenCalledWith({
-      appointmentId: 'appointment-1',
-      appointmentDate: '2026-12-13',
     });
   });
 
@@ -585,7 +536,27 @@ describe('AppointmentService', () => {
       dayOfWeek: 1,
       hour: 9,
       priceCents: 5_000,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: expect.any(Number),
     });
+  });
+
+  test('explains that the customer has too many upcoming appointments', async () => {
+    vi.mocked(appointmentRepository.createBooking).mockResolvedValue(
+      'too-many-appointments',
+    );
+
+    await expect(
+      appointmentService.createBooking(
+        {
+          therapistId: 'therapist-1',
+          appointmentDate: addCalendarDays(getCurrentWeekStart(), 7),
+          hour: 9,
+        },
+        'customer-1',
+        'es',
+      ),
+    ).rejects.toBeInstanceOf(TooManyAppointmentsError);
   });
 
   test('rejects a slot unavailable to the therapist', async () => {
@@ -605,6 +576,7 @@ describe('AppointmentService', () => {
     ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
     ['Sunday', addCalendarDays(getCurrentWeekStart(), 13)],
     ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
+    ['a day too far ahead', addCalendarDays(getCurrentWeekStart(), 70)],
   ])('rejects appointments on %s', async (_description, appointmentDate) => {
     await expect(
       appointmentService.createBooking(
@@ -620,6 +592,7 @@ describe('AppointmentService', () => {
     ['Saturday', addCalendarDays(getCurrentWeekStart(), 12)],
     ['Sunday', addCalendarDays(getCurrentWeekStart(), 13)],
     ['a past day', addCalendarDays(getCurrentWeekStart(), -7)],
+    ['a day too far ahead', addCalendarDays(getCurrentWeekStart(), 70)],
   ])(
     'rejects moving an appointment to %s',
     async (_description, appointmentDate) => {
@@ -813,6 +786,37 @@ describe('AppointmentService', () => {
       );
     });
 
+    test.each([
+      { now: '2026-12-13T23:30:00.000Z', reminders: 1 },
+      { now: '2026-12-12T23:30:00.000Z', reminders: 0 },
+    ])(
+      'booking at $now creates $reminders reminders for an appointment on December 14',
+      async ({ now, reminders }) => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date(now));
+        const booking = { appointmentDate: '2026-12-14', hour: 9 };
+        vi.mocked(appointmentRepository.createBooking).mockResolvedValue({
+          ...bookedAppointment,
+          ...booking,
+        });
+        vi.mocked(appointmentRepository.findEmailRecord).mockResolvedValue({
+          ...emailRecord,
+          ...booking,
+        });
+
+        await appointmentService.createBooking(
+          { therapistId: 'therapist-1', ...booking },
+          'customer-1',
+          'es',
+        );
+
+        expect(
+          appointmentRepository.createReminderNotification,
+        ).toHaveBeenCalledTimes(reminders);
+        expect(sendEmail).toHaveBeenCalledTimes(2);
+      },
+    );
+
     test('includes the previous time when an appointment is moved', async () => {
       const newAppointmentDate = addCalendarDays(appointmentDate, 1);
       vi.mocked(appointmentRepository.findBookingForCustomer).mockResolvedValue(
@@ -939,4 +943,46 @@ describe('AppointmentService', () => {
       consoleErrorSpy.mockRestore();
     });
   });
+
+  test.each([
+    {
+      change: 'book',
+      request: () =>
+        appointmentService.createBooking(
+          {
+            therapistId: 'therapist-1',
+            appointmentDate: '2027-01-04',
+            hour: 9,
+          },
+          'customer-1',
+          'en',
+        ),
+    },
+    {
+      change: 'cancel',
+      request: () =>
+        appointmentService.manageCustomerBooking({
+          appointmentId: 'appointment-1',
+          customerId: 'customer-1',
+          change: { action: 'cancel' },
+          locale: 'en',
+        }),
+    },
+  ])(
+    'a customer over the limit cannot $change an appointment',
+    async ({ request }) => {
+      vi.mocked(requestLimitService.enforce).mockRejectedValueOnce(
+        new TooManyRequestsError(),
+      );
+
+      await expect(request()).rejects.toThrow(TooManyRequestsError);
+      expect(requestLimitService.enforce).toHaveBeenCalledExactlyOnceWith(
+        'appointment-change',
+        'customer-1',
+      );
+      expect(appointmentRepository.createBooking).not.toHaveBeenCalled();
+      expect(appointmentRepository.cancelBooking).not.toHaveBeenCalled();
+      expect(sendEmail).not.toHaveBeenCalled();
+    },
+  );
 });

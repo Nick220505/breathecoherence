@@ -1,8 +1,12 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { AppointmentSlotUnavailableError } from '@/features/appointments/errors';
+import {
+  AppointmentSlotUnavailableError,
+  TooManyAppointmentsError,
+} from '@/features/appointments/errors';
 import { appointmentService } from '@/features/appointments/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 
 import { POST } from './route';
 
@@ -117,10 +121,12 @@ describe('Therapeutic appointment bookings API', () => {
     });
   });
 
-  test('returns conflict when the selected slot is no longer available', async () => {
-    vi.mocked(appointmentService.createBooking).mockRejectedValue(
-      new AppointmentSlotUnavailableError(),
-    );
+  test.each([
+    { error: new AppointmentSlotUnavailableError(), status: 409 },
+    { error: new TooManyAppointmentsError(), status: 409 },
+    { error: new TooManyRequestsError(), status: 429 },
+  ])('answers $status to $error.name', async ({ error, status }) => {
+    vi.mocked(appointmentService.createBooking).mockRejectedValue(error);
 
     await testApiHandler({
       appHandler: { POST },
@@ -130,7 +136,8 @@ describe('Therapeutic appointment bookings API', () => {
           body: JSON.stringify(validAppointment),
         });
 
-        expect(response.status).toBe(409);
+        expect(response.status).toBe(status);
+        expect(await response.json()).toMatchObject({ errorCode: error.name });
       },
     });
   });

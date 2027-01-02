@@ -9,17 +9,16 @@ import {
   useEligibleMethods,
   usePayPal,
   VenmoOneTimePaymentButton,
-} from '@paypal/react-paypal-js/sdk-v6';
+} from '@paypal/react-paypal-js';
 import { AlertCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
-import { useCart } from '@/components/providers/cart-provider';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import type {
-  CheckoutConfirmation,
-  PayPalOrderResponse,
-} from '@/features/checkout/types';
+import { Spinner } from '@/components/ui/spinner';
+import type { PayPalOrderResponse } from '@/features/checkout/types';
 import type { Checkout, CheckoutRequest } from '@/features/orders/validators';
+import type { CheckoutConfirmation } from '@/features/payments/types';
+import { useCart } from '@/features/products/use-cart';
 import { useRouter } from '@/i18n/navigation';
 import { PAYPAL_CURRENCY } from '@/lib/paypal/constants';
 import type { ErrorResponse } from '@/lib/types';
@@ -29,6 +28,8 @@ interface PayPalPaymentButtonProps {
   totalCents: number;
   getValues: () => Checkout;
   isFormValid: boolean;
+  isCalculatingTax: boolean;
+  onTotalChange: () => void;
 }
 
 export function PayPalPaymentButton({
@@ -36,6 +37,8 @@ export function PayPalPaymentButton({
   totalCents,
   getValues,
   isFormValid,
+  isCalculatingTax,
+  onTotalChange,
 }: Readonly<PayPalPaymentButtonProps>) {
   const { loadingStatus } = usePayPal();
   const { eligiblePaymentMethods, isLoading: isLoadingEligibility } =
@@ -62,6 +65,7 @@ export function PayPalPaymentButton({
       void refreshCart(locale);
 
     const { errorCode }: ErrorResponse = await response.json();
+    if (errorCode === 'CheckoutTotalChangedError') onTotalChange();
     return errorCode && t.has(`createError.${errorCode}`)
       ? t(`createError.${errorCode}`)
       : t('error.paymentFailed');
@@ -112,7 +116,12 @@ export function PayPalPaymentButton({
         }
         if (response.status === 500) throw new Error(error);
 
-        setCaptureError(t('error.paymentFailed'));
+        setCaptureError(
+          response.status === 402
+            ? t('error.declined')
+            : t('error.paymentFailed'),
+        );
+        setFailedAttempts((attempts) => attempts + 1);
         return;
       }
 
@@ -148,15 +157,21 @@ export function PayPalPaymentButton({
   }
 
   if (loadingStatus === INSTANCE_LOADING_STATE.REJECTED) {
-    return <p className="text-sm text-red-500">{t('error.unavailable')}</p>;
+    return (
+      <p role="alert" className="text-destructive text-sm">
+        {t('error.unavailable')}
+      </p>
+    );
   }
 
   if (
     loadingStatus === INSTANCE_LOADING_STATE.PENDING ||
-    isLoadingEligibility
+    isLoadingEligibility ||
+    isCalculatingTax
   ) {
     return (
-      <div className="text-muted-foreground flex min-h-[100px] items-center justify-center">
+      <div className="text-muted-foreground flex min-h-[100px] items-center justify-center gap-2">
+        <Spinner />
         {t('loading')}
       </div>
     );
@@ -174,7 +189,11 @@ export function PayPalPaymentButton({
         <VenmoOneTimePaymentButton {...paymentCallbacks} />
       )}
       <PayPalGuestPaymentButton key={failedAttempts} {...paymentCallbacks} />
-      {captureError && <p className="text-sm text-red-500">{captureError}</p>}
+      {captureError && (
+        <p role="alert" className="text-destructive text-sm">
+          {captureError}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,16 +1,20 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import {
-  CheckoutTotalChangedError,
-  PaymentIntentCreationFailedError,
-} from '@/features/checkout/errors';
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { PaymentIntentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
+import { CheckoutTotalChangedError } from '@/features/orders/errors';
 import {
   ProductNotFoundError,
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 
 import { POST } from './route';
 
@@ -57,7 +61,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -100,7 +104,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -131,7 +135,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -160,7 +164,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -194,7 +198,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -232,7 +236,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -269,7 +273,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -306,7 +310,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -343,7 +347,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });
@@ -358,6 +362,10 @@ describe('Stripe Create Payment Intent API Route', () => {
   test.each([
     [new CheckoutTotalChangedError(), 409],
     [new ProductBaseRequiredError(), 400],
+    [new TaxAddressNotFoundError(), 400],
+    [new TaxCalculationFailedError(), 502],
+    [new TooManyRequestsError(), 429],
+    [new BotDetectedError(), 403],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createCardPayment).mockRejectedValue(error);
 
@@ -376,7 +384,7 @@ describe('Stripe Create Payment Intent API Route', () => {
               address: '123 Main St',
               city: 'New York',
               state: 'NY',
-              zipCode: '10001',
+              postalCode: '10001',
             },
           }),
         });

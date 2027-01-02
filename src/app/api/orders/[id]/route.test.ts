@@ -6,20 +6,19 @@ import {
   OrderStatusTransitionError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
-import type {
-  OrderDetails,
-  OrderWithItemsAndProducts,
-} from '@/features/orders/types';
+import type { OrderWithItemsAndProducts } from '@/features/orders/types';
 import { InsufficientStockError } from '@/features/products/errors';
+import { returnService } from '@/features/returns/service';
+import type { OrderDetails } from '@/features/returns/types';
 
 import { GET, PATCH } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/orders/service', () => ({
-  orderService: {
-    getDetailsById: vi.fn(),
-    updateStatus: vi.fn(),
-  },
+  orderService: { updateStatus: vi.fn() },
+}));
+vi.mock('@/features/returns/service', () => ({
+  returnService: { getOrderDetails: vi.fn() },
 }));
 vi.mock('next/navigation', () => ({
   redirect: vi.fn(),
@@ -41,7 +40,11 @@ const buildOrder = (
   userId: 'user-1',
   status: 'PENDING',
   totalCents: 2125,
+  stateTaxCents: null,
+  countyTaxCents: null,
+  taxCounty: null,
   paymentMethod: null,
+  paypalOrderId: null,
   customerName: null,
   customerEmail: null,
   shippingAddress: null,
@@ -49,6 +52,7 @@ const buildOrder = (
   shippingState: null,
   shippingZipCode: null,
   notes: null,
+  reservedUntil: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-01-01T00:00:00Z'),
@@ -65,6 +69,7 @@ const buildOrder = (
       base: null,
       quantity: 1,
       priceCents: 2125,
+      taxCents: null,
       createdAt: new Date('2026-01-01T00:00:00Z'),
       updatedAt: new Date('2026-01-01T00:00:00Z'),
       product: {
@@ -72,7 +77,7 @@ const buildOrder = (
         name: 'Tourmaline Pendant',
         description: 'A pendant',
         priceCents: 2125,
-        imageBase64: null,
+        imageUrl: null,
         categoryId: 'category-1',
       },
     },
@@ -84,6 +89,7 @@ const orderDetails: OrderDetails = {
   ...buildOrder(),
   items: buildOrder().items.map((item) => ({ ...item, essenceNames: null })),
   returnRequests: [],
+  refunds: [],
 };
 
 const asAdmin = () =>
@@ -124,7 +130,7 @@ describe('Orders [id] API Route', () => {
 
   describe('GET', () => {
     test('returns the order for an admin', async () => {
-      vi.mocked(orderService.getDetailsById).mockResolvedValue(orderDetails);
+      vi.mocked(returnService.getOrderDetails).mockResolvedValue(orderDetails);
 
       await testApiHandler({
         appHandler: { GET },
@@ -134,7 +140,7 @@ describe('Orders [id] API Route', () => {
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.id).toBe('order-1');
-          expect(orderService.getDetailsById).toHaveBeenCalledWith(
+          expect(returnService.getOrderDetails).toHaveBeenCalledWith(
             'order-1',
             'en',
             undefined,
@@ -145,7 +151,7 @@ describe('Orders [id] API Route', () => {
 
     test('returns the order for an employee', async () => {
       asEmployee();
-      vi.mocked(orderService.getDetailsById).mockResolvedValue(orderDetails);
+      vi.mocked(returnService.getOrderDetails).mockResolvedValue(orderDetails);
 
       await testApiHandler({
         appHandler: { GET },
@@ -155,7 +161,7 @@ describe('Orders [id] API Route', () => {
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.id).toBe('order-1');
-          expect(orderService.getDetailsById).toHaveBeenCalledWith(
+          expect(returnService.getOrderDetails).toHaveBeenCalledWith(
             'order-1',
             'en',
             undefined,
@@ -166,7 +172,7 @@ describe('Orders [id] API Route', () => {
 
     test('scopes the lookup to the authenticated user for non-admins', async () => {
       asUser();
-      vi.mocked(orderService.getDetailsById).mockResolvedValue(orderDetails);
+      vi.mocked(returnService.getOrderDetails).mockResolvedValue(orderDetails);
 
       await testApiHandler({
         appHandler: { GET },
@@ -175,7 +181,7 @@ describe('Orders [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch();
           expect(response.status).toBe(200);
-          expect(orderService.getDetailsById).toHaveBeenCalledWith(
+          expect(returnService.getOrderDetails).toHaveBeenCalledWith(
             'order-1',
             'es',
             'user-1',
@@ -186,7 +192,7 @@ describe('Orders [id] API Route', () => {
 
     test('returns 404 when the order is not accessible', async () => {
       asUser();
-      vi.mocked(orderService.getDetailsById).mockRejectedValue(
+      vi.mocked(returnService.getOrderDetails).mockRejectedValue(
         new OrderNotFoundError(),
       );
 
@@ -204,7 +210,7 @@ describe('Orders [id] API Route', () => {
     });
 
     test('returns 500 on an unexpected error', async () => {
-      vi.mocked(orderService.getDetailsById).mockRejectedValue(
+      vi.mocked(returnService.getOrderDetails).mockRejectedValue(
         new Error('Database exploded'),
       );
       const consoleErrorSpy = vi
@@ -235,7 +241,7 @@ describe('Orders [id] API Route', () => {
         test: async ({ fetch }) => {
           const response = await fetch();
           expect(response.status).toBe(401);
-          expect(orderService.getDetailsById).not.toHaveBeenCalled();
+          expect(returnService.getOrderDetails).not.toHaveBeenCalled();
         },
       });
     });
@@ -259,9 +265,11 @@ describe('Orders [id] API Route', () => {
           expect(response.status).toBe(200);
           const data = await response.json();
           expect(data.status).toBe('SHIPPED');
-          expect(orderService.updateStatus).toHaveBeenCalledWith('order-1', {
-            status: 'SHIPPED',
-          });
+          expect(orderService.updateStatus).toHaveBeenCalledWith(
+            'order-1',
+            { status: 'SHIPPED' },
+            'admin-1',
+          );
         },
       });
     });

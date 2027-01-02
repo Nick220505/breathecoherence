@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { InvalidWebhookSignatureError } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
 import type { WebhookResponse } from '@/features/payments/types';
+import { toErrorResponse } from '@/lib/route-errors';
 import type { ErrorResponse } from '@/lib/types';
 
 /**
@@ -30,16 +31,10 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json<WebhookResponse>({ received: true });
   } catch (error) {
-    if (error instanceof InvalidWebhookSignatureError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message },
-        { status: 400 },
-      );
-    }
-    console.error('Error processing webhook:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Error processing webhook' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error processing webhook:',
+      message: 'Error processing webhook',
+      statuses: { 400: [InvalidWebhookSignatureError] },
+    });
   }
 }

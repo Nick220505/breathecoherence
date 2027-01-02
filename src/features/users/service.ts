@@ -2,16 +2,20 @@ import 'server-only';
 
 import type { Locale } from 'next-intl';
 
+import { activityService } from '@/features/activity/service';
 import {
   getCurrentDateInFlorida,
   getCurrentHourInFlorida,
-} from '@/features/appointments/dates';
+} from '@/lib/calendar';
 import { resolveLocale } from '@/lib/locale';
+import { getPageRange, type Page } from '@/lib/pagination';
 
 import {
   AdminRoleRequiredError,
   OwnAdminRoleError,
+  StaffAccountDeletionError,
   UserHasAppointmentHistoryError,
+  UserHasOpenOrdersError,
   UserHasOrdersError,
   UserHasReviewedReturnsError,
   UserHasUpcomingAppointmentsError,
@@ -24,6 +28,16 @@ export const userService = {
   async getAll(filters?: UserFilters): Promise<UserSummary[]> {
     const users = await userRepository.findMany(filters);
     return users;
+  },
+
+  async getPage(requestedPage: number): Promise<Page<UserSummary>> {
+    const userCount = await userRepository.count();
+    const { page, pageCount, limit, offset } = getPageRange(
+      userCount,
+      requestedPage,
+    );
+    const items = await userRepository.findMany({ limit, offset });
+    return { items, page, pageCount };
   },
 
   async getCount(): Promise<number> {
@@ -60,10 +74,25 @@ export const userService = {
     if (hasReviewedReturns) throw new UserHasReviewedReturnsError();
   },
 
+  async deleteOwnAccount(userId: string): Promise<void> {
+    const result = await userRepository.deleteAccount({
+      userId,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
+    });
+
+    if (result === 'staff-account') throw new StaffAccountDeletionError();
+    if (result === 'open-orders') throw new UserHasOpenOrdersError();
+    if (result === 'upcoming-appointments') {
+      throw new UserHasUpcomingAppointmentsError();
+    }
+  },
+
   async changeRole(
     { userId, role }: SetUserRole,
     adminId: string,
   ): Promise<void> {
+    const user = await userRepository.findById(userId);
     const result = await userRepository.changeRole({
       userId,
       role,
@@ -76,6 +105,46 @@ export const userService = {
     if (result === 'own-admin-role') throw new OwnAdminRoleError();
     if (result === 'upcoming-appointments') {
       throw new UserHasUpcomingAppointmentsError();
+    }
+
+    if (user && user.role !== role) {
+      await activityService.record({
+        action: 'USER_ROLE_CHANGED',
+        staffId: adminId,
+        entityId: userId,
+        entityName: user.name,
+        previousValue: user.role,
+        newValue: role,
+      });
+    }
+  },
+
+  async changeSuspension(
+    userId: string,
+    isSuspended: boolean,
+    adminId: string,
+  ): Promise<void> {
+    const result = await userRepository.changeSuspension({
+      userId,
+      isSuspended,
+      adminId,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
+    });
+
+    if (result === 'admin-role-required') throw new AdminRoleRequiredError();
+    if (result === 'upcoming-appointments') {
+      throw new UserHasUpcomingAppointmentsError();
+    }
+
+    if (result === 'accepted') {
+      const user = await userRepository.findById(userId);
+      await activityService.record({
+        action: isSuspended ? 'USER_SUSPENDED' : 'USER_REACTIVATED',
+        staffId: adminId,
+        entityId: userId,
+        entityName: user?.role === 'USER' ? undefined : user?.name,
+      });
     }
   },
 

@@ -1,11 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
+import { activityService } from '@/features/activity/service';
 import type { User } from '@/features/auth/schema';
 
 import {
   AdminRoleRequiredError,
   OwnAdminRoleError,
+  StaffAccountDeletionError,
   UserHasAppointmentHistoryError,
+  UserHasOpenOrdersError,
   UserHasOrdersError,
   UserHasReviewedReturnsError,
   UserHasUpcomingAppointmentsError,
@@ -15,6 +18,9 @@ import { userService } from './service';
 import type { UserSummary } from './types';
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('./repository');
 
 const user: User = {
@@ -28,6 +34,7 @@ const user: User = {
   banReason: null,
   banExpires: null,
   locale: null,
+  twoFactorEnabled: false,
   createdAt: new Date(),
   updatedAt: new Date(),
 };
@@ -63,6 +70,8 @@ describe('UserService', () => {
           name: 'John Doe',
           email: 'john@example.com',
           role: 'USER',
+          banned: false,
+          banReason: null,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
@@ -71,6 +80,8 @@ describe('UserService', () => {
           name: 'Jane Doe',
           email: 'jane@example.com',
           role: 'ADMIN',
+          banned: false,
+          banReason: null,
           createdAt: new Date(),
           updatedAt: new Date(),
         },
@@ -88,6 +99,21 @@ describe('UserService', () => {
 
       await userService.getAll({ limit: 5 });
       expect(userRepository.findMany).toHaveBeenCalledWith({ limit: 5 });
+    });
+  });
+
+  test('getPage loads only the users of that page', async () => {
+    vi.mocked(userRepository.count).mockResolvedValue(120);
+    vi.mocked(userRepository.findMany).mockResolvedValue([]);
+
+    await expect(userService.getPage(3)).resolves.toEqual({
+      items: [],
+      page: 3,
+      pageCount: 3,
+    });
+    expect(userRepository.findMany).toHaveBeenCalledWith({
+      limit: 50,
+      offset: 100,
     });
   });
 
@@ -135,6 +161,23 @@ describe('UserService', () => {
       vi.useRealTimers();
     });
 
+    test('records who changed the role, only when it is another one', async () => {
+      vi.mocked(userRepository.changeRole).mockResolvedValue('accepted');
+      vi.mocked(userRepository.findById).mockResolvedValue(user);
+
+      await userService.changeRole({ userId: '1', role: 'USER' }, 'a');
+      await userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a');
+
+      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+        action: 'USER_ROLE_CHANGED',
+        staffId: 'a',
+        entityId: '1',
+        entityName: 'John Doe',
+        previousValue: 'USER',
+        newValue: 'EMPLOYEE',
+      });
+    });
+
     test.each([
       ['admin-role-required', AdminRoleRequiredError],
       ['own-admin-role', OwnAdminRoleError],
@@ -145,6 +188,67 @@ describe('UserService', () => {
       await expect(
         userService.changeRole({ userId: '1', role: 'EMPLOYEE' }, 'a'),
       ).rejects.toThrow(error);
+      expect(activityService.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('deleteOwnAccount', () => {
+    test('accepts a deleted account', async () => {
+      vi.mocked(userRepository.deleteAccount).mockResolvedValue('deleted');
+
+      await expect(userService.deleteOwnAccount('1')).resolves.toBeUndefined();
+    });
+
+    test.each([
+      ['staff-account', StaffAccountDeletionError],
+      ['open-orders', UserHasOpenOrdersError],
+      ['upcoming-appointments', UserHasUpcomingAppointmentsError],
+    ] as const)('reports %s', async (result, error) => {
+      vi.mocked(userRepository.deleteAccount).mockResolvedValue(result);
+
+      await expect(userService.deleteOwnAccount('1')).rejects.toThrow(error);
+    });
+  });
+
+  describe('changeSuspension', () => {
+    test.each([
+      { isSuspended: true, action: 'USER_SUSPENDED' },
+      { isSuspended: false, action: 'USER_REACTIVATED' },
+    ])('records $action', async ({ isSuspended, action }) => {
+      vi.mocked(userRepository.changeSuspension).mockResolvedValue('accepted');
+      vi.mocked(userRepository.findById).mockResolvedValue({
+        ...user,
+        role: 'EMPLOYEE',
+      });
+
+      await userService.changeSuspension('1', isSuspended, 'a');
+
+      expect(activityService.record).toHaveBeenCalledExactlyOnceWith({
+        action,
+        staffId: 'a',
+        entityId: '1',
+        entityName: 'John Doe',
+      });
+    });
+
+    test('records nothing when the account was already like that', async () => {
+      vi.mocked(userRepository.changeSuspension).mockResolvedValue('unchanged');
+
+      await userService.changeSuspension('1', true, 'a');
+
+      expect(activityService.record).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['admin-role-required', AdminRoleRequiredError],
+      ['upcoming-appointments', UserHasUpcomingAppointmentsError],
+    ] as const)('reports %s', async (result, error) => {
+      vi.mocked(userRepository.changeSuspension).mockResolvedValue(result);
+
+      await expect(
+        userService.changeSuspension('1', true, 'a'),
+      ).rejects.toThrow(error);
+      expect(activityService.record).not.toHaveBeenCalled();
     });
   });
 

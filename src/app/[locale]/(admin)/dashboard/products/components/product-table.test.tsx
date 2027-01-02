@@ -48,15 +48,15 @@ vi.mock('./product-status-dialog', () => ({
   ),
 }));
 
-vi.mock('./edit-product-dialog', () => ({
-  EditProductDialog: ({
+vi.mock('./product-form-dialog', () => ({
+  ProductFormDialog: ({
     open,
     onOpenChange,
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
   }) => (
-    <div data-testid="edit-product-dialog">
+    <div data-testid="product-form-dialog">
       <div>Dialog open: {open.toString()}</div>
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>
@@ -77,7 +77,7 @@ describe('ProductTable', () => {
       stock: 15,
       minStock: 5,
       isActive: true,
-      imageBase64: 'data:image/png;base64,test',
+      imageUrl: 'https://store.public.blob.vercel-storage.com/products/a.webp',
       categoryId: 'cat1',
       category: {
         id: 'cat1',
@@ -99,7 +99,7 @@ describe('ProductTable', () => {
       stock: 0,
       minStock: 5,
       isActive: true,
-      imageBase64: '',
+      imageUrl: null,
       categoryId: 'cat2',
       category: {
         id: 'cat2',
@@ -116,7 +116,14 @@ describe('ProductTable', () => {
   ];
 
   test('renders table with products', () => {
-    render(<ProductTable products={mockProducts} isAdmin />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     expect(screen.getByText('Product A')).toBeInTheDocument();
     expect(screen.getByText('Product B')).toBeInTheDocument();
@@ -124,15 +131,50 @@ describe('ProductTable', () => {
     expect(screen.getByText('$20.00')).toBeInTheDocument();
   });
 
+  test('shows the photo of a product or a drawing when it has none', () => {
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
+
+    expect(
+      screen
+        .getAllByTestId('image-mock')
+        .map((image) => image.getAttribute('data-src'))
+        .toSorted(),
+    ).toEqual(['https://store.public.blob.vercel-storage.com/products/a.webp']);
+    expect(document.querySelectorAll('td > div > svg')).toHaveLength(
+      mockProducts.length - 1,
+    );
+  });
+
   test('shows out of stock badge for zero stock', () => {
-    render(<ProductTable products={mockProducts} isAdmin />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     expect(screen.getByText('outOfStock')).toBeInTheDocument();
   });
 
   test('toggles stock order between lowest and highest first', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} isAdmin />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     let cells = screen.getAllByRole('cell');
 
@@ -148,16 +190,30 @@ describe('ProductTable', () => {
 
   test('opens edit dialog when edit button is clicked', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} isAdmin />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     await user.click(screen.getAllByRole('button', { name: 'editTooltip' })[0]);
 
-    expect(screen.getByTestId('edit-product-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('product-form-dialog')).toBeInTheDocument();
   });
 
   test('opens delete dialog when delete button is clicked', async () => {
     const user = userEvent.setup();
-    render(<ProductTable products={mockProducts} isAdmin />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus
+        canDelete
+      />,
+    );
 
     await user.click(
       screen.getAllByRole('button', { name: 'deleteTooltip' })[0],
@@ -173,7 +229,9 @@ describe('ProductTable', () => {
           { ...mockProducts[0], stock: 15, minStock: 20 },
           { ...mockProducts[1], stock: 6, minStock: 5 },
         ]}
-        isAdmin
+        categories={[]}
+        canChangeStatus
+        canDelete
       />,
     );
 
@@ -187,7 +245,9 @@ describe('ProductTable', () => {
     render(
       <ProductTable
         products={[{ ...mockProducts[0], isActive: false }, mockProducts[1]]}
-        isAdmin
+        categories={[]}
+        canChangeStatus
+        canDelete
       />,
     );
 
@@ -204,13 +264,22 @@ describe('ProductTable', () => {
   });
 
   test('explains that there are no products yet', () => {
-    render(<ProductTable products={[]} isAdmin />);
+    render(
+      <ProductTable products={[]} categories={[]} canChangeStatus canDelete />,
+    );
 
     expect(screen.getByText('empty')).toBeInTheDocument();
   });
 
   test('lets staff who cannot delete products edit them', () => {
-    render(<ProductTable products={mockProducts} isAdmin={false} />);
+    render(
+      <ProductTable
+        products={mockProducts}
+        categories={[]}
+        canChangeStatus={false}
+        canDelete={false}
+      />,
+    );
 
     expect(screen.getAllByRole('button', { name: 'editTooltip' })).toHaveLength(
       mockProducts.length,

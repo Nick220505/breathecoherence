@@ -10,6 +10,7 @@ export interface RecommendedProduct {
   name: string;
   priceCents: number;
   stock: number;
+  imageUrl: string | null;
   category: Pick<Category, 'name' | 'slug'> | null;
 }
 
@@ -18,11 +19,24 @@ export interface ChatResponse {
   recommendedProducts: RecommendedProduct[];
 }
 
+export interface ChatTextEvent {
+  type: 'text';
+  text: string;
+}
+
+export interface ChatAnswerEvent {
+  type: 'answer';
+  answer: ChatResponse;
+}
+
+export type ChatEvent = ChatTextEvent | ChatAnswerEvent;
+
 export interface Message {
   role: 'user' | 'assistant';
   content: string;
   id: string;
   isError?: boolean;
+  isUnfinished?: boolean;
   products?: RecommendedProduct[];
 }
 
@@ -37,6 +51,18 @@ export interface ChatOrderSummary {
 export interface ChatCustomerOrders {
   latest: ChatOrderSummary[];
   hasOlderOrders: boolean;
+}
+
+export interface ChatVisitor {
+  customerId?: string;
+  userId?: string;
+  ipAddress: string;
+}
+
+export interface ChatUsageEntry {
+  sender: string;
+  now: Date;
+  periodStart: Date;
 }
 
 export interface ChatContext {

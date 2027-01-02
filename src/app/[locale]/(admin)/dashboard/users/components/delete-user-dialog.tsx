@@ -1,25 +1,18 @@
 'use client';
 
-import { useTransition } from 'react';
-import { Loader2 } from 'lucide-react';
+import { startTransition } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
+import { ConfirmDeleteDialog } from '@/components/confirm-delete-dialog';
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { UserSummary } from '@/features/users/types';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
-interface DeleteUserDialogProps extends React.ComponentProps<typeof Dialog> {
+interface DeleteUserDialogProps extends ControlledDialogProps {
   user: UserSummary;
 }
 
@@ -30,64 +23,46 @@ export function DeleteUserDialog({
 }: Readonly<DeleteUserDialogProps>) {
   const t = useTranslations('DeleteUserDialog');
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
 
-  const handleDelete = () => {
-    startTransition(async () => {
-      try {
-        const { error } = await authClient.admin.removeUser({
+  const handleDelete = async () => {
+    try {
+      const { error } = await sendConfirmed(() =>
+        authClient.admin.removeUser({
           userId: user.id,
-        });
+        }),
+      );
 
-        if (error) {
-          toast.error(
-            error.code && t.has(`errors.${error.code}`)
-              ? t(`errors.${error.code}`)
-              : t('error'),
-          );
-          return;
-        }
-
-        toast.success(t('deletedTitle'), {
-          description: t('deletedDescription', { name: user.name }),
-        });
-        onOpenChange?.(false);
-        router.refresh();
-      } catch {
-        toast.error(t('error'));
+      if (error) {
+        toast.error(
+          error.code && t.has(`errors.${error.code}`)
+            ? t(`errors.${error.code}`)
+            : t('error'),
+        );
+        return;
       }
-    });
+
+      toast.success(t('deletedTitle'), {
+        description: t('deletedDescription', { name: user.name }),
+      });
+      startTransition(() => {
+        router.refresh();
+        onOpenChange?.(false);
+      });
+    } catch {
+      toast.error(t('error'));
+    }
   };
 
   return (
-    <Dialog onOpenChange={onOpenChange} {...props}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('deleteConfirmTitle')}</DialogTitle>
-          <DialogDescription>{t('deleteConfirmDescription')}</DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={isPending}>
-              {t('cancel')}
-            </Button>
-          </DialogClose>
-          <Button
-            variant="destructive"
-            onClick={handleDelete}
-            disabled={isPending}
-          >
-            {isPending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('deleting')}
-              </>
-            ) : (
-              t('confirmDelete')
-            )}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <ConfirmDeleteDialog
+      title={t('deleteConfirmTitle')}
+      description={t('deleteConfirmDescription')}
+      onConfirm={handleDelete}
+      onOpenChange={onOpenChange}
+      {...props}
+    >
+      <PasswordConfirmationDialog {...passwordDialog} />
+    </ConfirmDeleteDialog>
   );
 }

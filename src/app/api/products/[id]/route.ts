@@ -1,8 +1,6 @@
-import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import {
   ProductHasOrdersError,
   ProductNameAlreadyExistsError,
@@ -11,24 +9,25 @@ import {
 } from '@/features/products/errors';
 import type { Product } from '@/features/products/schema';
 import { productService } from '@/features/products/service';
+import type { PublicProduct } from '@/features/products/types';
 import {
   updateProductSchema,
   updateProductStatusSchema,
 } from '@/features/products/validators';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Get product by ID
  * @description Retrieve a single product on sale by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
- * @response Product
+ * @response PublicProduct
  * @responseDescription Product details
  * @openapi
  */
 export async function GET(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
     const locale = getRequestLocale(request);
@@ -36,19 +35,13 @@ export async function GET(
 
     const product = await productService.getActiveById(id, locale);
 
-    return NextResponse.json<Product>(product);
+    return NextResponse.json<PublicProduct>(product);
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    console.error('Error fetching product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error fetching product:',
+      message: 'Failed to fetch product',
+      statuses: { 404: [ProductNotFoundError] },
+    });
   }
 }
 
@@ -63,62 +56,27 @@ export async function GET(
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    const user = await requirePermission({ product: ['update'] });
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = updateProductSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, updateProductSchema);
 
     const locale = getRequestLocale(request);
-    const product = await productService.update(id, data, locale);
-    revalidatePath('/', 'layout');
+    const product = await productService.update(id, data, locale, user.id);
 
     return NextResponse.json<Product>(product);
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (
-      error instanceof ProductNameAlreadyExistsError ||
-      error instanceof ProductStockChangedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error updating product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to update product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error updating product:',
+      message: 'Failed to update product',
+      statuses: {
+        404: [ProductNotFoundError],
+        409: [ProductNameAlreadyExistsError, ProductStockChangedError],
+      },
+    });
   }
 }
 
@@ -133,53 +91,24 @@ export async function PUT(
  */
 export async function PATCH(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'ADMIN') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    await requirePermission({ product: ['change-status'] });
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = updateProductStatusSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, updateProductStatusSchema);
 
     const locale = getRequestLocale(request);
     const product = await productService.updateStatus(id, data, locale);
-    revalidatePath('/', 'layout');
 
     return NextResponse.json<Product>(product);
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    console.error('Error updating product status:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to update product status' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error updating product status:',
+      message: 'Failed to update product status',
+      statuses: { 404: [ProductNotFoundError] },
+    });
   }
 }
 
@@ -193,49 +122,22 @@ export async function PATCH(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/products/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'ADMIN') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    const user = await requirePermission({ product: ['delete'] });
 
     const locale = getRequestLocale(request);
     const { id } = await params;
 
-    await productService.delete(id, locale);
-    revalidatePath('/', 'layout');
+    await productService.delete(id, locale, user.id);
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof ProductHasOrdersError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error deleting product:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to delete product' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error deleting product:',
+      message: 'Failed to delete product',
+      statuses: { 404: [ProductNotFoundError], 409: [ProductHasOrdersError] },
+    });
   }
 }

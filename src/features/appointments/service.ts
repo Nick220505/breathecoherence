@@ -6,8 +6,18 @@ import {
   AppointmentEmail,
   getAppointmentEmailSubject,
 } from '@/components/email-templates/appointment-email';
+import { requestLimitService } from '@/features/request-limits/service';
 import { userService } from '@/features/users/service';
+import {
+  addCalendarDays,
+  getCurrentDateInFlorida,
+  getCurrentHourInFlorida,
+  getDayOfWeek,
+  getMonthEnd,
+  getMonthStart,
+} from '@/lib/calendar';
 import { sendEmail } from '@/lib/email';
+import { reportError } from '@/lib/error-alerts';
 import { resolveLocale } from '@/lib/locale';
 
 import {
@@ -15,18 +25,12 @@ import {
   UPCOMING_AVAILABILITY_DAYS,
   WORKING_DAYS,
 } from './constants';
-import {
-  addCalendarDays,
-  getCurrentDateInFlorida,
-  getDayOfWeek,
-  getMonthEnd,
-  getMonthStart,
-  isFutureAppointment,
-} from './dates';
+import { isBookableHour, isFutureAppointment } from './dates';
 import {
   AppointmentNotFoundError,
   AppointmentSlotUnavailableError,
   ScheduleBlockNotAllowedError,
+  TooManyAppointmentsError,
 } from './errors';
 import { appointmentRepository } from './repository';
 import type {
@@ -87,6 +91,14 @@ const notifyAppointmentChange = async ({
       await appointmentRepository.findEmailRecord(appointmentId);
     if (!appointment) throw new AppointmentNotFoundError();
 
+    const tomorrow = addCalendarDays(getCurrentDateInFlorida(), 1);
+    if (kind !== 'cancelled' && appointment.appointmentDate === tomorrow) {
+      await appointmentRepository.createReminderNotification({
+        appointmentId,
+        appointmentDate: tomorrow,
+      });
+    }
+
     const schedule = {
       appointmentDate: appointment.appointmentDate,
       hour: appointment.hour,
@@ -113,7 +125,7 @@ const notifyAppointmentChange = async ({
       }),
     ]);
   } catch (error) {
-    console.error('Error notifying an appointment change:', error);
+    reportError('Error notifying an appointment change:', error);
   }
 };
 
@@ -155,7 +167,7 @@ const getSlotsByStatus = async ({
       if (
         schedule.isAvailable &&
         schedule.dayOfWeek === dayOfWeek &&
-        isFutureAppointment(appointmentDate, schedule.hour) &&
+        isBookableHour(appointmentDate, schedule.hour) &&
         !takenSlotKeys.has(getSlotKey(slot))
       ) {
         availableSlots.push(slot);
@@ -188,15 +200,6 @@ export const appointmentService = {
       endDate,
     });
     return demand;
-  },
-
-  async getSchedule(therapistId: string): Promise<ScheduleSlot[]> {
-    const schedules = await appointmentRepository.findSchedule(therapistId);
-    return schedules.map(({ dayOfWeek, hour, isAvailable }) => ({
-      dayOfWeek,
-      hour,
-      isAvailable,
-    }));
   },
 
   async getPublicSchedules(): Promise<PublicTherapistSchedule[]> {
@@ -283,24 +286,6 @@ export const appointmentService = {
     return upcomingAppointments;
   },
 
-  async createReminderNotificationsForCustomer(
-    customerId: string,
-  ): Promise<void> {
-    const appointmentDate = addCalendarDays(getCurrentDateInFlorida(), 1);
-    const appointments =
-      await appointmentRepository.findAppointmentsForReminder({
-        appointmentDate,
-        customerId,
-      });
-
-    for (const appointment of appointments) {
-      await appointmentRepository.createReminderNotification({
-        appointmentId: appointment.id,
-        appointmentDate: appointment.appointmentDate,
-      });
-    }
-  },
-
   async getNotificationsForUser(
     recipientId: string,
   ): Promise<AppointmentNotification[]> {
@@ -366,7 +351,7 @@ export const appointmentService = {
         });
         remindersSent += 1;
       } catch (error) {
-        console.error('Error sending an appointment reminder:', error);
+        reportError('Error sending an appointment reminder:', error);
         await appointmentRepository.releaseReminderEmail(appointment.id);
         remindersFailed += 1;
       }
@@ -380,23 +365,24 @@ export const appointmentService = {
     customerId: string,
     locale: Locale,
   ): Promise<AppointmentBookingConfirmation> {
-    const dayOfWeek = getDayOfWeek(appointmentDate);
-    if (
-      !WORKING_DAYS.includes(dayOfWeek) ||
-      !isFutureAppointment(appointmentDate, hour)
-    ) {
+    await requestLimitService.enforce('appointment-change', customerId);
+
+    if (!isBookableHour(appointmentDate, hour))
       throw new AppointmentSlotUnavailableError();
-    }
 
     const appointment = await appointmentRepository.createBooking({
       therapistId,
       customerId,
       appointmentDate,
-      dayOfWeek,
+      dayOfWeek: getDayOfWeek(appointmentDate),
       hour,
       priceCents: APPOINTMENT_PRICE_CENTS,
+      currentDate: getCurrentDateInFlorida(),
+      currentHour: getCurrentHourInFlorida(),
     });
     if (!appointment) throw new AppointmentSlotUnavailableError();
+    if (appointment === 'too-many-appointments')
+      throw new TooManyAppointmentsError();
 
     await notifyAppointmentChange({
       appointmentId: appointment.id,
@@ -424,6 +410,8 @@ export const appointmentService = {
     change: CustomerAppointmentChange;
     locale: Locale;
   }): Promise<ManageAppointmentResult> {
+    await requestLimitService.enforce('appointment-change', customerId);
+
     const currentAppointment =
       await appointmentRepository.findBookingForCustomer({
         appointmentId,
@@ -463,10 +451,8 @@ export const appointmentService = {
       };
     }
 
-    const dayOfWeek = getDayOfWeek(change.appointmentDate);
     if (
-      !WORKING_DAYS.includes(dayOfWeek) ||
-      !isFutureAppointment(change.appointmentDate, change.hour) ||
+      !isBookableHour(change.appointmentDate, change.hour) ||
       (currentAppointment.appointmentDate === change.appointmentDate &&
         currentAppointment.hour === change.hour)
     ) {
@@ -478,7 +464,7 @@ export const appointmentService = {
         appointmentId,
         customerId,
         appointmentDate: change.appointmentDate,
-        dayOfWeek,
+        dayOfWeek: getDayOfWeek(change.appointmentDate),
         hour: change.hour,
       });
     if (!rescheduledAppointment) throw new AppointmentSlotUnavailableError();

@@ -1,17 +1,26 @@
-'use client';
+import { getTranslations } from 'next-intl/server';
 
-import { Loader2 } from 'lucide-react';
-import { motion } from 'motion/react';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default function ProductLoading() {
+export default async function ProductLoading() {
+  const t = await getTranslations('ProductLoading');
+
   return (
-    <motion.div
-      className="container mx-auto flex min-h-[50vh] items-center justify-center px-4 py-8"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.3 }}
+    <div
+      role="status"
+      aria-label={t('loading')}
+      className="page-container space-y-8 pt-6 pb-16 sm:pt-8 sm:pb-24"
     >
-      <Loader2 className="text-primary h-12 w-12 animate-spin" />
-    </motion.div>
+      <Skeleton className="h-5 w-64" />
+      <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+        <Skeleton className="aspect-square w-full rounded-3xl" />
+        <div className="space-y-6 lg:py-4">
+          <Skeleton className="h-12 w-3/4" />
+          <Skeleton className="h-7 w-32" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-12 w-full rounded-full" />
+        </div>
+      </div>
+    </div>
   );
 }

@@ -8,15 +8,15 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('./create-category-dialog', () => ({
-  CreateCategoryDialog: ({
+vi.mock('./category-form-dialog', () => ({
+  CategoryFormDialog: ({
     open,
     onOpenChange,
   }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
   }) => (
-    <div data-testid="create-category-dialog">
+    <div data-testid="category-form-dialog">
       <div>Dialog open: {open.toString()}</div>
       <button onClick={() => onOpenChange(false)}>Close</button>
     </div>
@@ -42,7 +42,7 @@ describe('CreateCategoryButton', () => {
     const button = screen.getByRole('button', { name: 'addCategory' });
     await user.click(button);
 
-    const dialog = screen.getByTestId('create-category-dialog');
+    const dialog = screen.getByTestId('category-form-dialog');
     expect(dialog).toBeInTheDocument();
     expect(dialog).toHaveTextContent('Dialog open: true');
   });
@@ -57,7 +57,7 @@ describe('CreateCategoryButton', () => {
     const closeButton = screen.getByText('Close');
     await user.click(closeButton);
 
-    const dialog = screen.getByTestId('create-category-dialog');
+    const dialog = screen.getByTestId('category-form-dialog');
     expect(dialog).toHaveTextContent('Dialog open: false');
   });
 });

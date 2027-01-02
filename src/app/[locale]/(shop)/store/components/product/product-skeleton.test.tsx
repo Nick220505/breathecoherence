@@ -1,24 +1,10 @@
-import { render, cleanup } from '@testing-library/react';
-import { describe, expect, test, afterEach } from 'vitest';
+import { render } from '@testing-library/react';
+import { expect, test } from 'vitest';
 
 import { ProductSkeleton } from './product-skeleton';
 
-afterEach(() => {
-  cleanup();
-});
+test('ProductSkeleton keeps the place of the picture and the three texts', () => {
+  const { container } = render(<ProductSkeleton />);
 
-describe('ProductSkeleton', () => {
-  test('renders product skeleton with card structure', () => {
-    const { container } = render(<ProductSkeleton />);
-
-    const card = container.querySelector('[data-slot="card"]');
-    expect(card).toBeInTheDocument();
-  });
-
-  test('renders skeleton elements', () => {
-    const { container } = render(<ProductSkeleton />);
-
-    const skeletons = container.querySelectorAll('[data-slot="skeleton"]');
-    expect(skeletons.length).toBe(7);
-  });
+  expect(container.querySelectorAll('[data-slot="skeleton"]')).toHaveLength(4);
 });

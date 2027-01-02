@@ -19,6 +19,7 @@ type Database = {
   account: Account[];
   verification: { id: string; identifier: string }[];
   rateLimit: { id: string }[];
+  twoFactor: { id: string }[];
 };
 
 interface RequestOptions {
@@ -28,7 +29,13 @@ interface RequestOptions {
 
 interface TranslationOptions {
   locale: Locale;
-  namespace: 'AccountExistsEmail' | 'EmailLayout' | 'VerificationEmail';
+  namespace:
+    | 'AccountExistsEmail'
+    | 'EmailChangedEmail'
+    | 'EmailLayout'
+    | 'InvitationEmail'
+    | 'SecurityNoticeEmail'
+    | 'VerificationEmail';
 }
 
 const { database, mockAfter, mockUserRepository } = vi.hoisted(() => {
@@ -38,6 +45,7 @@ const { database, mockAfter, mockUserRepository } = vi.hoisted(() => {
     account: [],
     verification: [],
     rateLimit: [],
+    twoFactor: [],
   };
   return {
     database: emptyDatabase,
@@ -48,6 +56,7 @@ const { database, mockAfter, mockUserRepository } = vi.hoisted(() => {
       hasAppointments: vi.fn<(userId: string) => Promise<boolean>>(),
       hasReviewedReturns: vi.fn<(userId: string) => Promise<boolean>>(),
       findByEmail: vi.fn<(email: string) => Promise<User | undefined>>(),
+      findById: vi.fn<(id: string) => Promise<User | undefined>>(),
       changeRole: vi.fn<(change: RoleChange) => Promise<RoleChangeResult>>(),
       updateLocale: vi.fn<() => Promise<void>>(),
       deleteUnconfirmed: vi.fn<(id: string) => Promise<void>>(),
@@ -71,6 +80,18 @@ vi.mock('better-auth/adapters/drizzle', () => ({
   drizzleAdapter: () => memoryAdapter(database),
 }));
 vi.mock('@/lib/drizzle', () => ({ db: {} }));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
+vi.mock('@/features/auth/leaked-passwords', () => ({
+  isLeakedPassword: () => Promise.resolve(false),
+}));
+vi.mock('@/features/bot-check/service', () => ({
+  botCheckService: { rejectBots: vi.fn() },
+}));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn(), reset: vi.fn() },
+}));
 vi.mock('@/lib/email', () => ({ sendEmail: vi.fn() }));
 vi.mock('@/features/users/repository', () => ({
   userRepository: mockUserRepository,
@@ -143,6 +164,7 @@ const signInAs = async (role: UserRole) => {
   const email = `${role.toLowerCase()}@example.com`;
   const user = await createConfirmedUser(email, role);
   const { cookie } = await signIn(email);
+  user.twoFactorEnabled = role === 'ADMIN';
   return { user, cookie };
 };
 
@@ -155,6 +177,17 @@ const getLastEmailHtml = () => {
 const getLastCode = async () => {
   const html = await getLastEmailHtml();
   return html.match(/>(\d{6})</)?.[1] ?? '';
+};
+
+const requestCurrentEmailCode = async (email: string, cookie: string) => {
+  await post(
+    '/email-otp/send-verification-otp',
+    { email, type: 'email-verification' },
+    { cookie },
+  );
+  await mockAfter.mock.lastCall?.[0]();
+  mockAfter.mockClear();
+  return getLastCode();
 };
 
 const confirm = async (email: string, cookie = '') => {
@@ -504,10 +537,14 @@ describe('Auth API Route', () => {
     test('changes the email to an address with an abandoned registration', async () => {
       await signUp('wanted@example.com', 'Abandoned');
       const { user, cookie } = await signInAs('USER');
+      const currentEmailCode = await requestCurrentEmailCode(
+        user.email,
+        cookie,
+      );
 
       await post(
         '/email-otp/request-email-change',
-        { newEmail: 'Wanted@example.com' },
+        { newEmail: 'Wanted@example.com', otp: currentEmailCode },
         { cookie },
       );
       await mockAfter.mock.lastCall?.[0]();
@@ -525,11 +562,12 @@ describe('Auth API Route', () => {
 
     test('keeps a confirmed account whose address someone else wants', async () => {
       const owner = await createConfirmedUser('wanted@example.com');
-      const { cookie } = await signInAs('USER');
+      const { user, cookie } = await signInAs('USER');
+      const otp = await requestCurrentEmailCode(user.email, cookie);
 
       const response = await post(
         '/email-otp/request-email-change',
-        { newEmail: owner.email },
+        { newEmail: owner.email, otp },
         { cookie },
       );
 
@@ -551,36 +589,31 @@ describe('Auth API Route', () => {
   });
 
   describe('user management', () => {
-    test.each([
-      ['/admin/update-user', { data: { role: 'EMPLOYEE' } }],
-      ['/admin/set-role', { role: 'EMPLOYEE' }],
-    ])(
-      '%s does not let administrators remove their own role',
-      async (path, change) => {
-        const { user, cookie } = await signInAs('ADMIN');
+    test('does not let administrators remove their own role', async () => {
+      const { user, cookie } = await signInAs('ADMIN');
 
-        const response = await post(
-          path,
-          { userId: user.id, ...change },
-          { cookie },
-        );
+      const response = await post(
+        '/admin/update-user',
+        { userId: user.id, data: { role: 'EMPLOYEE' } },
+        { cookie },
+      );
 
-        expect(response.status).toBe(409);
-        expect(await getErrorCode(response)).toBe('OwnAdminRoleError');
-        expect(getUser(user.email).role).toBe('ADMIN');
-      },
-    );
+      expect(response.status).toBe(409);
+      expect(await getErrorCode(response)).toBe('OwnAdminRoleError');
+      expect(getUser(user.email).role).toBe('ADMIN');
+    });
 
     test.each([
-      ['/admin/ban-user', 'YOU_CANNOT_BAN_YOURSELF'],
       ['/admin/remove-user', 'YOU_CANNOT_REMOVE_YOURSELF'],
-    ])('%s does not accept the own account', async (path, code) => {
+      ['/admin/ban-user', 'YOU_CANNOT_BAN_YOURSELF'],
+    ])('%s does not accept your own account', async (path, code) => {
       const { user, cookie } = await signInAs('ADMIN');
 
       const response = await post(path, { userId: user.id }, { cookie });
 
       expect(await getErrorCode(response)).toBe(code);
       expect(getUser(user.email)).toMatchObject({ role: 'ADMIN' });
+      expect(getUser(user.email).banned).not.toBe(true);
     });
 
     test('lets administrators edit their own name and take the role from another one', async () => {
@@ -606,32 +639,25 @@ describe('Auth API Route', () => {
       expect(getUser(otherAdmin.email).role).toBe('USER');
     });
 
-    test.each([
-      ['/admin/update-user', { data: { role: 'EMPLOYEE' } }],
-      ['/admin/set-role', { role: 'EMPLOYEE' }],
-    ])(
-      '%s refuses the change of someone who stopped being an administrator meanwhile',
-      async (path, change) => {
-        const { user, cookie } = await signInAs('ADMIN');
-        const otherAdmin = await createConfirmedUser('b@example.com', 'ADMIN');
-        const changeRole =
-          mockUserRepository.changeRole.getMockImplementation();
-        mockUserRepository.changeRole.mockImplementationOnce(async (input) => {
-          getUser(user.email).role = 'USER';
-          return changeRole?.(input) ?? 'accepted';
-        });
+    test('refuses the change of someone who stopped being an administrator meanwhile', async () => {
+      const { user, cookie } = await signInAs('ADMIN');
+      const otherAdmin = await createConfirmedUser('b@example.com', 'ADMIN');
+      const changeRole = mockUserRepository.changeRole.getMockImplementation();
+      mockUserRepository.changeRole.mockImplementationOnce(async (input) => {
+        getUser(user.email).role = 'USER';
+        return changeRole?.(input) ?? 'accepted';
+      });
 
-        const response = await post(
-          path,
-          { userId: otherAdmin.id, ...change },
-          { cookie },
-        );
+      const response = await post(
+        '/admin/update-user',
+        { userId: otherAdmin.id, data: { role: 'EMPLOYEE' } },
+        { cookie },
+      );
 
-        expect(response.status).toBe(409);
-        expect(await getErrorCode(response)).toBe('AdminRoleRequiredError');
-        expect(getUser(otherAdmin.email).role).toBe('ADMIN');
-      },
-    );
+      expect(response.status).toBe(409);
+      expect(await getErrorCode(response)).toBe('AdminRoleRequiredError');
+      expect(getUser(otherAdmin.email).role).toBe('ADMIN');
+    });
 
     test('leaves the role to the locked change', async () => {
       const { cookie } = await signInAs('ADMIN');
@@ -651,21 +677,20 @@ describe('Auth API Route', () => {
       });
     });
 
-    test.each<[string, UserRole, object]>([
-      ['/admin/update-user', 'THERAPIST', { data: { role: 'USER' } }],
-      ['/admin/set-role', 'THERAPIST', { role: 'USER' }],
-      ['/admin/update-user', 'USER', { data: { role: 'EMPLOYEE' } }],
-      ['/admin/set-role', 'USER', { role: 'THERAPIST' }],
+    test.each<[UserRole, UserRole]>([
+      ['THERAPIST', 'USER'],
+      ['USER', 'EMPLOYEE'],
+      ['USER', 'THERAPIST'],
     ])(
-      '%s keeps the role of a %s with upcoming appointments',
-      async (path, role, change) => {
+      'a %s with upcoming appointments does not become %s',
+      async (role, newRole) => {
         const { cookie } = await signInAs('ADMIN');
         const person = await createConfirmedUser('p@example.com', role);
         mockUserRepository.hasUpcomingAppointments.mockResolvedValue(true);
 
         const response = await post(
-          path,
-          { userId: person.id, ...change },
+          '/admin/update-user',
+          { userId: person.id, data: { role: newRole } },
           { cookie },
         );
 
@@ -680,8 +705,8 @@ describe('Auth API Route', () => {
       const { user, cookie } = await signInAs('ADMIN');
 
       const response = await post(
-        '/admin/set-role',
-        { userId: user.id, role: ['ADMIN', 'USER'] },
+        '/admin/update-user',
+        { userId: user.id, data: { role: ['ADMIN', 'USER'] } },
         { cookie },
       );
 
@@ -725,18 +750,36 @@ describe('Auth API Route', () => {
       );
     });
 
-    test('checks the name and the password of a new user', async () => {
-      const { cookie } = await signInAs('ADMIN');
-      const newUser = {
-        name: ' Luis ',
-        email: 'luis@example.com',
-        password,
-        role: 'EMPLOYEE',
-      };
+    const newUser = {
+      name: ' Luis ',
+      email: 'luis@example.com',
+      role: 'EMPLOYEE',
+    };
 
-      const shortPassword = await post(
+    test('invites a new user to create their own password', async () => {
+      const { cookie } = await signInAs('ADMIN');
+
+      const created = await post('/admin/create-user', newUser, { cookie });
+
+      expect(created.status).toBe(200);
+      const { id, name, role } = getUser('luis@example.com');
+      expect({ name, role }).toEqual({ name: 'Luis', role: 'EMPLOYEE' });
+      expect(database.account.some(({ userId }) => userId === id)).toBe(false);
+      expect(sendEmail).toHaveBeenLastCalledWith(
+        expect.objectContaining({ to: 'luis@example.com' }),
+      );
+      const html = await getLastEmailHtml();
+      expect(html).toContain('Te damos la bienvenida, Luis');
+      expect(html).toContain(`href="${origin}/es/forgot-password"`);
+    });
+
+    test('checks the name and refuses a password chosen by the administrator', async () => {
+      const { cookie } = await signInAs('ADMIN');
+      vi.mocked(sendEmail).mockClear();
+
+      const withPassword = await post(
         '/admin/create-user',
-        { ...newUser, password: '1234567' },
+        { ...newUser, password },
         { cookie },
       );
       const blankName = await post(
@@ -744,15 +787,21 @@ describe('Auth API Route', () => {
         { ...newUser, name: ' ' },
         { cookie },
       );
-      const created = await post('/admin/create-user', newUser, { cookie });
 
-      expect(shortPassword.status).toBe(400);
+      expect(withPassword.status).toBe(400);
       expect(blankName.status).toBe(400);
-      expect(created.status).toBe(200);
-      expect(getUser('luis@example.com')).toMatchObject({
-        name: 'Luis',
-        role: 'EMPLOYEE',
-      });
+      expect(sendEmail).not.toHaveBeenCalled();
+    });
+
+    test('keeps the new user and says so when the invitation cannot be sent', async () => {
+      const { cookie } = await signInAs('ADMIN');
+      vi.mocked(sendEmail).mockRejectedValueOnce(new Error('Resend is down'));
+
+      const response = await post('/admin/create-user', newUser, { cookie });
+
+      expect(response.status).toBe(503);
+      expect(await getErrorCode(response)).toBe('EmailNotSentError');
+      expect(getUser('luis@example.com').role).toBe('EMPLOYEE');
     });
 
     test('does not reveal anything about other people to someone who is not an administrator', async () => {

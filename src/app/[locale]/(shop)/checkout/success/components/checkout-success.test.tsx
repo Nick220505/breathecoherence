@@ -1,7 +1,7 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { OrderReceipt } from '@/features/checkout/types';
+import type { OrderReceipt } from '@/features/orders/types';
 
 import { CheckoutSuccess } from './checkout-success';
 
@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => searchParams,
 }));
 
-vi.mock('@/components/providers/cart-provider', () => ({
+vi.mock('@/features/products/use-cart', () => ({
   useCart: () => ({ completeCheckout: mockCompleteCheckout }),
 }));
 
@@ -123,7 +123,9 @@ describe('CheckoutSuccess', () => {
       expect(screen.getByText('$19.99')).toBeInTheDocument();
       expect(screen.getByText('$1.20')).toBeInTheDocument();
       expect(screen.getByText('$21.19')).toBeInTheDocument();
-      expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1');
+      await waitFor(() =>
+        expect(mockCompleteCheckout).toHaveBeenCalledWith('order-1'),
+      );
     },
   );
 
@@ -201,6 +203,7 @@ describe('CheckoutSuccess', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.queryByText('confirmationNotSent')).not.toBeInTheDocument();
+    expect(mockFetch).toHaveBeenLastCalledWith('/api/payments/pi_1');
   });
 
   test.each([
@@ -249,7 +252,13 @@ describe('CheckoutSuccess', () => {
     );
     expect(await screen.findByText('title')).toBeInTheDocument();
     expect(screen.getByText('confirmationSent')).toBeInTheDocument();
-    expect(mockCompleteCheckout).toHaveBeenCalledWith('pi_1');
+    await waitFor(() =>
+      expect(mockCompleteCheckout).toHaveBeenCalledWith('pi_1'),
+    );
+    expect(mockFetch).toHaveBeenCalledExactlyOnceWith(
+      '/api/payments/pi_1/confirm',
+      { method: 'POST' },
+    );
   });
 
   test('explains that the bank is still confirming the payment', async () => {

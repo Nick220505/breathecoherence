@@ -3,6 +3,9 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTs from 'eslint-config-next/typescript';
 import importX from 'eslint-plugin-import-x';
 
+import { moduleLimits } from './eslint-rules/module-limits';
+import { noHardcodedColors } from './eslint-rules/no-hardcoded-colors';
+import { onlySchemaTypes } from './eslint-rules/only-schema-types';
 import { translationNamespaceMatchesComponent } from './eslint-rules/translation-namespace-matches-component';
 
 const eslintConfig = defineConfig([
@@ -15,8 +18,11 @@ const eslintConfig = defineConfig([
     plugins: {
       local: {
         rules: {
+          'module-limits': moduleLimits,
+          'no-hardcoded-colors': noHardcodedColors,
           'translation-namespace-matches-component':
             translationNamespaceMatchesComponent,
+          'only-schema-types': onlySchemaTypes,
         },
       },
       'import-x': importX,
@@ -62,18 +68,6 @@ const eslintConfig = defineConfig([
           ],
         },
       ],
-      '@typescript-eslint/no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            {
-              group: ['**/repository', '**/repository.ts'],
-              message:
-                'Only services may import repositories. Add a service method and call that instead.',
-            },
-          ],
-        },
-      ],
       'no-restricted-syntax': [
         'error',
         {
@@ -113,13 +107,33 @@ const eslintConfig = defineConfig([
         'error',
         { allowInterfaces: 'with-single-extends' },
       ],
+      'local/module-limits': 'error',
       'local/translation-namespace-matches-component': 'error',
     },
   },
   {
-    files: ['src/features/*/service.ts', 'src/features/*/service.test.ts'],
+    files: ['src/**/*.{ts,tsx}'],
     rules: {
-      '@typescript-eslint/no-restricted-imports': 'off',
+      'local/no-hardcoded-colors': 'error',
+    },
+  },
+  {
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/**/*.test.{ts,tsx}',
+      'src/test/**',
+      'src/features/*/{schema,repository}.ts',
+      'src/features/*/*-queries.ts',
+      'src/lib/drizzle.ts',
+    ],
+    rules: {
+      'local/only-schema-types': 'error',
+    },
+  },
+  {
+    files: ['src/components/email-templates/**/*.tsx'],
+    rules: {
+      'local/no-hardcoded-colors': ['error', { onlyBrand: true }],
     },
   },
   {
@@ -178,6 +192,7 @@ const eslintConfig = defineConfig([
       'src/proxy.ts',
       'src/i18n/request.ts',
       '*.config.{ts,mjs,js}',
+      'e2e/coverage/report.ts',
     ],
     rules: {
       'no-restricted-syntax': 'off',

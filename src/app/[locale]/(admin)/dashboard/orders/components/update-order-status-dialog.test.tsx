@@ -29,28 +29,29 @@ vi.mock('@/i18n/navigation', () => ({
 
 const onOpenChange = vi.fn();
 
-const renderDialog = (overrides: Partial<OrderWithUser> = {}) => {
-  render(
-    <UpdateOrderStatusDialog
-      order={{
-        id: 'order-1',
-        status: 'PENDING',
-        paymentMethod: 'CARD',
-        totalCents: 10_000,
-        createdAt: new Date(),
-        user: 'user-1',
-        itemCount: 1,
-        returnedUnits: 0,
-        exchangedUnits: 0,
-        hasOpenReturnRequest: false,
-        paidWithoutStockAt: null,
-        ...overrides,
-      }}
-      open
-      onOpenChange={onOpenChange}
-    />,
-  );
-};
+const buildDialog = (overrides: Partial<OrderWithUser> = {}) => (
+  <UpdateOrderStatusDialog
+    order={{
+      id: 'order-1',
+      status: 'PENDING',
+      paymentMethod: 'CARD',
+      totalCents: 10_000,
+      createdAt: new Date(),
+      user: 'user-1',
+      itemCount: 1,
+      returnedUnits: 0,
+      exchangedUnits: 0,
+      hasOpenReturnRequest: false,
+      paidWithoutStockAt: null,
+      ...overrides,
+    }}
+    open
+    onOpenChange={onOpenChange}
+  />
+);
+
+const renderDialog = (overrides: Partial<OrderWithUser> = {}) =>
+  render(buildDialog(overrides));
 
 const openStatusOptions = async () => {
   const user = userEvent.setup({ pointerEventsCheck: 0 });
@@ -70,8 +71,6 @@ const chooseStatusAndSave = async (label: string) => {
 
 beforeEach(() => {
   vi.stubGlobal('fetch', mockFetch);
-  Element.prototype.hasPointerCapture = vi.fn(() => false);
-  Element.prototype.scrollIntoView = vi.fn();
 });
 
 afterEach(() => {
@@ -236,6 +235,27 @@ describe('UpdateOrderStatusDialog', () => {
     expect(
       await screen.findByRole('button', { name: 'update' }),
     ).toBeDisabled();
+  });
+
+  test('shows only the conflict when the new statuses arrive', async () => {
+    mockFetch.mockResolvedValueOnce(
+      Response.json(
+        { error: 'x', errorCode: 'OrderStatusTransitionError' },
+        { status: 409 },
+      ),
+    );
+    const { rerender } = renderDialog({ status: 'PENDING' });
+    await chooseStatusAndSave('status.paid');
+    await screen.findByText('OrderStatusTransitionError');
+
+    rerender(buildDialog({ status: 'PAID' }));
+
+    const { options } = await openStatusOptions();
+    expect(options.map((option) => option.textContent)).toContain(
+      'status.shipped',
+    );
+    expect(screen.queryByText(/Invalid option/)).not.toBeInTheDocument();
+    expect(screen.getByText('OrderStatusTransitionError')).toBeInTheDocument();
   });
 
   test('offers nothing for an order without next statuses', () => {

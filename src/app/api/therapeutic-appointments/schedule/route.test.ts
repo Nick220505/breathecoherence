@@ -3,12 +3,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { appointmentService } from '@/features/appointments/service';
 
-import { GET, PUT } from './route';
+import { PUT } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/features/appointments/service', () => ({
   appointmentService: {
-    getPublicSchedules: vi.fn(),
     updateSchedule: vi.fn(),
   },
 }));
@@ -28,26 +27,6 @@ const validSlots = Array.from({ length: 50 }, (_, index) => ({
 describe('Therapeutic appointment schedule API', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(appointmentService.getPublicSchedules).mockResolvedValue([
-      {
-        therapistId: 'therapist-1',
-        therapistName: 'Alex',
-        slots: [{ dayOfWeek: 1, hour: 9, isAvailable: true }],
-      },
-    ]);
-  });
-
-  test('returns therapist schedules publicly', async () => {
-    await testApiHandler({
-      appHandler: { GET },
-      test: async ({ fetch }) => {
-        const response = await fetch();
-
-        expect(response.status).toBe(200);
-        expect(await response.json()).toHaveLength(1);
-        expect(appointmentService.getPublicSchedules).toHaveBeenCalledOnce();
-      },
-    });
   });
 
   test('requires a therapist session to update a schedule', async () => {

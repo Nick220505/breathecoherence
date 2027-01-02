@@ -3,6 +3,7 @@ import { defineRouting } from 'next-intl/routing';
 export const routing = defineRouting({
   locales: ['en', 'es'] as const,
   defaultLocale: 'en',
+  alternateLinks: false,
   pathnames: {
     '/': '/',
     '/store': {
@@ -24,6 +25,10 @@ export const routing = defineRouting({
     '/therapeutic-appointments': {
       en: '/therapeutic-appointments',
       es: '/citas-terapeuticas',
+    },
+    '/privacy': {
+      en: '/privacy',
+      es: '/privacidad',
     },
     '/login': {
       en: '/login',
@@ -65,6 +70,10 @@ export const routing = defineRouting({
     '/dashboard/reports': {
       en: '/dashboard/reports',
       es: '/dashboard/reportes',
+    },
+    '/dashboard/activity': {
+      en: '/dashboard/activity',
+      es: '/dashboard/actividad',
     },
     '/dashboard/users': {
       en: '/dashboard/users',

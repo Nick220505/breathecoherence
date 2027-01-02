@@ -1,20 +1,20 @@
 'use client';
 
-import Image from 'next/image';
 import { useState } from 'react';
 import {
   ArrowDownNarrowWide,
   ArrowUpNarrowWide,
-  Edit,
+  Pencil,
   Power,
   PowerOff,
   Trash2,
 } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
+import { ProductImage } from '@/components/product-image';
+import { StockStatusBadge } from '@/components/stock-status-badge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { StockStatusBadge } from '@/components/ui/stock-status-badge';
 import {
   Table,
   TableBody,
@@ -28,36 +28,37 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { getProductImage } from '@/features/products/product-image';
+import { useDialogItem } from '@/components/use-dialog-item';
+import { FLOWER_ESSENCE_SLUG } from '@/features/categories/constants';
+import type { Category } from '@/features/categories/schema';
 import type { LocalizedProduct } from '@/features/products/types';
 import { formatDate } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 import { DeleteProductDialog } from './delete-product-dialog';
-import { EditProductDialog } from './edit-product-dialog';
+import { ProductFormDialog } from './product-form-dialog';
 import { ProductStatusDialog } from './product-status-dialog';
 
 interface ProductTableProps {
   products: LocalizedProduct[];
-  isAdmin: boolean;
+  categories: Category[];
+  canChangeStatus: boolean;
+  canDelete: boolean;
 }
 
 type StockSortDirection = 'ascending' | 'descending';
 
 export function ProductTable({
   products,
-  isAdmin,
+  categories,
+  canChangeStatus,
+  canDelete,
 }: Readonly<ProductTableProps>) {
   const t = useTranslations('ProductTable');
   const locale = useLocale();
-  const [editingProduct, setEditingProduct] = useState<LocalizedProduct | null>(
-    null,
-  );
-  const [deletingProduct, setDeletingProduct] =
-    useState<LocalizedProduct | null>(null);
-  const [statusProduct, setStatusProduct] = useState<LocalizedProduct | null>(
-    null,
-  );
+  const editing = useDialogItem<LocalizedProduct>();
+  const deleting = useDialogItem<LocalizedProduct>();
+  const statusChange = useDialogItem<LocalizedProduct>();
   const [stockSortDirection, setStockSortDirection] =
     useState<StockSortDirection>('ascending');
   const orderedProducts = products.toSorted((first, second) =>
@@ -86,8 +87,7 @@ export function ProductTable({
                 {t('stock')}
                 <Button
                   variant="ghost"
-                  size="icon"
-                  className="h-7 w-7"
+                  size="icon-sm"
                   onClick={toggleStockSort}
                   aria-label={t('sortStock')}
                   title={t('sortStock')}
@@ -122,30 +122,16 @@ export function ProductTable({
             </TableRow>
           )}
           {orderedProducts.map((product) => {
-            const imageToDisplay = getProductImage(product);
-
             return (
               <TableRow key={product.id}>
                 <TableCell>
-                  <div className="relative h-16 w-16">
-                    <Image
-                      src={imageToDisplay}
-                      alt={product.name}
-                      fill
-                      className="rounded-lg object-cover"
-                      sizes="64px"
-                      placeholder={
-                        imageToDisplay.startsWith('data:image')
-                          ? 'blur'
-                          : 'empty'
-                      }
-                      blurDataURL={
-                        imageToDisplay.startsWith('data:image')
-                          ? imageToDisplay
-                          : ''
-                      }
-                    />
-                  </div>
+                  <ProductImage
+                    productId={product.id}
+                    imageUrl={product.imageUrl}
+                    isEssence={product.category?.slug === FLOWER_ESSENCE_SLUG}
+                    sizes="48px"
+                    className="size-12 rounded-lg"
+                  />
                 </TableCell>
                 <TableCell className="font-medium">
                   <div className="flex items-center gap-2">
@@ -155,15 +141,9 @@ export function ProductTable({
                     )}
                   </div>
                 </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">
-                    {product.category?.name || 'N/A'}
-                  </Badge>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="outline" className="font-semibold">
-                    {formatMoney(product.priceCents, locale)}
-                  </Badge>
+                <TableCell>{product.category?.name ?? '-'}</TableCell>
+                <TableCell className="tabular-nums">
+                  {formatMoney(product.priceCents, locale)}
                 </TableCell>
                 <TableCell>
                   <StockStatusBadge
@@ -179,40 +159,41 @@ export function ProductTable({
                   {formatDate(product.updatedAt, locale)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex items-center justify-end gap-2">
+                  <div className="flex items-center justify-end gap-1">
                     <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          size="icon"
-                          onClick={() => setEditingProduct(product)}
-                          aria-label={t('editTooltip')}
-                        >
-                          <Edit className="h-4 w-4" />
-                        </Button>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            onClick={() => editing.show(product)}
+                            aria-label={t('editTooltip')}
+                          />
+                        }
+                      >
+                        <Pencil />
                       </TooltipTrigger>
                       <TooltipContent>
                         <p>{t('editTooltip')}</p>
                       </TooltipContent>
                     </Tooltip>
-                    {isAdmin && (
+                    {canChangeStatus && (
                       <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => setStatusProduct(product)}
-                            aria-label={
-                              product.isActive
-                                ? t('deactivateTooltip')
-                                : t('activateTooltip')
-                            }
-                          >
-                            {product.isActive ? (
-                              <PowerOff className="h-4 w-4" />
-                            ) : (
-                              <Power className="h-4 w-4" />
-                            )}
-                          </Button>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              onClick={() => statusChange.show(product)}
+                              aria-label={
+                                product.isActive
+                                  ? t('deactivateTooltip')
+                                  : t('activateTooltip')
+                              }
+                            />
+                          }
+                        >
+                          {product.isActive ? <PowerOff /> : <Power />}
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>
@@ -223,17 +204,20 @@ export function ProductTable({
                         </TooltipContent>
                       </Tooltip>
                     )}
-                    {isAdmin && (
+                    {canDelete && (
                       <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            variant="destructive"
-                            size="icon"
-                            onClick={() => setDeletingProduct(product)}
-                            aria-label={t('deleteTooltip')}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                        <TooltipTrigger
+                          render={
+                            <Button
+                              variant="ghost"
+                              size="icon-sm"
+                              className="text-destructive"
+                              onClick={() => deleting.show(product)}
+                              aria-label={t('deleteTooltip')}
+                            />
+                          }
+                        >
+                          <Trash2 />
                         </TooltipTrigger>
                         <TooltipContent>
                           <p>{t('deleteTooltip')}</p>
@@ -248,27 +232,28 @@ export function ProductTable({
         </TableBody>
       </Table>
 
-      {editingProduct && (
-        <EditProductDialog
-          product={editingProduct}
-          open={!!editingProduct}
-          onOpenChange={(open) => !open && setEditingProduct(null)}
+      {editing.item && (
+        <ProductFormDialog
+          key={editing.item.id}
+          product={editing.item}
+          categories={categories}
+          {...editing.dialogProps}
         />
       )}
 
-      {statusProduct && (
+      {statusChange.item && (
         <ProductStatusDialog
-          product={statusProduct}
-          open={!!statusProduct}
-          onOpenChange={(open) => !open && setStatusProduct(null)}
+          key={statusChange.item.id}
+          product={statusChange.item}
+          {...statusChange.dialogProps}
         />
       )}
 
-      {deletingProduct && (
+      {deleting.item && (
         <DeleteProductDialog
-          product={deletingProduct}
-          open={!!deletingProduct}
-          onOpenChange={(open) => !open && setDeletingProduct(null)}
+          key={deleting.item.id}
+          product={deleting.item}
+          {...deleting.dialogProps}
         />
       )}
     </>

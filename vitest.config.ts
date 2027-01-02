@@ -2,6 +2,16 @@ import path from 'node:path';
 
 import { defineConfig } from 'vitest/config';
 
+const MINIMUM_COVERAGE = {
+  statements: 80,
+  branches: 80,
+  functions: 80,
+  lines: 80,
+};
+
+/** A shard runs half of the tests, so only the merged report has a minimum. */
+const isShard = process.argv.some((argument) => argument.startsWith('--shard'));
+
 export default defineConfig({
   resolve: {
     alias: {
@@ -17,15 +27,30 @@ export default defineConfig({
     },
     coverage: {
       provider: 'v8',
-      include: ['src/features/**/*', 'src/app/**/*'],
-      exclude: ['**/*.test.ts', '**/*.test.tsx', '**/types.ts', '**/schema.ts'],
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: [
+        'src/test/**',
+        'src/drizzle/**',
+        '**/*.test.{ts,tsx}',
+        '**/{types,schema}.ts',
+        '**/*.d.ts',
+      ],
+      thresholds: isShard ? undefined : MINIMUM_COVERAGE,
     },
     projects: [
       {
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['src/features/**/*.test.ts', 'src/lib/**/*.test.ts'],
+          include: [
+            'src/features/**/*.test.ts',
+            'src/lib/**/*.test.ts',
+            'src/app/**/*.test.ts',
+            'src/test/**/*.test.ts',
+            'src/{proxy,instrumentation,instrumentation-client}.test.ts',
+          ],
+          exclude: ['**/*.database.test.ts', 'src/app/api/**'],
+          server: { deps: { inline: ['next-intl'] } },
         },
       },
       {
@@ -40,7 +65,11 @@ export default defineConfig({
           name: 'component',
           environment: 'jsdom',
           setupFiles: ['./vitest.setup.ts'],
-          include: ['src/app/**/*.test.tsx', 'src/components/**/*.test.tsx'],
+          include: [
+            'src/app/**/*.test.tsx',
+            'src/components/**/*.test.tsx',
+            'src/features/**/*.test.tsx',
+          ],
         },
       },
       {
@@ -48,10 +77,12 @@ export default defineConfig({
           name: 'static',
           environment: 'node',
           include: [
+            'src/i18n/**/*.test.ts',
             'src/messages/**/*.test.ts',
             'eslint-rules/**/*.test.ts',
             'docs/**/*.test.ts',
           ],
+          server: { deps: { inline: ['next-intl'] } },
         },
       },
     ],

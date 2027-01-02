@@ -8,4 +8,8 @@ if (!stripeSecretKey) {
   throw new Error('Missing STRIPE_SECRET_KEY environment variable');
 }
 
-export const stripe = new Stripe(stripeSecretKey);
+const REQUEST_TIMEOUT_MS = 20_000;
+
+export const stripe = new Stripe(stripeSecretKey, {
+  timeout: REQUEST_TIMEOUT_MS,
+});

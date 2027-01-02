@@ -1,5 +1,6 @@
 import { render, screen, waitFor, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { toast } from 'sonner';
 import { describe, expect, test, vi, beforeEach, afterEach } from 'vitest';
 
 import { CreateUserDialog } from './create-user-dialog';
@@ -17,7 +18,7 @@ vi.mock('next-intl', () => ({
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
-    error: vi.fn(),
+    warning: vi.fn(),
   },
 }));
 
@@ -45,7 +46,6 @@ describe('CreateUserDialog', () => {
   const fillForm = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.type(screen.getByLabelText(/name/i), 'John Doe');
     await user.type(screen.getByLabelText(/email/i), 'john@example.com');
-    await user.type(screen.getByLabelText(/password/i), 'password123');
   };
 
   test('renders dialog with form fields', () => {
@@ -54,7 +54,7 @@ describe('CreateUserDialog', () => {
     expect(screen.getByText('addUser')).toBeInTheDocument();
     expect(screen.getByLabelText(/name/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/password/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/role/i)).toBeInTheDocument();
   });
 
@@ -81,13 +81,31 @@ describe('CreateUserDialog', () => {
       expect(mockCreateUser).toHaveBeenCalledWith({
         name: 'John Doe',
         email: 'john@example.com',
-        password: 'password123',
         role: 'USER',
         data: { emailVerified: true },
       });
       expect(mockOnOpenChange).toHaveBeenCalledWith(false);
       expect(mockRefresh).toHaveBeenCalled();
     });
+  });
+
+  test('says when the account was created but the invitation was not sent', async () => {
+    const user = userEvent.setup();
+    mockCreateUser.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'EmailNotSentError' },
+    });
+    render(<CreateUserDialog open onOpenChange={mockOnOpenChange} />);
+
+    await fillForm(user);
+    await user.click(screen.getByRole('button', { name: 'add' }));
+
+    await waitFor(() => expect(mockOnOpenChange).toHaveBeenCalledWith(false));
+    expect(toast.warning).toHaveBeenCalledWith('createdTitle', {
+      description: 'invitationNotSent',
+    });
+    expect(toast.success).not.toHaveBeenCalled();
+    expect(mockRefresh).toHaveBeenCalled();
   });
 
   test('shows the translated Better Auth error on failed submission', async () => {
@@ -107,6 +125,11 @@ describe('CreateUserDialog', () => {
         'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
       );
     });
+    const email = screen.getByLabelText('email');
+    expect(email).toHaveAccessibleDescription(
+      'errors.USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL',
+    );
+    expect(email).toHaveFocus();
     expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 
@@ -118,11 +141,9 @@ describe('CreateUserDialog', () => {
     await user.click(screen.getByRole('button', { name: 'add' }));
 
     await waitFor(() => {
-      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+      expect(screen.getByLabelText(/name/i)).toHaveValue('');
     });
-
-    expect(screen.getByLabelText(/name/i)).toHaveValue('');
+    expect(mockOnOpenChange).toHaveBeenCalledWith(false);
     expect(screen.getByLabelText(/email/i)).toHaveValue('');
-    expect(screen.getByLabelText(/password/i)).toHaveValue('');
   });
 });

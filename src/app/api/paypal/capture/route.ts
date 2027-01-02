@@ -1,18 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
-import type { CheckoutConfirmation } from '@/features/checkout/types';
+import { requireUser } from '@/features/auth/request-user';
 import { OrderNotFoundError } from '@/features/orders/errors';
 import {
   PaymentAccessDeniedError,
+  PaymentAmountMismatchError,
+  PaymentOrderNotFoundError,
   PayPalCaptureFailedError,
+  PayPalPaymentDeclinedError,
 } from '@/features/payments/errors';
 import { paymentService } from '@/features/payments/service';
+import type { CheckoutConfirmation } from '@/features/payments/types';
 import { capturePayPalOrderRequestSchema } from '@/features/payments/validators';
 import { InsufficientStockError } from '@/features/products/errors';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Capture PayPal order
@@ -24,62 +26,28 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    const user = await requireUser();
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } =
-      capturePayPalOrderRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, capturePayPalOrderRequestSchema);
 
     const confirmation = await paymentService.capturePayPalOrder(
       data.paypalOrderId,
-      { id: session.user.id, role: session.user.role },
+      { id: user.id, role: user.role },
       getRequestLocale(request),
     );
 
     return NextResponse.json<CheckoutConfirmation>(confirmation);
   } catch (error) {
-    if (error instanceof OrderNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof PaymentAccessDeniedError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 403 },
-      );
-    }
-    if (error instanceof InsufficientStockError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    if (error instanceof PayPalCaptureFailedError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 502 },
-      );
-    }
-    console.error('Error capturing PayPal payment:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Error capturing PayPal payment' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error capturing PayPal payment:',
+      message: 'Error capturing PayPal payment',
+      statuses: {
+        402: [PayPalPaymentDeclinedError],
+        403: [PaymentAccessDeniedError],
+        404: [OrderNotFoundError, PaymentOrderNotFoundError],
+        409: [InsufficientStockError, PaymentAmountMismatchError],
+        502: [PayPalCaptureFailedError],
+      },
+    });
   }
 }

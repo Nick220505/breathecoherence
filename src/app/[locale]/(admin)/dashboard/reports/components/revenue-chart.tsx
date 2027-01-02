@@ -1,13 +1,21 @@
 'use client';
 
 import { useLocale, useTranslations } from 'next-intl';
-import { Bar, BarChart, Legend, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 
+import {
+  ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
 import type {
   RevenueCategory,
   RevenueChartData,
   RevenueChartPoint,
 } from '@/features/dashboard/types';
+import { formatMonth, formatShortDay } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
 
 interface RevenueChartProps {
@@ -15,9 +23,15 @@ interface RevenueChartProps {
   categories: RevenueCategory[];
 }
 
-const APPOINTMENTS_COLOR = '#d97706';
-const UNCATEGORIZED_COLOR = '#9ca3af';
-const CATEGORY_COLORS = ['#10b981', '#8b5cf6', '#ec4899', '#0284c7', '#ef4444'];
+const APPOINTMENTS_COLOR = 'var(--chart-1)';
+const UNCATEGORIZED_COLOR = 'var(--chart-other)';
+const CATEGORY_COLORS = [
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
+  'var(--chart-6)',
+];
 
 export function RevenueChart({
   data: { granularity, points },
@@ -28,13 +42,10 @@ export function RevenueChart({
 
   const chartData = points.map((point) => ({
     ...point,
-    label: new Date(
-      `${granularity === 'month' ? `${point.date}-01` : point.date}T00:00:00Z`,
-    ).toLocaleDateString(locale, {
-      month: 'short',
-      ...(granularity === 'month' ? { year: '2-digit' } : { day: 'numeric' }),
-      timeZone: 'UTC',
-    }),
+    label:
+      granularity === 'month'
+        ? formatMonth(point.date, locale, 'short')
+        : formatShortDay(point.date, locale),
   }));
 
   const groups = [
@@ -67,46 +78,40 @@ export function RevenueChart({
   }
 
   return (
-    <BarChart
-      data={chartData}
-      responsive
-      style={{ width: '100%', height: 320 }}
-    >
-      <XAxis dataKey="label" fontSize={12} tickLine={false} axisLine={false} />
-      <YAxis
-        width="auto"
-        domain={[0, 'auto']}
-        fontSize={12}
-        tickLine={false}
-        axisLine={false}
-        tickFormatter={(value) => formatMoney(value, locale)}
-      />
-      <Tooltip
-        contentStyle={{
-          backgroundColor: 'hsl(var(--background))',
-          borderColor: 'hsl(var(--border))',
-          borderRadius: 'var(--radius)',
-        }}
-        itemStyle={{ color: 'hsl(var(--foreground))' }}
-        cursor={{ fill: 'hsl(var(--muted) / 0.5)' }}
-        formatter={(value) =>
-          formatMoney(typeof value === 'number' ? value : 0, locale)
-        }
-      />
-      <Legend
-        formatter={(name) => <span className="text-foreground">{name}</span>}
-      />
-      {groups.map(({ id, name, color, getCents }) => (
-        <Bar
-          key={id}
-          dataKey={getCents}
-          name={name}
-          stackId="revenue"
-          fill={color}
-          stroke="hsl(var(--card))"
-          maxBarSize={40}
+    <ChartContainer>
+      <BarChart
+        data={chartData}
+        responsive
+        style={{ width: '100%', height: 320 }}
+      >
+        <XAxis dataKey="label" tickLine={false} axisLine={false} />
+        <YAxis
+          width="auto"
+          domain={[0, 'auto']}
+          tickLine={false}
+          axisLine={false}
+          tickFormatter={(value) => formatMoney(value, locale)}
         />
-      ))}
-    </BarChart>
+        <ChartTooltip
+          content={
+            <ChartTooltipContent
+              valueFormatter={({ value }) => formatMoney(Number(value), locale)}
+            />
+          }
+        />
+        <ChartLegend content={<ChartLegendContent />} />
+        {groups.map(({ id, name, color, getCents }) => (
+          <Bar
+            key={id}
+            dataKey={getCents}
+            name={name}
+            stackId="revenue"
+            fill={color}
+            stroke="var(--card)"
+            maxBarSize={40}
+          />
+        ))}
+      </BarChart>
+    </ChartContainer>
   );
 }

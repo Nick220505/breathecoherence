@@ -6,6 +6,7 @@ import {
   count,
   desc,
   eq,
+  gt,
   gte,
   inArray,
   isNull,
@@ -17,10 +18,10 @@ import {
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 
-import { users } from '@/features/auth/schema';
+import { users, type User } from '@/features/auth/schema';
 import { db } from '@/lib/drizzle';
 
-import { WORKING_DAYS } from './constants';
+import { MAX_UPCOMING_APPOINTMENTS, WORKING_DAYS } from './constants';
 import {
   appointmentNotifications,
   therapeuticAppointments,
@@ -28,13 +29,12 @@ import {
   therapistSchedules,
   type AppointmentNotificationEvent,
   type TherapeuticAppointment,
-  type TherapeuticAppointmentInsert,
   type TherapistSchedule,
 } from './schema';
 import type {
   AppointmentEmailRecord,
-  AppointmentReminderCandidate,
   AppointmentSlot,
+  BookingInput,
   CustomerAppointment,
   DailyAppointmentDemand,
   TherapistAppointmentDetails,
@@ -108,6 +108,9 @@ const selectEmailRecords = () =>
       eq(therapeuticAppointments.therapistId, appointmentTherapist.id),
     );
 
+const isActiveUserWithRole = (role: User['role']) =>
+  and(eq(users.role, role), or(isNull(users.banned), eq(users.banned, false)));
+
 const isSlotOpen = async (
   transaction: Transaction,
   {
@@ -124,7 +127,7 @@ const isSlotOpen = async (
       users,
       and(
         eq(therapistSchedules.therapistId, users.id),
-        eq(users.role, 'THERAPIST'),
+        isActiveUserWithRole('THERAPIST'),
       ),
     )
     .where(
@@ -156,8 +159,8 @@ const isCustomer = async (
   const [customer] = await transaction
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.id, userId), eq(users.role, 'USER')))
-    .for('share');
+    .where(and(eq(users.id, userId), isActiveUserWithRole('USER')))
+    .for('no key update');
   return customer !== undefined;
 };
 
@@ -206,20 +209,6 @@ export const appointmentRepository = {
       )
       .groupBy(appointmentDate)
       .orderBy(appointmentDate);
-  },
-
-  async findSchedule(therapistId: string): Promise<TherapistSchedule[]> {
-    const schedules = await db
-      .select()
-      .from(therapistSchedules)
-      .where(
-        and(
-          eq(therapistSchedules.therapistId, therapistId),
-          inArray(therapistSchedules.dayOfWeek, WORKING_DAYS),
-        ),
-      )
-      .orderBy(asc(therapistSchedules.dayOfWeek), asc(therapistSchedules.hour));
-    return schedules;
   },
 
   async findBookedSlots({
@@ -337,36 +326,6 @@ export const appointmentRepository = {
           eq(therapeuticAppointments.customerId, customerId),
           eq(therapeuticAppointments.status, 'BOOKED'),
           gte(therapeuticAppointments.appointmentDate, fromDate),
-        ),
-      )
-      .orderBy(
-        asc(therapeuticAppointments.appointmentDate),
-        asc(therapeuticAppointments.hour),
-      );
-    return appointments;
-  },
-
-  async findAppointmentsForReminder({
-    appointmentDate,
-    customerId,
-  }: {
-    appointmentDate: string;
-    customerId: string;
-  }): Promise<AppointmentReminderCandidate[]> {
-    const appointments = await db
-      .select({
-        id: therapeuticAppointments.id,
-        customerId: therapeuticAppointments.customerId,
-        appointmentDate: therapeuticAppointments.appointmentDate,
-        hour: therapeuticAppointments.hour,
-      })
-      .from(therapeuticAppointments)
-      .where(
-        and(
-          eq(therapeuticAppointments.status, 'BOOKED'),
-          eq(therapeuticAppointments.appointmentDate, appointmentDate),
-          eq(therapeuticAppointments.customerId, customerId),
-          isNull(therapeuticAppointments.reminderSentAt),
         ),
       )
       .orderBy(
@@ -521,10 +480,11 @@ export const appointmentRepository = {
     dayOfWeek,
     hour,
     priceCents,
-  }: Pick<
-    TherapeuticAppointmentInsert,
-    'therapistId' | 'customerId' | 'appointmentDate' | 'hour' | 'priceCents'
-  > & { dayOfWeek: number }): Promise<TherapeuticAppointment | undefined> {
+    currentDate,
+    currentHour,
+  }: BookingInput): Promise<
+    TherapeuticAppointment | 'too-many-appointments' | undefined
+  > {
     const appointment = await db.transaction(async (transaction) => {
       const slotIsOpen = await isSlotOpen(transaction, {
         therapistId,
@@ -536,6 +496,23 @@ export const appointmentRepository = {
 
       const canBook = await isCustomer(transaction, customerId);
       if (!canBook) return undefined;
+
+      const upcomingCount = await transaction.$count(
+        therapeuticAppointments,
+        and(
+          eq(therapeuticAppointments.customerId, customerId),
+          eq(therapeuticAppointments.status, 'BOOKED'),
+          or(
+            gt(therapeuticAppointments.appointmentDate, currentDate),
+            and(
+              eq(therapeuticAppointments.appointmentDate, currentDate),
+              gt(therapeuticAppointments.hour, currentHour),
+            ),
+          ),
+        ),
+      );
+      if (upcomingCount >= MAX_UPCOMING_APPOINTMENTS)
+        return 'too-many-appointments';
 
       const [createdAppointment] = await transaction
         .insert(therapeuticAppointments)
@@ -754,7 +731,7 @@ export const appointmentRepository = {
       )
       .where(
         and(
-          eq(users.role, 'THERAPIST'),
+          isActiveUserWithRole('THERAPIST'),
           inArray(therapistSchedules.dayOfWeek, WORKING_DAYS),
         ),
       )

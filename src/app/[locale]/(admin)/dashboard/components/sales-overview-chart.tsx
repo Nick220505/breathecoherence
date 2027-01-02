@@ -1,4 +1,3 @@
-import { TrendingUp } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,9 +11,10 @@ export async function SalesOverviewChart() {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-base font-medium">{t('title')}</CardTitle>
-        <TrendingUp className="text-muted-foreground h-4 w-4" />
+      <CardHeader>
+        <CardTitle>
+          <h2>{t('title')}</h2>
+        </CardTitle>
       </CardHeader>
       <CardContent>
         <SalesOverviewBarChart data={salesData} />

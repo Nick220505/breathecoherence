@@ -25,16 +25,13 @@ afterEach(() => {
 });
 
 describe('CustomBlendCard', () => {
-  test('renders card with title', () => {
+  test('is one link to the blends', () => {
     render(<CustomBlendCard />);
 
-    expect(screen.getByText('title')).toBeInTheDocument();
-  });
-
-  test('renders card with subtitle', () => {
-    render(<CustomBlendCard />);
-
-    expect(screen.getByText('subtitle')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'title' })).toHaveAttribute(
+      'href',
+      '/store/custom-blend',
+    );
   });
 
   test('renders card with description', () => {
@@ -53,11 +50,5 @@ describe('CustomBlendCard', () => {
     render(<CustomBlendCard />);
 
     expect(screen.getByText('cta')).toBeInTheDocument();
-  });
-
-  test('renders custom blend emoji', () => {
-    render(<CustomBlendCard />);
-
-    expect(screen.getByText('🌿')).toBeInTheDocument();
   });
 });

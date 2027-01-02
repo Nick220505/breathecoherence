@@ -9,18 +9,6 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
-}));
-
-vi.mock('react-markdown', () => ({
-  default: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  ),
-}));
-
 vi.mock('./product-recommendation', () => ({
   ProductRecommendation: () => (
     <div data-testid="product-recommendation">Product</div>
@@ -56,6 +44,21 @@ describe('ChatMessage', () => {
     expect(screen.getByText('Hi there!')).toBeInTheDocument();
   });
 
+  test('never loads the images of an answer', () => {
+    render(
+      <ChatMessage
+        message={{
+          id: '1',
+          role: 'assistant',
+          content: 'Hi ![tracker](https://tracker.test/pixel.png)',
+        }}
+      />,
+    );
+
+    expect(screen.getByText('Hi')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+  });
+
   test('renders product recommendations when present', () => {
     const mockMessage: Message = {
       id: '1',
@@ -67,6 +70,7 @@ describe('ChatMessage', () => {
           name: 'Product 1',
           priceCents: 10_000,
           stock: 5,
+          imageUrl: null,
           category: null,
         },
       ],

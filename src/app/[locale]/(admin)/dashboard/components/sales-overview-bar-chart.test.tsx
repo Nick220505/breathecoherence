@@ -25,10 +25,6 @@ vi.mock('recharts', () => ({
   Legend: () => <div data-testid="legend" />,
 }));
 
-vi.mock('./sales-overview-tooltip', () => ({
-  SalesOverviewTooltip: () => <div data-testid="sales-overview-tooltip" />,
-}));
-
 afterEach(() => {
   cleanup();
 });

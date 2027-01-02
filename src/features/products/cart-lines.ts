@@ -60,7 +60,7 @@ const refreshLine = (
     description: product.description,
     priceCents: product.priceCents,
     stock: product.stock,
-    imageBase64: product.imageBase64,
+    imageUrl: product.imageUrl,
   };
 };
 

@@ -26,6 +26,27 @@ export class StripeWebhookSecretMissingError extends Error {
   }
 }
 
+export class PayPalWebhookIdMissingError extends Error {
+  constructor() {
+    super('PAYPAL_WEBHOOK_ID is not configured');
+    this.name = 'PayPalWebhookIdMissingError';
+  }
+}
+
+export class PaymentAmountMismatchError extends Error {
+  constructor() {
+    super('The payment does not match the order total');
+    this.name = 'PaymentAmountMismatchError';
+  }
+}
+
+export class PayPalPaymentDeclinedError extends Error {
+  constructor() {
+    super('PayPal declined the payment');
+    this.name = 'PayPalPaymentDeclinedError';
+  }
+}
+
 export class PayPalCaptureFailedError extends Error {
   constructor() {
     super('Failed to capture the PayPal payment');

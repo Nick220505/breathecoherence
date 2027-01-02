@@ -1,24 +1,24 @@
 'use client';
 
-import { LogOut, Package, User } from 'lucide-react';
-import { AnimatePresence, motion } from 'motion/react';
-import { useTranslations } from 'next-intl';
+import { CircleUserRound, LogOut, Package, User } from 'lucide-react';
+import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Link, useRouter } from '@/i18n/navigation';
+import { getPathname, Link } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
 export function UserMenu() {
   const t = useTranslations('UserMenu');
-  const router = useRouter();
+  const locale = useLocale();
   const { data: session } = authClient.useSession();
 
   const handleSignOut = async () => {
@@ -30,8 +30,7 @@ export function UserMenu() {
         return;
       }
 
-      router.push('/');
-      router.refresh();
+      window.location.assign(getPathname({ href: '/', locale }));
     } catch {
       toast.error(t('signoutError'));
     }
@@ -39,81 +38,85 @@ export function UserMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <motion.div whileHover={{ scale: 1.1 }} whileTap={{ scale: 0.9 }}>
+      <DropdownMenuTrigger
+        render={
           <Button
             variant="ghost"
-            className="relative h-8 w-8 overflow-hidden rounded-full"
-            aria-label={t('open')}
-          >
-            <Avatar className="h-8 w-8">
-              <AvatarImage
-                alt={session?.user.name ?? t('open')}
-                className="object-cover"
-              />
-              <AvatarFallback className="bg-linear-to-br from-purple-600 to-blue-600 text-white">
-                {session?.user.name?.[0] ?? 'U'}
-              </AvatarFallback>
-            </Avatar>
-          </Button>
-        </motion.div>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="bg-background/95 w-56 backdrop-blur-lg"
+            size="icon"
+            className="overflow-hidden"
+            aria-label={session ? t('open') : t('openGuest')}
+          />
+        }
       >
-        <AnimatePresence>
-          {session?.user ? (
-            <>
-              <DropdownMenuItem asChild>
+        {session ? (
+          <Avatar className="size-8">
+            <AvatarFallback className="bg-primary text-primary-foreground">
+              {session.user.name[0]}
+            </AvatarFallback>
+          </Avatar>
+        ) : (
+          <CircleUserRound className="size-5" />
+        )}
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-56">
+        {session?.user ? (
+          <>
+            <DropdownMenuLinkItem
+              render={
                 <Link
                   href={{ pathname: '/account' }}
                   className="flex items-center gap-2"
-                >
-                  <User className="h-4 w-4" />
-                  <span className="font-medium">{t('account')}</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
+                />
+              }
+            >
+              <User className="size-4" />
+              <span className="font-medium">{t('account')}</span>
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              render={
                 <Link
                   href={{ pathname: '/account/orders' }}
                   className="flex items-center gap-2"
-                >
-                  <Package className="h-4 w-4" />
-                  {t('orders')}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => void handleSignOut()}
-                className="flex items-center gap-2 text-red-500 hover:text-red-600 focus:text-red-600"
-              >
-                <LogOut className="h-4 w-4" />
-                {t('signout')}
-              </DropdownMenuItem>
-            </>
-          ) : (
-            <>
-              <DropdownMenuItem asChild>
+                />
+              }
+            >
+              <Package className="size-4" />
+              {t('orders')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuItem
+              variant="destructive"
+              onClick={() => void handleSignOut()}
+            >
+              <LogOut className="size-4" />
+              {t('signout')}
+            </DropdownMenuItem>
+          </>
+        ) : (
+          <>
+            <DropdownMenuLinkItem
+              render={
                 <Link
                   href={{ pathname: '/login' }}
                   className="flex items-center gap-2"
-                >
-                  <User className="h-4 w-4" />
-                  {t('login')}
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
+                />
+              }
+            >
+              <User className="size-4" />
+              {t('login')}
+            </DropdownMenuLinkItem>
+            <DropdownMenuLinkItem
+              render={
                 <Link
                   href={{ pathname: '/register' }}
                   className="flex items-center gap-2"
-                >
-                  <User className="h-4 w-4" />
-                  {t('register')}
-                </Link>
-              </DropdownMenuItem>
-            </>
-          )}
-        </AnimatePresence>
+                />
+              }
+            >
+              <User className="size-4" />
+              {t('register')}
+            </DropdownMenuLinkItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

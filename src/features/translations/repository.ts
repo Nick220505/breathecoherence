@@ -9,26 +9,9 @@ import {
   type Translation,
   type TranslationInsert,
 } from './schema';
-import type { TranslationBatchKey, TranslationLocaleKey } from './types';
+import type { TranslationBatchKey, TranslationEntityKey } from './types';
 
 export const translationRepository = {
-  findMany({
-    entityType,
-    entityId,
-    locale,
-  }: TranslationLocaleKey): Promise<Translation[]> {
-    return db
-      .select()
-      .from(translations)
-      .where(
-        and(
-          eq(translations.entityType, entityType),
-          eq(translations.entityId, entityId),
-          eq(translations.locale, locale),
-        ),
-      );
-  },
-
   findManyByEntities({
     entityType,
     entityIds,
@@ -64,7 +47,7 @@ export const translationRepository = {
   async deleteMany({
     entityType,
     entityId,
-  }: Pick<TranslationLocaleKey, 'entityType' | 'entityId'>): Promise<void> {
+  }: TranslationEntityKey): Promise<void> {
     await db
       .delete(translations)
       .where(

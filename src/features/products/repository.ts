@@ -9,6 +9,7 @@ import { db } from '@/lib/drizzle';
 import { products, type Product, type ProductInsert } from './schema';
 import type {
   CatalogProductWithCategory,
+  LiveProduct,
   ProductFilters,
   ProductName,
   ProductStockInfo,
@@ -24,7 +25,7 @@ const productWithCategoryColumns = {
   stock: products.stock,
   minStock: products.minStock,
   isActive: products.isActive,
-  imageBase64: products.imageBase64,
+  imageUrl: products.imageUrl,
   createdAt: products.createdAt,
   updatedAt: products.updatedAt,
   categoryId: products.categoryId,
@@ -39,22 +40,26 @@ const productWithCategoryColumns = {
 };
 
 export const productRepository = {
-  findMany({ categorySlug, isActive }: ProductFilters = {}): Promise<
-    ProductWithCategory[]
-  > {
+  findMany({ isActive }: ProductFilters = {}): Promise<ProductWithCategory[]> {
     return db
       .select(productWithCategoryColumns)
       .from(products)
       .leftJoin(categories, eq(products.categoryId, categories.id))
       .where(
-        and(
-          categorySlug === undefined
-            ? undefined
-            : eq(categories.slug, categorySlug),
-          isActive === undefined ? undefined : eq(products.isActive, isActive),
-        ),
+        isActive === undefined ? undefined : eq(products.isActive, isActive),
       )
       .orderBy(desc(products.createdAt));
+  },
+
+  findLive(): Promise<LiveProduct[]> {
+    return db
+      .select({
+        id: products.id,
+        stock: products.stock,
+        priceCents: products.priceCents,
+      })
+      .from(products)
+      .where(eq(products.isActive, true));
   },
 
   findCatalog(): Promise<CatalogProductWithCategory[]> {
@@ -65,6 +70,7 @@ export const productRepository = {
         description: products.description,
         priceCents: products.priceCents,
         stock: products.stock,
+        imageUrl: products.imageUrl,
         category: productWithCategoryColumns.category,
       })
       .from(products)

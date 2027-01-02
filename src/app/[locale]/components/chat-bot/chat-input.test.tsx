@@ -1,9 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { render, screen, cleanup } from '@testing-library/react';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { describe, expect, test, vi, afterEach } from 'vitest';
 
-import { Form } from '@/components/ui/form';
 import {
   chatMessageFormSchema,
   type ChatMessageForm,
@@ -14,12 +13,6 @@ import { ChatInput } from './chat-input';
 vi.mock('next-intl', () => ({
   useTranslations: () => (key: string, values?: Record<string, number>) =>
     values ? `${key}:${Object.values(values).join(',')}` : key,
-}));
-
-vi.mock('motion/react', () => ({
-  motion: {
-    div: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  },
 }));
 
 interface ChatInputHarnessProps {
@@ -39,9 +32,9 @@ const ChatInputHarness = ({
   });
 
   return (
-    <Form {...form}>
+    <FormProvider {...form}>
       <ChatInput onSubmit={onSubmit} disabled={disabled} />
-    </Form>
+    </FormProvider>
   );
 };
 
@@ -57,10 +50,15 @@ describe('ChatInput', () => {
     expect(screen.getByRole('button', { name: 'send' })).toBeInTheDocument();
   });
 
-  test('shows character count when text is entered', () => {
+  test('counts the characters only when few are left', () => {
     render(<ChatInputHarness initialMessage="test" onSubmit={vi.fn()} />);
+    expect(screen.queryByText(/charactersRemaining/)).not.toBeInTheDocument();
+    cleanup();
 
-    expect(screen.getByText('charactersRemaining:996')).toBeInTheDocument();
+    render(
+      <ChatInputHarness initialMessage={'a'.repeat(950)} onSubmit={vi.fn()} />,
+    );
+    expect(screen.getByText('charactersRemaining:50')).toBeInTheDocument();
   });
 
   test('disables input when disabled prop is true', () => {

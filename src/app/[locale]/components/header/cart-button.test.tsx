@@ -8,17 +8,20 @@ import {
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { CartProvider } from '@/components/providers/cart-provider';
 import { CART_STORAGE_KEY } from '@/features/products/constants';
 import type { CartItem } from '@/features/products/types';
+import en from '@/messages/en.json';
 import es from '@/messages/es.json';
 
 import { CartButton } from './cart-button';
 
-const mockFetch = vi.hoisted(() => vi.fn());
+const { mockFetch, mockPush } = vi.hoisted(() => ({
+  mockFetch: vi.fn(),
+  mockPush: vi.fn(),
+}));
 
 vi.mock('@/i18n/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
+  useRouter: () => ({ push: mockPush }),
 }));
 
 vi.mock('next/image', () => ({
@@ -31,7 +34,7 @@ const olive: CartItem = {
   description: 'Esencia de olivo',
   priceCents: 1200,
   stock: 3,
-  imageBase64: null,
+  imageUrl: null,
   categoryId: 'category-1',
   createdAt: new Date('2026-01-01T00:00:00.000Z'),
   updatedAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -51,14 +54,13 @@ const openCart = (items: CartItem[]) => {
     CART_STORAGE_KEY,
     JSON.stringify({ items, changes: [], completedCheckoutId: null }),
   );
-  render(
+  const { rerender } = render(
     <NextIntlClientProvider locale="es" messages={es}>
-      <CartProvider>
-        <CartButton />
-      </CartProvider>
+      <CartButton />
     </NextIntlClientProvider>,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Abrir carrito' }));
+  fireEvent.click(screen.getByRole('button', { name: /Abrir carrito/ }));
+  return { rerender };
 };
 
 describe('CartButton', () => {
@@ -113,6 +115,17 @@ describe('CartButton', () => {
     expect(screen.getAllByText('Cantidad máxima alcanzada')).toHaveLength(2);
   });
 
+  test('is one button that says how many products it has and whether it is open', () => {
+    openCart([{ ...olive, quantity: 2 }]);
+
+    const cartButton = screen.getByRole('button', {
+      name: 'Abrir carrito, 2 productos',
+      hidden: true,
+    });
+    expect(cartButton).toHaveAttribute('aria-expanded', 'true');
+    expect(cartButton.parentElement).not.toHaveAttribute('tabindex');
+  });
+
   test('cannot go below one unit', () => {
     openCart([olive]);
 
@@ -121,6 +134,55 @@ describe('CartButton', () => {
         name: 'Reducir la cantidad de Olivo (Base: Agua)',
       }),
     ).toBeDisabled();
+  });
+
+  test('removes a product once its animation ends', async () => {
+    const { promise, resolve } = Promise.withResolvers<Animation>();
+    const getAnimations = vi
+      .spyOn(Element.prototype, 'getAnimations')
+      .mockReturnValue([{ finished: promise } as Animation]);
+    openCart([olive]);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Quitar Olivo (Base: Agua)' }),
+    );
+    expect(screen.getByText('Subtotal')).toBeInTheDocument();
+
+    resolve({} as Animation);
+    expect(
+      await screen.findByText('Tu carrito está vacío'),
+    ).toBeInTheDocument();
+    getAnimations.mockRestore();
+  });
+
+  test('asks for the products again when the language changes', async () => {
+    mockFetch.mockImplementation(async (url: string) =>
+      buildProductResponse({ name: url.endsWith('=en') ? 'Olive' : 'Olivo' }),
+    );
+    const { rerender } = openCart([olive]);
+
+    rerender(
+      <NextIntlClientProvider locale="en" messages={en}>
+        <CartButton />
+      </NextIntlClientProvider>,
+    );
+
+    expect(
+      await screen.findByRole('button', { name: /^Remove Olive/ }),
+    ).toBeInTheDocument();
+  });
+
+  test('closes the cart when the customer goes to the checkout', async () => {
+    openCart([olive]);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: es.CartButton.checkout }),
+    );
+
+    expect(mockPush).toHaveBeenCalledWith('/checkout');
+    await waitFor(() =>
+      expect(screen.queryByText('Subtotal')).not.toBeInTheDocument(),
+    );
   });
 
   test('tells the customer what changed until it is dismissed', async () => {

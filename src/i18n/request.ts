@@ -9,11 +9,9 @@ export default getRequestConfig(async ({ locale }) => {
   if (!locale) {
     const paramValue = await rootParams.locale();
 
-    if (hasLocale(routing.locales, paramValue)) {
-      locale = paramValue;
-    } else {
-      notFound();
-    }
+    if (!hasLocale(routing.locales, paramValue)) notFound();
+
+    locale = paramValue;
   }
 
   return {

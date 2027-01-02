@@ -1,36 +1,27 @@
 'use client';
 
-import Image from 'next/image';
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, Loader2 } from 'lucide-react';
-import { motion, stagger } from 'motion/react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
+import { CodeInput } from '@/components/code-input';
+import { FormError } from '@/components/form-error';
 import { Button } from '@/components/ui/button';
-import {
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from '@/components/ui/form';
-import {
-  InputOTP,
-  InputOTPGroup,
-  InputOTPSlot,
-} from '@/components/ui/input-otp';
+import { Field, FieldError } from '@/components/ui/field';
+import { Spinner } from '@/components/ui/spinner';
 import { verifySchema, type Verify } from '@/features/auth/validators';
-import { Link, useRouter } from '@/i18n/navigation';
+import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
+
+import { AuthCard } from '../../components/auth-card';
+
+const ERROR_FIELDS: Partial<Record<string, keyof Verify>> = {
+  INVALID_OTP: 'code',
+  OTP_EXPIRED: 'code',
+  TOO_MANY_ATTEMPTS: 'code',
+};
 
 interface VerificationFormProps {
   email: string;
@@ -66,18 +57,25 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.emailOtp.verifyEmail({
+        const { data, error } = await authClient.emailOtp.verifyEmail({
           email: verifiedEmail,
           otp: code,
         });
 
         if (error) {
-          form.setError('root', {
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(field, {
             message:
               error.code && t.has(`errors.${error.code}`)
                 ? t(`errors.${error.code}`)
                 : t('error'),
           });
+          return;
+        }
+
+        if (!data.token) {
+          toast.info(t('alreadyConfirmed'));
+          router.push('/login');
           return;
         }
 
@@ -90,7 +88,7 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   };
 
   const handleResend = () => {
-    form.clearErrors('root');
+    form.clearErrors();
     startTransition(async () => {
       try {
         const { error } = await authClient.emailOtp.sendVerificationOtp({
@@ -99,7 +97,11 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
         });
 
         if (error) {
-          toast.error(t('resendError'));
+          toast.error(
+            error.code && t.has(`errors.${error.code}`)
+              ? t(`errors.${error.code}`)
+              : t('resendError'),
+          );
           return;
         }
 
@@ -112,126 +114,69 @@ export function VerificationForm({ email }: Readonly<VerificationFormProps>) {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center px-4">
-      <motion.div
-        initial="initial"
-        animate="animate"
-        variants={{ animate: { transition: { delayChildren: stagger(0.1) } } }}
-        className="w-full max-w-[450px]"
-      >
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
-          <Link
-            href="/"
-            className="mb-8 flex items-center justify-center gap-2 text-gray-600 transition-colors hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-200"
-          >
-            <div className="relative h-16 w-48">
-              <Image
-                src="/images/BC-logo-transp-120.png"
-                alt="Breathe Coherence"
-                fill
-                sizes="(max-width: 192px) 100vw, 192px"
-                className="object-contain transition-all duration-300 dark:invert"
-                loading="eager"
+    <AuthCard
+      title={t('title')}
+      description={
+        <>
+          {t('description')}{' '}
+          <span className="text-foreground font-medium wrap-anywhere">
+            {email}
+          </span>
+        </>
+      }
+    >
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+        <input type="hidden" {...form.register('email')} />
+        <Controller
+          control={form.control}
+          name="code"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <CodeInput
+                {...field}
+                aria-label={t('code')}
+                onChange={(code) => {
+                  form.clearErrors('root');
+                  field.onChange(code);
+                }}
+                disabled={isPending}
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? 'verification-code-error' : undefined
+                }
               />
-            </div>
-          </Link>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="overflow-hidden rounded-2xl border border-purple-500/10 bg-white/10 py-6 shadow-xl backdrop-blur-lg dark:bg-gray-950/50"
-        >
-          <CardHeader className="space-y-2 pb-6">
-            <CardTitle className="bg-linear-to-r from-purple-600 to-blue-600 bg-clip-text text-center text-3xl font-bold text-transparent dark:from-purple-400 dark:to-blue-400">
-              {t('title')}
-            </CardTitle>
-            <CardDescription className="text-center text-gray-600 dark:text-gray-400">
-              {t('description')}{' '}
-              <span className="font-bold text-gray-900 dark:text-gray-100">
-                {email}
-              </span>
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form
-                onSubmit={form.handleSubmit(handleSubmit)}
-                className="space-y-6"
-              >
-                <input type="hidden" {...form.register('email')} />
-                <FormField
-                  control={form.control}
-                  name="code"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col items-center justify-center">
-                      <FormControl>
-                        <InputOTP
-                          maxLength={6}
-                          {...field}
-                          onChange={(code) => {
-                            form.clearErrors('root');
-                            field.onChange(code);
-                          }}
-                          disabled={isPending}
-                        >
-                          <InputOTPGroup>
-                            <InputOTPSlot index={0} />
-                            <InputOTPSlot index={1} />
-                            <InputOTPSlot index={2} />
-                            <InputOTPSlot index={3} />
-                            <InputOTPSlot index={4} />
-                            <InputOTPSlot index={5} />
-                          </InputOTPGroup>
-                        </InputOTP>
-                      </FormControl>
-                      <FormMessage />
-                      {form.formState.errors.root && (
-                        <p className="flex items-center gap-1 pt-2 text-sm text-red-500">
-                          <AlertCircle className="h-4 w-4" />
-                          {form.formState.errors.root.message}
-                        </p>
-                      )}
-                    </FormItem>
-                  )}
-                />
-                <Button
-                  type="submit"
-                  disabled={isPending}
-                  className="w-full transform bg-linear-to-r from-purple-600 to-blue-600 text-white shadow-lg transition-all duration-300 hover:scale-[1.02] hover:from-purple-700 hover:to-blue-700 hover:shadow-xl"
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      {t('loading')}
-                    </>
-                  ) : (
-                    t('submit')
-                  )}
-                </Button>
-                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-                  {t('noCode')}{' '}
-                  <Button
-                    type="button"
-                    variant="link"
-                    disabled={isPending}
-                    onClick={handleResend}
-                    className="h-auto p-0 font-medium text-purple-600 hover:text-purple-500 dark:text-purple-400 dark:hover:text-purple-300"
-                  >
-                    {t('resend')}
-                  </Button>
-                </p>
-                <p className="text-center text-sm text-gray-600 dark:text-gray-400">
-                  {t('existingAccount')}
-                </p>
-              </form>
-            </Form>
-          </CardContent>
-        </motion.div>
-      </motion.div>
-    </div>
+              <FieldError
+                id="verification-code-error"
+                errors={[fieldState.error]}
+              />
+              <FormError message={form.formState.errors.root?.message} />
+            </Field>
+          )}
+        />
+        <Button type="submit" disabled={isPending} size="lg" className="w-full">
+          {isPending ? (
+            <>
+              <Spinner />
+              {t('loading')}
+            </>
+          ) : (
+            t('submit')
+          )}
+        </Button>
+        <p className="text-muted-foreground text-sm">
+          {t('noCode')}{' '}
+          <Button
+            type="button"
+            variant="link"
+            disabled={isPending}
+            onClick={handleResend}
+            className="h-auto p-0"
+          >
+            {t('resend')}
+          </Button>
+        </p>
+        <p className="text-muted-foreground text-sm">{t('existingAccount')}</p>
+      </form>
+    </AuthCard>
   );
 }

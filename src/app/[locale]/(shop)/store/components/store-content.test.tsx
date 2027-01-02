@@ -1,172 +1,123 @@
-import { render, screen, cleanup } from '@testing-library/react';
-import { describe, expect, test, afterEach, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { NextIntlClientProvider } from 'next-intl';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+
+import type { LocalizedProduct } from '@/features/products/types';
+import en from '@/messages/en.json';
 
 import { StoreContent } from './store-content';
 
-vi.mock('next-intl', () => ({
-  useTranslations: () => (key: string) => key,
-}));
-
 vi.mock('./product/custom-blend-card', () => ({
-  CustomBlendCard: () => (
-    <div data-testid="custom-blend-card">Custom Blend</div>
+  CustomBlendCard: () => <p>custom blend</p>,
+}));
+vi.mock('@/components/product-card', () => ({
+  ProductCard: ({ product }: { product: LocalizedProduct }) => (
+    <h3>{product.name}</h3>
   ),
 }));
 
-vi.mock('./product/product-card', () => ({
-  ProductCard: () => <div data-testid="product-card">Product</div>,
-}));
-
-vi.mock('./product/product-skeleton', () => ({
-  ProductSkeleton: () => <div data-testid="product-skeleton">Skeleton</div>,
-}));
-
-afterEach(() => {
-  cleanup();
+const buildProduct = (
+  id: string,
+  name: string,
+  priceCents: number,
+): LocalizedProduct => ({
+  id,
+  name,
+  description: `Text of ${name}`,
+  priceCents,
+  stock: 10,
+  minStock: 5,
+  isActive: true,
+  categoryId: 'category-1',
+  category: null,
+  imageUrl: null,
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
 });
+
+const products = [
+  buildProduct('1', 'Olive', 1_500),
+  buildProduct('2', 'Aspen', 900),
+];
 
 const buildCategory = (slug: string | null) => ({
   id: 'category-1',
   name: 'Any name',
   description: 'Any description',
   slug,
-  createdAt: new Date(),
-  updatedAt: new Date(),
+  createdAt: new Date('2026-01-01'),
+  updatedAt: new Date('2026-01-01'),
 });
 
+const renderStore = (props: React.ComponentProps<typeof StoreContent>) => {
+  render(
+    <NextIntlClientProvider locale="en" messages={en}>
+      <StoreContent {...props} />
+    </NextIntlClientProvider>,
+  );
+  return userEvent.setup();
+};
+
+const getNames = () =>
+  screen.getAllByRole('heading', { level: 3 }).map((name) => name.textContent);
+
+afterEach(cleanup);
+
 describe('StoreContent', () => {
-  test('renders skeletons when loading', () => {
-    render(<StoreContent products={[]} isLoading />);
+  test.each([
+    { title: 'every product', category: undefined, isShown: true },
+    { title: 'the essences', category: 'flower-essence', isShown: true },
+    { title: 'another category', category: null, isShown: false },
+  ])('offers a blend next to $title: $isShown', ({ category, isShown }) => {
+    renderStore({
+      products,
+      category: category === undefined ? undefined : buildCategory(category),
+    });
 
-    expect(screen.getAllByTestId('product-skeleton')).toHaveLength(6);
+    expect(screen.queryAllByText('custom blend')).toHaveLength(isShown ? 1 : 0);
   });
 
-  test('renders skeletons when loading and category is Flower Essence', () => {
-    render(
-      <StoreContent
-        products={[]}
-        category={buildCategory('flower-essence')}
-        isLoading
-      />,
+  test('orders the products by price', async () => {
+    const user = renderStore({ products });
+    expect(getNames()).toEqual(['Olive', 'Aspen']);
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Sort by' }),
+      'Price: low to high',
     );
 
-    expect(screen.getAllByTestId('product-skeleton')).toHaveLength(6);
+    expect(getNames()).toEqual(['Aspen', 'Olive']);
   });
 
-  test('renders skeletons when loading and category is not Flower Essence', () => {
-    render(
-      <StoreContent products={[]} category={buildCategory(null)} isLoading />,
-    );
+  test('finds a product and counts what is left', async () => {
+    const user = renderStore({ products });
 
-    expect(screen.getAllByTestId('product-skeleton')).toHaveLength(5);
+    await user.type(screen.getByRole('searchbox'), 'aspen');
+
+    expect(getNames()).toEqual(['Aspen']);
+    expect(screen.getByText('1 product')).toBeVisible();
+    expect(screen.queryByText('custom blend')).not.toBeInTheDocument();
   });
 
-  test('renders empty state when no products and not showing custom blend', () => {
-    render(
-      <StoreContent
-        products={[]}
-        category={buildCategory(null)}
-        isLoading={false}
-      />,
-    );
+  test('gives a way back from a search without results', async () => {
+    const user = renderStore({ products });
 
-    expect(screen.getByText('noProducts')).toBeInTheDocument();
-    expect(screen.getByText('tryAdjusting')).toBeInTheDocument();
+    await user.type(screen.getByRole('searchbox'), 'zzz');
+    expect(
+      screen.getByRole('heading', { name: 'No products found' }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Clear search' }));
+
+    expect(getNames()).toEqual(['Olive', 'Aspen']);
   });
 
-  test('explains that there are no products next to the custom blend card', () => {
-    render(<StoreContent products={[]} isLoading={false} />);
+  test('says that an empty category has nothing yet', () => {
+    renderStore({ products: [], category: buildCategory(null) });
 
-    expect(screen.getByTestId('custom-blend-card')).toBeInTheDocument();
-    expect(screen.getByText('noProducts')).toBeInTheDocument();
-  });
-
-  test('renders custom blend card when no category', () => {
-    const mockProducts = [
-      {
-        id: '1',
-        name: 'Product 1',
-        description: 'Description',
-        priceCents: 10_000,
-        stock: 10,
-        minStock: 5,
-        isActive: true,
-        categoryId: '1',
-        category: null,
-        imageBase64: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ];
-
-    render(<StoreContent products={mockProducts} isLoading={false} />);
-
-    expect(screen.getByTestId('custom-blend-card')).toBeInTheDocument();
-  });
-
-  test('renders custom blend card when category is Flower Essence', () => {
-    const mockProducts = [
-      {
-        id: '1',
-        name: 'Product 1',
-        description: 'Description',
-        priceCents: 10_000,
-        stock: 10,
-        minStock: 5,
-        isActive: true,
-        categoryId: '1',
-        category: null,
-        imageBase64: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ];
-
-    render(
-      <StoreContent
-        products={mockProducts}
-        category={buildCategory('flower-essence')}
-        isLoading={false}
-      />,
-    );
-
-    expect(screen.getByTestId('custom-blend-card')).toBeInTheDocument();
-  });
-
-  test('renders product cards', () => {
-    const mockProducts = [
-      {
-        id: '1',
-        name: 'Product 1',
-        description: 'Description',
-        priceCents: 10_000,
-        stock: 10,
-        minStock: 5,
-        isActive: true,
-        categoryId: '1',
-        category: null,
-        imageBase64: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-      {
-        id: '2',
-        name: 'Product 2',
-        description: 'Description',
-        priceCents: 20_000,
-        stock: 20,
-        minStock: 5,
-        isActive: true,
-        categoryId: '1',
-        category: null,
-        imageBase64: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ];
-
-    render(<StoreContent products={mockProducts} isLoading={false} />);
-
-    expect(screen.getAllByTestId('product-card')).toHaveLength(2);
+    expect(screen.getByText(en.StoreContent.checkLater)).toBeVisible();
+    expect(
+      screen.queryByRole('button', { name: 'Clear search' }),
+    ).not.toBeInTheDocument();
   });
 });

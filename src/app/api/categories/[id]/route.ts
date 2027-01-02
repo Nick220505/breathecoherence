@@ -1,8 +1,6 @@
-import { revalidatePath } from 'next/cache';
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
+import { requirePermission } from '@/features/auth/request-user';
 import {
   CategoryHasProductsError,
   CategoryNameAlreadyExistsError,
@@ -10,108 +8,42 @@ import {
 } from '@/features/categories/errors';
 import type { Category } from '@/features/categories/schema';
 import { categoryService } from '@/features/categories/service';
-import { updateCategorySchema } from '@/features/categories/validators';
+import { categorySchema } from '@/features/categories/validators';
 import { getRequestLocale } from '@/lib/locale';
-import type { ErrorResponse } from '@/lib/types';
-
-/**
- * Get category by ID
- * @description Retrieve a single category by its ID. Public endpoint. Accepts an optional `locale` query parameter (`en` or `es`).
- * @pathParams id
- * @response Category
- * @responseDescription Category details
- * @openapi
- */
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
-) {
-  try {
-    const locale = getRequestLocale(request);
-    const { id } = await params;
-
-    const category = await categoryService.getById(id, locale);
-
-    return NextResponse.json<Category>(category);
-  } catch (error) {
-    if (error instanceof CategoryNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    console.error('Error fetching category:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch category' },
-      { status: 500 },
-    );
-  }
-}
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Update category
  * @description Update an existing category (admin only). Accepts an optional `locale` query parameter (`en` or `es`).
  * @pathParams id
- * @body UpdateCategory
+ * @body CategoryInput
  * @response Category
  * @responseDescription Updated category record
  * @openapi
  */
 export async function PUT(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/categories/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'ADMIN') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    await requirePermission({ category: ['manage'] });
 
     const { id } = await params;
-    const body = await request.json();
-    const { success, data, error } = updateCategorySchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, categorySchema);
 
     const locale = getRequestLocale(request);
     const category = await categoryService.update(id, data, locale);
-    revalidatePath('/', 'layout');
 
     return NextResponse.json<Category>(category);
   } catch (error) {
-    if (error instanceof CategoryNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof CategoryNameAlreadyExistsError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error updating category:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to update category' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error updating category:',
+      message: 'Failed to update category',
+      statuses: {
+        404: [CategoryNotFoundError],
+        409: [CategoryNameAlreadyExistsError],
+      },
+    });
   }
 }
 
@@ -125,49 +57,25 @@ export async function PUT(
  */
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: Promise<{ id: string }> },
+  { params }: RouteContext<'/api/categories/[id]'>,
 ) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'ADMIN') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Insufficient permissions' },
-        { status: 403 },
-      );
-    }
+    await requirePermission({ category: ['manage'] });
 
     const locale = getRequestLocale(request);
     const { id } = await params;
 
     await categoryService.delete(id, locale);
-    revalidatePath('/', 'layout');
 
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    if (error instanceof CategoryNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof CategoryHasProductsError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    console.error('Error deleting category:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to delete category' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error deleting category:',
+      message: 'Failed to delete category',
+      statuses: {
+        404: [CategoryNotFoundError],
+        409: [CategoryHasProductsError],
+      },
+    });
   }
 }

@@ -2,10 +2,16 @@ import { testApiHandler } from 'next-test-api-route-handler';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 import {
+  CheckoutTotalChangedError,
   OrderAlreadyProcessedError,
   OrderNotFoundError,
 } from '@/features/orders/errors';
 import { orderService } from '@/features/orders/service';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
 
 import { PUT } from './route';
 
@@ -109,6 +115,36 @@ describe('Order shipping API Route', () => {
         expect(await response.json()).toEqual({
           error: 'This order has already been processed',
           errorCode: 'OrderAlreadyProcessedError',
+        });
+      });
+    });
+
+    test('returns 409 when the new state changes the total', async () => {
+      vi.mocked(orderService.updateCardDelivery).mockRejectedValue(
+        new CheckoutTotalChangedError(),
+      );
+
+      await saveDelivery(checkout, async (response) => {
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({
+          error: 'The total of the order changed',
+          errorCode: 'CheckoutTotalChangedError',
+        });
+      });
+    });
+
+    test.each([
+      { error: new TaxAddressNotFoundError(), status: 400 },
+      { error: new TaxCalculationFailedError(), status: 502 },
+      { error: new TooManyRequestsError(), status: 429 },
+    ])('returns $status to $error.name', async ({ error, status }) => {
+      vi.mocked(orderService.updateCardDelivery).mockRejectedValue(error);
+
+      await saveDelivery(checkout, async (response) => {
+        expect(response.status).toBe(status);
+        expect(await response.json()).toEqual({
+          error: error.message,
+          errorCode: error.name,
         });
       });
     });

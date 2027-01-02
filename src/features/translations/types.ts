@@ -5,10 +5,9 @@ export type TranslationConfig = {
 
 export type TranslatableFields = Record<string, string>;
 
-export interface TranslationLocaleKey {
+export interface TranslationEntityKey {
   entityType: string;
   entityId: string;
-  locale: string;
 }
 
 export interface TranslationBatchKey {
@@ -17,13 +16,12 @@ export interface TranslationBatchKey {
   locale: string;
 }
 
-export interface TranslationFieldKey extends TranslationLocaleKey {
+export interface TranslatedField {
+  entityType: string;
+  locale: string;
   field: string;
-}
-
-export type TranslatedField = Omit<TranslationFieldKey, 'entityId'> & {
   value: string;
-};
+}
 
 export interface TranslatedFields {
   defaultLocaleData: TranslatableFields;

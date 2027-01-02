@@ -1,67 +1,21 @@
-import { Menu } from 'lucide-react';
-import { getLocale, getTranslations } from 'next-intl/server';
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
-import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetTitle,
-  SheetTrigger,
-} from '@/components/ui/sheet';
-import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/navigation';
+import { DashboardFrame } from './components/dashboard-frame';
+import { DashboardFrameLoading } from './components/dashboard-frame-loading';
 
-import { MobileSidebar } from './components/mobile-sidebar';
-import { Sidebar } from './components/sidebar';
+export const metadata: Metadata = { robots: { index: false } };
 
 interface DashboardLayoutProps {
   children: React.ReactNode;
 }
 
-export default async function DashboardLayout({
+export default function DashboardLayout({
   children,
 }: Readonly<DashboardLayoutProps>) {
-  const session = await authService.getSession();
-  const locale = await getLocale();
-
-  if (!session?.user) {
-    return redirect({ href: '/login', locale });
-  }
-
-  if (session.user.role !== 'ADMIN' && session.user.role !== 'EMPLOYEE') {
-    return redirect({ href: '/', locale });
-  }
-
-  const t = await getTranslations('DashboardLayout');
-
   return (
-    <div className="min-h-screen w-full">
-      <Sidebar />
-      <div className="flex flex-col md:ml-[220px] lg:ml-[280px]">
-        <div className="fixed top-20 left-4 z-40 md:hidden">
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button variant="outline" size="icon">
-                <Menu className="h-5 w-5" />
-                <span className="sr-only">{t('openNavigation')}</span>
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0">
-              <SheetTitle className="sr-only">
-                {t('navigationTitle')}
-              </SheetTitle>
-              <SheetDescription className="sr-only">
-                {t('navigationDescription')}
-              </SheetDescription>
-              <MobileSidebar />
-            </SheetContent>
-          </Sheet>
-        </div>
-        <main className="flex flex-1 flex-col gap-4 p-4 pt-16 pb-20 md:pt-4 lg:gap-6 lg:p-6 lg:pb-20">
-          {children}
-        </main>
-      </div>
-    </div>
+    <Suspense fallback={<DashboardFrameLoading />}>
+      <DashboardFrame>{children}</DashboardFrame>
+    </Suspense>
   );
 }

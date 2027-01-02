@@ -5,18 +5,18 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 
 import { UserMenu } from './user-menu';
 
-const { mockPush, mockRefresh, mockSignOut, mockUseSession } = vi.hoisted(
-  () => ({
-    mockPush: vi.fn(),
-    mockRefresh: vi.fn(),
-    mockSignOut: vi.fn(),
-    mockUseSession: vi.fn(),
-  }),
-);
+const { mockAssign, mockSignOut, mockUseSession } = vi.hoisted(() => ({
+  mockAssign: vi.fn(),
+  mockSignOut: vi.fn(),
+  mockUseSession: vi.fn(),
+}));
+
+vi.stubGlobal('location', { assign: mockAssign });
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn() } }));
 
 vi.mock('next-intl', () => ({
+  useLocale: () => 'en',
   useTranslations: () => (key: string) => key,
 }));
 
@@ -28,10 +28,8 @@ vi.mock('@/lib/auth-client', () => ({
 }));
 
 vi.mock('@/i18n/navigation', () => ({
-  useRouter: () => ({
-    push: mockPush,
-    refresh: mockRefresh,
-  }),
+  getPathname: ({ href, locale }: { href: string; locale: string }) =>
+    `/${locale}${href}`,
   Link: ({
     children,
     href,
@@ -110,13 +108,33 @@ describe('UserMenu', () => {
     );
   });
 
-  test('renders user menu button', () => {
+  test('invites visitors without a session to sign in', () => {
     mockUseSession.mockReturnValue({ data: null });
     render(<UserMenu />);
-    expect(screen.getByRole('button')).toBeInTheDocument();
+
+    expect(
+      screen.getByRole('button', { name: 'openGuest' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('U')).not.toBeInTheDocument();
   });
 
-  test('goes home after signing out', async () => {
+  test('is a single stop for the keyboard and says whether it is open', async () => {
+    mockUseSession.mockReturnValue({ data: { user: { name: 'Test User' } } });
+    const user = userEvent.setup();
+    const { container } = render(<UserMenu />);
+
+    const menuButton = screen.getByRole('button', { name: 'open' });
+    expect(container.querySelectorAll('button, a, [tabindex]')).toHaveLength(1);
+    expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(menuButton);
+
+    await waitFor(() =>
+      expect(menuButton).toHaveAttribute('aria-expanded', 'true'),
+    );
+  });
+
+  test('loads the home page again after signing out', async () => {
     mockUseSession.mockReturnValue({ data: { user: { name: 'Test User' } } });
     mockSignOut.mockResolvedValue({ data: { success: true }, error: null });
     const user = userEvent.setup();
@@ -125,8 +143,7 @@ describe('UserMenu', () => {
     await user.click(screen.getByRole('button'));
     await user.click(await screen.findByRole('menuitem', { name: 'signout' }));
 
-    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/'));
-    expect(mockRefresh).toHaveBeenCalled();
+    await waitFor(() => expect(mockAssign).toHaveBeenCalledWith('/en/'));
     expect(toast.error).not.toHaveBeenCalled();
   });
 
@@ -151,6 +168,6 @@ describe('UserMenu', () => {
     await waitFor(() =>
       expect(toast.error).toHaveBeenCalledWith('signoutError'),
     );
-    expect(mockPush).not.toHaveBeenCalled();
+    expect(mockAssign).not.toHaveBeenCalled();
   });
 });

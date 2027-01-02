@@ -2,18 +2,13 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  AlertCircle,
-  Loader2,
-  Mail,
-  Shield,
-  User as UserIcon,
-} from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useForm } from 'react-hook-form';
+import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import type { ControlledDialogProps } from '@/components/controlled-dialog-props';
+import { FormError } from '@/components/form-error';
+import { PasswordConfirmationDialog } from '@/components/password-confirmation-dialog';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -24,28 +19,21 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { Spinner } from '@/components/ui/spinner';
+import { usePasswordConfirmation } from '@/components/use-password-confirmation';
 import type { UserSummary } from '@/features/users/types';
 import { updateUserSchema, type UpdateUser } from '@/features/users/validators';
 import { useRouter } from '@/i18n/navigation';
 import { authClient } from '@/lib/auth-client';
 
-interface EditUserDialogProps extends React.ComponentProps<typeof Dialog> {
+import { UserFormFields } from './user-form-fields';
+
+const ERROR_FIELDS: Partial<Record<string, keyof UpdateUser>> = {
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: 'email',
+  INVALID_EMAIL: 'email',
+};
+
+interface EditUserDialogProps extends ControlledDialogProps {
   user: UserSummary;
 }
 
@@ -57,6 +45,7 @@ export function EditUserDialog({
   const t = useTranslations('EditUserDialog');
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { sendConfirmed, passwordDialog } = usePasswordConfirmation();
 
   const form = useForm<UpdateUser>({
     resolver: zodResolver(updateUserSchema, {
@@ -85,26 +74,35 @@ export function EditUserDialog({
     form.clearErrors('root');
     startTransition(async () => {
       try {
-        const { error } = await authClient.admin.updateUser({
-          userId: user.id,
-          data: values,
-        });
+        const { error } = await sendConfirmed(() =>
+          authClient.admin.updateUser({
+            userId: user.id,
+            data: values,
+          }),
+        );
 
         if (error) {
-          form.setError('root', {
-            message:
-              error.code && t.has(`errors.${error.code}`)
-                ? t(`errors.${error.code}`)
-                : t('error'),
-          });
+          const field = ERROR_FIELDS[error.code ?? ''] ?? 'root';
+          form.setError(
+            field,
+            {
+              message:
+                error.code && t.has(`errors.${error.code}`)
+                  ? t(`errors.${error.code}`)
+                  : t('error'),
+            },
+            { shouldFocus: true },
+          );
           return;
         }
 
         toast.success(t('updatedTitle'), {
           description: t('updatedDescription', { name: values.name }),
         });
-        onOpenChange?.(false);
-        router.refresh();
+        startTransition(() => {
+          router.refresh();
+          onOpenChange?.(false);
+        });
       } catch {
         form.setError('root', { message: t('error') });
       }
@@ -114,7 +112,7 @@ export function EditUserDialog({
   return (
     <Dialog onOpenChange={onOpenChange} {...props}>
       <DialogContent>
-        <Form {...form}>
+        <FormProvider {...form}>
           <form onSubmit={form.handleSubmit(handleSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('editUser')}</DialogTitle>
@@ -124,106 +122,29 @@ export function EditUserDialog({
             </DialogHeader>
 
             <div className="grid gap-4 py-4">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <UserIcon className="h-4 w-4" />
-                      {t('name')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input placeholder={t('placeholder.name')} {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <UserFormFields />
 
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Mail className="h-4 w-4" />
-                      {t('email')}
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder={t('placeholder.email')}
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className="flex items-center gap-2">
-                      <Shield className="h-4 w-4" />
-                      {t('role')}
-                    </FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder={t('placeholder.role')} />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="USER">{t('roles.user')}</SelectItem>
-                        <SelectItem value="EMPLOYEE">
-                          {t('roles.employee')}
-                        </SelectItem>
-                        <SelectItem value="THERAPIST">
-                          {t('roles.therapist')}
-                        </SelectItem>
-                        <SelectItem value="ADMIN">
-                          {t('roles.admin')}
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {form.formState.errors.root && (
-                <Alert variant="destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    {form.formState.errors.root.message}
-                  </AlertDescription>
-                </Alert>
-              )}
+              <FormError message={form.formState.errors.root?.message} />
             </div>
 
             <DialogFooter>
-              <DialogClose asChild>
-                <Button variant="outline" type="button">
-                  {t('cancel')}
-                </Button>
+              <DialogClose render={<Button variant="outline" type="button" />}>
+                {t('cancel')}
               </DialogClose>
               <Button type="submit" disabled={isPending}>
                 {isPending ? (
                   <>
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    <Spinner />
                     {t('editing')}
                   </>
                 ) : (
-                  <>{t('edit')}</>
+                  t('edit')
                 )}
               </Button>
             </DialogFooter>
           </form>
-        </Form>
+        </FormProvider>
+        <PasswordConfirmationDialog {...passwordDialog} />
       </DialogContent>
     </Dialog>
   );

@@ -2,21 +2,13 @@
 
 import { useTransition } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, AtSign, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useForm } from 'react-hook-form';
 
+import { FormError } from '@/components/form-error';
+import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import { Spinner } from '@/components/ui/spinner';
 import {
   changeEmailSchema,
   type ChangeEmail,
@@ -58,8 +50,9 @@ export function ChangeEmailForm({
 
     startTransition(async () => {
       try {
-        const { error } = await authClient.emailOtp.requestEmailChange({
-          newEmail,
+        const { error } = await authClient.emailOtp.sendVerificationOtp({
+          email,
+          type: 'email-verification',
         });
 
         if (error) {
@@ -80,44 +73,29 @@ export function ChangeEmailForm({
   };
 
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
-        <FormField
-          control={form.control}
-          name="newEmail"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="flex items-center gap-2">
-                <AtSign className="h-4 w-4" />
-                {t('email')}
-              </FormLabel>
-              <FormControl>
-                <Input type="email" disabled={isPending} {...field} />
-              </FormControl>
-              <FormDescription>{t('description')}</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+    <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <TextField
+        control={form.control}
+        name="newEmail"
+        label={t('email')}
+        type="email"
+        autoComplete="email"
+        disabled={isPending}
+        description={t('description')}
+      />
 
-        {form.formState.errors.root && (
-          <p className="flex items-center gap-2 rounded-md bg-red-500/10 p-3 text-sm text-red-600">
-            <AlertCircle className="h-4 w-4" />
-            {form.formState.errors.root.message}
-          </p>
+      <FormError message={form.formState.errors.root?.message} />
+
+      <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
+        {isPending ? (
+          <>
+            <Spinner />
+            {t('sending')}
+          </>
+        ) : (
+          t('submit')
         )}
-
-        <Button type="submit" disabled={isPending} className="w-full sm:w-auto">
-          {isPending ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t('sending')}
-            </>
-          ) : (
-            t('submit')
-          )}
-        </Button>
-      </form>
-    </Form>
+      </Button>
+    </form>
   );
 }

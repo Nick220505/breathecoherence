@@ -1,74 +1,66 @@
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import type { LocalizedCategory } from '@/features/categories/types';
-import type { LocalizedProduct } from '@/features/products/types';
+import { categoryService } from '@/features/categories/service';
 
-import StorePage from './page';
+import { generateMetadata } from './page';
 
-const { categories, products } = vi.hoisted(() => {
-  const dates = { createdAt: new Date(), updatedAt: new Date() };
-  const categories: LocalizedCategory[] = [
-    {
-      id: 'category-1',
-      name: 'Esencias de la casa',
-      defaultName: 'House Essences',
-      description: '',
-      slug: 'flower-essence',
-      ...dates,
-    },
-    {
-      id: 'category-2',
-      name: 'Velas',
-      defaultName: 'Candles',
-      description: '',
-      slug: null,
-      ...dates,
-    },
-  ];
-  const products = categories.map((category, index): LocalizedProduct => ({
-    id: `product-${index + 1}`,
-    name: `Product ${index + 1}`,
-    description: '',
-    priceCents: 1_000,
-    stock: 10,
-    minStock: 5,
-    isActive: true,
-    imageBase64: null,
-    categoryId: category.id,
-    category,
-    ...dates,
-  }));
-  return { categories, products };
-});
-
-vi.mock('next-intl/server', () => ({ getLocale: async () => 'es' }));
+vi.mock('next-intl/server', () => ({
+  getLocale: async () => 'es',
+  getTranslations: async () => (key: string) => key,
+}));
+vi.mock('@/i18n/navigation', () => ({
+  getPathname: ({ href, locale }: { href: unknown; locale: string }) =>
+    `/${locale}${JSON.stringify(href)}`,
+}));
 vi.mock('@/features/categories/service', () => ({
-  categoryService: { getAll: async () => categories },
+  categoryService: { getAllCached: vi.fn() },
 }));
-vi.mock('@/features/products/service', () => ({
-  productService: { getActive: async () => products },
-}));
-vi.mock('./components/store-header', () => ({ StoreHeader: () => null }));
-vi.mock('./components/store-content', () => ({
-  StoreContent: ({ products }: { products: LocalizedProduct[] }) => (
-    <p>{products.map(({ name }) => name).join(',')}</p>
-  ),
-}));
+vi.mock('./components/store-catalog', () => ({ StoreCatalog: () => null }));
 
-afterEach(() => {
-  cleanup();
-});
+describe('store page metadata', () => {
+  beforeEach(() => {
+    vi.mocked(categoryService.getAllCached).mockResolvedValue([
+      {
+        id: 'category-1',
+        name: 'Geometría Sagrada',
+        defaultName: 'Sacred Geometry',
+        description: 'Figuras de resina.',
+        slug: 'sacred-geometry',
+        createdAt: new Date('2026-01-01'),
+        updatedAt: new Date('2026-01-01'),
+      },
+    ]);
+  });
 
-describe('StorePage', () => {
-  test.each([
-    ['flower-essence', 'Product 1'],
-    ['Velas', 'Product 2'],
-    ['Candles', 'Product 2'],
-    [undefined, 'Product 1,Product 2'],
-  ])('with the category %s shows %s', async (category, expectedProducts) => {
-    render(await StorePage({ searchParams: Promise.resolve({ category }) }));
+  test('describes the whole store', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en' }),
+      searchParams: Promise.resolve({}),
+    });
 
-    expect(screen.getByText(expectedProducts)).toBeInTheDocument();
+    expect(metadata).toMatchObject({
+      title: 'title',
+      alternates: {
+        canonical: 'https://www.breathecoherence.com/es"/store"',
+      },
+    });
+  });
+
+  test('describes the chosen category and points to one address for it', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ locale: 'en' }),
+      searchParams: Promise.resolve({ category: 'Sacred Geometry' }),
+    });
+
+    expect(metadata).toMatchObject({
+      title: 'Geometría Sagrada',
+      description: 'Figuras de resina.',
+      alternates: {
+        canonical: expect.stringContaining('{"categoria":"sacred-geometry"}'),
+        languages: {
+          en: expect.stringContaining('{"category":"sacred-geometry"}'),
+        },
+      },
+    });
   });
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { PayPalProvider as PayPalSdkProvider } from '@paypal/react-paypal-js/sdk-v6';
+import { PayPalProvider as PayPalSdkProvider } from '@paypal/react-paypal-js';
 import { useLocale } from 'next-intl';
 
 import type { PayPalEnvironment } from '@/lib/paypal/types';

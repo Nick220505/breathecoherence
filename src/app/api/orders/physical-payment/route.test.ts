@@ -1,12 +1,17 @@
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-import { CheckoutTotalChangedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
+import {
+  CheckoutTotalChangedError,
+  ReservationTooLargeError,
+  TooManyReservationsError,
+} from '@/features/orders/errors';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,
 } from '@/features/products/errors';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
 
 import { POST } from './route';
 
@@ -126,7 +131,10 @@ describe('Physical payment API Route', () => {
 
   test.each([
     [new CheckoutTotalChangedError(), 409],
+    [new TooManyReservationsError(), 409],
+    [new ReservationTooLargeError(), 409],
     [new ProductBaseRequiredError(), 400],
+    [new TooManyRequestsError(), 429],
   ])('explains %s with status %i', async (error, status) => {
     vi.mocked(checkoutService.createPhysicalOrder).mockRejectedValue(error);
 

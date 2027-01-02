@@ -14,7 +14,13 @@ vi.mock('./logo', () => ({
 }));
 
 vi.mock('./navigation-items', () => ({
-  NavigationItems: () => <div data-testid="navigation-items">Nav</div>,
+  NavigationItems: ({ categories }: { categories?: React.ReactNode }) => (
+    <div data-testid="navigation-items">Nav{categories}</div>
+  ),
+}));
+
+vi.mock('./navigation-categories', () => ({
+  NavigationCategories: () => <div data-testid="categories">Categories</div>,
 }));
 
 vi.mock('./cart-button', () => ({
@@ -37,12 +43,18 @@ vi.mock('./session-refresher', () => ({
   SessionRefresher: () => <div data-testid="session-refresher" />,
 }));
 
+vi.mock('./locale-saver', () => ({
+  LocaleSaver: () => <div data-testid="locale-saver" />,
+}));
+
 vi.mock('./user-menu', () => ({
   UserMenu: () => <div data-testid="user-menu">User</div>,
 }));
 
 vi.mock('./mobile-menu', () => ({
-  MobileMenu: () => <div data-testid="mobile-menu">Mobile</div>,
+  MobileMenu: ({ navigationItems }: { navigationItems: React.ReactNode }) => (
+    <div data-testid="mobile-menu">{navigationItems}</div>
+  ),
 }));
 
 afterEach(() => {
@@ -57,7 +69,17 @@ describe('Header', () => {
     expect(screen.getByTestId('cart-button')).toBeInTheDocument();
     expect(screen.getByTestId('notification-bell')).toBeInTheDocument();
     expect(screen.getByTestId('session-refresher')).toBeInTheDocument();
+    expect(screen.getByTestId('locale-saver')).toBeInTheDocument();
     expect(screen.getByTestId('user-menu')).toBeInTheDocument();
     expect(screen.getByTestId('mobile-menu')).toBeInTheDocument();
+  });
+
+  test('lists the categories only in the phone menu', () => {
+    render(<Header />);
+
+    expect(screen.getAllByTestId('navigation-items')).toHaveLength(2);
+    expect(screen.getByTestId('mobile-menu')).toContainElement(
+      screen.getByTestId('categories'),
+    );
   });
 });

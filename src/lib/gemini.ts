@@ -10,4 +10,4 @@ const google = createGoogle({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-export const model = google('gemini-3.1-flash-lite-preview');
+export const model = google('gemini-3.5-flash-lite');

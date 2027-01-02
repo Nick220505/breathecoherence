@@ -1,4 +1,3 @@
-import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -21,8 +20,6 @@ vi.mock('@/features/categories/service', () => ({
     create: vi.fn(),
   },
 }));
-
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 
@@ -120,7 +117,6 @@ describe('Categories API Route', () => {
           });
 
           expect(response.status).toBe(201);
-          expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
           const json = await response.json();
           expect(json.name).toBe('Books');
           expect(categoryService.create).toHaveBeenCalledWith(

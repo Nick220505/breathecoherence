@@ -2,13 +2,10 @@ import type { Locale } from 'next-intl';
 import { getTranslations } from 'next-intl/server';
 import { Heading, Section, Text } from 'react-email';
 
-import {
-  calculateCheckoutTotals,
-  calculateSubtotal,
-} from '@/features/checkout/pricing';
-import type { PaymentMethod } from '@/features/orders/schema';
+import type { Order, PaymentMethod } from '@/features/orders/schema';
 import type { EmailOrderItem, ShippingAddress } from '@/features/orders/types';
-import { formatMoney } from '@/lib/money';
+import { formatCalendarDate } from '@/lib/format-date';
+import { calculateSubtotal, formatMoney } from '@/lib/money';
 
 import { EmailLayout } from './email-layout';
 
@@ -18,6 +15,7 @@ interface OrderConfirmationEmailProps {
   items: EmailOrderItem[];
   totalCents: number;
   paymentMethod?: PaymentMethod | null;
+  reservedUntil?: Order['reservedUntil'];
   shippingAddress?: ShippingAddress;
   locale: Locale;
 }
@@ -40,6 +38,7 @@ export async function OrderConfirmationEmail({
   items,
   totalCents,
   paymentMethod,
+  reservedUntil,
   shippingAddress,
   locale,
 }: Readonly<OrderConfirmationEmailProps>) {
@@ -48,9 +47,7 @@ export async function OrderConfirmationEmail({
     namespace: 'OrderConfirmationEmail',
   });
   const isPaidOnCollection = paymentMethod === 'PHYSICAL';
-  const { subtotalCents, taxCents } = calculateCheckoutTotals(
-    calculateSubtotal(items),
-  );
+  const subtotalCents = calculateSubtotal(items);
 
   return (
     <EmailLayout locale={locale} preview={t('preview', { orderId })}>
@@ -63,6 +60,13 @@ export async function OrderConfirmationEmail({
       <Text className="text-base text-gray-600">
         {isPaidOnCollection ? t('reservedMessage') : t('processingMessage')}
       </Text>
+      {reservedUntil && (
+        <Text className="text-base text-gray-600">
+          {t('reservedUntil', {
+            date: formatCalendarDate(reservedUntil, locale),
+          })}
+        </Text>
+      )}
 
       <Section className="my-6 rounded-lg bg-gray-100 p-6">
         <Heading as="h2" className="mt-0 text-lg text-gray-800">
@@ -124,7 +128,7 @@ export async function OrderConfirmationEmail({
                 {t('tax')}
               </td>
               <td className="pt-1 text-right">
-                {formatMoney(taxCents, locale)}
+                {formatMoney(totalCents - subtotalCents, locale)}
               </td>
             </tr>
             <tr>

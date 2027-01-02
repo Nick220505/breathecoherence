@@ -1,48 +1,50 @@
-import { Bot, MessageSquarePlus, X } from 'lucide-react';
-import { motion } from 'motion/react';
+import { MessageSquarePlus, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { BrandMark } from '@/components/brand-mark';
 import { Button } from '@/components/ui/button';
 
 interface ChatHeaderProps {
+  titleId: string;
   onClose: () => void;
   onNewConversation: () => void;
 }
 
-export function ChatHeader({ onClose, onNewConversation }: ChatHeaderProps) {
+export function ChatHeader({
+  titleId,
+  onClose,
+  onNewConversation,
+}: ChatHeaderProps) {
   const t = useTranslations('ChatHeader');
 
   return (
-    <motion.div
-      className="flex items-center justify-between border-b bg-linear-to-r from-purple-600 to-blue-600 p-4 text-white"
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.2 }}
-    >
-      <div className="flex items-center gap-2">
-        <Bot className="h-5 w-5 shrink-0" />
-        <h2 className="font-semibold">{t('title')}</h2>
+    <div className="flex items-center justify-between gap-2 border-b py-3 pr-3 pl-4">
+      <div className="flex items-center gap-3">
+        <BrandMark className="text-brand size-8" />
+        <h2 id={titleId} className="font-medium">
+          {t('title')}
+        </h2>
       </div>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center">
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 transition-colors duration-200 hover:bg-white/20"
           onClick={onNewConversation}
+          aria-label={t('newConversation')}
           title={t('newConversation')}
         >
-          <MessageSquarePlus className="h-4 w-4" />
+          <MessageSquarePlus />
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 transition-colors duration-200 hover:bg-white/20"
           onClick={onClose}
+          aria-label={t('close')}
           title={t('close')}
         >
-          <X className="h-4 w-4" />
+          <X />
         </Button>
       </div>
-    </motion.div>
+    </div>
   );
 }

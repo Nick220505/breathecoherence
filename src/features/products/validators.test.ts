@@ -38,7 +38,7 @@ describe('Product Validators', () => {
       stock: 10,
       minStock: 5,
       categoryId: 'cat-1',
-      imageBase64: null,
+      image: null,
     };
 
     test('accepts valid product data', () => {
@@ -52,18 +52,19 @@ describe('Product Validators', () => {
     test('accepts product with base64 image', () => {
       const result = createProductSchema.safeParse({
         ...validData,
-        imageBase64:
+        image:
           'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
       });
       expect(result.success).toBe(true);
     });
 
-    test('accepts empty string for imageBase64', () => {
-      const result = createProductSchema.safeParse({
-        ...validData,
-        imageBase64: '',
-      });
-      expect(result.success).toBe(true);
+    test.each([
+      '',
+      'https://store.public.blob.vercel-storage.com/products/a.webp',
+    ])('rejects %j because only a new photo can be sent', (image) => {
+      const result = createProductSchema.safeParse({ ...validData, image });
+
+      expect(result.error?.issues[0].path).toEqual(['image']);
     });
 
     test('rejects name shorter than 3 characters', () => {
@@ -121,33 +122,33 @@ describe('Product Validators', () => {
       }
     });
 
-    test('rejects invalid imageBase64 format', () => {
+    test('rejects a photo with an invalid format', () => {
       const result = createProductSchema.safeParse({
         ...validData,
-        imageBase64: 'not-a-base64-image',
+        image: 'not-a-base64-image',
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('imageBase64');
+        expect(result.error.issues[0].path).toContain('image');
       }
     });
 
-    test('rejects imageBase64 that is too large', () => {
+    test('rejects a photo that is too large', () => {
       const largeBase64 = 'data:image/png;base64,' + 'a'.repeat(1_400_001);
       const result = createProductSchema.safeParse({
         ...validData,
-        imageBase64: largeBase64,
+        image: largeBase64,
       });
       expect(result.success).toBe(false);
       if (!result.success) {
-        expect(result.error.issues[0].path).toContain('imageBase64');
+        expect(result.error.issues[0].path).toContain('image');
       }
     });
 
     test('rejects invalid image MIME type', () => {
       const result = createProductSchema.safeParse({
         ...validData,
-        imageBase64: 'data:image/gif;base64,abc123',
+        image: 'data:image/gif;base64,abc123',
       });
       expect(result.success).toBe(false);
     });
@@ -174,7 +175,7 @@ describe('Product Validators', () => {
       ['a missing stock', 'stock', undefined],
       ['a negative minimum stock', 'minStock', -1],
       ['a minimum stock with decimals', 'minStock', 1.5],
-      ['an svg image', 'imageBase64', 'data:image/svg+xml;base64,AAAA'],
+      ['an svg image', 'image', 'data:image/svg+xml;base64,AAAA'],
     ])('rejects %s', (_, field, value) => {
       const result = createProductSchema.safeParse({
         ...validData,
@@ -193,7 +194,7 @@ describe('Product Validators', () => {
       stock: '10',
       minStock: '5',
       categoryId: 'cat-1',
-      imageBase64: '',
+      image: '',
     };
 
     test('reads the numbers typed in the form', () => {
@@ -204,6 +205,17 @@ describe('Product Validators', () => {
         stock: 10,
         minStock: 5,
       });
+    });
+
+    test.each([
+      ['no photo', '', true],
+      ['a new photo', 'data:image/webp;base64,AAAA', true],
+      ['the saved photo', 'https://example.com/products/a.webp', true],
+      ['a script', 'javascript:alert(1)', false],
+    ])('checks a form with %s', (_, image, isValid) => {
+      const result = productFormSchema.safeParse({ ...validForm, image });
+
+      expect(result.success).toBe(isValid);
     });
 
     test.each(['price', 'stock', 'minStock'])(
@@ -227,7 +239,7 @@ describe('Product Validators', () => {
       minStock: 5,
       stockChange: { from: 10, to: 15 },
       categoryId: 'cat-1',
-      imageBase64: null,
+      image: null,
     };
 
     test('accepts valid update data', () => {
@@ -236,6 +248,16 @@ describe('Product Validators', () => {
       if (result.success) {
         expect(result.data).toEqual(validData);
       }
+    });
+
+    test('keeps the saved photo when the update does not send one', () => {
+      const result = updateProductSchema.safeParse({
+        ...validData,
+        image: undefined,
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.data?.image).toBeUndefined();
     });
 
     test('accepts an update without a stock change', () => {

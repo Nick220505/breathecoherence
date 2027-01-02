@@ -1,20 +1,23 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
-import { authService } from '@/features/auth/service';
-import {
-  CheckoutTotalChangedError,
-  PayPalPaymentCreationFailedError,
-} from '@/features/checkout/errors';
+import { requireUser } from '@/features/auth/request-user';
+import { BotDetectedError } from '@/features/bot-check/errors';
+import { PayPalPaymentCreationFailedError } from '@/features/checkout/errors';
 import { checkoutService } from '@/features/checkout/service';
 import type { PayPalOrderResponse } from '@/features/checkout/types';
+import { CheckoutTotalChangedError } from '@/features/orders/errors';
 import { checkoutRequestSchema } from '@/features/orders/validators';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,
   ProductNotFoundError,
 } from '@/features/products/errors';
-import type { ErrorResponse } from '@/lib/types';
+import { TooManyRequestsError } from '@/features/request-limits/errors';
+import {
+  TaxAddressNotFoundError,
+  TaxCalculationFailedError,
+} from '@/features/taxes/errors';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Create PayPal order
@@ -26,63 +29,28 @@ import type { ErrorResponse } from '@/lib/types';
  */
 export async function POST(request: NextRequest) {
   try {
-    const session = await authService.getSession();
+    const user = await requireUser();
 
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = checkoutRequestSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
+    const data = await readBody(request, checkoutRequestSchema);
 
     const payPalOrder = await checkoutService.createPayPalPayment(
-      session.user.id,
+      user.id,
       data,
     );
 
     return NextResponse.json<PayPalOrderResponse>(payPalOrder);
   } catch (error) {
-    if (error instanceof ProductNotFoundError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 404 },
-      );
-    }
-    if (error instanceof ProductBaseRequiredError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 400 },
-      );
-    }
-    if (
-      error instanceof InsufficientStockError ||
-      error instanceof CheckoutTotalChangedError
-    ) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 409 },
-      );
-    }
-    if (error instanceof PayPalPaymentCreationFailedError) {
-      return NextResponse.json<ErrorResponse>(
-        { error: error.message, errorCode: error.name },
-        { status: 502 },
-      );
-    }
-    console.error('Error creating PayPal order:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Error creating PayPal order' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error creating PayPal order:',
+      message: 'Error creating PayPal order',
+      statuses: {
+        400: [ProductBaseRequiredError, TaxAddressNotFoundError],
+        403: [BotDetectedError],
+        404: [ProductNotFoundError],
+        409: [InsufficientStockError, CheckoutTotalChangedError],
+        429: [TooManyRequestsError],
+        502: [TaxCalculationFailedError, PayPalPaymentCreationFailedError],
+      },
+    });
   }
 }

@@ -38,6 +38,8 @@ describe('DeleteUserDialog', () => {
     name: 'John Doe',
     email: 'john@example.com',
     role: 'USER',
+    banned: false,
+    banReason: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -105,7 +107,7 @@ describe('DeleteUserDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'cancel' }));
 
-    expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+    expect(mockOnOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
   test('disables buttons while deletion is in progress', async () => {

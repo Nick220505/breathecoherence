@@ -1,35 +1,39 @@
 import { MessageCircle } from 'lucide-react';
-import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 
 import { Button } from '@/components/ui/button';
-
-import { chatBotVariants, pulseAnimation } from './animations';
+import { Spinner } from '@/components/ui/spinner';
 
 interface ChatButtonProps {
   onClick: () => void;
+  onIntent?: () => void;
+  isLoading?: boolean;
+  /** Puts the keyboard here when the button appears. */
+  shouldTakeFocus?: boolean;
 }
 
-export function ChatButton({ onClick }: ChatButtonProps) {
+export function ChatButton({
+  onClick,
+  onIntent,
+  isLoading = false,
+  shouldTakeFocus = false,
+}: ChatButtonProps) {
   const t = useTranslations('ChatButton');
 
   return (
-    <motion.div
-      initial="hidden"
-      animate="visible"
-      exit="exit"
-      variants={chatBotVariants}
-      className="fixed right-4 bottom-4 z-50"
+    <Button
+      aria-label={isLoading ? t('opening') : t('open')}
+      autoFocus={shouldTakeFocus}
+      onClick={onClick}
+      onPointerEnter={onIntent}
+      onFocus={onIntent}
+      className="enter-zoom fixed right-4 bottom-4 z-40 size-14 shadow-lg sm:right-6 sm:bottom-6"
     >
-      <motion.div animate={pulseAnimation}>
-        <Button
-          aria-label={t('open')}
-          onClick={onClick}
-          className="h-14 w-14 rounded-full bg-linear-to-r from-purple-600 to-blue-600 shadow-lg transition-shadow duration-300 hover:from-purple-700 hover:to-blue-700 hover:shadow-purple-500/20"
-        >
-          <MessageCircle className="h-6 w-6" />
-        </Button>
-      </motion.div>
-    </motion.div>
+      {isLoading ? (
+        <Spinner className="size-6" />
+      ) : (
+        <MessageCircle className="size-6" />
+      )}
+    </Button>
   );
 }

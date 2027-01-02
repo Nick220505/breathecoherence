@@ -1,63 +1,54 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
-import { getLocale } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
 
+import {
+  findRequestedCategory,
+  getCategoryHref,
+  getCategoryKey,
+} from '@/features/categories/category-link';
 import { categoryService } from '@/features/categories/service';
-import { productService } from '@/features/products/service';
+import { getPageAlternates } from '@/lib/site-metadata';
 
-import { StoreContent } from './components/store-content';
-import { StoreHeader } from './components/store-header';
+import { StoreCatalog } from './components/store-catalog';
+import { StoreLoading } from './components/store-loading';
 
-interface PageProps {
-  searchParams?: Promise<{
-    category?: string;
-    categoria?: string;
-    type?: string;
-  }>;
+export async function generateMetadata({
+  searchParams,
+}: PageProps<'/[locale]/store'>): Promise<Metadata> {
+  const locale = await getLocale();
+  const t = await getTranslations('StorePage');
+
+  const [categories, query] = await Promise.all([
+    categoryService.getAllCached(locale),
+    searchParams,
+  ]);
+  const category = findRequestedCategory(categories, query);
+  if (!category) {
+    return {
+      title: t('title'),
+      description: t('description'),
+      alternates: getPageAlternates(locale, () => '/store'),
+    };
+  }
+
+  return {
+    title: category.name,
+    description: category.description ?? t('description'),
+    alternates: getPageAlternates(locale, (pageLocale) =>
+      getCategoryHref(pageLocale, getCategoryKey(category)),
+    ),
+  };
 }
 
-export default async function StorePage(props: Readonly<PageProps>) {
-  const locale = await getLocale();
-  const searchParams = await props.searchParams;
-  const categoryQueryParam =
-    searchParams?.category ?? searchParams?.categoria ?? '';
-
-  const [categories, products] = await Promise.all([
-    categoryService.getAll(locale),
-    productService.getActive(locale),
-  ]);
-
-  const targetCategory = categories.find(({ name, defaultName, slug }) =>
-    [name, defaultName, slug].some(
-      (categoryKey) =>
-        categoryKey?.toLowerCase() === categoryQueryParam.toLowerCase(),
-    ),
-  );
-
-  const filteredProducts = products.filter((product) =>
-    targetCategory ? product.categoryId === targetCategory.id : true,
-  );
-
+export default function StorePage({
+  searchParams,
+}: PageProps<'/[locale]/store'>) {
   return (
-    <div className="from-background via-background/80 to-background min-h-screen bg-linear-to-b">
-      <div className="container mx-auto px-4 py-12">
-        <div className="space-y-12">
-          <StoreHeader category={targetCategory} />
-
-          <Suspense
-            fallback={
-              <div className="flex min-h-[50vh] items-center justify-center">
-                <div className="h-20 w-20 animate-spin rounded-full border-4 border-purple-500/30 border-t-purple-600" />
-              </div>
-            }
-          >
-            <StoreContent
-              products={filteredProducts}
-              category={targetCategory}
-              isLoading={false}
-            />
-          </Suspense>
-        </div>
-      </div>
+    <div className="page-container space-y-8 pt-10 pb-16 sm:pt-12 sm:pb-24">
+      <Suspense fallback={<StoreLoading />}>
+        <StoreCatalog searchParams={searchParams} />
+      </Suspense>
     </div>
   );
 }

@@ -1,6 +1,9 @@
 import { z } from 'zod';
 
 import { customBlendBaseEnum } from '@/features/products/validators';
+import { US_STATES } from '@/lib/us-states';
+
+import { MAX_CHECKOUT_LINES } from './constants';
 
 const customBlendSelectionSchema = z.object({
   base: customBlendBaseEnum,
@@ -20,66 +23,33 @@ export const orderStatusUpdateSchema = z.object({
 
 export type OrderStatusUpdate = z.infer<typeof orderStatusUpdateSchema>;
 
-const returnRequestTypeField = z.enum(['RETURN', 'EXCHANGE']);
-const returnReasonField = z.string().trim().min(5).max(1000);
-
-export const createReturnRequestSchema = z.object({
-  type: returnRequestTypeField,
-  reason: returnReasonField,
-  items: z
-    .array(
-      z.object({
-        orderItemId: z.string().min(1),
-        quantity: z.number().int().positive(),
-      }),
-    )
-    .min(1)
-    .refine(
-      (items) =>
-        new Set(items.map((item) => item.orderItemId)).size === items.length,
-    ),
-});
-
-export type CreateReturnRequest = z.infer<typeof createReturnRequestSchema>;
-
-export const returnRequestFormSchema = z.object({
-  type: returnRequestTypeField,
-  reason: returnReasonField,
-  items: z
-    .array(
-      z
-        .object({
-          orderItemId: z.string().min(1),
-          availableQuantity: z.number().int(),
-          quantity: z.coerce.number<string | number>().int().min(0),
-        })
-        .refine((item) => item.quantity <= item.availableQuantity, {
-          path: ['quantity'],
-        }),
-    )
-    .refine((items) => items.some((item) => item.quantity > 0)),
-});
-
-export type ReturnRequestForm = z.infer<typeof returnRequestFormSchema>;
-export type ReturnRequestFormInput = z.input<typeof returnRequestFormSchema>;
-
-export const decideReturnRequestSchema = z.object({
-  status: z.enum(['APPROVED', 'REJECTED']),
-});
-
-export type DecideReturnRequest = z.infer<typeof decideReturnRequestSchema>;
+const usStateField = z
+  .string()
+  .refine((state) => US_STATES.some(({ value }) => value === state));
 
 export const checkoutSchema = z.object({
-  name: z.string().min(2).max(255),
+  name: z.string().trim().min(2).max(255),
   email: z.email().max(255),
-  address: z.string().min(5).max(500),
-  city: z.string().min(2).max(255),
-  state: z.string().min(2).max(255),
-  postalCode: z.string().regex(/^\d{5}(-\d{4})?$/),
+  address: z.string().trim().min(5).max(500),
+  city: z.string().trim().min(2).max(255),
+  state: usStateField,
+  postalCode: z
+    .string()
+    .trim()
+    .regex(/^\d{5}(-\d{4})?$/),
   orderNotes: z.string().max(1000).optional(),
 });
 
 export type Checkout = z.infer<typeof checkoutSchema>;
+
+export const taxAddressSchema = checkoutSchema.pick({
+  address: true,
+  city: true,
+  state: true,
+  postalCode: true,
+});
+
+export type TaxAddress = z.infer<typeof taxAddressSchema>;
 
 const checkoutItemsSchema = z
   .array(
@@ -90,23 +60,15 @@ const checkoutItemsSchema = z
       customBlend: customBlendSelectionSchema.optional(),
     }),
   )
-  .min(1);
+  .min(1)
+  .max(MAX_CHECKOUT_LINES);
 
-export const paymentIntentRequestSchema = z.object({
-  totalCents: z.number().int().min(0),
+export const taxQuoteRequestSchema = z.object({
   items: checkoutItemsSchema,
-  shippingDetails: z.object({
-    name: z.string().max(255),
-    email: z.email().max(255),
-    address: z.string().max(500),
-    city: z.string().max(255),
-    state: z.string().max(255),
-    zipCode: z.string().max(20),
-    orderNotes: z.string().max(1000).optional(),
-  }),
+  shippingAddress: taxAddressSchema,
 });
 
-export type PaymentIntentRequest = z.infer<typeof paymentIntentRequestSchema>;
+export type TaxQuoteRequest = z.infer<typeof taxQuoteRequestSchema>;
 
 export const checkoutRequestSchema = z.object({
   totalCents: z.number().int().min(0),

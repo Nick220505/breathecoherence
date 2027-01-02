@@ -1,34 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { z } from 'zod';
 
 import { appointmentService } from '@/features/appointments/service';
-import type {
-  PublicTherapistSchedule,
-  ScheduleSlot,
-} from '@/features/appointments/types';
+import type { ScheduleSlot } from '@/features/appointments/types';
 import { updateScheduleSchema } from '@/features/appointments/validators';
-import { authService } from '@/features/auth/service';
-import type { ErrorResponse } from '@/lib/types';
-
-/**
- * Get therapist schedules
- * @description Retrieve therapist weekly schedules. Public endpoint.
- * @response PublicTherapistSchedule[]
- * @openapi
- */
-export async function GET() {
-  try {
-    const schedules = await appointmentService.getPublicSchedules();
-
-    return NextResponse.json<PublicTherapistSchedule[]>(schedules);
-  } catch (error) {
-    console.error('Error fetching therapist schedule:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to fetch therapist schedule' },
-      { status: 500 },
-    );
-  }
-}
+import { requirePermission } from '@/features/auth/request-user';
+import { readBody, toErrorResponse } from '@/lib/route-errors';
 
 /**
  * Replace the authenticated therapist's weekly schedule
@@ -39,43 +15,20 @@ export async function GET() {
  */
 export async function PUT(request: NextRequest) {
   try {
-    const session = await authService.getSession();
-
-    if (!session?.user) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Authentication required' },
-        { status: 401 },
-      );
-    }
-
-    if (session.user.role !== 'THERAPIST') {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Therapist access required' },
-        { status: 403 },
-      );
-    }
-
-    const body = await request.json();
-    const { success, data, error } = updateScheduleSchema.safeParse(body);
-
-    if (!success) {
-      return NextResponse.json<ErrorResponse>(
-        { error: 'Validation failed', details: z.flattenError(error) },
-        { status: 400 },
-      );
-    }
-
-    const schedule = await appointmentService.updateSchedule(
-      session.user.id,
-      data,
+    const user = await requirePermission(
+      { schedule: ['manage'] },
+      'Therapist access required',
     );
+
+    const data = await readBody(request, updateScheduleSchema);
+
+    const schedule = await appointmentService.updateSchedule(user.id, data);
 
     return NextResponse.json<ScheduleSlot[]>(schedule);
   } catch (error) {
-    console.error('Error updating therapist schedule:', error);
-    return NextResponse.json<ErrorResponse>(
-      { error: 'Failed to update therapist schedule' },
-      { status: 500 },
-    );
+    return toErrorResponse(error, {
+      title: 'Error updating therapist schedule:',
+      message: 'Failed to update therapist schedule',
+    });
   }
 }

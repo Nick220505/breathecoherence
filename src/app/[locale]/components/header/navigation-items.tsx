@@ -1,55 +1,51 @@
 import { Suspense } from 'react';
-import { AlertCircle } from 'lucide-react';
-import { getLocale, getTranslations } from 'next-intl/server';
+import { getTranslations } from 'next-intl/server';
 
-import { categoryService } from '@/features/categories/service';
 import { Link } from '@/i18n/navigation';
 
 import { AdminDashboardLink } from './admin-dashboard-link';
-import { NavigationCategoryButton } from './navigation-category-button';
+import { NavigationLink } from './navigation-link';
+import { getNavigationLinkClassName } from './navigation-styles';
 
-export async function NavigationItems() {
-  const locale = await getLocale();
+interface NavigationItemsProps {
+  categories?: React.ReactNode;
+}
+
+export async function NavigationItems({
+  categories,
+}: Readonly<NavigationItemsProps>) {
   const t = await getTranslations('NavigationItems');
 
-  const categories = await categoryService.getAll(locale);
-
-  if (!categories) {
-    return (
-      <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-4">
-        <div className="flex items-center gap-2 rounded-md border border-orange-200 bg-orange-50 px-3 py-1 text-sm text-orange-700 dark:border-orange-800 dark:bg-orange-950 dark:text-orange-300">
-          <AlertCircle className="h-4 w-4" />
-          <span>{t('error.loadCategories')}</span>
-        </div>
-        <AdminDashboardLink />
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col space-y-2 md:flex-row md:space-y-0 md:space-x-4">
-      {categories.map((category) => (
-        <Suspense
-          key={category.id}
-          fallback={
-            <div className="bg-muted h-8 w-20 animate-pulse rounded-md" />
-          }
-        >
-          <NavigationCategoryButton
-            categoryKey={category.slug ?? category.defaultName}
-            categoryName={category.name}
-            locale={locale}
-          />
-        </Suspense>
-      ))}
-
-      <Link
-        href={{ pathname: '/therapeutic-appointments' }}
-        className="hover:bg-muted flex items-center gap-2 rounded-md px-3 py-1 text-sm font-medium transition-colors lg:whitespace-nowrap"
+    <nav
+      aria-label={t('label')}
+      className="flex flex-col gap-1 lg:flex-row lg:items-center"
+    >
+      <Suspense
+        fallback={
+          <Link href="/store" className={getNavigationLinkClassName()}>
+            {t('store')}
+          </Link>
+        }
       >
-        {t('appointments')}
-      </Link>
-      <AdminDashboardLink />
-    </div>
+        <NavigationLink href="/store">{t('store')}</NavigationLink>
+      </Suspense>
+      {categories}
+      <Suspense
+        fallback={
+          <Link
+            href="/therapeutic-appointments"
+            className={getNavigationLinkClassName()}
+          >
+            {t('appointments')}
+          </Link>
+        }
+      >
+        <NavigationLink href="/therapeutic-appointments">
+          {t('appointments')}
+        </NavigationLink>
+        <AdminDashboardLink />
+      </Suspense>
+    </nav>
   );
 }

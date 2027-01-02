@@ -14,7 +14,7 @@ import {
   Text,
 } from 'react-email';
 
-import { COMPANY_NAME } from '@/features/auth/constants';
+import { COMPANY_NAME } from '@/lib/site';
 
 interface EmailLayoutProps {
   children: React.ReactNode;
@@ -31,7 +31,12 @@ export async function EmailLayout({
 
   return (
     <Html lang={locale}>
-      <Tailwind config={{ presets: [pixelBasedPreset] }}>
+      <Tailwind
+        config={{
+          presets: [pixelBasedPreset],
+          theme: { extend: { colors: { 'brand-600': '#5240bf' } } },
+        }}
+      >
         <Head />
         <Body lang={locale} className="font-sans">
           <Preview>{preview}</Preview>

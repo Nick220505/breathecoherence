@@ -4,22 +4,25 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { InsufficientStockError } from '@/features/products/errors';
 import { products } from '@/features/products/schema';
-import { db } from '@/lib/drizzle';
-
 import {
-  OrderStatusTransitionError,
   ReturnQuantityExceededError,
   ReturnRequestAlreadyExistsError,
   ReturnRequestNotAllowedError,
-} from './errors';
+} from '@/features/returns/errors';
+import {
+  returnRequestItems,
+  returnRequests,
+  type ReturnRequestType,
+} from '@/features/returns/schema';
+import { returnService } from '@/features/returns/service';
+import { db } from '@/lib/drizzle';
+
+import { OrderStatusTransitionError } from './errors';
 import {
   orderItems,
   orders,
-  returnRequestItems,
-  returnRequests,
   type OrderStatus,
   type PaymentMethod,
-  type ReturnRequestType,
 } from './schema';
 import { orderService } from './service';
 import type { CreateOrderInput, OrderWithItemsAndProducts } from './types';
@@ -47,9 +50,27 @@ const {
 }));
 
 vi.mock('server-only', () => ({}));
+vi.mock('@/features/activity/service', () => ({
+  activityService: { record: vi.fn() },
+}));
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({ appointmentService: {} }));
 vi.mock('@/features/products/service', () => ({ productService: {} }));
+vi.mock('@/features/request-limits/service', () => ({
+  requestLimitService: { enforce: vi.fn() },
+}));
+vi.mock('@/features/taxes/service', () => ({
+  taxService: {
+    calculate: () =>
+      Promise.resolve({
+        stateTaxCents: 0,
+        countyTaxCents: 0,
+        taxCounty: null,
+        itemTaxCents: [],
+      }),
+  },
+}));
+vi.mock('@/features/refunds/service', () => ({ refundService: {} }));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   OrderConfirmationEmail: vi.fn(() => null),
 }));
@@ -67,6 +88,9 @@ const orderDetails = {
   shippingState: 'FL',
   shippingZipCode: '33101',
   notes: 'Ring twice',
+  stateTaxCents: 120,
+  countyTaxCents: 20,
+  taxCounty: 'Miami-Dade',
 };
 
 const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
@@ -82,6 +106,7 @@ const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
       base: null,
       quantity: 1,
       priceCents: 1999,
+      taxCents: 140,
     },
   ],
 });
@@ -94,6 +119,8 @@ const buildOrder = (
   id: 'order-1',
   status,
   paymentMethod,
+  reservedUntil: null,
+  paypalOrderId: null,
   paidWithoutStockAt: null,
   confirmationEmailSentAt: null,
   createdAt: new Date('2026-12-01T00:00:00Z'),
@@ -145,12 +172,14 @@ beforeEach(() => {
       id: 'item-1',
       productId: 'product-1',
       customBlendEssenceIds: null,
+      priceCents: 0,
       quantity: 1,
     },
     {
       id: 'item-2',
       productId: null,
       customBlendEssenceIds: ['product-1', 'product-2'],
+      priceCents: 0,
       quantity: 2,
     },
   ]);
@@ -168,6 +197,7 @@ beforeEach(() => {
   }));
   vi.mocked(db.transaction).mockImplementation((callback) =>
     callback({
+      $count: () => Promise.resolve(0),
       insert: () => ({ values: insertValues }),
       update: updateTable,
       select: () => ({
@@ -197,6 +227,7 @@ describe('orderService.create stock handling', () => {
       expect(insertValues).toHaveBeenCalledWith({
         ...orderDetails,
         paymentMethod,
+        reservedUntil: null,
         status: 'PENDING',
       });
       expect(updateTable).not.toHaveBeenCalled();
@@ -223,6 +254,7 @@ describe('orderService.create stock handling', () => {
     expect(insertValues).toHaveBeenCalledWith({
       ...orderDetails,
       paymentMethod: 'PHYSICAL',
+      reservedUntil: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       status: 'PENDING',
     });
     expect(getStockChanges()).toEqual([
@@ -301,7 +333,11 @@ describe('orderService.updateStatus conditions', () => {
     vi.spyOn(orderService, 'getById').mockResolvedValue(buildOrder('PHYSICAL'));
     updateReturning.mockResolvedValue([{ id: 'order-1' }]);
 
-    await orderService.updateStatus('order-1', { status: 'CANCELLED' });
+    await orderService.updateStatus(
+      'order-1',
+      { status: 'CANCELLED' },
+      'staff-1',
+    );
 
     expect(getOrderUpdate()).toMatchObject({
       values: { status: 'CANCELLED' },
@@ -321,7 +357,7 @@ describe('orderService.updateStatus conditions', () => {
     updateReturning.mockResolvedValue([]);
 
     await expect(
-      orderService.updateStatus('order-1', { status: 'CANCELLED' }),
+      orderService.updateStatus('order-1', { status: 'CANCELLED' }, 'staff-1'),
     ).rejects.toThrow(OrderStatusTransitionError);
     expect(getStockChanges()).toEqual([]);
   });
@@ -331,7 +367,11 @@ describe('orderService.updateStatus conditions', () => {
       buildOrder('CARD', 'PAID'),
     );
 
-    await orderService.updateStatus('order-1', { status: 'SHIPPED' });
+    await orderService.updateStatus(
+      'order-1',
+      { status: 'SHIPPED' },
+      'staff-1',
+    );
 
     expect(getOrderUpdate()).toMatchObject({
       values: { status: 'SHIPPED' },
@@ -346,6 +386,11 @@ describe('orderService.updateStatus conditions', () => {
 
 describe('orderService.updateCardDelivery conditions', () => {
   test('changes only the own card order that is waiting for its payment', async () => {
+    vi.spyOn(orderService, 'getById').mockResolvedValue({
+      ...buildOrder('CARD'),
+      totalCents: 0,
+    });
+
     await orderService.updateCardDelivery('order-1', 'user-1', {
       name: 'Customer',
       email: 'customer@example.com',
@@ -356,7 +401,11 @@ describe('orderService.updateCardDelivery conditions', () => {
     });
 
     expect(getOrderUpdate()).toMatchObject({
-      values: { shippingAddress: '2 Second Street', notes: null },
+      values: {
+        shippingAddress: '2 Second Street',
+        notes: null,
+        taxCounty: null,
+      },
       condition: {
         sql: '("orders"."id" = $1 and "orders"."user_id" = $2 and "orders"."status" = $3 and "orders"."payment_method" = $4)',
         params: ['order-1', 'user-1', 'PENDING', 'CARD'],
@@ -365,7 +414,7 @@ describe('orderService.updateCardDelivery conditions', () => {
   });
 });
 
-describe('orderService.resolveReturnRequest stock handling', () => {
+describe('returnService.resolve stock handling', () => {
   const requestType = (type: ReturnRequestType) =>
     selectedRows.set(returnRequests, [
       {
@@ -376,7 +425,7 @@ describe('orderService.resolveReturnRequest stock handling', () => {
       },
     ]);
   const approve = () =>
-    orderService.resolveReturnRequest('return-1', 'admin-1', {
+    returnService.resolve('return-1', 'admin-1', {
       status: 'APPROVED',
     });
 
@@ -452,7 +501,7 @@ describe('orderService.resolveReturnRequest stock handling', () => {
   });
 
   test('leaves the stock alone when the return is rejected', async () => {
-    await orderService.resolveReturnRequest('return-1', 'admin-1', {
+    await returnService.resolve('return-1', 'admin-1', {
       status: 'REJECTED',
     });
 
@@ -460,9 +509,9 @@ describe('orderService.resolveReturnRequest stock handling', () => {
   });
 });
 
-describe('orderService.createReturnRequest conditions', () => {
+describe('returnService.create conditions', () => {
   const request = (quantity: number) =>
-    orderService.createReturnRequest({
+    returnService.create({
       orderId: 'order-1',
       requesterId: 'user-1',
       type: 'RETURN',

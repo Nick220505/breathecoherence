@@ -1,11 +1,10 @@
-import { revalidatePath } from 'next/cache';
 import { testApiHandler } from 'next-test-api-route-handler';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { ProductNameAlreadyExistsError } from '@/features/products/errors';
 import { productService } from '@/features/products/service';
 
-import { GET, POST } from './route';
+import { POST } from './route';
 
 vi.mock('server-only', () => ({}));
 vi.mock('@/i18n/routing', () => ({
@@ -17,12 +16,9 @@ vi.mock('@/i18n/routing', () => ({
 
 vi.mock('@/features/products/service', () => ({
   productService: {
-    getActive: vi.fn(),
     create: vi.fn(),
   },
 }));
-
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 const mockGetSession = vi.hoisted(() => vi.fn());
 
@@ -33,75 +29,6 @@ vi.mock('@/features/auth/service', () => ({
 describe('Products API Route', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(productService.getActive).mockResolvedValue([
-      {
-        id: 'prod-1',
-        name: 'Product 1',
-        description: 'Product description',
-        priceCents: 10_000,
-        stock: 10,
-        minStock: 5,
-        isActive: true,
-        categoryId: 'cat-1',
-        imageBase64: null,
-        createdAt: new Date('2026-01-01T00:00:00.000Z'),
-        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-        category: {
-          id: 'cat-1',
-          name: 'Electronics',
-          defaultName: 'Electronics',
-          description: 'Electronic devices',
-          slug: null,
-          createdAt: new Date('2026-01-01T00:00:00.000Z'),
-          updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-        },
-      },
-    ]);
-  });
-
-  describe('GET', () => {
-    test('returns all products (public endpoint)', async () => {
-      await testApiHandler({
-        appHandler: { GET },
-        url: '/api/products?locale=es',
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(200);
-          expect(await response.json()).toHaveLength(1);
-          expect(productService.getActive).toHaveBeenCalledWith('es');
-        },
-      });
-    });
-
-    test('falls back to the default locale without a locale parameter', async () => {
-      await testApiHandler({
-        appHandler: { GET },
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(200);
-          expect(productService.getActive).toHaveBeenCalledWith('en');
-        },
-      });
-    });
-
-    test('handles service errors', async () => {
-      vi.mocked(productService.getActive).mockRejectedValue(
-        new Error('Database error'),
-      );
-
-      await testApiHandler({
-        appHandler: { GET },
-        test: async ({ fetch }) => {
-          const response = await fetch();
-
-          expect(response.status).toBe(500);
-          const json = await response.json();
-          expect(json).toHaveProperty('error');
-        },
-      });
-    });
   });
 
   describe('POST', () => {
@@ -118,7 +45,7 @@ describe('Products API Route', () => {
         minStock: 5,
         isActive: true,
         categoryId: 'cat-1',
-        imageBase64: null,
+        imageUrl: null,
         createdAt: new Date('2026-01-02T00:00:00.000Z'),
         updatedAt: new Date('2026-01-02T00:00:00.000Z'),
       });
@@ -142,17 +69,17 @@ describe('Products API Route', () => {
                 stock: 20,
                 minStock: 5,
                 categoryId: 'cat-1',
-                imageBase64: null,
+                image: null,
               }),
             });
 
             expect(response.status).toBe(201);
-            expect(revalidatePath).toHaveBeenCalledWith('/', 'layout');
             const json = await response.json();
             expect(json.name).toBe('Product 2');
             expect(productService.create).toHaveBeenCalledWith(
               expect.objectContaining({ name: 'Product 2' }),
               'es',
+              'staff-1',
             );
           },
         });
@@ -176,7 +103,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -202,7 +129,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -229,7 +156,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 
@@ -279,7 +206,7 @@ describe('Products API Route', () => {
               stock: 20,
               minStock: 5,
               categoryId: 'cat-1',
-              imageBase64: null,
+              image: null,
             }),
           });
 

@@ -1,20 +1,16 @@
 'use client';
 
-import {
-  AlertCircle,
-  FileText,
-  Home,
-  Mail,
-  Map,
-  MapPin,
-  MapPinIcon,
-} from 'lucide-react';
-import { motion } from 'motion/react';
+import { useId } from 'react';
 import { useTranslations } from 'next-intl';
-import { UseFormReturn } from 'react-hook-form';
+import { Controller, type UseFormReturn } from 'react-hook-form';
 
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { TextField } from '@/components/text-field';
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from '@/components/ui/field';
 import {
   Select,
   SelectContent,
@@ -24,7 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import type { Checkout } from '@/features/orders/validators';
-import { cn } from '@/lib/utils';
+import { US_STATES } from '@/lib/us-states';
 
 interface ShippingFormFieldsProps {
   form: UseFormReturn<Checkout>;
@@ -34,266 +30,121 @@ export function ShippingFormFields({
   form,
 }: Readonly<ShippingFormFieldsProps>) {
   const t = useTranslations('ShippingFormFields');
-  const {
-    register,
-    formState: { errors },
-    setValue,
-    trigger,
-  } = form;
+  const formId = useId();
+  const { control } = form;
 
   return (
     <div className="space-y-6">
-      <h2 className="flex items-center gap-2 text-xl font-semibold">
-        <MapPin className="h-5 w-5" />
-        {t('shippingInfo')}
-      </h2>
+      <div className="space-y-1">
+        <h2 className="text-2xl font-medium">{t('shippingInfo')}</h2>
+        <p className="text-muted-foreground text-sm">{t('requiredHint')}</p>
+      </div>
 
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label
-            htmlFor="name"
-            className="flex items-center gap-2 text-sm font-medium"
-          >
-            <FileText className="h-4 w-4" />
-            {t('name')}
-          </Label>
-          <Input
-            id="name"
-            {...register('name')}
-            className={cn(errors.name && 'border-red-500')}
-            placeholder={t('placeholder.name')}
+      <FieldGroup className="gap-5">
+        <FieldGroup className="gap-5">
+          <TextField
+            control={control}
+            name="name"
+            label={t('name')}
+            autoComplete="shipping name"
           />
-          {errors.name && (
-            <motion.p
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-1 text-sm text-red-500"
-            >
-              <AlertCircle className="h-4 w-4" />
-              {errors.name.message}
-            </motion.p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label
-            htmlFor="email"
-            className="flex items-center gap-2 text-sm font-medium"
-          >
-            <Mail className="h-4 w-4" />
-            {t('email')}
-          </Label>
-          <Input
-            id="email"
+          <TextField
+            control={control}
+            name="email"
             type="email"
-            {...register('email')}
-            className={cn(errors.email && 'border-red-500')}
-            placeholder={t('placeholder.email')}
+            label={t('email')}
+            autoComplete="shipping email"
           />
-          {errors.email && (
-            <motion.p
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-1 text-sm text-red-500"
-            >
-              <AlertCircle className="h-4 w-4" />
-              {errors.email.message}
-            </motion.p>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label
-            htmlFor="address"
-            className="flex items-center gap-2 text-sm font-medium"
-          >
-            <Home className="h-4 w-4" />
-            {t('address')}
-          </Label>
-          <Input
-            id="address"
-            {...register('address')}
-            className={cn(errors.address && 'border-red-500')}
-            placeholder={t('placeholder.address')}
+          <TextField
+            control={control}
+            name="address"
+            label={t('address')}
+            autoComplete="shipping street-address"
           />
-          {errors.address && (
-            <motion.p
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="flex items-center gap-1 text-sm text-red-500"
-            >
-              <AlertCircle className="h-4 w-4" />
-              {errors.address.message}
-            </motion.p>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1.4fr_1.2fr_1fr]">
+            <TextField
+              control={control}
+              name="city"
+              label={t('city')}
+              autoComplete="shipping address-level2"
+            />
+            <Controller
+              control={control}
+              name="state"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor={`${formId}-state`}>
+                    {t('state')}
+                  </FieldLabel>
+                  <Select
+                    items={US_STATES}
+                    name={field.name}
+                    value={field.value || null}
+                    onValueChange={field.onChange}
+                    autoComplete="shipping address-level1"
+                  >
+                    <SelectTrigger
+                      id={`${formId}-state`}
+                      ref={field.ref}
+                      onBlur={field.onBlur}
+                      aria-invalid={fieldState.invalid}
+                      aria-describedby={
+                        fieldState.invalid ? `${formId}-state-error` : undefined
+                      }
+                    >
+                      <SelectValue placeholder={t('placeholder.state')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {US_STATES.map(({ value, label }) => (
+                        <SelectItem key={value} value={value}>
+                          {label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FieldError
+                    id={`${formId}-state-error`}
+                    errors={[fieldState.error]}
+                  />
+                </Field>
+              )}
+            />
+            <TextField
+              control={control}
+              name="postalCode"
+              label={t('zipCode')}
+              autoComplete="shipping postal-code"
+            />
+          </div>
+        </FieldGroup>
+
+        <Controller
+          control={control}
+          name="orderNotes"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor={`${formId}-orderNotes`}>
+                {t('orderNotes')}
+              </FieldLabel>
+              <Textarea
+                {...field}
+                id={`${formId}-orderNotes`}
+                className="min-h-[100px]"
+                maxLength={1000}
+                aria-invalid={fieldState.invalid}
+                aria-describedby={
+                  fieldState.invalid ? `${formId}-orderNotes-error` : undefined
+                }
+              />
+              <FieldError
+                id={`${formId}-orderNotes-error`}
+                errors={[fieldState.error]}
+              />
+            </Field>
           )}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          <div className="space-y-2">
-            <Label
-              htmlFor="city"
-              className="flex items-center gap-2 text-sm font-medium"
-            >
-              <MapPinIcon className="h-4 w-4" />
-              {t('city')}
-            </Label>
-            <Input
-              id="city"
-              {...register('city')}
-              className={cn(errors.city && 'border-red-500')}
-              placeholder={t('placeholder.city')}
-            />
-            {errors.city && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-1 text-sm text-red-500"
-              >
-                <AlertCircle className="h-4 w-4" />
-                {errors.city.message}
-              </motion.p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="state"
-              className="flex items-center gap-2 text-sm font-medium"
-            >
-              <Map className="h-4 w-4" />
-              {t('state')}
-            </Label>
-            <Select
-              onValueChange={(value) => {
-                setValue('state', value);
-                void trigger('state');
-              }}
-            >
-              <SelectTrigger
-                id="state"
-                className={cn(errors.state && 'border-red-500')}
-              >
-                <SelectValue placeholder={t('placeholder.state')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="AL">Alabama</SelectItem>
-                <SelectItem value="AK">Alaska</SelectItem>
-                <SelectItem value="AZ">Arizona</SelectItem>
-                <SelectItem value="AR">Arkansas</SelectItem>
-                <SelectItem value="CA">California</SelectItem>
-                <SelectItem value="CO">Colorado</SelectItem>
-                <SelectItem value="CT">Connecticut</SelectItem>
-                <SelectItem value="DE">Delaware</SelectItem>
-                <SelectItem value="FL">Florida</SelectItem>
-                <SelectItem value="GA">Georgia</SelectItem>
-                <SelectItem value="HI">Hawaii</SelectItem>
-                <SelectItem value="ID">Idaho</SelectItem>
-                <SelectItem value="IL">Illinois</SelectItem>
-                <SelectItem value="IN">Indiana</SelectItem>
-                <SelectItem value="IA">Iowa</SelectItem>
-                <SelectItem value="KS">Kansas</SelectItem>
-                <SelectItem value="KY">Kentucky</SelectItem>
-                <SelectItem value="LA">Louisiana</SelectItem>
-                <SelectItem value="ME">Maine</SelectItem>
-                <SelectItem value="MD">Maryland</SelectItem>
-                <SelectItem value="MA">Massachusetts</SelectItem>
-                <SelectItem value="MI">Michigan</SelectItem>
-                <SelectItem value="MN">Minnesota</SelectItem>
-                <SelectItem value="MS">Mississippi</SelectItem>
-                <SelectItem value="MO">Missouri</SelectItem>
-                <SelectItem value="MT">Montana</SelectItem>
-                <SelectItem value="NE">Nebraska</SelectItem>
-                <SelectItem value="NV">Nevada</SelectItem>
-                <SelectItem value="NH">New Hampshire</SelectItem>
-                <SelectItem value="NJ">New Jersey</SelectItem>
-                <SelectItem value="NM">New Mexico</SelectItem>
-                <SelectItem value="NY">New York</SelectItem>
-                <SelectItem value="NC">North Carolina</SelectItem>
-                <SelectItem value="ND">North Dakota</SelectItem>
-                <SelectItem value="OH">Ohio</SelectItem>
-                <SelectItem value="OK">Oklahoma</SelectItem>
-                <SelectItem value="OR">Oregon</SelectItem>
-                <SelectItem value="PA">Pennsylvania</SelectItem>
-                <SelectItem value="RI">Rhode Island</SelectItem>
-                <SelectItem value="SC">South Carolina</SelectItem>
-                <SelectItem value="SD">South Dakota</SelectItem>
-                <SelectItem value="TN">Tennessee</SelectItem>
-                <SelectItem value="TX">Texas</SelectItem>
-                <SelectItem value="UT">Utah</SelectItem>
-                <SelectItem value="VT">Vermont</SelectItem>
-                <SelectItem value="VA">Virginia</SelectItem>
-                <SelectItem value="WA">Washington</SelectItem>
-                <SelectItem value="WV">West Virginia</SelectItem>
-                <SelectItem value="WI">Wisconsin</SelectItem>
-                <SelectItem value="WY">Wyoming</SelectItem>
-              </SelectContent>
-            </Select>
-            {errors.state && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-1 text-sm text-red-500"
-              >
-                <AlertCircle className="h-4 w-4" />
-                {errors.state.message}
-              </motion.p>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <Label
-              htmlFor="postalCode"
-              className="flex items-center gap-2 text-sm font-medium"
-            >
-              <MapPinIcon className="h-4 w-4" />
-              {t('zipCode')}
-            </Label>
-            <Input
-              id="postalCode"
-              {...register('postalCode')}
-              className={cn(errors.postalCode && 'border-red-500')}
-              placeholder={t('placeholder.zipCode')}
-            />
-            {errors.postalCode && (
-              <motion.p
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="flex items-center gap-1 text-sm text-red-500"
-              >
-                <AlertCircle className="h-4 w-4" />
-                {errors.postalCode.message}
-              </motion.p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <Label
-          htmlFor="orderNotes"
-          className="flex items-center gap-2 text-sm font-medium"
-        >
-          <FileText className="h-4 w-4" />
-          {t('orderNotes')}
-        </Label>
-        <Textarea
-          id="orderNotes"
-          {...register('orderNotes')}
-          className={cn('min-h-[100px]', errors.orderNotes && 'border-red-500')}
-          maxLength={1000}
-          placeholder={t('placeholder.orderNotes')}
         />
-        {errors.orderNotes && (
-          <motion.p
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-1 text-sm text-red-500"
-          >
-            <AlertCircle className="h-4 w-4" />
-            {errors.orderNotes.message}
-          </motion.p>
-        )}
-      </div>
+      </FieldGroup>
     </div>
   );
 }

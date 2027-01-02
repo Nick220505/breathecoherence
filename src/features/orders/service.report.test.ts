@@ -8,6 +8,8 @@ vi.mock('server-only', () => ({}));
 vi.mock('@/lib/email');
 vi.mock('@/features/appointments/service', () => ({ appointmentService: {} }));
 vi.mock('@/features/products/service', () => ({ productService: {} }));
+vi.mock('@/features/taxes/service', () => ({ taxService: {} }));
+vi.mock('@/features/refunds/service', () => ({ refundService: {} }));
 vi.mock('@/components/email-templates/order-confirmation-email', () => ({
   OrderConfirmationEmail: vi.fn(() => null),
 }));
@@ -16,8 +18,8 @@ vi.mock('@/lib/drizzle', async () => {
   return { db: drizzle(runQuery) };
 });
 
-const floridaDate = (column: string) =>
-  `to_char(${column} at time zone 'UTC' at time zone 'America/New_York', 'YYYY-MM-DD')`;
+const startOfDayInFlorida = (parameter: string) =>
+  `${parameter}::date::timestamp at time zone 'America/New_York' at time zone 'UTC'`;
 
 describe('OrderService reports', () => {
   const dateRange = { startDate: '2026-01-01', endDate: '2026-01-31' };
@@ -32,16 +34,17 @@ describe('OrderService reports', () => {
 
     const [query, params] = runQuery.mock.lastCall ?? [];
     expect(query).toContain(
-      `${floridaDate('"orders"."created_at"')} >= $3 and ${floridaDate('"orders"."created_at"')} <= $4`,
+      `"orders"."created_at" >= ${startOfDayInFlorida('$3')} and "orders"."created_at" < ${startOfDayInFlorida('$4')}`,
     );
     expect(query).toContain('"orders"."status" in ($5, $6)');
     expect(params).toEqual([
       'RETURN',
       'APPROVED',
       '2026-01-01',
-      '2026-01-31',
+      '2026-02-01',
       'PAID',
       'SHIPPED',
+      0,
     ]);
   });
 

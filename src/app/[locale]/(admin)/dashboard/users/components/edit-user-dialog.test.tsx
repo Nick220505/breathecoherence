@@ -37,6 +37,8 @@ describe('EditUserDialog', () => {
     name: 'John Doe',
     email: 'john@example.com',
     role: 'USER',
+    banned: false,
+    banReason: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   };
@@ -131,6 +133,23 @@ describe('EditUserDialog', () => {
     expect(mockOnOpenChange).not.toHaveBeenCalled();
   });
 
+  test('marks the email that another account already uses', async () => {
+    const user = userEvent.setup();
+    mockUpdateUser.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL' },
+    });
+    render(
+      <EditUserDialog user={mockUser} open onOpenChange={mockOnOpenChange} />,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'edit' }));
+
+    const email = screen.getByLabelText('email');
+    await waitFor(() => expect(email).toBeInvalid());
+    expect(email).toHaveFocus();
+  });
+
   test('closes dialog when cancel button is clicked', async () => {
     const user = userEvent.setup();
     render(
@@ -139,7 +158,7 @@ describe('EditUserDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'cancel' }));
 
-    expect(mockOnOpenChange).toHaveBeenCalledWith(false);
+    expect(mockOnOpenChange).toHaveBeenCalledWith(false, expect.anything());
   });
 
   test('disables submit button while update is in progress', async () => {

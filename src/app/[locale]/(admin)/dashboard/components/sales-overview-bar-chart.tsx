@@ -2,13 +2,18 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
-import { Bar, BarChart, Tooltip, XAxis, YAxis } from 'recharts';
+import { Bar, BarChart, XAxis, YAxis } from 'recharts';
 
 import { Button } from '@/components/ui/button';
+import {
+  type ChartConfig,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+} from '@/components/ui/chart';
 import type { SalesOverviewData } from '@/features/dashboard/types';
+import { formatMonth, formatShortDay } from '@/lib/format-date';
 import { formatMoney } from '@/lib/money';
-
-import { SalesOverviewTooltip } from './sales-overview-tooltip';
 
 interface SalesOverviewBarChartProps {
   data: SalesOverviewData[];
@@ -44,19 +49,11 @@ export function SalesOverviewBarChart({
           }, new Map<string, { month: string; revenue: number; orders: number }>()),
           ([month, values]) => ({
             ...values,
-            date: new Date(`${month}-01T00:00:00Z`).toLocaleDateString(locale, {
-              month: 'short',
-              year: '2-digit',
-              timeZone: 'UTC',
-            }),
+            date: formatMonth(month, locale, 'short'),
           }),
         )
       : filteredData.map((day) => ({
-          date: new Date(`${day.date}T00:00:00Z`).toLocaleDateString(locale, {
-            month: 'short',
-            day: 'numeric',
-            timeZone: 'UTC',
-          }),
+          date: formatShortDay(day.date, locale),
           revenue: day.revenueCents,
           orders: day.orders,
         }));
@@ -65,25 +62,27 @@ export function SalesOverviewBarChart({
     0,
   );
   const hasRevenue = totalRevenueCents > 0;
+  const chartConfig = {
+    revenue: { label: t('revenue'), color: 'var(--primary)' },
+    orders: { label: t('orders') },
+  } satisfies ChartConfig;
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <p className="text-muted-foreground text-sm font-medium">
-            {t('productSales')}
-          </p>
-          <p className="text-2xl font-bold">
+          <p className="text-muted-foreground text-sm">{t('productSales')}</p>
+          <p className="font-heading text-3xl font-medium tabular-nums">
             {formatMoney(totalRevenueCents, locale)}
           </p>
         </div>
-        <div className="flex gap-2" role="group" aria-label={t('period')}>
+        <div className="flex gap-1" role="group" aria-label={t('period')}>
           {periodOptions.map((periodOption) => (
             <Button
               key={periodOption.value}
               type="button"
               size="sm"
-              variant={period === periodOption.value ? 'default' : 'outline'}
+              variant={period === periodOption.value ? 'secondary' : 'ghost'}
               aria-pressed={period === periodOption.value}
               onClick={() => setPeriod(periodOption.value)}
             >
@@ -92,41 +91,47 @@ export function SalesOverviewBarChart({
           ))}
         </div>
       </div>
-      <div className="relative">
+      <ChartContainer config={chartConfig} className="relative">
         <BarChart
           data={chartData}
           responsive
           style={{ width: '100%', height: 220 }}
         >
-          <XAxis
-            dataKey="date"
-            stroke="#888888"
-            fontSize={12}
-            tickLine={false}
-            axisLine={false}
-          />
+          <XAxis dataKey="date" tickLine={false} axisLine={false} />
           <YAxis
             width="auto"
             domain={[0, 'auto']}
-            stroke="#888888"
-            fontSize={12}
             tickLine={false}
             axisLine={false}
             tickFormatter={(value) => formatMoney(value, locale)}
           />
-          <Tooltip content={<SalesOverviewTooltip />} />
+          <ChartTooltip
+            includeHidden
+            content={
+              <ChartTooltipContent
+                hideIndicator
+                valueFormatter={({ dataKey, value }) =>
+                  dataKey === 'revenue'
+                    ? formatMoney(Number(value), locale)
+                    : value
+                }
+              />
+            }
+          />
           <Bar
             dataKey="revenue"
-            fill="hsl(var(--primary))"
+            fill="var(--color-revenue)"
             radius={[4, 4, 0, 0]}
+            maxBarSize={40}
           />
+          <Bar dataKey="orders" hide />
         </BarChart>
         {!hasRevenue && (
           <div className="bg-card text-muted-foreground absolute inset-0 flex items-center justify-center text-sm">
             {t('noSales')}
           </div>
         )}
-      </div>
+      </ChartContainer>
     </div>
   );
 }

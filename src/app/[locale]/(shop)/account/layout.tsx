@@ -1,21 +1,28 @@
-import { getLocale } from 'next-intl/server';
+import type { Metadata } from 'next';
+import { Suspense } from 'react';
 
-import { authService } from '@/features/auth/service';
-import { redirect } from '@/i18n/navigation';
+import { Skeleton } from '@/components/ui/skeleton';
+
+import { AccountNavigation } from './components/account-navigation';
+import { SignedInOnly } from './components/signed-in-only';
+
+export const metadata: Metadata = { robots: { index: false } };
 
 interface AccountLayoutProps {
   children: React.ReactNode;
 }
 
-export default async function AccountLayout({
+export default function AccountLayout({
   children,
 }: Readonly<AccountLayoutProps>) {
-  const session = await authService.getSession();
-  const locale = await getLocale();
-
-  if (!session?.user) {
-    return redirect({ href: '/login', locale });
-  }
-
-  return <div className="container mx-auto px-4 py-8">{children}</div>;
+  return (
+    <div className="page-container space-y-10 pt-8 pb-16 sm:pt-12 sm:pb-24">
+      <Suspense fallback={<Skeleton className="h-96 w-full rounded-2xl" />}>
+        <SignedInOnly>
+          <AccountNavigation />
+          {children}
+        </SignedInOnly>
+      </Suspense>
+    </div>
+  );
 }
