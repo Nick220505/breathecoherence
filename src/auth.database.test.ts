@@ -1,4 +1,3 @@
-import { hash as hashWithBcrypt } from 'bcryptjs';
 import { hashPassword } from 'better-auth/crypto';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
@@ -313,31 +312,25 @@ describe('language', () => {
 });
 
 describe('passwords', () => {
-  test('accepts the passwords saved before the current system', async () => {
-    const user = await createTestUser('USER');
+  test('a person whose old password was removed creates a new one with a code', async () => {
+    const { user } = await signInAs('USER');
     await db
-      .update(users)
-      .set({ emailVerified: true })
-      .where(eq(users.id, user.id));
-    await db.insert(accounts).values({
-      id: crypto.randomUUID(),
-      accountId: user.id,
-      providerId: 'credential',
-      userId: user.id,
-      password: await hashWithBcrypt(PASSWORD, 4),
-    });
+      .update(accounts)
+      .set({ password: null })
+      .where(eq(accounts.userId, user.id));
+    const visitor = openBrowser();
+    const login = { email: user.email, password: PASSWORD };
 
-    const correct = await openBrowser()('/sign-in/email', {
-      email: user.email,
-      password: PASSWORD,
-    });
-    const wrong = await openBrowser()('/sign-in/email', {
-      email: user.email,
-      password: 'wrong-password',
-    });
+    const before = await visitor('/sign-in/email', login);
+    await visitor('/email-otp/request-password-reset', { email: user.email });
+    const { react: otp } = getLastEmail();
+    const reset = await visitor('/email-otp/reset-password', { ...login, otp });
+    const after = await visitor('/sign-in/email', login);
 
-    expect(correct.status).toBe(200);
-    expect(wrong.status).toBe(401);
+    expect(before.status).toBe(401);
+    expect(before.answer.code).toBe('INVALID_EMAIL_OR_PASSWORD');
+    expect(reset.status).toBe(200);
+    expect(after.status).toBe(200);
   });
 
   test('a leaked password does not use up the reset code', async () => {
