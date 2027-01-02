@@ -267,6 +267,13 @@
       "when": 1798873955031,
       "tag": "0037_old_photo_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1798876164368,
+      "tag": "0038_drop_order_photo_column",
+      "breakpoints": true
     }
   ]
 }
