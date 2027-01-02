@@ -59,7 +59,6 @@ export function buildTestOrderItem(
     productId: null,
     productName: 'Test product',
     productDescription: null,
-    productImageBase64: null,
     customBlendEssenceIds: null,
     base: null,
     quantity: 1,

@@ -84,7 +84,6 @@ export const orderItems = pgTable(
     ),
     productName: varchar('product_name', { length: 255 }).notNull(),
     productDescription: text('product_description'),
-    productImageBase64: text('product_image_base64'),
     customBlendEssenceIds: jsonb('custom_blend_essence_ids').$type<string[]>(),
     base: essenceBaseEnum('base'),
     quantity: integer('quantity').notNull(),

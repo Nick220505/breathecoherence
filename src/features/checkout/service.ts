@@ -86,7 +86,6 @@ export const checkoutService = {
         productId: item.productId,
         productName: item.name,
         productDescription: item.description,
-        productImageBase64: item.imageBase64,
         customBlendEssenceIds: item.customBlendEssenceIds,
         base: item.base,
         quantity: item.quantity,

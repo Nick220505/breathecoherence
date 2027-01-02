@@ -447,11 +447,6 @@ export const orderRepository = {
         productId: orderItems.productId,
         productName: orderItems.productName,
         productDescription: orderItems.productDescription,
-        // Old orders keep a large copy of the photo. It is only read when the
-        // product has no photo to show anymore.
-        productImageBase64: sql<
-          string | null
-        >`case when ${products.imageUrl} is null then ${orderItems.productImageBase64} end`,
         customBlendEssenceIds: orderItems.customBlendEssenceIds,
         base: orderItems.base,
         quantity: orderItems.quantity,

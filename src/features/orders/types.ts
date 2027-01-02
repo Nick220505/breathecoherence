@@ -49,7 +49,6 @@ export interface CreateOrderItem {
   productId: string | null;
   productName: string;
   productDescription: string | null;
-  productImageBase64: string | null;
   customBlendEssenceIds: string[] | null;
   base: OrderItem['base'];
   quantity: number;

@@ -67,7 +67,6 @@ export interface ValidatedCartItem {
   quantity: number;
   name: string;
   description: string;
-  imageBase64: string | null;
   priceCents: number;
   customBlendEssenceIds: string[] | null;
   base: CustomBlendBase | null;

@@ -104,7 +104,6 @@ const buildOrderWithItems = (
       productId: 'product-1',
       productName: 'Tourmaline Pendant',
       productDescription: 'A pendant',
-      productImageBase64: null,
       customBlendEssenceIds: null,
       base: null,
       quantity: 2,
