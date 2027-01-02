@@ -106,7 +106,6 @@ describe('checkoutService', () => {
         quantity: 1,
         name: 'Custom Blend (Olive Essence, Aspen Essence)',
         description: 'Base: water; Essences: Olive Essence, Aspen Essence',
-        imageBase64: '/images/custom-blend.jpg',
         priceCents: 1999,
         customBlendEssenceIds: ['essence-1', 'essence-2'],
         base: 'water',
@@ -270,7 +269,6 @@ describe('checkoutService', () => {
             productName: 'Custom Blend (Olive Essence, Aspen Essence)',
             productDescription:
               'Base: water; Essences: Olive Essence, Aspen Essence',
-            productImageBase64: '/images/custom-blend.jpg',
             customBlendEssenceIds: ['essence-1', 'essence-2'],
             base: 'water',
             quantity: 1,

@@ -13,11 +13,7 @@ import type { TranslationConfig } from '@/features/translations/types';
 import { CATALOG_CACHE_TAG, expireCatalogCache } from '@/lib/catalog-cache';
 
 import { getProductUnits } from './cart-lines';
-import {
-  CUSTOM_BLEND_IMAGE_PATH,
-  CUSTOM_BLEND_PRICE_CENTS,
-  PRODUCT_NAME_MAX_LENGTH,
-} from './constants';
+import { CUSTOM_BLEND_PRICE_CENTS, PRODUCT_NAME_MAX_LENGTH } from './constants';
 import {
   InsufficientStockError,
   ProductBaseRequiredError,
@@ -307,7 +303,6 @@ export const productService = {
         quantity: item.quantity,
         name: product.name,
         description: product.description,
-        imageBase64: null,
         priceCents: product.priceCents,
         customBlendEssenceIds: null,
         base: isFlowerEssence ? (item.base ?? null) : null,
@@ -568,7 +563,6 @@ const buildCustomBlendItem = (
         ? `${name.slice(0, PRODUCT_NAME_MAX_LENGTH - 3)}...`
         : name,
     description: `Base: ${customBlend.base}; Essences: ${essenceNames.join(', ')}`,
-    imageBase64: CUSTOM_BLEND_IMAGE_PATH,
     priceCents: CUSTOM_BLEND_PRICE_CENTS,
     customBlendEssenceIds: customBlend.essenceIds,
     base: customBlend.base,

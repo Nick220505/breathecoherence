@@ -71,7 +71,6 @@ const order: LocalizedOrder = {
       productId: 'product-1',
       productName: 'Rose Quartz',
       productDescription: null,
-      productImageBase64: null,
       customBlendEssenceIds: null,
       essenceNames: null,
       base: null,
@@ -298,6 +297,29 @@ describe('OrderDetailPage', () => {
     expect(drawing.querySelector('img')).not.toBeInTheDocument();
     expect(photo.querySelector('img')?.getAttribute('src')).toContain(
       'olive.webp',
+    );
+  });
+
+  test('shows the photo of the custom blends in a custom blend', async () => {
+    await openPage({
+      overrides: {
+        items: [
+          {
+            ...order.items[0],
+            productId: null,
+            customBlendEssenceIds: ['olive', 'aspen'],
+            essenceNames: ['Olive', 'Aspen'],
+            base: 'brandy',
+          },
+        ],
+      },
+    });
+
+    const [blend] = screen
+      .getAllByRole('listitem')
+      .filter((listItem) => listItem.querySelector('h2'));
+    expect(blend.querySelector('img')?.getAttribute('src')).toContain(
+      encodeURIComponent('/images/custom-blend.jpg'),
     );
   });
 

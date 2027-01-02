@@ -790,33 +790,6 @@ describe('reading orders', () => {
     ).toEqual(created.map(({ id }) => id).toSorted());
   });
 
-  test('the photo saved in an order is read only when the product has none', async () => {
-    const withPhoto = await createTestProduct({
-      imageUrl: 'https://example.com/photo.webp',
-    });
-    const withoutPhoto = await createTestProduct();
-    const photo = { productImageBase64: 'data:image/png;base64,AAAA' };
-    const order = await createOrder({
-      items: [
-        buildTestOrderItem({ ...photo, productId: withPhoto.id }),
-        buildTestOrderItem({ ...photo, productId: withoutPhoto.id }),
-        buildTestOrderItem({ productImageBase64: '/images/custom-blend.jpg' }),
-      ],
-    });
-
-    const saved = await orderRepository.findWithItems({ id: order.id });
-
-    const photos = new Map(
-      saved?.items.map((item) => [item.productId, item.productImageBase64]),
-    );
-    expect(photos).toEqual(
-      new Map([
-        [withPhoto.id, null],
-        [withoutPhoto.id, photo.productImageBase64],
-        [null, '/images/custom-blend.jpg'],
-      ]),
-    );
-  });
   test('the list of orders counts the units and returns of each one', async () => {
     const product = await createTestProduct();
     const { order, item } = await createPaidOrder(product.id, 5);

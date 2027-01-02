@@ -101,7 +101,6 @@ const buildOrderInput = (paymentMethod: PaymentMethod): CreateOrderInput => ({
       productId: 'product-1',
       productName: 'Olive Essence',
       productDescription: null,
-      productImageBase64: null,
       customBlendEssenceIds: null,
       base: null,
       quantity: 1,
