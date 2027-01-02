@@ -10,7 +10,6 @@ import {
 } from '@better-auth/core/context';
 import { BASE_ERROR_CODES } from '@better-auth/core/error';
 import { passkey } from '@better-auth/passkey';
-import { compare } from 'bcryptjs';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import {
   APIError,
@@ -19,7 +18,6 @@ import {
   isAPIError,
 } from 'better-auth/api';
 import { deleteSessionCookie } from 'better-auth/cookies';
-import { verifyPassword } from 'better-auth/crypto';
 import { betterAuth } from 'better-auth/minimal';
 import { nextCookies } from 'better-auth/next-js';
 import { admin, emailOTP, openAPI, twoFactor } from 'better-auth/plugins';
@@ -122,8 +120,6 @@ import { sendEmail } from '@/lib/email';
 import { reportError } from '@/lib/error-alerts';
 import { LOCALE_HEADER, resolveLocale } from '@/lib/locale';
 import { COMPANY_NAME, PRODUCTION_URL } from '@/lib/site';
-
-const isLegacyBcryptHash = (hash: string) => /^\$2[aby]\$/.test(hash);
 
 const { VERCEL_ENV } = process.env;
 const environment =
@@ -521,16 +517,6 @@ export const auth = betterAuth({
       ...additionalFields,
       id,
     }),
-    password: {
-      verify: async ({ hash, password }) => {
-        if (isLegacyBcryptHash(hash)) {
-          const isLegacyPasswordValid = await compare(password, hash);
-          return isLegacyPasswordValid;
-        }
-        const isPasswordValid = await verifyPassword({ hash, password });
-        return isPasswordValid;
-      },
-    },
   },
   emailVerification: {
     sendOnSignIn: true,
